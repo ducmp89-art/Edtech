@@ -2852,19 +2852,59 @@
                 }
             },
 
+            parseBuilderExamInput(rawText) {
+                const trimmed = String(rawText || '').trim();
+                if (!trimmed) throw new Error("Vui lòng dán mã JSON hoặc code .JS của đề thi.");
+
+                try {
+                    return JSON.parse(trimmed);
+                } catch (e1) {}
+
+                const stripped = trimmed
+                    .replace(/^[\s\S]*?window\.ARENA_EXAMS\s*\.push\s*\(/, '')
+                    .replace(/\)\s*;?\s*$/, '')
+                    .trim();
+                try {
+                    return JSON.parse(stripped);
+                } catch (e2) {}
+
+                try {
+                    if (trimmed.indexOf('ARENA_EXAMS') !== -1 && trimmed.indexOf('.push') !== -1) {
+                        const sandboxWin = { ARENA_EXAMS: [] };
+                        const runner = new Function('window', trimmed + '\n; return window.ARENA_EXAMS;');
+                        const list = runner(sandboxWin);
+                        if (Array.isArray(list) && list.length > 0 && list[list.length - 1]) {
+                            return JSON.parse(JSON.stringify(list[list.length - 1]));
+                        }
+                    }
+                    const firstBrace = stripped.indexOf('{');
+                    const lastBrace = stripped.lastIndexOf('}');
+                    if (firstBrace !== -1 && lastBrace > firstBrace) {
+                        const objLiteral = stripped.substring(firstBrace, lastBrace + 1);
+                        const parsedObj = new Function('return (' + objLiteral + ');')();
+                        if (parsedObj && typeof parsedObj === 'object') {
+                            return JSON.parse(JSON.stringify(parsedObj));
+                        }
+                    }
+                } catch (jsErr) {
+                    throw new Error("Cú pháp JSON / JS không hợp lệ: " + jsErr.message);
+                }
+
+                throw new Error("Không nhận diện được cấu trúc đề thi hợp lệ.");
+            },
+
             renderBuilderPreview() {
                 const text = document.getElementById('builder-json-input').value;
                 const container = document.getElementById('builder-preview-container');
                 if (!container) return;
 
                 if (!text || !text.trim()) {
-                    container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs font-bold">Dán mã JSON đề thi vào khung bên trái rồi bấm "Cập Nhật Xem Trước".</div>`;
+                    container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs font-bold">Dán mã JSON hoặc nguyên file .JS (từ arena-import) vào khung bên trái rồi bấm "Cập Nhật Xem Trước".</div>`;
                     return;
                 }
 
                 try {
-                    let cleanStr = text.replace(/window\.ARENA_EXAMS[\s\S]*?push\(/, '').replace(/\);\s*$/, '').trim();
-                    const exam = JSON.parse(cleanStr);
+                    const exam = this.parseBuilderExamInput(text);
                     const questions = Array.isArray(exam.questions) ? exam.questions : [];
 
                     const resolveImg = function(rawUrl) {
@@ -2906,7 +2946,7 @@
                             ${warnings.length > 6 ? `<p class="italic text-rose-500">...và ${warnings.length - 6} cảnh báo khác.</p>` : ''}
                         </div>`;
                     } else {
-                        warnHTML = `<div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 text-xs font-bold text-emerald-700">✅ Cấu trúc JSON hợp lệ — Sẵn sàng đồng bộ lên Google Sheets!</div>`;
+                        warnHTML = `<div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 text-xs font-bold text-emerald-700">✅ Cấu trúc Đề hợp lệ (hỗ trợ cả JSON & JS String.raw) — Sẵn sàng đồng bộ lên Google Sheets!</div>`;
                     }
 
                     let html = warnHTML + `
@@ -2926,8 +2966,14 @@
                         </div>`;
 
                     const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+                    let lastSection = '';
                     questions.forEach(function(q, idx) {
                         if (!q) return;
+                        if (q.section && String(q.section).trim() !== lastSection) {
+                            lastSection = String(q.section).trim();
+                            html += `<div class="bg-slate-800 text-white px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-wider shadow-sm">📌 ${Utils.escapeHTML(lastSection)}</div>`;
+                        }
+
                         const typeMap = {
                             single: { lbl: '4 lựa chọn', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
                             tf: { lbl: 'Đúng / Sai', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
@@ -2935,6 +2981,19 @@
                             essay: { lbl: 'Tự luận', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
                         };
                         const tInfo = typeMap[q.type] || { lbl: q.type || 'Khác', cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+
+                        let qTextClean = String(q.q || '');
+                        let ptBadge = '';
+                        const ptMatch = qTextClean.match(/^\s*[\(\[]\s*(\d+(?:[.,]\d+)?)\s*(điểm|diem|đ|pts?|points?)\s*[\)\]]\s*[:\-.]?\s*/i);
+                        if (ptMatch && ptMatch[1]) {
+                            const isEngUnit = /^pt|^point/i.test(ptMatch[2]);
+                            const ptLbl = isEngUnit ? (ptMatch[1].replace(',', '.') + ' pts') : (ptMatch[1].replace('.', ',') + ' điểm');
+                            ptBadge = `<span class="px-2 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-black">${Utils.escapeHTML(ptLbl)}</span>`;
+                            qTextClean = qTextClean.slice(ptMatch[0].length).trim();
+                        } else if (q.weight !== undefined && q.weight !== null && !isNaN(parseFloat(q.weight)) && parseFloat(q.weight) > 0) {
+                            ptBadge = `<span class="px-2 py-0.5 rounded border bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] font-black">${Utils.escapeHTML(String(parseFloat(q.weight)).replace('.', ','))}đ</span>`;
+                        }
+                        const lvlBadge = q.level ? `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-black uppercase">${Utils.escapeHTML(q.level)}</span>` : '';
 
                         const passageHTML = q.passage ? `<div class="p-3 bg-blue-50/60 border border-blue-100 rounded-xl text-xs text-slate-700 max-h-36 overflow-y-auto custom-scrollbar"><b class="text-[10px] uppercase text-blue-700 block mb-1">📄 Ngữ cảnh:</b>${q.passage}</div>` : '';
                         const imgHTML = q.image ? `<div class="flex justify-center bg-slate-50 p-2 rounded-xl border border-slate-200"><img src="${resolveImg(q.image)}" class="max-h-48 object-contain rounded" alt="Hình minh họa"></div>` : '';
@@ -2969,16 +3028,18 @@
                             bodyHTML = `<div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800">🎯 Đáp án chuẩn: <span class="font-black">${Utils.escapeHTML(corTxt || 'Chưa có')}</span></div>`;
                         }
 
-                        const explainHTML = q.explain ? `<div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-slate-700"><b class="text-[10px] uppercase text-amber-800 block mb-1">💡 Lời giải / Barem:</b>${q.explain}</div>` : '';
+                        const explainHTML = q.explain ? `<div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-slate-700 whitespace-pre-line"><b class="text-[10px] uppercase text-amber-800 block mb-1">💡 Lời giải / Barem:</b>${q.explain}</div>` : '';
 
                         html += `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-                            <div class="flex items-center space-x-2">
+                            <div class="flex flex-wrap items-center space-x-2">
                                 <span class="bg-slate-800 text-white px-2.5 py-0.5 rounded text-[10px] font-black uppercase">Câu ${idx + 1}</span>
                                 <span class="px-2 py-0.5 rounded border text-[10px] font-black uppercase ${tInfo.cls}">${tInfo.lbl}</span>
+                                ${ptBadge}
+                                ${lvlBadge}
                                 ${q.id ? `<span class="text-[10px] font-mono text-slate-400 ml-auto">ID: ${Utils.escapeHTML(q.id)}</span>` : ''}
                             </div>
                             ${passageHTML}
-                            <div class="text-xs font-bold text-slate-800 leading-relaxed">${q.q || '<i class="text-rose-500">Thiếu nội dung câu hỏi</i>'}</div>
+                            <div class="text-xs font-bold text-slate-800 leading-relaxed">${qTextClean || '<i class="text-rose-500">Thiếu nội dung câu hỏi</i>'}</div>
                             ${imgHTML}
                             ${bodyHTML}
                             ${explainHTML}
@@ -2990,7 +3051,7 @@
                         window.MathJax.typesetPromise([container]).catch(function() {});
                     }
                 } catch (e) {
-                    container.innerHTML = `<div class="p-6 bg-rose-50 border-2 border-rose-200 rounded-2xl text-rose-700 text-xs font-mono font-bold">❌ Lỗi cú pháp JSON:<br><span class="font-normal mt-1 block">${Utils.escapeHTML(e.message)}</span></div>`;
+                    container.innerHTML = `<div class="p-6 bg-rose-50 border-2 border-rose-200 rounded-2xl text-rose-700 text-xs font-mono font-bold">❌ Lỗi đọc dữ liệu đề:<br><span class="font-normal mt-1 block">${Utils.escapeHTML(e.message)}</span></div>`;
                 }
             },
 
@@ -2999,23 +3060,15 @@
                 const btn = document.getElementById('btn-sync-sheets');
                 
                 try {
-                    if (!textInput || textInput.trim() === "") {
-                        throw new Error("Vui lòng nhập nội dung JSON của đề thi.");
-                    }
-
-                    let jsonStr = textInput.replace(/window\.ARENA_EXAMS[\s\S]*?push\(/, '');
-                    jsonStr = jsonStr.replace(/\);\s*$/, '').trim();
-                    
-                    const examData = JSON.parse(jsonStr);
+                    const examData = this.parseBuilderExamInput(textInput);
                     
                     if (!examData.roomId) {
-                        throw new Error("Mã JSON thiếu trường roomId (Mã phòng)");
+                        throw new Error("Mã đề thiếu trường roomId (Mã phòng)");
                     }
                     if (!examData.questions || examData.questions.length === 0) {
                         throw new Error("Đề thi không có câu hỏi nào!");
                     }
 
-                    // Tự động đóng dấu thời gian đẩy đề cố định
                     const now = new Date();
                     examData.updatedAt = now.toLocaleTimeString('vi-VN') + ' ' + now.toLocaleDateString('vi-VN');
 
@@ -3038,7 +3091,8 @@
 
                     const result = await response.json();
                     
-                    if (result && result.status === "success") {if (window.firebase && firebase.database) {
+                    if (result && result.status === "success") {
+                        if (window.firebase && firebase.database) {
                             const safeKey = String(examData.roomId).replace(/[.#$\[\]\/]/g, "_");
                             firebase.database().ref('exam_metadata/' + safeKey).set({
                                 roomId: examData.roomId,
@@ -3046,12 +3100,11 @@
                                 updatedStr: examData.updatedAt,
                                 updatedMs: Date.now(),
                                 isBaseline: false
-                            }).catch(() => {});
+                            }).catch(function() {});
                         }
-                        Utils.toast(result.message + ` (Lúc ${examData.updatedAt})`, "success");
+                        Utils.toast(result.message + " (Lúc " + examData.updatedAt + ")", "success");
                         document.getElementById('builder-json-input').value = ""; 
                         this.renderBuilderPreview();
-                        // Tự động làm mới Kho Đề Thi ngay sau khi đẩy thành công
                         this.refreshAllData();
                     } else {
                         const errMsg = (result && result.error) ? result.error : "Lỗi từ máy chủ";
