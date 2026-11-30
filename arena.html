@@ -1778,14 +1778,14 @@
                 const subjName = String((this.roomData && this.roomData.subject) || '').toLowerCase();
                 const firstQSubj = String(((this.examData && this.examData[0] && this.examData[0].subject) || '')).toLowerCase();
                 const isEnglishExam = subjName.indexOf('anh') !== -1 || subjName.indexOf('english') !== -1 || firstQSubj === 'english';
-                const isLiteratureExam = subjName.indexOf('văn') !== -1 || subjName.indexOf('van') !== -1 || firstQSubj === 'literature';
 
                 const sectionMeta = {
                     single: {
-                        title: 'Câu trắc nghiệm nhiều phương án lựa chọn',
+                        title: isEnglishExam ? 'MULTIPLE CHOICE (Trắc nghiệm 4 lựa chọn)' : 'Câu trắc nghiệm nhiều phương án lựa chọn',
                         cls: 'from-blue-800 to-indigo-800 border-blue-900',
                         matrixHdr: 'bg-blue-800 text-white',
                         guide: function(startNum, endNum) {
+                            if (isEnglishExam) return 'Questions ' + startNum + ' – ' + endNum + ': Choose the best answer for each question.';
                             return startNum === endNum
                                 ? ('Thí sinh làm câu ' + startNum + '. Mỗi câu chỉ chọn một phương án.')
                                 : ('Thí sinh trả lời từ câu ' + startNum + ' đến câu ' + endNum + '. Mỗi câu hỏi thí sinh chỉ chọn một phương án.');
@@ -1801,217 +1801,52 @@
                         }
                     },
                     short: {
-                        title: 'Câu trắc nghiệm trả lời ngắn',
+                        title: isEnglishExam ? 'SHORT ANSWER / WRITING (Trả lời ngắn)' : 'Câu trắc nghiệm trả lời ngắn',
                         cls: 'from-amber-600 to-orange-600 border-amber-700',
                         matrixHdr: 'bg-amber-600 text-white',
                         guide: function(startNum, endNum) {
+                            if (isEnglishExam) return 'Questions ' + startNum + ' – ' + endNum + ': Write the correct answer in the blank.';
                             const rangeTxt = startNum === endNum ? ('câu ' + startNum) : ('từ câu ' + startNum + ' đến câu ' + endNum);
                             return 'Thí sinh trả lời ' + rangeTxt + '. Điền kết quả chính xác (hoặc làm tròn theo yêu cầu đề bài) vào ô trả lời.';
                         }
                     },
                     essay: {
-                        title: 'Tự luận',
+                        title: isEnglishExam ? 'WRITING (Tự luận)' : 'Tự luận',
                         cls: 'from-slate-700 to-slate-800 border-slate-900',
                         matrixHdr: 'bg-slate-800 text-white',
                         guide: function(startNum, endNum) {
+                            if (isEnglishExam) return 'Questions ' + startNum + ' – ' + endNum + ': Write your response in the box below.';
                             return startNum === endNum
                                 ? ('Thí sinh trình bày lời giải câu ' + startNum + ' vào khung bài làm tự luận.')
                                 : ('Thí sinh trình bày lời giải từ câu ' + startNum + ' đến câu ' + endNum + ' vào khung bài làm tự luận.');
                         }
-                    }
-                };
-
-                const literatureMeta = {
-                    DOC_HIEU: {
-                        title: 'ĐỌC HIỂU',
-                        cls: 'from-blue-800 to-indigo-800 border-blue-900',
-                        matrixHdr: 'bg-blue-800 text-white',
-                        guide: function(s, e) {
-                            return s === e
-                                ? ('Đọc ngữ liệu và thực hiện yêu cầu câu ' + s + '.')
-                                : ('Đọc ngữ liệu và thực hiện các yêu cầu từ câu ' + s + ' đến câu ' + e + '.');
-                        }
                     },
-                    VIET: {
-                        title: 'VIẾT (LÀM VĂN)',
-                        cls: 'from-slate-700 to-slate-800 border-slate-900',
-                        matrixHdr: 'bg-slate-800 text-white',
-                        guide: function(s, e) {
-                            return s === e
-                                ? ('Thí sinh trình bày bài văn / đoạn văn nghị luận cho câu ' + s + '.')
-                                : ('Thí sinh trình bày bài làm cho các câu từ câu ' + s + ' đến câu ' + e + '.');
-                        }
-                    }
-                };
-
-                const englishSkillMeta = {
-                    PRONUNCIATION: {
-                        title: 'PRONUNCIATION (Ngữ âm)',
-                        cls: 'from-indigo-700 to-blue-800 border-indigo-900',
-                        matrixHdr: 'bg-indigo-800 text-white',
-                        guide: function(s, e) { return 'Questions ' + s + ' – ' + e + ': Choose the word whose underlined part differs in pronunciation or differs in primary stress.'; }
-                    },
-                    LEXICO_GRAMMAR: {
-                        title: 'VOCABULARY & GRAMMAR (Từ vựng & Ngữ pháp)',
-                        cls: 'from-blue-800 to-cyan-800 border-blue-900',
-                        matrixHdr: 'bg-blue-800 text-white',
-                        guide: function(s, e) { return 'Questions ' + s + ' – ' + e + ': Choose the best answer, find the mistake, or supply the correct form of the words/verbs.'; }
-                    },
-                    LISTENING: {
-                        title: 'LISTENING (Kỹ năng Nghe)',
-                        cls: 'from-purple-800 to-indigo-900 border-purple-950',
-                        matrixHdr: 'bg-purple-800 text-white',
-                        guide: function(s, e) { return 'Questions ' + s + ' – ' + e + ': Listen to the recording carefully and complete the tasks.'; }
-                    },
-                    READING: {
-                        title: 'READING (Kỹ năng Đọc hiểu)',
-                        cls: 'from-emerald-700 to-teal-800 border-emerald-900',
-                        matrixHdr: 'bg-emerald-800 text-white',
-                        guide: function(s, e) { return 'Questions ' + s + ' – ' + e + ': Read the passage(s) carefully and choose or write the correct answer.'; }
-                    },
-                    WRITING: {
-                        title: 'WRITING (Kỹ năng Viết)',
-                        cls: 'from-amber-600 to-orange-700 border-amber-800',
-                        matrixHdr: 'bg-amber-700 text-white',
-                        guide: function(s, e) { return 'Questions ' + s + ' – ' + e + ': Rearrange the words or rewrite the sentences without changing their meaning.'; }
-                    },
-                    SPEAKING: {
+                    speaking: {
                         title: 'SPEAKING (Kỹ năng Nói)',
                         cls: 'from-rose-600 to-pink-700 border-rose-800',
                         matrixHdr: 'bg-rose-700 text-white',
-                        guide: function(s, e) { return 'Questions ' + s + ' – ' + e + ': Read aloud or record your spoken response clearly.'; }
-                    }
-                };
-
-                // Lưu trạng thái phạm vi (Questions X–Y) hoặc mạch câu ăn theo ngữ cảnh ở câu đầu cụm
-                let engRangeEnd = -1;
-                let engRangeSkill = null;
-                let engCarryType = null;
-                let engCarrySkill = null;
-
-                const detectEnglishSkill = function(q, rawIdx, prevSkill) {
-                    const qNum = rawIdx + 1;
-                    const qText = String(q.q || '');
-                    const pText = String(q.passage || '');
-                    const qLower = qText.toLowerCase();
-                    const pLower = pText.toLowerCase();
-                    const pPlain = pText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-                    const combined = (qText + ' ' + pPlain).toLowerCase();
-
-                    const isNoi = (q.skill && q.skill.trim().toLowerCase() === 'noi') || combined.indexOf('[nói]') !== -1 || combined.indexOf('[noi]') !== -1;
-                    if (isNoi) { engRangeEnd = -1; engCarrySkill = null; return 'SPEAKING'; }
-
-                    // 1. Kiểm tra kỹ năng Nghe (chỉ bắt media thật hoặc hiệu lệnh bài nghe, tránh bắt nhầm "listen to music/radio")
-                    const hasAudioEmbed = q.type === 'listening' || Boolean(q.audio) || (q.skill && q.skill.trim().toLowerCase() === 'nghe') ||
-                                          combined.indexOf('[audio:') !== -1 || combined.indexOf('[nghe]') !== -1 ||
-                                          /<audio\b/i.test(pText) || /<iframe[^>]+(?:drive\.google\.com|soundcloud|audio|mp3)/i.test(pText);
-                    const hasListenDirective = /\blisten\s+(?:carefully\s+)?(?:and\s+(?:decide|mark|choose|complete|fill|circle|tick|write|answer|match)|again\s+and|to\s+(?:the|a)\s+(?:recording|conversation|dialogue|talk|passage|audio|track|speaker|interview|announcement))\b/i.test(pPlain) ||
-                                               /^\s*(?:part\s+[ivx\d]+\s*[\.\:\-]?\s*)?listen\s+(?:and|to\s+(?:the|a)\s+(?:recording|conversation|dialogue|talk|audio))/i.test(qLower);
-
-                    if (hasAudioEmbed || hasListenDirective) {
-                        const rangeM = (pPlain + ' ' + qText).match(/(?:questions?|câu)\s*(\d+)\s*[\-–—~]+\s*(\d+)/i);
-                        engRangeEnd = (rangeM && Number(rangeM[2]) >= qNum) ? Number(rangeM[2]) : -1;
-                        engRangeSkill = engRangeEnd !== -1 ? 'LISTENING' : null;
-                        engCarrySkill = 'LISTENING';
-                        engCarryType = q.type || 'single';
-                        return 'LISTENING';
-                    }
-
-                    // 2. Nếu câu hiện tại đang nằm trong phạm vi (Questions X–Y) của một cụm Đọc/Nghe trước đó và không có passage mới
-                    if (pPlain.length === 0 && engRangeSkill && qNum <= engRangeEnd) {
-                        return engRangeSkill;
-                    }
-
-                    // 3. Ngữ âm (loại trừ Đồng nghĩa/Trái nghĩa và Tìm lỗi sai)
-                    const isMeaningOrError = /(closest|opposite)\s+in\s+meaning|(needs?\s+correction|correct\s+the\s+mistake|find\s+the\s+mistake)/i.test(qLower);
-                    if (!isMeaningOrError && /(different\s+sound|part\s+underlined|underlined\s+part\s+(?:is\s+)?pronounced|pronounced\s+differently|differs?\s+in\s+(?:pronunciation|primary\s+stress)|stress\s+pattern|stressed\s+syllable|main\s+stress|primary\s+stress)/i.test(qLower)) {
-                        engRangeEnd = -1; engCarrySkill = null;
-                        return 'PRONUNCIATION';
-                    }
-
-                    // 4. Kỹ năng Viết (chỉ áp dụng cho dạng essay hoặc short viết lại câu/sắp xếp từ)
-                    const isWritingPrompt = q.type === 'essay' || (
-                        q.type === 'short' && (
-                            /(rearrange\s+the|rewrite\s+the\s+sentence|complete\s+the\s+second\s+sentence|make\s+complete\s+sentences|words\s+in\s+capitals|do\s+not\s+change\s+the\s+given|combine\s+each\s+pair|sentence\s+transformation)/i.test(qLower) ||
-                            (/=>/.test(qText) && !/mistake/i.test(qLower))
-                        )
-                    );
-                    if (isWritingPrompt) {
-                        engRangeEnd = -1; engCarrySkill = null;
-                        return 'WRITING';
-                    }
-
-                    // 5. Kỹ năng Đọc hiểu / Đọc điền từ
-                    const hasReadingCue = /(fits?\s+the\s+blank|fill\s+(?:in\s+)?(?:each\s+)?blank|blank\s*\(\d+\)|read\s+the\s+(?:following\s+)?(?:text|passage)|according\s+to\s+the\s+(?:text|passage|writer|author)|main\s+(?:aim|idea|purpose)|best\s+title\s+for\s+(?:this|the)\s+(?:passage|text)|in\s+paragraph\s+\d|refer(?:s)?\s+to\s+in\s+the\s+passage)/i.test(combined);
-                    if (pPlain.length > 60 || hasReadingCue) {
-                        if (pPlain.length > 0) {
-                            const rangeM = pPlain.match(/(?:questions?|câu)\s*(\d+)\s*[\-–—~]+\s*(\d+)/i);
-                            engRangeEnd = (rangeM && Number(rangeM[2]) >= qNum) ? Number(rangeM[2]) : -1;
-                            engRangeSkill = engRangeEnd !== -1 ? 'READING' : null;
-                            engCarrySkill = 'READING';
-                            engCarryType = q.type || 'single';
-                        }
-                        return 'READING';
-                    }
-
-                    // 6. Giữ mạch dự phòng khi câu đầu cụm có passage Nghe/Đọc nhưng không ghi "(Questions X–Y)"
-                    if (pPlain.length === 0 && engCarrySkill && q.type === engCarryType) {
-                        if (engCarrySkill === 'LISTENING' && /^(decide\s+if|true\s+or\s+false|listen|answer\s+the\s+question)/i.test(qLower)) {
-                            return 'LISTENING';
-                        }
-                        if (engCarrySkill === 'READING' && /^(answer\s+the\s+question|fill\s+in\s+blank|choose\s+the\s+word\s+that\s+best\s+fits|according\s+to|what|when|where|who|why|how|which|is\s+|are\s+|do\s+|does\s+|did\s+)/i.test(qLower)) {
-                            return 'READING';
-                        }
-                        if (prevSkill === 'READING' && q.type === 'single' && /(writer|author|passage|paragraph|essay|title|not\s+true|not\s+mentioned|infer)/i.test(qLower)) {
-                            return 'READING';
+                        guide: function(startNum, endNum) {
+                            return 'Questions ' + startNum + ' – ' + endNum + ': Read aloud or record your spoken response clearly.';
                         }
                     }
-
-                    engRangeEnd = -1;
-                    engCarrySkill = null;
-                    return 'LEXICO_GRAMMAR';
-                };
-
-                let litInWriting = false;
-                const detectLiteratureSkill = function(q, rawIdx) {
-                    const qText = String(q.q || '');
-                    const qId = String(q.id || '').trim();
-                    const hasPassage = Boolean(q.passage && String(q.passage).trim().length > 20);
-
-                    // Nếu gặp ngữ liệu đọc mới -> quay về Đọc hiểu
-                    if (hasPassage && !/^\s*(phần\s*(ii|2)?\s*[\.\:\-]?\s*)?(viết|làm\s+văn)\b/i.test(qText)) {
-                        litInWriting = false;
-                        return 'DOC_HIEU';
-                    }
-
-                    if (q.type === 'essay') {
-                        const isWritingPrompt = /(^\s*(phần\s*(ii|2)?\s*[\.\:\-]?\s*)?(viết|làm\s+văn)\b|viết\s+(một\s+)?(bài\s+văn|đoạn\s+văn)|tạo\s+lập\s+văn\s+bản|tập\s+làm\s+văn|khoảng\s+\d{2,4}\s+(chữ|từ))/i.test(qText);
-                        const isWritingId = /^B0*\d+/i.test(qId) && rawIdx > 0;
-                        if (isWritingPrompt || isWritingId) {
-                            litInWriting = true;
-                            return 'VIET';
-                        }
-                        if (litInWriting) return 'VIET';
-                    }
-                    return 'DOC_HIEU';
                 };
 
                 const romanNums = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
                 const items = this.examData || [];
-                items.forEach(q => {
+                items.forEach(function(q) {
                     if (q && q.type === 'listening') { q.type = 'single'; q.skill = 'nghe'; }
                 });
 
                 const isNaturalSci = /(toán|vật\s*l[íý]|h[óo]a|sinh|khoa\s*học\s*tự\s*nhiên|khtn|tin\s*học)/i.test(subjName) ||
                                      ['math', 'physics', 'chemistry', 'biology'].indexOf(firstQSubj) !== -1;
-                const hasFormat2025 = !isEnglishExam && !isLiteratureExam && items.some(q => q && (q.type === 'tf' || q.type === 'short'));
+                const hasFormat2025 = !isEnglishExam && items.some(function(q) { return q && (q.type === 'tf' || q.type === 'short'); });
 
                 const groups = [];
                 let curGroup = null;
-                let lastEngSkill = null;
                 let manualPartTitle = '';
+                let hasAnyExplicit = false;
 
-                items.forEach((q, rawIdx) => {
+                items.forEach(function(q, rawIdx) {
                     const qRawStr = String(q.q || '');
                     const partTagMatch = qRawStr.match(/^\s*\[(?:PART|SECTION)\s*:\s*([^\]]+)\]/i);
                     if (partTagMatch && partTagMatch[1]) {
@@ -2019,15 +1854,17 @@
                     }
                     const explicitSec = q.section ? String(q.section).trim() : manualPartTitle;
 
-                    const isNoi = (q.skill && q.skill.trim().toLowerCase() === 'noi') || (qRawStr.toLowerCase().indexOf('[nói]') !== -1 || qRawStr.toLowerCase().indexOf('[noi]') !== -1);
+                    const isNoi = (q.skill && q.skill.trim().toLowerCase() === 'noi') ||
+                                  (qRawStr.toLowerCase().indexOf('[nói]') !== -1 || qRawStr.toLowerCase().indexOf('[noi]') !== -1);
                     const baseType = q.type || 'single';
                     let secKey = null;
                     let customMeta = null;
 
                     if (explicitSec) {
+                        hasAnyExplicit = true;
                         secKey = 'CUSTOM_' + explicitSec;
-                        const baseM = sectionMeta[baseType] || sectionMeta.single;
-                        const cleanedSec = explicitSec.replace(/^(PHẦN|PART)?\s*[IVX]+\s*[\.\:\-]\s*/i, '');
+                        const baseM = sectionMeta[isNoi ? 'speaking' : baseType] || sectionMeta.single;
+                        const cleanedSec = explicitSec.replace(/^(?:[A-D]\s*[\.\)]\s*)?(?:(?:PHẦN|PART)\s+(?:[IVX]+|\d+)(?=\s|[\.\:\-\(]|$)\s*[\.\:\-]?\s*|[IVX]+\s*[\.\:\-]\s*)/i, '');
                         customMeta = {
                             title: cleanedSec,
                             cls: baseM.cls,
@@ -2036,17 +1873,11 @@
                                 ? function(s, e) { return 'Questions ' + s + ' – ' + e + ': Complete the tasks as directed.'; }
                                 : baseM.guide
                         };
-                    } else if (isEnglishExam) {
-                        const engKey = detectEnglishSkill(q, rawIdx, lastEngSkill);
-                        lastEngSkill = engKey;
-                        secKey = 'ENG_' + engKey;
-                        customMeta = englishSkillMeta[engKey] || englishSkillMeta.LEXICO_GRAMMAR;
-                    } else if (isLiteratureExam) {
-                        const litKey = detectLiteratureSkill(q, rawIdx);
-                        secKey = 'LIT_' + litKey;
-                        customMeta = literatureMeta[litKey] || literatureMeta.DOC_HIEU;
+                    } else if (isNoi) {
+                        secKey = 'speaking';
+                        customMeta = sectionMeta.speaking;
                     } else {
-                        secKey = isNoi ? null : baseType;
+                        secKey = baseType;
                         customMeta = sectionMeta[baseType] || sectionMeta.single;
                     }
 
@@ -2055,7 +1886,7 @@
                         const prefix = isEnglishExam ? ('PART ' + roman + '. ') : ('PHẦN ' + roman + '. ');
                         const firstIdStr = String(q.id || '').trim();
                         const idStartsAtOne = /^(B|TL|BT|CAU|C|Q)?0*1([a-zA-Z_].*)?$/i.test(firstIdStr) && rawIdx > 0;
-                        const resetGroupNum = hasFormat2025 || (!isEnglishExam && !isLiteratureExam && baseType === 'essay' && (idStartsAtOne || (isNaturalSci && !/\d{2,}/.test(firstIdStr))));
+                        const resetGroupNum = hasFormat2025 || (!isEnglishExam && baseType === 'essay' && (idStartsAtOne || (isNaturalSci && !/\d{2,}/.test(firstIdStr))));
                         const unitWord = (/^B0*\d+/i.test(firstIdStr) && baseType === 'essay') ? 'Bài' : 'Câu';
 
                         curGroup = {
@@ -2086,8 +1917,14 @@
                     });
                 });
 
+                // Nếu đề chỉ có đúng 1 dạng câu hỏi và không gắn thẻ [PART: ...] -> hiển thị liền mạch 1 -> N, không vẽ banner thừa
+                if (groups.length === 1 && !hasAnyExplicit) {
+                    groups[0].secKey = null;
+                    groups[0].heading = isEnglishExam ? 'DANH SÁCH CÂU HỎI' : 'PHIẾU TRẢ LỜI';
+                }
+
                 const entryByQId = new Map();
-                groups.forEach(g => {
+                groups.forEach(function(g) {
                     const firstNum = g.entries.length ? g.entries[0].displayNum : 1;
                     const lastNum = g.entries.length ? g.entries[g.entries.length - 1].displayNum : firstNum;
                     let rawGuide = g.secKey ? g.guideFn(firstNum, lastNum) : '';
@@ -2095,7 +1932,7 @@
                         rawGuide = rawGuide.replace(/\bcâu\b/g, 'bài');
                     }
                     g.guideText = rawGuide;
-                    g.entries.forEach(ent => {
+                    g.entries.forEach(function(ent) {
                         ent.group = g;
                         entryByQId.set(String(ent.q.id), ent);
                     });
@@ -2128,6 +1965,22 @@
                         displayQuestion = parts[0].trim();
                         scriptContent = parts[1].trim();
                     }
+
+                    // Bóc tách điểm tường minh từ đề gốc (không tự phán đoán)
+                 let explicitPointLabel = "";
+                 const ptMatch = displayQuestion.match(/^\s*[\(\[]\s*(\d+(?:[.,]\d+)?)\s*(điểm|diem|đ|pts?|points?)\s*[\)\]]\s*[:\-.]?\s*/i);
+                 if (ptMatch && ptMatch[1]) {
+                     const isEngUnit = /^pt|^point/i.test(ptMatch[2]);
+                     explicitPointLabel = isEngUnit ? (ptMatch[1].replace(',', '.') + ' pts') : (ptMatch[1].replace('.', ',') + ' điểm');
+                     displayQuestion = displayQuestion.slice(ptMatch[0].length).trim();
+                 } else if (q.weight !== undefined && q.weight !== null && !isNaN(parseFloat(q.weight)) && parseFloat(q.weight) > 0) {
+                     explicitPointLabel = plan.isEnglishExam
+                         ? (String(parseFloat(q.weight)) + ' pts')
+                         : (String(parseFloat(q.weight)).replace('.', ',') + ' điểm');
+                 }
+                 const pointBadge = explicitPointLabel
+                     ? `<span class="ml-2 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black shadow-sm">${Utils.escapeHTML(explicitPointLabel)}</span>`
+                     : '';
 
                     const isInlineGap = (q.type === 'short' && displayQuestion.indexOf('[___]') !== -1);
                     if (isInlineGap) {
@@ -2168,7 +2021,7 @@
                     } else { 
                         html += `<div data-review-status="${reviewStatus}" class="q-item-container paper-bg p-4 md:p-8 rounded-2xl shadow-xl border border-slate-200 relative overflow-hidden mb-6 md:mb-8" id="q-block-${q.id}">`; 
                     }
-                    html += blockStatus; html += `<div class="flex items-center mb-4 relative z-10"><span class="bg-slate-800 text-white px-3 py-1 rounded-lg text-xs font-black uppercase shadow-sm">${ent.fullLabel || ('Câu ' + qLabelNum)}</span>${typeBadge}</div>`;
+                    html += blockStatus; html += `<div class="flex flex-wrap items-center mb-4 relative z-10"><span class="bg-slate-800 text-white px-3 py-1 rounded-lg text-xs font-black uppercase shadow-sm">${ent.fullLabel || ('Câu ' + qLabelNum)}</span>${pointBadge}${typeBadge}</div>`;
                     
                     if (q.passage) {
                         const cleanPassage = String(q.passage).replace(/\[AUDIO:[^\]]+\]/gi, '').trim();
