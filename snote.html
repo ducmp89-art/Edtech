@@ -105,11 +105,11 @@
         .toast-enter { -webkit-animation: slideUp 0.3s ease-out forwards; animation: slideUp 0.3s ease-out forwards; }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 h-full flex flex-col md:flex-row overflow-hidden relative">
+<body class="bg-slate-50 text-slate-800 h-full flex flex-col lg:flex-row overflow-hidden relative">
 
-    <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-40 hidden md:hidden transition-opacity"></div>
+    <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/50 z-40 hidden lg:hidden transition-opacity"></div>
 
-    <aside id="sidebar" class="fixed md:relative top-0 left-0 w-[300px] md:w-[340px] md:min-w-[340px] md:max-w-[340px] bg-white border-r border-slate-200 flex flex-col h-full shrink-0 shadow-2xl md:shadow-sm z-50 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+    <aside id="sidebar" class="fixed lg:relative top-0 bottom-0 left-0 w-[300px] lg:w-[340px] lg:min-w-[340px] lg:max-w-[340px] bg-white border-r border-slate-200 flex flex-col h-full shrink-0 shadow-2xl lg:shadow-sm z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
         <div class="p-4 border-b border-slate-100 flex items-center justify-between">
             <div class="flex items-center space-x-3">
                 <div class="bg-blue-600 text-white w-9 h-9 rounded-lg flex items-center justify-center font-bold text-lg shadow">S</div>
@@ -118,8 +118,8 @@
                     <p class="text-[10px] text-slate-400">Gia sư AI & Sổ tay GDPT</p>
                 </div>
             </div>
-            <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-rose-500 p-2 text-xl"><i class="fa-solid fa-xmark"></i></button>
-            <span class="hidden md:inline-block bg-purple-50 text-purple-600 text-[10px] px-2 py-1 rounded-full font-bold border border-purple-200"><i class="fa-solid fa-rocket mr-1"></i>V21 Async</span>
+            <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-rose-500 p-2 text-xl"><i class="fa-solid fa-xmark"></i></button>
+            <span class="hidden lg:inline-block bg-purple-50 text-purple-600 text-[10px] px-2 py-1 rounded-full font-bold border border-purple-200"><i class="fa-solid fa-rocket mr-1"></i>V21 Async</span>
         </div>
 
         <div class="p-3 border-b border-slate-100 bg-slate-50 space-y-2">
@@ -161,11 +161,11 @@
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-white relative w-full">
         <header class="px-4 py-3 md:px-6 border-b border-slate-200 flex justify-between items-center bg-white shadow-xs shrink-0 w-full">
             <div class="flex items-center space-x-3 overflow-hidden">
-                <button id="mobile-menu-btn" onclick="toggleSidebar()" class="md:hidden text-slate-600 hover:text-blue-600 text-xl p-1 shrink-0"><i class="fa-solid fa-bars"></i></button>
+                <button id="mobile-menu-btn" onclick="toggleSidebar()" class="lg:hidden text-slate-600 hover:text-blue-600 text-xl p-1 shrink-0"><i class="fa-solid fa-bars"></i></button>
                 <div class="text-xs text-slate-500 truncate" id="lesson-breadcrumbs"><span>Chọn bài học</span></div>
             </div>
             <div class="flex items-center space-x-2 shrink-0">
-                <div class="flex items-center space-x-1.5 md:hidden">
+                <div class="flex items-center space-x-1.5 lg:hidden">
                     <a href="exam.html" class="bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2.5 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1.5"><i class="fa-solid fa-gamepad"></i> Luyện Tập</a>
                     <a href="arena.html" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-2.5 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1.5"><i class="fa-solid fa-building-columns"></i> Arena</a>
                 </div>
