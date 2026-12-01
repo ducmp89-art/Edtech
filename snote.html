@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>S-Note Pro 2026 | Hệ Thống Sổ Tay Điện Tử</title>
     
-    <!-- 1. BẢN FALLBACK CHO IOS 12 (Sẽ gánh giao diện khi không nạp CDN v3) -->
+    <!-- 1. BẢN FALLBACK CHO IOS 12 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
     
-    <!-- 2. BẢN CHÍNH CDN CHO PC/ANDROID HIỆN ĐẠI (Tải có điều kiện) -->
+    <!-- 2. BẢN CHÍNH CDN CHO PC/ANDROID HIỆN ĐẠI -->
     <script>
         (function() {
             var isOldIOS = /iP(ad|hone|od).+(OS 1[0-2]_|Version\/1[0-2])/i.test(navigator.userAgent);
@@ -34,13 +34,14 @@
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
     
-    <!-- ĐÃ FIX: Ghim cứng version marked.js xuống bản 4.3.0 an toàn (hỗ trợ ES5/ES6) để tránh lỗi SyntaxError trên iOS 12 -->
+    <!-- Ghim cứng marked.js v4.3.0 an toàn cho iOS 12 -->
     <script src="https://cdn.jsdelivr.net/npm/marked@4.3.0/marked.min.js"></script>
+    <!-- KHUNG MỤC LỤC CHUẨN GDPT 2018 ĐA KHỐI / ĐA MÔN -->
+    <script src="data/snote_catalog.js"></script>
     <!-- FIREBASE REALTIME SYNC (Tương thích iOS 12) -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     
-    <!-- Tối ưu riêng cho Apple / Safari -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="S-Note 2026">
@@ -56,38 +57,48 @@
         .border-slate-100 { border-color: #f1f5f9 !important; } .border-slate-200 { border-color: #e2e8f0 !important; } .border-slate-300 { border-color: #cbd5e1 !important; }
 
         .bg-emerald-50 { background-color: #ecfdf5 !important; } .bg-emerald-100 { background-color: #d1fae5 !important; } .bg-emerald-200 { background-color: #a7f3d0 !important; } .bg-emerald-500 { background-color: #10b981 !important; } .bg-emerald-600 { background-color: #059669 !important; }
-        .text-emerald-500 { color: #10b981 !important; } .text-emerald-600 { color: #059669 !important; } .text-emerald-800 { color: #065f46 !important; }
+        .text-emerald-500 { color: #10b981 !important; } .text-emerald-600 { color: #059669 !important; } .text-emerald-700 { color: #047857 !important; } .text-emerald-800 { color: #065f46 !important; }
         .border-emerald-200 { border-color: #a7f3d0 !important; } .border-emerald-400 { border-color: #34d399 !important; } .border-emerald-500 { border-color: #10b981 !important; }
 
-        .bg-rose-50 { background-color: #fff1f2 !important; } .bg-rose-200 { background-color: #fecdd3 !important; } .bg-rose-500 { background-color: #f43f5e !important; } .bg-rose-600 { background-color: #e11d48 !important; }
-        .text-rose-500 { color: #f43f5e !important; } .text-rose-700 { color: #be123c !important; } .text-rose-800 { color: #9f1239 !important; }
+        .bg-rose-50 { background-color: #fff1f2 !important; } .bg-rose-100 { background-color: #ffe4e6 !important; } .bg-rose-200 { background-color: #fecdd3 !important; } .bg-rose-500 { background-color: #f43f5e !important; } .bg-rose-600 { background-color: #e11d48 !important; }
+        .text-rose-500 { color: #f43f5e !important; } .text-rose-600 { color: #e11d48 !important; } .text-rose-700 { color: #be123c !important; } .text-rose-800 { color: #9f1239 !important; }
         .border-rose-200 { border-color: #fecdd3 !important; } .border-rose-400 { border-color: #fb7185 !important; } .border-rose-500 { border-color: #f43f5e !important; }
 
-        .bg-amber-50 { background-color: #fffbeb !important; } .bg-amber-400 { background-color: #fbbf24 !important; }
-        .text-amber-300 { color: #fcd34d !important; } .text-amber-400 { color: #fbbf24 !important; } .text-amber-500 { color: #f59e0b !important; } .text-amber-700 { color: #b45309 !important; }
-        .border-amber-100 { border-color: #fef3c7 !important; } .border-amber-400 { border-color: #fbbf24 !important; }
+        .bg-amber-50 { background-color: #fffbeb !important; } .bg-amber-100 { background-color: #fef3c7 !important; } .bg-amber-400 { background-color: #fbbf24 !important; } .bg-amber-500 { background-color: #f59e0b !important; }
+        .text-amber-300 { color: #fcd34d !important; } .text-amber-400 { color: #fbbf24 !important; } .text-amber-500 { color: #f59e0b !important; } .text-amber-700 { color: #b45309 !important; } .text-amber-800 { color: #92400e !important; }
+        .border-amber-100 { border-color: #fef3c7 !important; } .border-amber-200 { border-color: #fde68a !important; } .border-amber-400 { border-color: #fbbf24 !important; } .border-amber-500 { border-color: #f59e0b !important; }
 
-        /* Bảo vệ nền nút Gradient Luyện Tập trên iOS 12 */
+        .bg-indigo-50 { background-color: #eef2ff !important; } .bg-indigo-100 { background-color: #e0e7ff !important; } .bg-indigo-600 { background-color: #4f46e5 !important; } .bg-indigo-700 { background-color: #4338ca !important; }
+        .text-indigo-500 { color: #6366f1 !important; } .text-indigo-600 { color: #4f46e5 !important; } .text-indigo-700 { color: #4338ca !important; } .text-indigo-800 { color: #3730a3 !important; }
+        .border-indigo-200 { border-color: #c7d2fe !important; } .border-indigo-400 { border-color: #818cf8 !important; }
+
+        .bg-purple-50 { background-color: #faf5ff !important; } .bg-purple-600 { background-color: #9333ea !important; }
+        .text-purple-600 { color: #9333ea !important; } .text-purple-700 { color: #7e22ce !important; }
+        .border-purple-200 { border-color: #e9d5ff !important; }
+
+        /* Bảo vệ nền nút Gradient trên iOS 12 */
         .ios12-fallback .from-rose-500 { background: linear-gradient(90deg, #f43f5e, #f97316) !important; }
+        .ios12-fallback .from-indigo-600 { background: linear-gradient(90deg, #4f46e5, #7e22ce) !important; }
 
         /* Nền & viền trong suốt */
         .bg-slate-50\/50 { background-color: rgba(248, 250, 252, 0.5) !important; } .bg-slate-50\/60 { background-color: rgba(248, 250, 252, 0.6) !important; } .bg-slate-50\/95 { background-color: rgba(248, 250, 252, 0.95) !important; }
         .bg-slate-100\/90 { background-color: rgba(241, 245, 249, 0.9) !important; } .bg-slate-900\/50 { background-color: rgba(15, 23, 42, 0.5) !important; } .bg-slate-900\/80 { background-color: rgba(15, 23, 42, 0.8) !important; } .bg-slate-950\/80 { background-color: rgba(2, 6, 23, 0.8) !important; }
         .bg-blue-50\/50 { background-color: rgba(239, 246, 255, 0.5) !important; } .bg-blue-50\/60 { background-color: rgba(239, 246, 255, 0.6) !important; }
         .bg-amber-50\/60 { background-color: rgba(255, 251, 235, 0.6) !important; } .bg-amber-50\/70 { background-color: rgba(255, 251, 235, 0.7) !important; }
+        .bg-indigo-50\/60 { background-color: rgba(238, 242, 255, 0.6) !important; }
         .border-slate-200\/60 { border-color: rgba(226, 232, 240, 0.6) !important; } .border-slate-200\/80 { border-color: rgba(226, 232, 240, 0.8) !important; } .border-amber-200\/80 { border-color: rgba(253, 230, 138, 0.8) !important; }
 
         /* Tiện ích & kích thước đặc thù */
         .shrink-0 { flex-shrink: 0 !important; }
         .text-\[8px\] { font-size: 8px !important; line-height: 12px !important; } .text-\[9px\] { font-size: 9px !important; line-height: 13px !important; } .text-\[10px\] { font-size: 10px !important; line-height: 14px !important; } .text-\[11px\] { font-size: 11px !important; line-height: 16px !important; } .text-\[13px\] { font-size: 13px !important; line-height: 18px !important; } .text-\[15px\] { font-size: 15px !important; line-height: 22px !important; }
         .w-\[300px\] { width: 300px !important; } .w-\[340px\] { width: 340px !important; } .min-w-\[340px\] { min-width: 340px !important; } .max-w-\[340px\] { max-width: 340px !important; }
-        .z-\[40\] { z-index: 40 !important; } .z-\[50\] { z-index: 50 !important; } .z-\[100\] { z-index: 100 !important; } .z-\[110\] { z-index: 110 !important; }
+        .z-\[40\] { z-index: 40 !important; } .z-\[50\] { z-index: 50 !important; } .z-\[80\] { z-index: 80 !important; } .z-\[90\] { z-index: 90 !important; } .z-\[100\] { z-index: 100 !important; } .z-\[110\] { z-index: 110 !important; }
         .shadow-xs { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important; } .shadow-2xs { box-shadow: 0 1px 1px 0 rgba(0, 0, 0, 0.05) !important; }
         .backdrop-blur-sm { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); } .backdrop-blur-md { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 
         html, body { height: 100%; height: -webkit-fill-available; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-        #lesson-tree, #main-scroll-area, #se-scroll-area { -webkit-overflow-scrolling: touch; }
+        #lesson-tree, #main-scroll-area, #se-scroll-area, #ai-drawer-body { -webkit-overflow-scrolling: touch; }
         .tab-btn.active { border-bottom: 2px solid #2563eb; color: #1d4ed8; font-weight: 700; }
         .lesson-item.active { background-color: #dbeafe; color: #1e40af; font-weight: 600; border-left: 3px solid #2563eb; }
         .katex { font-size: 1.08em; }
@@ -97,9 +108,14 @@
         .markdown-body h3 { font-size: 1.15rem; color: #1e3a8a; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.25rem; }
         .markdown-body p { margin-bottom: 0.75rem; line-height: 1.7; color: #334155; }
         .markdown-body ul { list-style-type: disc; padding-left: 1.5rem; margin-bottom: 0.75rem; }
+        .markdown-body ol { list-style-type: decimal; padding-left: 1.5rem; margin-bottom: 0.75rem; }
+        .markdown-body table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 14px; }
+        .markdown-body th, .markdown-body td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+        .markdown-body th { background-color: #f1f5f9; font-weight: 700; color: #1e293b; }
         .markdown-body blockquote { border-left: 4px solid #f59e0b; background-color: #fffbeb; padding: 0.75rem 1rem; border-radius: 0 0.5rem 0.5rem 0; margin-bottom: 1rem; }
         .katex-display { overflow-x: auto; overflow-y: hidden; padding-bottom: 5px; }
-        @media print { aside, header, #nav-tabs, .btn-action, #toast-container, #ai-tooltip, #mobile-menu-btn { display: none !important; } main { overflow: visible !important; height: auto !important; max-width: 100% !important; padding: 0 !important; } .exam-card { break-inside: avoid; border: none !important; box-shadow: none !important; margin-bottom: 2rem !important; } .bg-blue-50, .bg-amber-50, .bg-slate-50 { background-color: transparent !important; border: 1px solid #e2e8f0 !important; } body { background: white !important; color: black !important; } }
+        @media (min-width: 640px) { .ai-drawer-width { width: 460px !important; } }
+        @media print { aside, header, #nav-tabs, #self-assessment-bar, .ai-tab-toolbar, #ai-drawer, #ai-drawer-overlay, .btn-action, #toast-container, #ai-tooltip, #mobile-menu-btn { display: none !important; } main { overflow: visible !important; height: auto !important; max-width: 100% !important; padding: 0 !important; } .exam-card { break-inside: avoid; border: none !important; box-shadow: none !important; margin-bottom: 2rem !important; } .bg-blue-50, .bg-amber-50, .bg-slate-50 { background-color: transparent !important; border: 1px solid #e2e8f0 !important; } body { background: white !important; color: black !important; } }
         @-webkit-keyframes slideUp { from { -webkit-transform: translateY(100%); opacity: 0; } to { -webkit-transform: translateY(0); opacity: 1; } }
         @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         .toast-enter { -webkit-animation: slideUp 0.3s ease-out forwards; animation: slideUp 0.3s ease-out forwards; }
@@ -119,28 +135,32 @@
                 </div>
             </div>
             <button onclick="toggleSidebar()" class="lg:hidden text-slate-400 hover:text-rose-500 p-2 text-xl"><i class="fa-solid fa-xmark"></i></button>
-            <span class="hidden lg:inline-block bg-purple-50 text-purple-600 text-[10px] px-2 py-1 rounded-full font-bold border border-purple-200"><i class="fa-solid fa-rocket mr-1"></i>V21 Async</span>
+            <span class="hidden lg:inline-block bg-purple-50 text-purple-600 text-[10px] px-2 py-1 rounded-full font-bold border border-purple-200"><i class="fa-solid fa-sparkles mr-1"></i>V23 Hybrid AI</span>
         </div>
 
         <div class="p-3 border-b border-slate-100 bg-slate-50 space-y-2">
+            <!-- BỘ CHỌN ĐA KHỐI / ĐA MÔN THÔNG MINH -->
             <div class="flex space-x-2">
-                <select id="filter-grade" onchange="applyFilter()" class="w-1/2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-blue-500">
-                    <option value="10" selected>Lớp 10</option>
-                    <option value="8">Lớp 8</option>
-                </select>
-                <select id="filter-subject" onchange="applyFilter()" class="w-1/2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-blue-500">
-                    <option value="MATH" selected>Toán học</option>
-                    <option value="PHY">Vật lý</option>
-                    <option value="LIT">Ngữ văn</option>
-                    <option value="ENG">Tiếng Anh</option>
-                </select>
+                <select id="filter-grade" onchange="onGradeChange()" class="w-5/12 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-blue-500"></select>
+                <select id="filter-subject" onchange="applyFilter()" class="w-7/12 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-blue-500"></select>
             </div>
             <div class="relative">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
                 <input type="text" id="search-input" onkeyup="applyFilter()" placeholder="Tìm kiếm bài học..." class="w-full bg-white border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-base outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
             </div>
 
-            <div class="mt-3 pt-3 border-t border-slate-200/60 space-y-2">
+            <!-- BỘ LỌC LỖ HỔNG TỰ ĐÁNH GIÁ & THÊM CHUYÊN ĐỀ MỚI -->
+            <div id="assessment-filter-bar" class="pt-1">
+                <div class="flex flex-wrap items-center">
+                    <button type="button" id="sa-filter-all" onclick="SelfAssessmentEngine.setFilter('all')" class="mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-slate-800 text-white border-slate-800">Tất cả (<span id="sa-cnt-all">0</span>)</button>
+                    <button type="button" id="sa-filter-red" onclick="SelfAssessmentEngine.setFilter('red')" class="mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-white text-rose-600 border-rose-200 hover:bg-rose-50">🔴 Chưa nắm (<span id="sa-cnt-red">0</span>)</button>
+                    <button type="button" id="sa-filter-yellow" onclick="SelfAssessmentEngine.setFilter('yellow')" class="mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-white text-amber-700 border-amber-200 hover:bg-amber-50">🟡 Hay sai (<span id="sa-cnt-yellow">0</span>)</button>
+                    <button type="button" id="sa-filter-green" onclick="SelfAssessmentEngine.setFilter('green')" class="mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50">🟢 Vững (<span id="sa-cnt-green">0</span>)</button>
+                    <button type="button" onclick="SnoteCatalogManager.promptAddTopic()" class="mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100" title="Thêm bài học hoặc chuyên đề mới vào môn này">➕ Thêm bài</button>
+                </div>
+            </div>
+
+            <div class="mt-2 pt-2.5 border-t border-slate-200/60 space-y-2">
                 <a href="exam.html" class="w-full bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 hover:to-orange-600 text-white font-black py-2.5 px-4 rounded-xl flex items-center justify-center space-x-2 shadow-[0_4px_15px_rgba(244,63,94,0.3)] transition-transform hover:scale-[1.02] active:scale-95 text-xs md:text-[13px] uppercase tracking-wide">
                     <i class="fa-solid fa-gamepad text-lg animate-pulse"></i> Luyện Tập (EduMaster)
                 </a>
@@ -154,7 +174,7 @@
 
         <div class="p-3 border-t border-slate-100 bg-white text-xs text-slate-400 flex justify-between items-center">
             <span id="data-count">Hệ thống đang quét Data...</span>
-            <span class="flex items-center space-x-1 text-emerald-600 font-medium"><i class="fa-solid fa-circle text-[8px] animate-pulse"></i> Auto-Sync</span>
+            <span id="ai-quota-badge" class="flex items-center space-x-1 text-indigo-600 font-bold"><i class="fa-solid fa-sparkles text-[10px]"></i> AI Sẵn sàng</span>
         </div>
     </aside>
 
@@ -165,9 +185,12 @@
                 <div class="text-xs text-slate-500 truncate" id="lesson-breadcrumbs"><span>Chọn bài học</span></div>
             </div>
             <div class="flex items-center space-x-2 shrink-0">
+                <button type="button" onclick="SnoteAIEngine.openFreeChat()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-robot"></i> <span class="hidden sm:inline">Gia sư AI</span>
+                </button>
                 <div class="flex items-center space-x-1.5 lg:hidden">
-                    <a href="exam.html" class="bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2.5 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1.5"><i class="fa-solid fa-gamepad"></i> Luyện Tập</a>
-                    <a href="arena.html" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-2.5 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1.5"><i class="fa-solid fa-building-columns"></i> Arena</a>
+                    <a href="exam.html" class="bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2.5 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1"><i class="fa-solid fa-gamepad"></i> <span>Luyện</span></a>
+                    <a href="arena.html" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-2.5 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1"><i class="fa-solid fa-building-columns"></i> <span>Arena</span></a>
                 </div>
             </div>
         </header>
@@ -178,18 +201,59 @@
                 <h2 class="text-xl md:text-3xl font-extrabold text-slate-900 leading-tight" id="lesson-title">Chào mừng bạn đến với S-Note 2026</h2>
             </div>
 
-            <div class="flex border-b border-slate-200 mb-6 space-x-2 overflow-x-auto whitespace-nowrap scrollbar-hide pb-1" id="nav-tabs" style="display: none;">
+            <!-- THANH TỰ ĐÁNH GIÁ NĂNG LỰC & GHI CHÚ LỖI HAY MẮC -->
+            <div id="self-assessment-bar" class="hidden mb-5 p-3.5 md:p-4 bg-slate-50 border border-slate-200 rounded-2xl shadow-2xs">
+                <div class="flex flex-col md:flex-row md:items-center justify-between">
+                    <div class="flex items-center space-x-2 mb-2 md:mb-0">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700"><i class="fa-solid fa-traffic-light text-blue-600 mr-1.5"></i>Tự đánh giá mức độ hiểu bài:</span>
+                        <span id="sa-sync-status" class="text-[10px] font-bold text-emerald-600 hidden">✓ Đã lưu</span>
+                    </div>
+                    <div class="flex flex-wrap items-center">
+                        <button type="button" id="sa-btn-green" onclick="SelfAssessmentEngine.setStatus('green')" class="mr-1.5 mb-1 md:mb-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50">🟢 Đã nắm vững</button>
+                        <button type="button" id="sa-btn-yellow" onclick="SelfAssessmentEngine.setStatus('yellow')" class="mr-1.5 mb-1 md:mb-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-amber-700 border-amber-200 hover:bg-amber-50">🟡 Hay sai / Tạm</button>
+                        <button type="button" id="sa-btn-red" onclick="SelfAssessmentEngine.setStatus('red')" class="mb-1 md:mb-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-rose-600 border-rose-200 hover:bg-rose-50">🔴 Chưa nắm được</button>
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-2">
+                    <div class="flex-1 relative">
+                        <input type="text" id="sa-note-input" placeholder="Ghi chú kiến thức cốt lõi dễ mắc lỗi (VD: Hay sai dấu ngoặc, nhầm tỉ số Thalès...)" class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs md:text-sm font-medium text-slate-700 outline-none focus:border-blue-500" onkeypress="if(event.key === 'Enter') SelfAssessmentEngine.saveNote(true)" onblur="SelfAssessmentEngine.saveNote(false)">
+                    </div>
+                    <button type="button" onclick="SelfAssessmentEngine.saveNote(true)" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-xs shrink-0">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> Lưu ghi chú
+                    </button>
+                    <button type="button" onclick="SnoteWeaknessTutor.askNow(this, false)" class="ml-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow-xs transition shrink-0 flex items-center space-x-1.5" title="Lưu ghi chú và nhờ AI giải thích riêng đúng điểm bạn chưa hiểu">
+                    <i class="fa-solid fa-stethoscope"></i><span>AI Giải đáp ngay</span>
+                </button>
+                </div>
+            </div>
+            <!-- KHUNG AI GIẢI ĐÁP RIÊNG THEO LỖ HỔNG CÁ NHÂN (KHÔNG ẢNH HƯỞNG KHO CHUNG) -->
+            <div id="sa-ai-fix-box" class="hidden mt-3 p-4 bg-indigo-50/70 border border-indigo-200 rounded-xl text-sm text-slate-800 space-y-3"></div>
+
+            <div class="flex border-b border-slate-200 mb-4 space-x-2 overflow-x-auto whitespace-nowrap scrollbar-hide pb-1" id="nav-tabs" style="display: none;">
                 <button onclick="switchTab('theory')" id="tab-theory-btn" class="tab-btn active px-3 md:px-4 py-2.5 text-xs md:text-sm text-slate-600 transition flex items-center space-x-2 shrink-0"><i class="fa-solid fa-book-open"></i> Lý thuyết</button>
                 <button onclick="switchTab('tips')" id="tab-tips-btn" class="tab-btn px-3 md:px-4 py-2.5 text-xs md:text-sm text-slate-600 transition flex items-center space-x-2 shrink-0"><i class="fa-solid fa-bolt text-amber-500"></i> Bí kíp</button>
                 <button onclick="switchTab('practice')" id="tab-practice-btn" class="tab-btn px-3 md:px-4 py-2.5 text-xs md:text-sm text-slate-600 transition flex items-center space-x-2 shrink-0"><i class="fa-solid fa-layer-group text-emerald-600"></i> Bài tập Mẫu</button>
                 <button onclick="switchTab('exam')" id="tab-exam-btn" class="tab-btn px-3 md:px-4 py-2.5 text-xs md:text-sm text-slate-600 transition flex items-center space-x-2 shrink-0"><i class="fa-solid fa-file-pen text-rose-500"></i> Bài tập Tổng hợp</button>
             </div>
 
+            <!-- THANH CHẾ ĐỘ PROMPT & KIỂM ĐỊNH CHẤT LƯỢNG (CHUẨN KNTT 2026-2027) -->
+            <div id="ai-tab-toolbar" class="ai-tab-toolbar hidden mb-4 p-2.5 bg-indigo-50/60 border border-indigo-200 rounded-xl flex flex-col space-y-2">
+                <div class="flex flex-wrap items-center justify-between">
+                    <div id="ai-tab-buttons" class="flex flex-wrap items-center"></div>
+                    <div class="flex items-center space-x-1.5 mt-1 sm:mt-0">
+                        <span id="ai-source-badge" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600">📘 Bản Local</span>
+                        <button type="button" id="ai-btn-report" onclick="SnoteQAValidator.promptReportIssue()" class="hidden text-[10px] font-bold px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition" title="Báo cho giáo viên nếu phát hiện nghi ngờ sai sót"><i class="fa-solid fa-flag mr-1"></i>Báo lỗi</button>
+                        <button type="button" id="ai-btn-regen" onclick="SnoteAIEngine.regenerateCurrentSlot()" class="hidden text-[10px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition" title="Yêu cầu AI biên soạn lại"><i class="fa-solid fa-rotate mr-1"></i>Tạo mới</button>
+                    </div>
+                </div>
+                <div id="ai-qa-banner" class="hidden text-[11px] px-3 py-1.5 rounded-lg border font-medium"></div>
+            </div>
+
             <div id="empty-state" class="text-center py-20 px-4">
                 <div class="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto text-2xl mb-4 shadow-sm"><i class="fa-solid fa-rocket"></i></div>
-                <h3 class="text-lg font-bold text-slate-800">Bộ Khung Ultimate Đã Sẵn Sàng</h3>
-                <p class="text-xs text-slate-500 mt-2 md:hidden">Bấm nút Menu (☰) góc trái để chọn bài học.</p>
-                <p class="text-sm text-slate-500 mt-2 hidden md:block">Hãy tạo các file JSON/JS và bỏ vào thư mục tương ứng. Hệ thống sẽ tự động bắt dữ liệu.</p>
+                <h3 class="text-lg font-bold text-slate-800">Bộ Khung S-Note Hybrid AI Đã Sẵn Sàng</h3>
+                <p class="text-xs text-slate-500 mt-2 md:hidden">Bấm nút Menu (☰) góc trái để chọn Khối, Môn và Bài học.</p>
+                <p class="text-sm text-slate-500 mt-2 hidden md:block">Chọn Khối lớp & Môn học ở cột bên trái để học, tự đánh giá điểm yếu và dùng chế độ AI sinh tài nguyên trực tuyến tại chỗ.</p>
             </div>
 
             <div id="pane-theory" class="markdown-body bg-white border border-slate-200 rounded-2xl p-4 md:p-8 shadow-xs hidden selectable-pane"></div>
@@ -200,15 +264,119 @@
         </div>
     </main>
 
+    <!-- NGĂN KÉO GIA SƯ AI TẠI CHỖ (KHÔNG CẦN NHẢY TAB) -->
+    <div id="ai-drawer-overlay" onclick="SnoteAIEngine.closeDrawer()" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/50 z-[80] hidden transition-opacity"></div>
+    <aside id="ai-drawer" class="fixed top-0 bottom-0 right-0 w-full ai-drawer-width bg-white border-l border-slate-200 shadow-2xl z-[90] transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+        <div class="p-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center text-base"><i class="fa-solid fa-robot"></i></div>
+                <div>
+                    <h3 class="font-bold text-sm leading-tight">Gia Sư AI Tại Chỗ</h3>
+                    <p id="ai-drawer-subtitle" class="text-[10px] text-indigo-100">Hỗ trợ giải thích & luyện tập 1-1</p>
+                </div>
+            </div>
+            <button type="button" onclick="SnoteAIEngine.closeDrawer()" class="w-8 h-8 rounded-lg bg-white/20 hover:bg-white/30 flex items-center justify-center font-bold text-sm transition">✕</button>
+        </div>
+
+        <!-- Chế độ kèm 1-1 nhanh -->
+        <div id="ai-drawer-modes" class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center shrink-0">
+            <button type="button" onclick="SnoteAIEngine.askDrawerMode('feynman')" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition">🌱 Giảng siêu dễ hiểu</button>
+            <button type="button" onclick="SnoteAIEngine.askDrawerMode('socratic')" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold transition">🧭 Gợi ý từng bước</button>
+            <button type="button" onclick="SnoteAIEngine.askDrawerMode('examples')" class="mb-1 px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold transition">🧩 Cho 2 ví dụ tương tự</button>
+        </div>
+
+        <!-- Nội dung trao đổi -->
+        <div id="ai-drawer-body" class="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
+            <div class="text-center py-10 text-xs text-slate-400">Bôi đen đoạn lý thuyết bất kỳ hoặc bấm "Hỏi AI" ở câu bài tập để bắt đầu.</div>
+        </div>
+
+        <!-- Ô nhập câu hỏi nối tiếp + nút dự phòng Copy -->
+        <div class="p-3 border-t border-slate-200 bg-slate-50 shrink-0 space-y-2">
+            <div class="flex items-center space-x-2">
+                <input type="text" id="ai-followup-input" placeholder="Hỏi thêm gia sư AI tại đây..." class="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-indigo-500" onkeypress="if(event.key === 'Enter') SnoteAIEngine.sendFollowUp()">
+                <button type="button" onclick="SnoteAIEngine.sendFollowUp()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shrink-0"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400">
+                <span id="ai-channel-info">Kênh: Hybrid (Worker → GAS → Copy)</span>
+                <button type="button" onclick="SnoteAIEngine.copyLastPromptFallback()" class="text-indigo-600 hover:underline font-bold"><i class="fa-solid fa-copy mr-1"></i>Copy sang ChatGPT</button>
+            </div>
+        </div>
+    </aside>
+
     <button id="ai-tooltip" onclick="askAIFromSelection(this)" class="fixed z-50 hidden bg-indigo-600 hover:bg-indigo-700 text-white shadow-xl rounded-full px-4 py-2 text-sm font-bold flex items-center space-x-2 transition cursor-pointer"><i class="fa-solid fa-sparkles text-amber-300"></i> Hỏi AI đoạn này</button>
-    <div id="toast-container" class="fixed bottom-6 right-4 md:right-6 z-50 flex flex-col space-y-3"></div>
+    <div id="toast-container" class="fixed bottom-6 right-4 md:right-6 z-[100] flex flex-col space-y-3"></div>
 
     <script>
-        // --- 1. GIAO DIỆN & HỆ THỐNG FALLBACK COPY CHO IOS 12 ---
-        function toggleSidebar() { const sidebar = document.getElementById('sidebar'); const overlay = document.getElementById('mobile-overlay'); if (sidebar.classList.contains('-translate-x-full')) { sidebar.classList.remove('-translate-x-full'); overlay.classList.remove('hidden'); } else { sidebar.classList.add('-translate-x-full'); overlay.classList.add('hidden'); } }
-        function showToast(message, type = 'success') { const container = document.getElementById('toast-container'); const toast = document.createElement('div'); const bgColor = type === 'success' ? 'bg-emerald-600' : 'bg-rose-600'; toast.className = `toast-enter ${bgColor} text-white px-4 md:px-5 py-3 rounded-xl shadow-lg text-xs md:text-sm font-semibold flex items-center space-x-3`; toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> ${message}`; container.appendChild(toast); setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(20px)'; setTimeout(() => toast.remove(), 300); }, 3000); }
+        // ============================================================
+        // CẤU HÌNH HYBRID AI GATEWAY (CHỈ CẦN DÁN LINK TẠI ĐÂY)
+        // ============================================================
+        var SNOTE_AI_CONFIG = {
+            WORKER_URL: "https://snote-ai.ducmp89.workers.dev",
+            GAS_URL: "https://script.google.com/macros/s/AKfycbwagg17RSyzZ0vxs1V8HYiIcbwh9rTKe5hKbdLLZ8w1_dtRdh6RDX3j0x9ZrOL09ue3dw/exec",
+            TIMEOUT_MS: 25000,
+            DAILY_LIMIT: 15 // Tối đa lượt gọi AI trực tiếp / ngày mỗi tài khoản (Cache Firebase không bị tính)
+        };
+
+        // --- 0. KHỞI TẠO FIREBASE DÙNG CHUNG ---
+        var SNOTE_DB = null;
+        if (window.firebase && firebase.database) {
+            var fbConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
+            if (!firebase.apps.length) {
+                firebase.initializeApp(fbConfig);
+            }
+            SNOTE_DB = firebase.database();
+        }
+
+        function getSnoteCurrentUser() {
+            var lastUser = {};
+            try { lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}'); } catch (e) { lastUser = {}; }
+            var uid = lastUser.uid || "";
+            if (!uid && lastUser.name) {
+                uid = (lastUser.name + "_" + (lastUser.class || "")).toLowerCase().replace(/\s+/g, "");
+            }
+            return {
+                uid: uid,
+                name: lastUser.name || "",
+                className: lastUser.class || "",
+                grade: lastUser.grade || ""
+            };
+        }
+
+        function escapeHTMLSafe(str) {
+            if (!str) return "";
+            return String(str).replace(/[&<>'"]/g, function(tag) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag];
+            });
+        }
+
+        // --- 1. GIAO DIỆN & FALLBACK COPY CHO IOS 12 ---
+        function toggleSidebar() {
+            var sidebar = document.getElementById('sidebar');
+            var overlay = document.getElementById('mobile-overlay');
+            if (sidebar.classList.contains('-translate-x-full')) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function showToast(message, type) {
+            if (!type) type = 'success';
+            var container = document.getElementById('toast-container');
+            var toast = document.createElement('div');
+            var bgColor = type === 'success' ? 'bg-emerald-600' : (type === 'info' ? 'bg-blue-600' : 'bg-rose-600');
+            toast.className = 'toast-enter ' + bgColor + ' text-white px-4 md:px-5 py-3 rounded-xl shadow-lg text-xs md:text-sm font-semibold flex items-center space-x-3';
+            toast.innerHTML = '<i class="fa-solid fa-circle-info"></i> <span>' + message + '</span>';
+            container.appendChild(toast);
+            setTimeout(function() {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(20px)';
+                setTimeout(function() { toast.remove(); }, 300);
+            }, 3000);
+        }
         
-        // HÀM FALLBACK COPY CHUẨN IOS 12 (Dùng execCommand thay vì navigator.clipboard)
         function fallbackCopyTextToClipboard(text, onSuccess) {
             var textArea = document.createElement("textarea");
             textArea.value = text;
@@ -226,24 +394,33 @@
             textArea.remove();
         }
 
-        // Tối ưu bắt sự kiện bôi đen cho cả iOS và Desktop
+        function copyTextSafe(text, onSuccess) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(onSuccess).catch(function() {
+                    fallbackCopyTextToClipboard(text, onSuccess);
+                });
+            } else {
+                fallbackCopyTextToClipboard(text, onSuccess);
+            }
+        }
+
         function handleTextSelection(e) {
-            const tooltip = document.getElementById('ai-tooltip'); 
-            if (tooltip.contains(e.target) || e.target.closest('#ai-tooltip')) return; 
+            var tooltip = document.getElementById('ai-tooltip'); 
+            if (tooltip.contains(e.target) || (e.target.closest && e.target.closest('#ai-tooltip'))) return; 
             
-            setTimeout(() => {
-                const selection = window.getSelection(); 
-                const text = selection.toString().trim(); 
-                const isInsideContent = e.target.closest('.selectable-pane'); 
+            setTimeout(function() {
+                var selection = window.getSelection(); 
+                var text = selection ? selection.toString().trim() : ""; 
+                var isInsideContent = e.target.closest ? e.target.closest('.selectable-pane') : null; 
                 
                 if (text.length > 5 && isInsideContent) { 
                     try {
-                        const range = selection.getRangeAt(0); 
-                        const rect = range.getBoundingClientRect(); 
-                        let topPos = rect.top - 45; 
+                        var range = selection.getRangeAt(0); 
+                        var rect = range.getBoundingClientRect(); 
+                        var topPos = rect.top - 45; 
                         if (topPos < 10) topPos = rect.bottom + 10; 
-                        tooltip.style.top = `${topPos}px`; 
-                        tooltip.style.left = `${Math.min(Math.max(rect.left + (rect.width / 2), 70), window.innerWidth - 70)}px`; 
+                        tooltip.style.top = topPos + 'px'; 
+                        tooltip.style.left = Math.min(Math.max(rect.left + (rect.width / 2), 70), window.innerWidth - 70) + 'px'; 
                         tooltip.style.transform = 'translateX(-50%)'; 
                         tooltip.classList.remove('hidden'); 
                         tooltip.setAttribute('data-text', text);
@@ -254,104 +431,1424 @@
             }, 100);
         }
         document.addEventListener('mouseup', handleTextSelection);
-        document.addEventListener('touchend', handleTextSelection); // Bắt touch end cho iOS
+        document.addEventListener('touchend', handleTextSelection);
 
-        document.getElementById('main-scroll-area').addEventListener('scroll', () => { document.getElementById('ai-tooltip').classList.add('hidden'); });
+        document.getElementById('main-scroll-area').addEventListener('scroll', function() {
+            document.getElementById('ai-tooltip').classList.add('hidden');
+        });
         
+        // HỎI AI TẠI CHỖ KHI BÔI ĐEN ĐOẠN LÝ THUYẾT
         function askAIFromSelection(btn) { 
-            const text = btn.getAttribute('data-text'); 
-            if(!text) return; 
-            const prompt = `Hãy đóng vai một gia sư xuất sắc. Giảng giải chi tiết, từng bước và dễ hiểu cho tôi đoạn kiến thức sau:\n\n"""\n${text}\n"""`; 
-            
-            const successCb = () => {
-                const originalHtml = btn.innerHTML; 
-                btn.innerHTML = `<i class="fa-solid fa-check"></i> Đã copy!`; 
-                btn.classList.replace('bg-indigo-600', 'bg-emerald-500'); 
-                showToast("Đã copy nội dung! Nhấn Ctrl+V để hỏi AI nhé.", "success"); 
-                setTimeout(() => { 
-                    btn.innerHTML = originalHtml; 
-                    btn.classList.replace('bg-emerald-500', 'bg-indigo-600'); 
-                    btn.classList.add('hidden'); 
-                    window.getSelection().removeAllRanges(); 
-                    window.open('https://chatgpt.com/', '_blank'); 
-                }, 1500);
-            };
-
-            // Dùng Fallback nếu API xịn không khả dụng
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(prompt).then(successCb).catch(() => fallbackCopyTextToClipboard(prompt, successCb));
-            } else {
-                fallbackCopyTextToClipboard(prompt, successCb);
-            }
+            var text = btn.getAttribute('data-text'); 
+            if (!text) return; 
+            btn.classList.add('hidden');
+            try { window.getSelection().removeAllRanges(); } catch (e) {}
+            SnoteAIEngine.openWithContext('Đoạn kiến thức đang hỏi', text, 'explain');
         }
         
+        // HỎI AI TẠI CHỖ Ở TỪNG BÀI TẬP TỔNG HỢP
         function askAITutor(btn) { 
-            let card = btn.closest('.exam-card'); 
+            var card = btn.closest('.exam-card'); 
             if (!card) return; 
-            let clone = card.cloneNode(true); 
-            clone.querySelectorAll('[id^="sol-"]').forEach(s => s.remove()); 
-            clone.querySelectorAll('.btn-action').forEach(b => b.remove()); 
-            const prompt = `Hãy đóng vai gia sư xuất sắc. Giảng giải chi tiết bài toán/câu hỏi sau (phân tích tại sao đáp án khác sai nếu có):\n\n"""\n${clone.innerText.trim()}\n"""`; 
-            
-            const successCb = () => {
-                let originalHtml = btn.innerHTML; 
-                btn.innerHTML = `<i class="fa-solid fa-check"></i> Đã copy`; 
-                btn.classList.replace('bg-indigo-50', 'bg-emerald-500'); 
-                btn.classList.replace('text-indigo-700', 'text-white'); 
-                showToast("Đã copy đề bài! Mở ChatGPT để dán.", "success"); 
-                setTimeout(() => { 
-                    btn.innerHTML = originalHtml; 
-                    btn.classList.replace('bg-emerald-500', 'bg-indigo-50'); 
-                    btn.classList.replace('text-white', 'text-indigo-700'); 
-                    window.open('https://chatgpt.com/', '_blank'); 
-                }, 1500);
-            };
-
-            // Dùng Fallback nếu API xịn không khả dụng
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(prompt).then(successCb).catch(() => fallbackCopyTextToClipboard(prompt, successCb));
-            } else {
-                fallbackCopyTextToClipboard(prompt, successCb);
-            }
+            var clone = card.cloneNode(true); 
+            clone.querySelectorAll('[id^="sol-"]').forEach(function(s) { s.remove(); }); 
+            clone.querySelectorAll('.btn-action').forEach(function(b) { b.remove(); }); 
+            SnoteAIEngine.openWithContext('Bài tập cần hướng dẫn', clone.innerText.trim(), 'solve');
         }
 
         // --- 2. RENDER MARKDOWN & MATH ---
         function renderMarkdownSafe(text) {
             if (!text) return "";
             text = text.replace(/\x0Bdots/g, '\\vdots').replace(/\x0Bec/g, '\\vec').replace(/\x0Crac/g, '\\frac').replace(/\x0Corall/g, '\\forall').replace(/\x09ext/g, '\\text').replace(/\x09riangle/g, '\\triangle').replace(/\x09an\b/g, '\\tan').replace(/\x08egin/g, '\\begin').replace(/\x08eta/g, '\\beta').replace(/\x08ar/g, '\\bar').replace(/\x0Dight/g, '\\right').replace(/\x0Dho/g, '\\rho').replace(/\x0Aeq/g, '\\neq').replace(/\x0Aotin/g, '\\notin').replace(/\x00/g, '\\0');             
-            const solBlocks = []; text = text.replace(/\[GIAI\]([\s\S]*?)\[\/GIAI\]/g, (match, innerContent) => { solBlocks.push(innerContent); return `\n\n@@SOL${solBlocks.length - 1}@@\n\n`; });
-            const quizBlocks = []; text = text.replace(/\[QUIZ\]([\s\S]*?)\[\/QUIZ\]/g, (match, innerContent) => { quizBlocks.push(innerContent); return `\n\n@@QUIZ${quizBlocks.length - 1}@@\n\n`; });
-            const mathBlocks = []; let tempText = text.replace(/(\$\$[\s\S]*?\$\$|\$[\s\S]*?\$)/g, (match) => { let mathContent = match.replace(/[\x0B\x0C\x08\x0D\x09]/g, ''); mathContent = mathContent.replace(/([a-zA-Z0-9])left\b/g, '$1\\left').replace(/([a-zA-Z0-9])right\b/g, '$1\\right').replace(/\{\\cases\}/g, '{cases}'); const keywords = ['mathbb', 'exists', 'forall', 'Delta', 'Rightarrow', 'Leftarrow', 'Leftrightarrow', 'rightarrow', 'leftarrow', 'le', 'ge', 'subset', 'cup', 'cap', 'setminus', 'emptyset', 'alpha', 'beta', 'gamma', 'pi', 'theta', 'infty', 'sin', 'cos', 'tan', 'cot', 'log', 'lim', 'sqrt', 'sum', 'prod', 'int', 'in', 'notin', 'vec', 'frac', 'text', 'triangle', 'overline', 'overrightarrow', 'perp', 'parallel', 'neq', 'approx', 'mid', 'cdot', 'times', 'div', 'quad', 'qquad', 'begin', 'end', 'circ', 'widehat', 'angle', 'sim', 'cong', 'equiv', 'wedge', 'left', 'right', 'bar', 'rho', 'vdots']; keywords.forEach(kw => { mathContent = mathContent.replace(new RegExp(`([^a-zA-Z\\\\])(${kw})\\b`, 'g'), '$1\\$2'); mathContent = mathContent.replace(new RegExp(`^(\\$+)(${kw})\\b`, 'g'), '$1\\$2'); }); mathContent = mathContent.replace(/(^|[^\\\\])\\\s/g, '$1\\\\ '); mathBlocks.push(mathContent); return `@@MATH${mathBlocks.length - 1}@@`; });
-            let html = marked.parse(tempText);
-            mathBlocks.forEach((block, i) => html = html.split(`@@MATH${i}@@`).join(block));
-            quizBlocks.forEach((block, i) => { let options = []; let optRegex = /\[(\*?)([A-Z])\]\s*([\s\S]*?)(?=\n\[\*?[A-Z]\]|$)/g; let m; while ((m = optRegex.exec(block)) !== null) options.push({ isCorrect: m[1] === '*', content: m[3].trim() }); let quizHtml = ''; if(options.length > 0) { for (let j = options.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [options[j], options[k]] = [options[k], options[j]]; } let quizId = 'auto-quiz-' + Math.random().toString(36).substr(2, 9); let correctLetter = ''; let labels = ['A', 'B', 'C', 'D', 'E', 'F']; quizHtml = `<div class="mt-3 mb-6 space-y-2.5 font-sans" id="quiz-${quizId}">`; options.forEach((opt, idx) => { let label = labels[idx]; if (opt.isCorrect) correctLetter = label; let parsedOpt = renderMarkdownSafe(opt.content).replace(/^<p>/, '').replace(/<\/p>$/, ''); quizHtml += `<div onclick="checkQuiz('${quizId}', '${label}', 'CORRECT_PLACEHOLDER')" data-letter="${label}" class="quiz-option border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-blue-50 transition bg-white text-sm text-slate-700 flex items-start space-x-3 shadow-xs"><span class="font-bold text-slate-500 mt-0.5 bg-slate-100 w-6 h-6 flex items-center justify-center rounded-md shrink-0">${label}</span><div class="flex-1 markdown-body text-sm self-center">${parsedOpt}</div></div>`; }); quizHtml += `</div>`; quizHtml = quizHtml.replace(/CORRECT_PLACEHOLDER/g, correctLetter); } html = html.replace(new RegExp(`<p>@@QUIZ${i}@@</p>`, 'g'), `@@QUIZ${i}@@`); html = html.split(`@@QUIZ${i}@@`).join(quizHtml); });
-            solBlocks.forEach((block, i) => { let solId = 'auto-sol-' + Math.random().toString(36).substr(2, 9); let parsedInner = renderMarkdownSafe(block.trim()); let solHtml = `<div class="mt-2 mb-8 p-4 md:p-5 bg-slate-50/50 border border-slate-200 rounded-xl relative"><button onclick="toggleSolution('${solId}')" id="btn-${solId}" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold shadow-2xs transition flex items-center space-x-2 btn-action"><i class="fa-solid fa-eye text-emerald-600"></i> Xem lời giải</button><div id="sol-${solId}" class="hidden mt-4 pt-4 border-t border-slate-200 markdown-body">${parsedInner}</div></div>`; html = html.replace(new RegExp(`<p>@@SOL${i}@@</p>`, 'g'), `@@SOL${i}@@`); html = html.split(`@@SOL${i}@@`).join(solHtml); });
+            var solBlocks = []; text = text.replace(/\[GIAI\]([\s\S]*?)\[\/GIAI\]/g, function(match, innerContent) { solBlocks.push(innerContent); return '\n\n@@SOL' + (solBlocks.length - 1) + '@@\n\n'; });
+            var quizBlocks = []; text = text.replace(/\[QUIZ\]([\s\S]*?)\[\/QUIZ\]/g, function(match, innerContent) { quizBlocks.push(innerContent); return '\n\n@@QUIZ' + (quizBlocks.length - 1) + '@@\n\n'; });
+            var mathBlocks = []; var tempText = text.replace(/(\$\$[\s\S]*?\$\$|\$[\s\S]*?\$)/g, function(match) { var mathContent = match.replace(/[\x0B\x0C\x08\x0D\x09]/g, ''); mathContent = mathContent.replace(/([a-zA-Z0-9])left\b/g, '$1\\left').replace(/([a-zA-Z0-9])right\b/g, '$1\\right').replace(/\{\\cases\}/g, '{cases}'); var keywords = ['mathbb', 'exists', 'forall', 'Delta', 'Rightarrow', 'Leftarrow', 'Leftrightarrow', 'rightarrow', 'leftarrow', 'le', 'ge', 'subset', 'cup', 'cap', 'setminus', 'emptyset', 'alpha', 'beta', 'gamma', 'pi', 'theta', 'infty', 'sin', 'cos', 'tan', 'cot', 'log', 'lim', 'sqrt', 'sum', 'prod', 'int', 'in', 'notin', 'vec', 'frac', 'text', 'triangle', 'overline', 'overrightarrow', 'perp', 'parallel', 'neq', 'approx', 'mid', 'cdot', 'times', 'div', 'quad', 'qquad', 'begin', 'end', 'circ', 'widehat', 'angle', 'sim', 'cong', 'equiv', 'wedge', 'left', 'right', 'bar', 'rho', 'vdots']; keywords.forEach(function(kw) { mathContent = mathContent.replace(new RegExp('([^a-zA-Z\\\\])(' + kw + ')\\b', 'g'), '$1\\$2'); mathContent = mathContent.replace(new RegExp('^(\\$+)(' + kw + ')\\b', 'g'), '$1\\$2'); }); mathContent = mathContent.replace(/(^|[^\\\\])\\\s/g, '$1\\\\ '); mathBlocks.push(mathContent); return '@@MATH' + (mathBlocks.length - 1) + '@@'; });
+            var html = marked.parse(tempText);
+            mathBlocks.forEach(function(block, i) { html = html.split('@@MATH' + i + '@@').join(block); });
+            quizBlocks.forEach(function(block, i) {
+                var trimmedBlock = block.trim();
+                var firstOptIdx = trimmedBlock.search(/\n\[\*?[A-Z]\]/);
+                var qHeaderHtml = '';
+                if (firstOptIdx > 0) {
+                    var qHeadText = trimmedBlock.slice(0, firstOptIdx).trim();
+                    if (qHeadText) qHeaderHtml = '<div class="font-bold text-slate-800 text-sm mb-2.5">' + renderMarkdownSafe(qHeadText).replace(/^<p>/, '').replace(/<\/p>$/, '') + '</div>';
+                }
+                var options = [];
+                var optRegex = /\[(\*?)([A-Z])\]\s*([\s\S]*?)(?=\n\[\*?[A-Z]\]|$)/g;
+                var m;
+                while ((m = optRegex.exec(trimmedBlock)) !== null) options.push({ isCorrect: m[1] === '*', content: m[3].trim() });
+                var quizHtml = '';
+                if (options.length > 0) {
+                    for (var j = options.length - 1; j > 0; j--) {
+                        var k = Math.floor(Math.random() * (j + 1));
+                        var tmp = options[j]; options[j] = options[k]; options[k] = tmp;
+                    }
+                    var quizId = 'auto-quiz-' + Math.random().toString(36).substr(2, 9);
+                    var correctLetter = '';
+                    var labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+                    quizHtml = '<div class="mt-3 mb-6 p-4 bg-slate-50/60 border border-slate-200 rounded-2xl font-sans" id="quiz-' + quizId + '">' + qHeaderHtml + '<div class="space-y-2">';
+                    options.forEach(function(opt, idx) {
+                        var label = labels[idx];
+                        if (opt.isCorrect) correctLetter = label;
+                        var parsedOpt = renderMarkdownSafe(opt.content).replace(/^<p>/, '').replace(/<\/p>$/, '');
+                        quizHtml += '<div onclick="checkQuiz(\'' + quizId + '\', \'' + label + '\', \'CORRECT_PLACEHOLDER\')" data-letter="' + label + '" class="quiz-option border border-slate-200 rounded-xl p-3 cursor-pointer hover:bg-blue-50 transition bg-white text-sm text-slate-700 flex items-start space-x-3 shadow-xs"><span class="font-bold text-slate-500 mt-0.5 bg-slate-100 w-6 h-6 flex items-center justify-center rounded-md shrink-0">' + label + '</span><div class="flex-1 markdown-body text-sm self-center">' + parsedOpt + '</div></div>';
+                    });
+                    quizHtml += '</div></div>';
+                    quizHtml = quizHtml.replace(/CORRECT_PLACEHOLDER/g, correctLetter);
+                }
+                html = html.replace(new RegExp('<p>@@QUIZ' + i + '@@</p>', 'g'), '@@QUIZ' + i + '@@');
+                html = html.split('@@QUIZ' + i + '@@').join(quizHtml);
+            });
+            solBlocks.forEach(function(block, i) { var solId = 'auto-sol-' + Math.random().toString(36).substr(2, 9); var parsedInner = renderMarkdownSafe(block.trim()); var solHtml = '<div class="mt-2 mb-8 p-4 md:p-5 bg-slate-50/50 border border-slate-200 rounded-xl relative"><button onclick="toggleSolution(\'' + solId + '\')" id="btn-' + solId + '" class="bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold shadow-2xs transition flex items-center space-x-2 btn-action"><i class="fa-solid fa-eye text-emerald-600"></i> Xem lời giải</button><div id="sol-' + solId + '" class="hidden mt-4 pt-4 border-t border-slate-200 markdown-body">' + parsedInner + '</div></div>'; html = html.replace(new RegExp('<p>@@SOL' + i + '@@</p>', 'g'), '@@SOL' + i + '@@'); html = html.split('@@SOL' + i + '@@').join(solHtml); });
             return html;
         }
 
-        function checkQuiz(quizId, selectedLetter, correctLetter) { const quizContainer = document.getElementById(`quiz-${quizId}`); if (quizContainer.getAttribute('data-answered') === 'true') return; quizContainer.setAttribute('data-answered', 'true'); quizContainer.style.pointerEvents = 'none'; const options = quizContainer.querySelectorAll('.quiz-option'); options.forEach(opt => { const letter = opt.getAttribute('data-letter'); opt.classList.remove('hover:bg-blue-50', 'cursor-pointer', 'border-slate-200', 'shadow-xs'); const icon = document.createElement('i'); if (letter === correctLetter) { opt.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-800'); opt.querySelector('span').classList.replace('bg-slate-100', 'bg-emerald-200'); opt.querySelector('span').classList.replace('text-slate-500', 'text-emerald-800'); icon.className = 'fa-solid fa-circle-check text-emerald-500 text-lg ml-auto mt-0.5 shrink-0'; opt.appendChild(icon); } else if (letter === selectedLetter && selectedLetter !== correctLetter) { opt.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-800'); opt.querySelector('span').classList.replace('bg-slate-100', 'bg-rose-200'); opt.querySelector('span').classList.replace('text-slate-500', 'text-rose-800'); icon.className = 'fa-solid fa-circle-xmark text-rose-500 text-lg ml-auto mt-0.5 shrink-0'; opt.appendChild(icon); } else { opt.classList.add('opacity-50', 'bg-slate-50'); } }); }
-        function toggleSolution(id) { const solDiv = document.getElementById(`sol-${id}`); const btn = document.getElementById(`btn-${id}`); if (solDiv.classList.contains('hidden')) { solDiv.classList.remove('hidden'); btn.innerHTML = '<i class="fa-solid fa-eye-slash text-rose-500"></i> Ẩn lời giải'; } else { solDiv.classList.add('hidden'); btn.innerHTML = '<i class="fa-solid fa-eye text-emerald-600"></i> Xem lời giải'; } }
-        function renderKaTeX() { renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false }); }
+        function checkQuiz(quizId, selectedLetter, correctLetter) {
+            var quizContainer = document.getElementById('quiz-' + quizId);
+            if (quizContainer.getAttribute('data-answered') === 'true') return;
+            quizContainer.setAttribute('data-answered', 'true');
+            quizContainer.style.pointerEvents = 'none';
+            var options = quizContainer.querySelectorAll('.quiz-option');
+            options.forEach(function(opt) {
+                var letter = opt.getAttribute('data-letter');
+                opt.classList.remove('hover:bg-blue-50', 'cursor-pointer', 'border-slate-200', 'shadow-xs');
+                var icon = document.createElement('i');
+                if (letter === correctLetter) {
+                    opt.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-800');
+                    opt.querySelector('span').classList.replace('bg-slate-100', 'bg-emerald-200');
+                    opt.querySelector('span').classList.replace('text-slate-500', 'text-emerald-800');
+                    icon.className = 'fa-solid fa-circle-check text-emerald-500 text-lg ml-auto mt-0.5 shrink-0';
+                    opt.appendChild(icon);
+                } else if (letter === selectedLetter && selectedLetter !== correctLetter) {
+                    opt.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-800');
+                    opt.querySelector('span').classList.replace('bg-slate-100', 'bg-rose-200');
+                    opt.querySelector('span').classList.replace('text-slate-500', 'text-rose-800');
+                    icon.className = 'fa-solid fa-circle-xmark text-rose-500 text-lg ml-auto mt-0.5 shrink-0';
+                    opt.appendChild(icon);
+                } else {
+                    opt.classList.add('opacity-50', 'bg-slate-50');
+                }
+            });
+        }
 
-        // --- 3. ĐỘNG CƠ TẢI FILE LAZY-LOAD THEO KHỐI & MÔN ---
+        function toggleSolution(id) {
+            var solDiv = document.getElementById('sol-' + id);
+            var btn = document.getElementById('btn-' + id);
+            if (solDiv.classList.contains('hidden')) {
+                solDiv.classList.remove('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-eye-slash text-rose-500"></i> Ẩn lời giải';
+            } else {
+                solDiv.classList.add('hidden');
+                btn.innerHTML = '<i class="fa-solid fa-eye text-emerald-600"></i> Xem lời giải';
+            }
+        }
+
+        function renderKaTeX(targetEl) {
+            if (typeof renderMathInElement === 'function') {
+                renderMathInElement(targetEl || document.body, {
+                    delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}],
+                    throwOnError: false
+                });
+            }
+        }
+
+        // --- 3. CẤU HÌNH ĐA KHỐI – ĐA MÔN THÔNG MINH ---
+        var SNOTE_CURRICULUM_CONFIG = {
+            grades: [
+                { id: '6',  label: 'Lớp 6',  level: 'THCS' },
+                { id: '7',  label: 'Lớp 7',  level: 'THCS' },
+                { id: '8',  label: 'Lớp 8',  level: 'THCS' },
+                { id: '9',  label: 'Lớp 9',  level: 'THCS' },
+                { id: '10', label: 'Lớp 10', level: 'THPT' },
+                { id: '11', label: 'Lớp 11', level: 'THPT' },
+                { id: '12', label: 'Lớp 12', level: 'THPT' }
+            ],
+            subjects: {
+                MATH: { name: 'Toán học',           folder: 'toan', varPrefix: 'TOAN', levels: ['THCS', 'THPT'], maxChapter: 10 },
+                LIT:  { name: 'Ngữ văn',            folder: 'van',  varPrefix: 'VAN',  levels: ['THCS', 'THPT'], maxChapter: 10 },
+                ENG:  { name: 'Tiếng Anh',          folder: 'anh',  varPrefix: 'ANH',  levels: ['THCS', 'THPT'], maxChapter: 12 },
+                SCI:  { name: 'Khoa học tự nhiên',  folder: 'khtn', varPrefix: 'KHTN', levels: ['THCS'],         maxChapter: 10 },
+                PHY:  { name: 'Vật lí',             folder: 'ly',   varPrefix: 'LY',   levels: ['THCS', 'THPT'], maxChapter: 9  },
+                CHEM: { name: 'Hóa học',            folder: 'hoa',  varPrefix: 'HOA',  levels: ['THPT'],         maxChapter: 9  },
+                BIO:  { name: 'Sinh học',           folder: 'sinh', varPrefix: 'SINH', levels: ['THPT'],         maxChapter: 9  },
+                HIST: { name: 'Lịch sử',            folder: 'su',   varPrefix: 'SU',   levels: ['THCS', 'THPT'], maxChapter: 9  },
+                GEO:  { name: 'Địa lí',             folder: 'dia',  varPrefix: 'DIA',  levels: ['THCS', 'THPT'], maxChapter: 9  },
+                IT:   { name: 'Tin học',            folder: 'tin',  varPrefix: 'TIN',  levels: ['THCS', 'THPT'], maxChapter: 8  },
+                CIV:  { name: 'GDCD',               folder: 'gdcd', varPrefix: 'GDCD', levels: ['THCS'],         maxChapter: 8  },
+                ECO:  { name: 'GDKT & Pháp luật',   folder: 'ktpl', varPrefix: 'KTPL', levels: ['THPT'],         maxChapter: 9  }
+            }
+        };
+
+        if (window.SNOTE_CUSTOM_CONFIG) {
+            if (Array.isArray(window.SNOTE_CUSTOM_CONFIG.grades)) {
+                SNOTE_CURRICULUM_CONFIG.grades = window.SNOTE_CUSTOM_CONFIG.grades;
+            }
+            if (window.SNOTE_CUSTOM_CONFIG.subjects) {
+                Object.assign(SNOTE_CURRICULUM_CONFIG.subjects, window.SNOTE_CUSTOM_CONFIG.subjects);
+            }
+        }
+
+        function getGradeMeta(gradeId) {
+            for (var i = 0; i < SNOTE_CURRICULUM_CONFIG.grades.length; i++) {
+                if (String(SNOTE_CURRICULUM_CONFIG.grades[i].id) === String(gradeId)) {
+                    return SNOTE_CURRICULUM_CONFIG.grades[i];
+                }
+            }
+            return { id: String(gradeId), label: 'Lớp ' + gradeId, level: (parseInt(gradeId, 10) >= 10 ? 'THPT' : 'THCS') };
+        }
+
+        function getSubjectsForGrade(gradeId) {
+            var meta = getGradeMeta(gradeId);
+            var list = [];
+            Object.keys(SNOTE_CURRICULUM_CONFIG.subjects).forEach(function(code) {
+                var subj = SNOTE_CURRICULUM_CONFIG.subjects[code];
+                if (!subj.levels || subj.levels.indexOf(meta.level) !== -1) {
+                    list.push({ code: code, cfg: subj });
+                }
+            });
+            return list;
+        }
+
+        function initGradeAndSubjectSelectors() {
+            var gradeSel = document.getElementById('filter-grade');
+            if (!gradeSel) return;
+
+            var user = getSnoteCurrentUser();
+            var userGradeClean = String(user.grade || '').replace(/\D/g, '');
+            var savedGrade = '';
+            try { savedGrade = localStorage.getItem('snote_last_grade') || ''; } catch (e) {}
+
+            var targetGrade = userGradeClean || savedGrade || '10';
+            var gradeExists = SNOTE_CURRICULUM_CONFIG.grades.some(function(g) { return g.id === targetGrade; });
+            if (!gradeExists) targetGrade = SNOTE_CURRICULUM_CONFIG.grades[0].id;
+
+            gradeSel.innerHTML = SNOTE_CURRICULUM_CONFIG.grades.map(function(g) {
+                return '<option value="' + g.id + '">' + g.label + '</option>';
+            }).join('');
+            gradeSel.value = targetGrade;
+
+            var savedSubj = '';
+            try { savedSubj = localStorage.getItem('snote_last_subject') || ''; } catch (e) {}
+            populateSubjectsForGrade(targetGrade, savedSubj || 'MATH');
+        }
+
+        function populateSubjectsForGrade(gradeId, preferredCode) {
+            var subjSel = document.getElementById('filter-subject');
+            if (!subjSel) return;
+
+            var prevCode = preferredCode || subjSel.value || 'MATH';
+            var available = getSubjectsForGrade(gradeId);
+
+            subjSel.innerHTML = available.map(function(item) {
+                return '<option value="' + item.code + '">' + item.cfg.name + '</option>';
+            }).join('');
+
+            var hasPrev = available.some(function(item) { return item.code === prevCode; });
+            subjSel.value = hasPrev ? prevCode : (available.length > 0 ? available[0].code : 'MATH');
+        }
+
+        function onGradeChange() {
+            var gradeVal = document.getElementById('filter-grade').value;
+            var curSubj = document.getElementById('filter-subject').value;
+            populateSubjectsForGrade(gradeVal, curSubj);
+            applyFilter();
+        }
+
+        // --- 4. ĐỘNG CƠ TỰ ĐÁNH GIÁ ĐÈN GIAO THÔNG (LOCAL + FIREBASE SYNC) ---
+        var SelfAssessmentEngine = {
+            data: {},
+            currentFilter: 'all',
+            _uid: '',
+
+            safeKey: function(lessonId) {
+                return String(lessonId || '').replace(/[.#$\[\]\/]/g, '_');
+            },
+
+            getStorageKey: function() {
+                return 'snoteSelfAssessment_' + (this._uid || 'guest');
+            },
+
+            init: function() {
+                var user = getSnoteCurrentUser();
+                this._uid = user.uid || 'guest';
+
+                try {
+                    var cached = JSON.parse(localStorage.getItem(this.getStorageKey()) || '{}');
+                    if (cached && typeof cached === 'object') this.data = cached;
+                } catch (e) {
+                    this.data = {};
+                }
+
+                if (SNOTE_DB && this._uid && this._uid !== 'guest') {
+                    var self = this;
+                    SNOTE_DB.ref('users/' + this._uid + '/self_assessment').on('value', function(snap) {
+                        var cloudVal = snap.val();
+                        if (cloudVal && typeof cloudVal === 'object') {
+                            Object.keys(cloudVal).forEach(function(k) {
+                                var rec = cloudVal[k];
+                                if (rec && typeof rec === 'object') {
+                                    var origId = rec.lessonId || k;
+                                    self.data[origId] = rec;
+                                }
+                            });
+                            try { localStorage.setItem(self.getStorageKey(), JSON.stringify(self.data)); } catch (e) {}
+                            if (currentLessonId) self.renderForLesson(currentLessonId);
+                            applyFilter(true);
+                        }
+                    });
+                }
+            },
+
+            getRecord: function(lessonId) {
+                return this.data[lessonId] || null;
+            },
+
+            getStatusDotHTML: function(lessonId) {
+                var rec = this.getRecord(lessonId);
+                if (!rec || !rec.status) return '';
+                if (rec.status === 'red') return '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0 mr-1.5" title="Chưa nắm được"></span>';
+                if (rec.status === 'yellow') return '<span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 mr-1.5" title="Hay sai / Tạm"></span>';
+                if (rec.status === 'green') return '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 mr-1.5" title="Đã nắm vững"></span>';
+                return '';
+            },
+
+            persistRecord: function(lessonId, record) {
+                if (record) {
+                    this.data[lessonId] = record;
+                } else {
+                    delete this.data[lessonId];
+                }
+                try {
+                    localStorage.setItem(this.getStorageKey(), JSON.stringify(this.data));
+                } catch (e) {}
+
+                if (SNOTE_DB && this._uid && this._uid !== 'guest') {
+                    var safeK = this.safeKey(lessonId);
+                    var ref = SNOTE_DB.ref('users/' + this._uid + '/self_assessment/' + safeK);
+                    if (record) {
+                        ref.set(JSON.parse(JSON.stringify(record))).catch(function() {});
+                    } else {
+                        ref.remove().catch(function() {});
+                    }
+                }
+            },
+
+            flashSavedBadge: function() {
+                var el = document.getElementById('sa-sync-status');
+                if (!el) return;
+                el.classList.remove('hidden');
+                clearTimeout(this._flashTimer);
+                this._flashTimer = setTimeout(function() {
+                    el.classList.add('hidden');
+                }, 2000);
+            },
+
+            setStatus: function(status) {
+                if (!currentLessonId) return;
+                var lessonData = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                var existing = this.getRecord(currentLessonId) || {};
+                var noteEl = document.getElementById('sa-note-input');
+                var curNote = noteEl ? noteEl.value.trim() : (existing.note || '');
+                var nextStatus = (existing.status === status) ? '' : status;
+
+                if (!nextStatus && !curNote) {
+                    this.persistRecord(currentLessonId, null);
+                } else {
+                    var rec = {
+                        lessonId: currentLessonId,
+                        title: lessonData.title || '',
+                        chapter: lessonData.chapter || '',
+                        grade: String(lessonData.grade || document.getElementById('filter-grade').value),
+                        subject: String(lessonData.subject || document.getElementById('filter-subject').value),
+                        status: nextStatus,
+                        note: curNote,
+                        updatedAt: Date.now()
+                    };
+                    this.persistRecord(currentLessonId, rec);
+                }
+
+                this.renderForLesson(currentLessonId);
+                this.flashSavedBadge();
+                applyFilter(true);
+            },
+
+            saveNote: function(showNotify) {
+                if (!currentLessonId) return;
+                var noteEl = document.getElementById('sa-note-input');
+                if (!noteEl) return;
+                var noteText = noteEl.value.trim();
+                var existing = this.getRecord(currentLessonId) || {};
+
+                if (noteText === (existing.note || '') && !showNotify) return;
+
+                var lessonData = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                var finalStatus = existing.status || (noteText ? 'yellow' : '');
+
+                if (!finalStatus && !noteText) {
+                    this.persistRecord(currentLessonId, null);
+                } else {
+                    var rec = {
+                        lessonId: currentLessonId,
+                        title: lessonData.title || '',
+                        chapter: lessonData.chapter || '',
+                        grade: String(lessonData.grade || document.getElementById('filter-grade').value),
+                        subject: String(lessonData.subject || document.getElementById('filter-subject').value),
+                        status: finalStatus,
+                        note: noteText,
+                        updatedAt: Date.now()
+                    };
+                    this.persistRecord(currentLessonId, rec);
+                }
+
+                this.renderForLesson(currentLessonId);
+                this.flashSavedBadge();
+                applyFilter(true);
+                if (showNotify) {
+                    showToast("Đã lưu tự đánh giá & ghi chú lỗi hay mắc!", "success");
+                }
+            },
+
+            renderForLesson: function(lessonId) {
+                var bar = document.getElementById('self-assessment-bar');
+                if (!bar) return;
+                bar.classList.remove('hidden');
+
+                var rec = this.getRecord(lessonId);
+                var st = rec ? (rec.status || '') : '';
+                var note = rec ? (rec.note || '') : '';
+
+                var btnStyles = {
+                    green: {
+                        active: 'mr-1.5 mb-1 md:mb-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition bg-emerald-500 text-white border-emerald-600 shadow-sm',
+                        idle:   'mr-1.5 mb-1 md:mb-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'
+                    },
+                    yellow: {
+                        active: 'mr-1.5 mb-1 md:mb-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition bg-amber-500 text-white border-amber-500 shadow-sm',
+                        idle:   'mr-1.5 mb-1 md:mb-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-amber-700 border-amber-200 hover:bg-amber-50'
+                    },
+                    red: {
+                        active: 'mb-1 md:mb-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition bg-rose-500 text-white border-rose-600 shadow-sm',
+                        idle:   'mb-1 md:mb-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition bg-white text-rose-600 border-rose-200 hover:bg-rose-50'
+                    }
+                };
+
+                ['green', 'yellow', 'red'].forEach(function(k) {
+                    var b = document.getElementById('sa-btn-' + k);
+                    if (b) b.className = (st === k) ? btnStyles[k].active : btnStyles[k].idle;
+                });
+
+                var noteEl = document.getElementById('sa-note-input');
+                if (noteEl && document.activeElement !== noteEl) {
+                    noteEl.value = note;
+                }
+            },
+
+            setFilter: function(mode) {
+                this.currentFilter = mode || 'all';
+                var styles = {
+                    all:    { on: 'mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-slate-800 text-white border-slate-800',    off: 'mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-white text-slate-600 border-slate-200 hover:bg-slate-100' },
+                    red:    { on: 'mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-rose-500 text-white border-rose-600',       off: 'mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-white text-rose-600 border-rose-200 hover:bg-rose-50' },
+                    yellow: { on: 'mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-amber-500 text-white border-amber-500',     off: 'mr-1 mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-white text-amber-700 border-amber-200 hover:bg-amber-50' },
+                    green:  { on: 'mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-emerald-500 text-white border-emerald-600',     off: 'mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50' }
+                };
+                ['all', 'red', 'yellow', 'green'].forEach(function(m) {
+                    var btn = document.getElementById('sa-filter-' + m);
+                    if (btn) btn.className = (m === SelfAssessmentEngine.currentFilter) ? styles[m].on : styles[m].off;
+                });
+                applyFilter(true);
+            },
+
+            updateFilterCounts: function(baseLessons) {
+                var cntAll = baseLessons.length;
+                var cntRed = 0, cntYellow = 0, cntGreen = 0;
+                baseLessons.forEach(function(entry) {
+                    var rec = SelfAssessmentEngine.getRecord(entry[0]);
+                    if (rec && rec.status === 'red') cntRed++;
+                    else if (rec && rec.status === 'yellow') cntYellow++;
+                    else if (rec && rec.status === 'green') cntGreen++;
+                });
+                var eAll = document.getElementById('sa-cnt-all');
+                var eRed = document.getElementById('sa-cnt-red');
+                var eYel = document.getElementById('sa-cnt-yellow');
+                var eGrn = document.getElementById('sa-cnt-green');
+                if (eAll) eAll.innerText = cntAll;
+                if (eRed) eRed.innerText = cntRed;
+                if (eYel) eYel.innerText = cntYellow;
+                if (eGrn) eGrn.innerText = cntGreen;
+            }
+        };
+        // --- 4B. BỘ KIỂM ĐỊNH CHẤT LƯỢNG HỌC LIỆU TỰ ĐỘNG (QA GATE - CHUẨN KNTT 2026-2027) ---
+        var SnoteQAValidator = {
+            validateContent: function(slot, rawText, subjectCode) {
+                var warnings = [];
+                var isCriticalError = false;
+                var text = String(rawText || '');
+
+                // 1. Kiểm tra cân bằng cặp thẻ [GIAI]...[/GIAI]
+                var openSol = (text.match(/\[GIAI\]/g) || []).length;
+                var closeSol = (text.match(/\[\/GIAI\]/g) || []).length;
+                if (openSol !== closeSol) {
+                    warnings.push('Thẻ lời giải [GIAI] bị lệch đóng/mở (' + openSol + '/' + closeSol + ').');
+                }
+                if (slot === 'practice_ai' && openSol === 0) {
+                    warnings.push('Bài tập mẫu thiếu khung ẩn/hiện lời giải [GIAI].');
+                }
+
+                // 2. Kiểm tra nghiêm ngặt cấu trúc câu hỏi trắc nghiệm [QUIZ]
+                if (slot === 'exam_quiz_ai' || text.indexOf('[QUIZ]') !== -1) {
+                    var quizRegex = /\[QUIZ\]([\s\S]*?)\[\/QUIZ\]/g;
+                    var qMatch;
+                    var qCount = 0;
+                    while ((qMatch = quizRegex.exec(text)) !== null) {
+                        qCount++;
+                        var qBlock = qMatch[1].trim();
+                        var optMatches = qBlock.match(/\n\[(\*?)([A-D])\]/g) || [];
+                        var correctMatches = qBlock.match(/\n\[\*([A-D])\]/g) || [];
+                        if (optMatches.length < 4) {
+                            warnings.push('Câu ' + qCount + ' chưa đủ 4 phương án A, B, C, D.');
+                            isCriticalError = true;
+                        }
+                        if (correctMatches.length !== 1) {
+                            warnings.push('Câu ' + qCount + ' có ' + correctMatches.length + ' đáp án gắn dấu * (bắt buộc đúng 1 đáp án đúng).');
+                            isCriticalError = true;
+                        }
+                    }
+                    if (slot === 'exam_quiz_ai' && qCount === 0) {
+                        warnings.push('Không tìm thấy khối câu hỏi [QUIZ] hợp lệ.');
+                        isCriticalError = true;
+                    }
+                }
+
+                // 3. Kiểm tra danh pháp Hóa học / KHTN chuẩn GDPT 2018 (tránh sót thuật ngữ cũ 2006)
+                if (subjectCode === 'CHEM' || subjectCode === 'SCI') {
+                    var oldTerms = /\b(oxi\s+hóa|axit\s+clohidric|natri\s+hidroxit|lưu\s+huỳnh\s+đioxit)\b/i;
+                    if (oldTerms.test(text)) {
+                        warnings.push('Phát hiện một số danh pháp kiểu cũ — cần đối chiếu danh pháp IUPAC chuẩn SGK Kết nối tri thức.');
+                    }
+                }
+
+                return {
+                    passed: !isCriticalError,
+                    warnings: warnings
+                };
+            },
+
+            renderQABanner: function(meta) {
+                var banner = document.getElementById('ai-qa-banner');
+                var reportBtn = document.getElementById('ai-btn-report');
+                var regenBtn = document.getElementById('ai-btn-regen');
+                if (!banner) return;
+
+                if (!meta || meta.mode === 'local') {
+                    banner.classList.add('hidden');
+                    if (reportBtn) reportBtn.classList.add('hidden');
+                    return;
+                }
+
+                if (reportBtn) reportBtn.classList.remove('hidden');
+
+                if (meta.verified) {
+                    banner.className = 'text-[11px] px-3 py-1.5 rounded-lg border font-semibold bg-emerald-50 border-emerald-200 text-emerald-800 flex items-center justify-between';
+                    banner.innerHTML = '<span><i class="fa-solid fa-shield-halved mr-1.5 text-emerald-600"></i><b>Bản chuẩn Giáo viên đã kiểm duyệt</b> — Chuẩn SGK Kết nối tri thức với cuộc sống (2026–2027).</span>';
+                    banner.classList.remove('hidden');
+                    if (regenBtn) regenBtn.classList.add('hidden'); // Khóa ghi đè bản chuẩn
+                    return;
+                }
+
+                if (meta.flagged) {
+                    banner.className = 'text-[11px] px-3 py-1.5 rounded-lg border font-semibold bg-rose-50 border-rose-200 text-rose-700';
+                    banner.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1.5"></i><b>Bài này đang có phản hồi cần Giáo viên kiểm tra lại:</b> "' + escapeHTMLSafe(meta.flagReason || 'Cần rà soát nội dung') + '"';
+                    banner.classList.remove('hidden');
+                    return;
+                }
+
+                var warnHtml = '';
+                if (meta.warnings && meta.warnings.length > 0) {
+                    warnHtml = ' <span class="text-rose-600 font-bold">[Lưu ý tự động: ' + escapeHTMLSafe(meta.warnings.join(' ')) + ']</span>';
+                }
+
+                banner.className = 'text-[11px] px-3 py-1.5 rounded-lg border font-medium bg-amber-50/70 border-amber-200 text-amber-800';
+                banner.innerHTML = '<i class="fa-solid fa-circle-check text-indigo-500 mr-1.5"></i>Biên soạn tự động theo chuẩn <b>SGK Kết nối tri thức với cuộc sống</b> (Chờ Giáo viên duyệt khóa chuẩn).' + warnHtml;
+                banner.classList.remove('hidden');
+            },
+
+            promptReportIssue: function() {
+                if (!currentLessonId) return;
+                var slot = SnoteAIEngine.activeSlotByTab[activeTab] || 'local';
+                if (slot === 'local') return;
+
+                var reason = prompt('Nhập chi tiết điểm bạn nghi ngờ sai công thức, sai đáp án hoặc lệch SGK Kết nối tri thức (Giáo viên sẽ nhận được ngay):', '');
+                if (!reason || !reason.trim()) return;
+
+                var user = getSnoteCurrentUser();
+                var data = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                var reportPayload = {
+                    lessonId: currentLessonId,
+                    lessonTitle: data.title || '',
+                    grade: String(data.grade || ''),
+                    subject: String(data.subject || ''),
+                    slot: slot,
+                    reason: reason.trim(),
+                    reportedBy: user.name || 'Học sinh',
+                    uid: user.uid || 'guest',
+                    reportedAt: Date.now(),
+                    status: 'OPEN'
+                };
+
+                if (SNOTE_DB) {
+                    var safeLesson = SnoteAIEngine.safeKey(currentLessonId);
+                    var safeSlot = SnoteAIEngine.safeKey(slot);
+                    // Gắn cờ trực tiếp lên bản Cache và đẩy vào hộp thư kiểm duyệt của Admin
+                    SNOTE_DB.ref('snote_ai_cache/' + safeLesson + '/' + safeSlot).update({
+                        flagged: true,
+                        flagReason: reason.trim(),
+                        flaggedBy: user.name || 'Học sinh',
+                        flaggedAt: Date.now()
+                    }).catch(function() {});
+                    SNOTE_DB.ref('snote_qa_reports').push(reportPayload).catch(function() {});
+                }
+
+                this.renderQABanner({ mode: 'ai', flagged: true, flagReason: reason.trim() });
+                showToast('Đã gửi cảnh báo tới Giáo viên để kiểm định lại bài này!', 'info');
+            }
+        };
+        // --- 4C. GIA SƯ VÁ LỖ HỔNG CÁ NHÂN TỨC THÌ (KHÔNG GHI ĐÈ KHO CHUNG) ---
+        var SnoteWeaknessTutor = {
+            lastQuestion: '',
+
+            findNoteInput: function(btnEl) {
+                var byId = document.getElementById('sa-note-input');
+                if (byId) return byId;
+                if (btnEl && btnEl.parentElement) {
+                    var found = btnEl.parentElement.querySelector('input[type="text"], textarea');
+                    if (found) return found;
+                }
+                return null;
+            },
+
+            saveNoteFirst: function(btnEl) {
+                if (typeof SelfAssessmentEngine !== 'undefined' && typeof SelfAssessmentEngine.saveNote === 'function') {
+                    SelfAssessmentEngine.saveNote();
+                } else if (btnEl && btnEl.previousElementSibling && typeof btnEl.previousElementSibling.click === 'function') {
+                    btnEl.previousElementSibling.click();
+                }
+            },
+
+            hideBox: function() {
+                var box = document.getElementById('sa-ai-fix-box');
+                if (box) {
+                    box.classList.add('hidden');
+                    box.innerHTML = '';
+                }
+            },
+
+            askNow: async function(btnEl, simplerMode) {
+                if (!currentLessonId) return;
+                var inputEl = this.findNoteInput(btnEl);
+                var noteText = inputEl ? String(inputEl.value || '').trim() : '';
+
+                if (!noteText) {
+                    if (this.lastQuestion && simplerMode) {
+                        noteText = this.lastQuestion;
+                    } else {
+                        showToast('Hãy nhập điều bạn chưa hiểu vào ô ghi chú trước (VD: chưa hiểu mệnh đề tương đương).', 'info');
+                        if (inputEl) inputEl.focus();
+                        return;
+                    }
+                }
+
+                this.lastQuestion = noteText;
+                if (!simplerMode) {
+                    this.saveNoteFirst(btnEl);
+                }
+
+                var box = document.getElementById('sa-ai-fix-box');
+                if (!box) return;
+
+                var data = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                var grade = data.grade || document.getElementById('filter-grade').value;
+                var subjCode = data.subject || document.getElementById('filter-subject').value;
+                var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
+                var subjName = data.subjectName || (subjMeta ? subjMeta.name : 'Môn học');
+                var title = data.title || 'Bài học hiện tại';
+
+                box.classList.remove('hidden');
+                box.innerHTML =
+                    '<div class="py-4 text-center text-indigo-700 font-bold text-xs">' +
+                        '<i class="fa-solid fa-spinner fa-spin text-lg mb-2 block"></i>' +
+                        'Gia sư AI đang giải đáp riêng cho câu hỏi: "' + escapeHTMLSafe(noteText) + '"...' +
+                    '</div>';
+
+                var sysPrompt =
+                    'Bạn là Gia sư AI dạy kèm 1-1 bám sát 100% SGK Kết nối tri thức với cuộc sống (GDPT 2018 - Bộ GD&ĐT, áp dụng thống nhất 2026–2027). ' +
+                    'Giải đáp ngắn gọn, trực diện đúng thắc mắc của học sinh, KHÔNG giảng lan man toàn bộ bài học. ' +
+                    'Dùng công thức LaTeX ($...$ hoặc $$...$$) chuẩn xác và danh pháp IUPAC chuẩn mới.';
+
+                var extraTone = simplerMode
+                    ? '\nYÊU CẦU ĐẶC BIỆT: Học sinh vẫn thấy hơi khó hiểu. Hãy giải thích lại SIÊU ĐƠN GIẢN bằng ví dụ đời thường thật gần gũi, chia từng bước nhỏ.'
+                    : '';
+
+                var userPrompt =
+                    'Học sinh đang học bài: "' + title + '" (' + subjName + ' Lớp ' + grade + ').\n' +
+                    'Thắc mắc / điểm yếu học sinh vừa ghi: "' + noteText + '".' + extraTone + '\n\n' +
+                    'Hãy trả lời theo đúng 3 mục gọn gàng:\n' +
+                    '1. **Giải thích bản chất dễ hiểu nhất** (đi thẳng vào đúng điểm học sinh đang vướng).\n' +
+                    '2. **Ví dụ minh họa cụ thể** (chỉ rõ điểm hay nhầm và cách phân biệt nhanh).\n' +
+                    '3. **1 Câu tự kiểm tra nhanh (30 giây)** — bọc đáp án và giải thích ngắn trong thẻ [GIAI]...[/GIAI] để học sinh tự thử sức ngay.';
+
+                try {
+                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt);
+                    box.innerHTML =
+                        '<div class="flex flex-wrap items-center justify-between border-b border-indigo-200 pb-2">' +
+                            '<div class="flex items-center space-x-2">' +
+                                '<span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold uppercase">🩺 Giải đáp riêng</span>' +
+                                '<span class="text-xs font-bold text-indigo-900">Câu hỏi: "' + escapeHTMLSafe(noteText) + '"</span>' +
+                            '</div>' +
+                            '<div class="flex items-center space-x-1.5 mt-1 sm:mt-0">' +
+                                '<button type="button" onclick="SnoteWeaknessTutor.askNow(null, true)" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition">🔄 Giải thích dễ hơn</button>' +
+                                '<button type="button" onclick="SnoteWeaknessTutor.hideBox()" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 text-[10px] font-bold transition">✕ Đóng</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="markdown-body text-sm leading-relaxed">' + renderMarkdownSafe(res.text) + '</div>';
+                    renderKaTeX(box);
+                    showToast('Đã giải đáp riêng xong (không ảnh hưởng bản chuẩn của lớp)!', 'success');
+                } catch (err) {
+                    box.innerHTML =
+                        '<div class="flex items-center justify-between">' +
+                            '<p class="text-xs font-bold text-rose-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>' + escapeHTMLSafe(err.message || 'Không thể kết nối AI lúc này.') + '</p>' +
+                            '<button type="button" onclick="SnoteWeaknessTutor.hideBox()" class="text-xs font-bold text-slate-500 hover:text-rose-600 ml-2">✕</button>' +
+                        '</div>';
+                }
+            }
+        };
+
+        // --- 5. BỘ MÁY HYBRID AI TẠI CHỖ & FIREBASE CACHE ---
+        var SnoteAIEngine = {
+            activeSlotByTab: { theory: 'local', tips: 'local', practice: 'local', exam: 'local' },
+            lastAIQuizMarkdown: "",
+            drawerContext: "",
+            drawerTitle: "",
+            lastPromptSent: "",
+            chatHistory: [],
+
+            safeKey: function(str) {
+                return String(str || '').replace(/[.#$\[\]\/]/g, '_');
+            },
+
+            getTodayKey: function() {
+                var d = new Date();
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            },
+
+            getUsageInfo: function() {
+                var user = getSnoteCurrentUser();
+                var key = 'snote_ai_usage_' + (user.uid || 'guest');
+                var today = this.getTodayKey();
+                try {
+                    var obj = JSON.parse(localStorage.getItem(key) || '{}');
+                    if (obj.date === today) return { key: key, date: today, count: Number(obj.count) || 0 };
+                } catch (e) {}
+                return { key: key, date: today, count: 0 };
+            },
+
+            incrementUsage: function() {
+                var info = this.getUsageInfo();
+                info.count++;
+                try { localStorage.setItem(info.key, JSON.stringify({ date: info.date, count: info.count })); } catch (e) {}
+                this.updateQuotaBadge();
+            },
+
+            updateQuotaBadge: function() {
+                var badge = document.getElementById('ai-quota-badge');
+                if (!badge) return;
+                var info = this.getUsageInfo();
+                var remain = Math.max(0, SNOTE_AI_CONFIG.DAILY_LIMIT - info.count);
+                badge.innerHTML = '<i class="fa-solid fa-sparkles text-[10px]"></i> <span>AI: ' + remain + '/' + SNOTE_AI_CONFIG.DAILY_LIMIT + '</span>';
+            },
+
+            fetchWithTimeout: function(url, options, timeoutMs) {
+                return Promise.race([
+                    fetch(url, options),
+                    new Promise(function(_, reject) {
+                        setTimeout(function() { reject(new Error('Quá thời gian chờ phản hồi AI')); }, timeoutMs || 45000);
+                    })
+                ]);
+            },
+
+            callHybridGateway: async function(prompt, systemInstruction) {
+                this.lastPromptSent = prompt;
+                var usage = this.getUsageInfo();
+                if (usage.count >= SNOTE_AI_CONFIG.DAILY_LIMIT) {
+                    var limErr = new Error('Bạn đã dùng hết ' + SNOTE_AI_CONFIG.DAILY_LIMIT + ' lượt gọi AI trực tiếp hôm nay.');
+                    limErr.isFallback = true;
+                    throw limErr;
+                }
+
+                var workerUrl = (SNOTE_AI_CONFIG.WORKER_URL || '').trim();
+                var gasUrl = (SNOTE_AI_CONFIG.GAS_URL || '').trim();
+
+                if (!workerUrl && !gasUrl) {
+                    var cfgErr = new Error('Chưa cấu hình link Cloudflare Worker hoặc Google Apps Script trong SNOTE_AI_CONFIG.');
+                    cfgErr.isFallback = true;
+                    throw cfgErr;
+                }
+
+                var errDetails = [];
+
+                // KÊNH 1: CLOUDFLARE WORKER
+                if (workerUrl) {
+                    try {
+                        var resW = await this.fetchWithTimeout(workerUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ prompt: prompt, systemInstruction: systemInstruction || '' })
+                        }, SNOTE_AI_CONFIG.TIMEOUT_MS);
+                        var dataW = await resW.json();
+                        if (dataW && dataW.status === 'success' && dataW.text) {
+                            this.incrementUsage();
+                            return { text: dataW.text, channel: 'Cloudflare Worker' };
+                        }
+                        errDetails.push('Worker: ' + ((dataW && dataW.error) ? dataW.error : ('HTTP ' + resW.status)));
+                    } catch (errW) {
+                        errDetails.push('Worker: ' + (errW && errW.message ? errW.message : 'Lỗi mạng'));
+                    }
+                }
+
+                // KÊNH 2: GOOGLE APPS SCRIPT
+                if (gasUrl) {
+                    try {
+                        var resG = await this.fetchWithTimeout(gasUrl, {
+                            method: 'POST',
+                            body: JSON.stringify({ action: 'askAI', prompt: prompt, systemInstruction: systemInstruction || '' })
+                        }, SNOTE_AI_CONFIG.TIMEOUT_MS);
+                        var dataG = await resG.json();
+                        if (dataG && dataG.status === 'success' && dataG.text) {
+                            this.incrementUsage();
+                            return { text: dataG.text, channel: 'Google Apps Script' };
+                        }
+                        errDetails.push('GAS: ' + ((dataG && dataG.error) ? dataG.error : ('HTTP ' + resG.status)));
+                    } catch (errG) {
+                        errDetails.push('GAS: ' + (errG && errG.message ? errG.message : 'Lỗi mạng'));
+                    }
+                }
+
+                var failErr = new Error('Không thể kết nối AI (' + errDetails.join(' | ') + ')');
+                failErr.isFallback = true;
+                throw failErr;
+            },
+
+            getCacheFromFirebase: function(lessonId, slot) {
+                if (!SNOTE_DB || !lessonId || !slot) return Promise.resolve(null);
+                var path = 'snote_ai_cache/' + this.safeKey(lessonId) + '/' + this.safeKey(slot);
+                return SNOTE_DB.ref(path).once('value').then(function(snap) {
+                    return snap.exists() ? snap.val() : null;
+                }).catch(function() { return null; });
+            },
+
+            saveCacheToFirebase: function(lessonId, slot, text, channel) {
+                if (!SNOTE_DB || !lessonId || !slot || !text) return;
+                var path = 'snote_ai_cache/' + this.safeKey(lessonId) + '/' + this.safeKey(slot);
+                var user = getSnoteCurrentUser();
+                var payload = {
+                    text: text,
+                    channel: channel || 'AI',
+                    createdBy: user.name || 'Học sinh',
+                    updatedAt: Date.now()
+                };
+                SNOTE_DB.ref(path).set(JSON.parse(JSON.stringify(payload))).catch(function() {});
+            },
+
+            buildLessonPrompt: function(slot) {
+                var data = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                var grade = data.grade || document.getElementById('filter-grade').value;
+                var subjCode = data.subject || document.getElementById('filter-subject').value;
+                var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
+                var subjName = data.subjectName || (subjMeta ? subjMeta.name : 'Môn học');
+                var chapter = data.chapter || '';
+                var title = data.title || 'Bài học';
+
+                var textbookName = (subjCode === 'ENG')
+                    ? 'SGK Tiếng Anh Global Success (NXB Giáo dục Việt Nam - Bộ thống nhất toàn quốc 2026–2027)'
+                    : 'SGK Kết nối tri thức với cuộc sống (NXB Giáo dục Việt Nam - Bộ thống nhất toàn quốc theo QĐ 3588/QĐ-BGDĐT từ năm học 2026–2027)';
+
+                var weakNote = ''; // Giữ 4 tab chính sạch 100% chuẩn KNTT cho Kho dùng chung; giải đáp lỗi cá nhân chạy qua SnoteWeaknessTutor
+
+                var strictRules =
+                    'QUY TẮC HỌC THUẬT NGHIÊM NGẶT (BẮT BUỘC TUÂN THỦ 100%):\n' +
+                    '1. Bám sát tuyệt đối phân phối chương trình, định nghĩa, ký hiệu và phạm vi kiến thức của bộ "' + textbookName + '" cho ' + subjName + ' Lớp ' + grade + '.\n' +
+                    '2. TUYỆT ĐỐI KHÔNG dùng thuật ngữ/ký hiệu cũ của chương trình 2006 hay kiến thức vượt cấp, giảm tải. Với KHTN/Hóa/Lí bắt buộc dùng chuẩn danh pháp quốc tế IUPAC (Oxygen, Acid, Base, Oxide, Joule...).\n' +
+                    '3. Mọi công thức Toán/Lí/Hóa viết bằng LaTeX ($...$ hoặc $$...$$) và phải nêu rõ ĐIỀU KIỆN ÁP DỤNG / ĐIỀU KIỆN XÁC ĐỊNH.\n' +
+                    '4. Không viết lời chào hỏi xã giao, đi thẳng vào nội dung học thuật chính xác.';
+
+                var refHeaderRule = 'Mở đầu bài viết BẮT BUỘC bằng 1 khối trích dẫn (blockquote >) ghi rõ:\n> 📌 **Chuẩn biên soạn:** ' + textbookName + ' | **' + chapter + ' — ' + title + '** | **Yêu cầu cần đạt:** (tóm tắt 1-2 dòng chuẩn kiến thức kĩ năng của bài).\n\n';
+
+                if (slot === 'theory_summary') {
+                    return {
+                        sys: strictRules,
+                        prompt: refHeaderRule + 'Hãy viết bản **TÓM TẮT 3 PHÚT** thật chuẩn xác cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').' + weakNote + '\nCấu trúc gồm đúng 3 phần:\n1. **Trọng tâm cốt lõi chuẩn SGK**\n2. **Công thức / Quy tắc đóng khung & Điều kiện áp dụng**\n3. **Ví dụ nhận diện nhanh (kèm kiểm chứng kết quả)**.'
+                    };
+                }
+                if (slot === 'theory_detail') {
+                    return {
+                        sys: strictRules,
+                        prompt: refHeaderRule + 'Hãy biên soạn bài giảng **LÝ THUYẾT CHI TIẾT & DỄ HIỂU** chuẩn SGK Kết nối tri thức cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').' + weakNote + '\nCấu trúc bắt buộc:\n1. **Mở đầu từ tình huống thực tiễn / Bản chất dễ hiểu**\n2. **Định nghĩa, Định lí / Kiến thức chuẩn SGK & Điều kiện áp dụng**\n3. **Bảng phân biệt các khái niệm dễ nhầm lẫn** (nếu có)\n4. **2 Ví dụ minh họa phân tích từng bước** (giải thích rõ cơ sở lý thuyết của từng bước biến đổi và kiểm tra lại đáp số).'
+                    };
+                }
+                if (slot === 'theory_advanced') {
+                    return {
+                        sys: strictRules,
+                        prompt: refHeaderRule + 'Hãy biên soạn chuyên đề **PHÂN DẠNG & MỞ RỘNG NÂNG CAO** bám sát giới hạn chương trình SGK Kết nối tri thức cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').' + weakNote + '\nYêu cầu:\n- Phân loại các dạng câu hỏi Vận dụng và Vận dụng cao thường gặp trong đề kiểm tra định kỳ theo định dạng 2025+.\n- Phương pháp giải tối ưu và 2 bài toán mẫu giải chi tiết từng bước kèm bước thử lại kết quả.'
+                    };
+                }
+                if (slot === 'tips_ai') {
+                    return {
+                        sys: strictRules,
+                        prompt: refHeaderRule + 'Hãy tổng hợp **BÍ KÍP & CÁC LỖI SAI KINH ĐIỂN CẦN TRÁNH** cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').' + weakNote + '\nYêu cầu:\n- Chỉ ra 3 lỗi bản chất hoặc lỗi trình bày học sinh hay mất điểm nhất (kẻ bảng đối chiếu: *Cách hiểu/làm sai* vs *Cách làm chuẩn SGK*).\n- Mẹo ghi nhớ nhanh chính xác và Checklist 3 bước tự soát bài trước khi nộp.'
+                    };
+                }
+                if (slot === 'practice_ai') {
+                    return {
+                        sys: strictRules,
+                        prompt: refHeaderRule + 'Hãy biên soạn **3 BÀI TẬP MẪU CHUẨN CẤU TRÚC** (Mức Nhận biết -> Thông hiểu -> Vận dụng) cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').' + weakNote + '\nQUY ĐỊNH ĐỊNH DẠNG & KIỂM CHỨNG BẮT BUỘC:\n- Tự tính toán nháp cẩn thận để đảm bảo số liệu đẹp, không mâu thuẫn giả thiết.\n- Mỗi bài bọc toàn bộ lời giải chi tiết và bước kiểm chứng kết quả trong cặp thẻ [GIAI] và [/GIAI].\nMẫu:\n### Bài 1 (Mức Nhận biết)\nNội dung đề bài...\n[GIAI]\n- Phân tích & Điều kiện: ...\n- Lời giải từng bước: ...\n- Kiểm chứng lại kết quả: ...\n[/GIAI]'
+                    };
+                }
+                if (slot === 'exam_quiz_ai') {
+                    return {
+                        sys: strictRules,
+                        prompt: 'Hãy biên soạn **5 CÂU HỎI TRẮC NGHIỆM 4 LỰA CHỌN** bám sát chuẩn "' + textbookName + '" cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').' + weakNote + '\nQUY ĐỊNH KIỂM ĐỊNH ĐÁP ÁN NGHIÊM NGẶT:\n1. Mỗi câu PHẢI có duy nhất 1 đáp án đúng hoàn toàn và 3 phương án nhiễu hợp lý.\n2. Bọc câu hỏi trong [QUIZ]...[/QUIZ], dòng đầu là câu hỏi, 4 dòng sau là [A], [B], [C], [D] và gắn dấu * vào ĐÚNG 1 đáp án đúng (VD: [*B]).\n3. Ngay dưới [/QUIZ], bọc lời giải trong [GIAI]...[/GIAI], trong đó BẮT BUỘC có dòng **Kiểm chứng đáp án** (thay ngược số hoặc đối chiếu định lí để chứng minh đáp án gắn * là chính xác 100%).\nMẫu chuẩn:\n[QUIZ]\nCâu 1: Nội dung câu hỏi?\n[A] Phương án A\n[*B] Phương án đúng\n[C] Phương án C\n[D] Phương án D\n[/QUIZ]\n[GIAI]\n- Giải chi tiết: ...\n- Kiểm chứng đáp án: ... -> Chọn B.\n[/GIAI]'
+                    };
+                }
+                return { sys: strictRules, prompt: refHeaderRule + 'Giảng giải chuẩn SGK bài: ' + title };
+            },
+
+            renderTabToolbar: function(tab) {
+                var bar = document.getElementById('ai-tab-toolbar');
+                var btnBox = document.getElementById('ai-tab-buttons');
+                var regenBtn = document.getElementById('ai-btn-regen');
+                if (!bar || !btnBox) return;
+
+                if (!currentLessonId) {
+                    bar.classList.add('hidden');
+                    return;
+                }
+                bar.classList.remove('hidden');
+
+                var activeSlot = this.activeSlotByTab[tab] || 'local';
+                var menus = {
+                    theory: [
+                        { id: 'local',           label: '📘 Bản gốc' },
+                        { id: 'theory_summary',  label: '⚡ Tóm tắt 3 phút' },
+                        { id: 'theory_detail',   label: '✨ Chi tiết chuẩn KNTT' },
+                        { id: 'theory_advanced', label: '🚀 Mở rộng nâng cao' }
+                    ],
+                    tips: [
+                        { id: 'local',   label: '📘 Bản gốc' },
+                        { id: 'tips_ai', label: '⚡ AI Tổng hợp 3 bẫy hay sai' }
+                    ],
+                    practice: [
+                        { id: 'local',       label: '📘 Bản gốc' },
+                        { id: 'practice_ai', label: '🧩 AI Sinh 3 bài mẫu [GIAI]' }
+                    ],
+                    exam: [
+                        { id: 'local',        label: '📘 Bài tập sẵn có' },
+                        { id: 'exam_quiz_ai', label: '🎯 AI Sinh 5 câu [QUIZ]' }
+                    ]
+                };
+
+                var items = menus[tab] || [];
+                var html = items.map(function(it) {
+                    var isOn = (it.id === activeSlot);
+                    var cls = isOn
+                        ? 'mr-1.5 mb-1 px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white shadow-xs transition'
+                        : 'mr-1.5 mb-1 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition';
+                    return '<button type="button" onclick="SnoteAIEngine.selectTabSlot(\'' + tab + '\', \'' + it.id + '\', false)" class="' + cls + '">' + it.label + '</button>';
+                }).join('');
+
+                if (tab === 'exam' && activeSlot === 'exam_quiz_ai' && this.lastAIQuizMarkdown) {
+                    html += '<button type="button" onclick="SnoteAIEngine.startMockFromAIQuiz()" class="mr-1.5 mb-1 px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition"><i class="fa-solid fa-stopwatch mr-1"></i>Thi thử 5 phút</button>';
+                }
+
+                btnBox.innerHTML = html;
+                if (regenBtn) {
+                    if (activeSlot !== 'local') regenBtn.classList.remove('hidden');
+                    else regenBtn.classList.add('hidden');
+                }
+            },
+
+            setSourceBadge: function(text) {
+                var el = document.getElementById('ai-source-badge');
+                if (el) el.innerText = text;
+            },
+
+            regenerateCurrentSlot: function() {
+                var slot = this.activeSlotByTab[activeTab];
+                if (!slot || slot === 'local') return;
+                this.selectTabSlot(activeTab, slot, true);
+            },
+
+            selectTabSlot: async function(tab, slot, forceRegen) {
+                if (!currentLessonId) return;
+                this.activeSlotByTab[tab] = slot;
+                this.renderTabToolbar(tab);
+
+                var paneEl = document.getElementById('pane-' + tab);
+                if (!paneEl) return;
+
+                if (slot === 'local') {
+                    this.setSourceBadge('📘 Bản Local');
+                    SnoteQAValidator.renderQABanner({ mode: 'local' });
+                    renderLocalTabContent(tab);
+                    return;
+                }
+
+                var lessonData = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                var subjCode = lessonData.subject || document.getElementById('filter-subject').value;
+
+                paneEl.innerHTML = '<div class="py-12 text-center text-indigo-600 font-bold text-sm"><i class="fa-solid fa-spinner fa-spin text-2xl mb-3 block"></i>Đang tải & kiểm định chuẩn SGK Kết nối tri thức...</div>';
+
+                // 1. Kiểm tra bản lưu trên Firebase trước (Và bảo vệ tuyệt đối nếu GV đã duyệt verified: true)
+                var cached = await this.getCacheFromFirebase(currentLessonId, slot);
+                if (cached && cached.verified && forceRegen) {
+                    showToast('Bài này đã được Giáo viên khóa chuẩn, không thể ghi đè!', 'info');
+                    forceRegen = false;
+                }
+
+                if (!forceRegen && cached && cached.text) {
+                    var qaCached = SnoteQAValidator.validateContent(slot, cached.text, subjCode);
+                    if (slot === 'exam_quiz_ai') this.lastAIQuizMarkdown = cached.text;
+                    paneEl.innerHTML = renderMarkdownSafe(cached.text);
+                    this.setSourceBadge(cached.verified ? '✅ GV Đã duyệt' : (cached.flagged ? '🚩 Cần kiểm tra' : '🤖 Bản AI (Kho chung)'));
+                    this.renderTabToolbar(tab);
+                    SnoteQAValidator.renderQABanner({
+                        mode: 'ai',
+                        verified: Boolean(cached.verified),
+                        flagged: Boolean(cached.flagged),
+                        flagReason: cached.flagReason || '',
+                        warnings: qaCached.warnings
+                    });
+                    renderKaTeX(paneEl);
+                    return;
+                }
+
+                // 2. Gọi Hybrid AI Gateway + Chạy QA Validator tự động trước khi lưu
+                var pObj = this.buildLessonPrompt(slot);
+                try {
+                    var res = await this.callHybridGateway(pObj.prompt, pObj.sys);
+                    var qaRes = SnoteQAValidator.validateContent(slot, res.text, subjCode);
+
+                    // Nếu câu trắc nghiệm [QUIZ] bị lỗi cấu trúc nghiêm trọng (thiếu đáp án đúng *) -> Tự gọi sửa 1 lần
+                    if (!qaRes.passed && slot === 'exam_quiz_ai') {
+                        res = await this.callHybridGateway(pObj.prompt + '\nLƯU Ý KHẨN: Đảm bảo mỗi khối [QUIZ] có đủ [A],[B],[C],[D] và ĐÚNG 1 phương án có dấu * như [*A].', pObj.sys);
+                        qaRes = SnoteQAValidator.validateContent(slot, res.text, subjCode);
+                    }
+
+                    if (slot === 'exam_quiz_ai') this.lastAIQuizMarkdown = res.text;
+                    paneEl.innerHTML = renderMarkdownSafe(res.text);
+                    this.setSourceBadge('🤖 Bản AI (Chờ duyệt)');
+
+                    // Chỉ lưu vào Kho dùng chung nếu vượt qua kiểm định cấu trúc cơ bản
+                    if (qaRes.passed) {
+                        this.saveCacheToFirebase(currentLessonId, slot, res.text, res.channel);
+                    }
+
+                    this.renderTabToolbar(tab);
+                    SnoteQAValidator.renderQABanner({
+                        mode: 'ai',
+                        verified: false,
+                        flagged: false,
+                        warnings: qaRes.warnings
+                    });
+                    renderKaTeX(paneEl);
+                    showToast('Đã biên soạn & qua bước kiểm định cấu trúc tự động!', 'success');
+                } catch (err) {
+                    this.setSourceBadge('⚠️ Chế độ dự phòng');
+                    SnoteQAValidator.renderQABanner({ mode: 'local' });
+                    paneEl.innerHTML =
+                        '<div class="p-5 bg-amber-50 border border-amber-200 rounded-2xl text-center space-y-3">' +
+                            '<p class="text-sm font-bold text-amber-800"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>' + escapeHTMLSafe(err.message) + '</p>' +
+                            '<p class="text-xs text-slate-600">Bạn có thể copy sẵn Prompt chuẩn SGK Kết nối tri thức bên dưới để mở trên ChatGPT/Gemini, hoặc quay lại Bản gốc.</p>' +
+                            '<div class="flex flex-wrap justify-center">' +
+                                '<button type="button" onclick="SnoteAIEngine.copyLastPromptFallback()" class="mr-2 mb-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition"><i class="fa-solid fa-copy mr-1"></i>Copy Prompt & Mở AI</button>' +
+                                '<button type="button" onclick="SnoteAIEngine.selectTabSlot(\'' + tab + '\', \'local\', false)" class="mb-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-4 py-2 rounded-xl text-xs font-bold transition">Quay lại Bản gốc</button>' +
+                            '</div>' +
+                        '</div>';
+                }
+            },
+
+            startMockFromAIQuiz: function() {
+                if (!this.lastAIQuizMarkdown) return;
+                var data = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                MockExamEngine.start(5, 'Luyện nhanh AI: ' + (data.title || 'Bài học'), this.lastAIQuizMarkdown);
+            },
+
+            // --- NGĂN KÉO HỎI AI TẠI CHỖ ---
+            openDrawer: function() {
+                var drawer = document.getElementById('ai-drawer');
+                var overlay = document.getElementById('ai-drawer-overlay');
+                if (drawer) drawer.classList.remove('translate-x-full');
+                if (overlay) overlay.classList.remove('hidden');
+            },
+
+            closeDrawer: function() {
+                var drawer = document.getElementById('ai-drawer');
+                var overlay = document.getElementById('ai-drawer-overlay');
+                if (drawer) drawer.classList.add('translate-x-full');
+                if (overlay) overlay.classList.add('hidden');
+            },
+
+            openFreeChat: function() {
+                var data = currentLessonId ? (window.MASTER_DB_GLOBAL[currentLessonId] || {}) : {};
+                var title = data.title ? ('Đang học: ' + data.title) : 'Gia sư AI đa môn GDPT 2018';
+                document.getElementById('ai-drawer-subtitle').innerText = title;
+                this.drawerTitle = title;
+                if (this.chatHistory.length === 0) {
+                    document.getElementById('ai-drawer-body').innerHTML =
+                        '<div class="p-4 bg-indigo-50 border border-indigo-200 rounded-2xl text-xs text-indigo-800 font-medium leading-relaxed">' +
+                            '👋 Chào bạn! Hãy gõ câu hỏi bên dưới, hoặc bôi đen bất kỳ đoạn lý thuyết nào trên bài học để mình giảng giải trực tiếp tại đây.' +
+                        '</div>';
+                }
+                this.openDrawer();
+                var inp = document.getElementById('ai-followup-input');
+                if (inp) setTimeout(function() { inp.focus(); }, 250);
+            },
+
+            openWithContext: function(label, contextText, defaultAction) {
+                this.drawerTitle = label;
+                this.drawerContext = contextText;
+                this.chatHistory = [];
+                document.getElementById('ai-drawer-subtitle').innerText = label;
+
+                var preview = contextText.length > 260 ? (contextText.slice(0, 260) + '...') : contextText;
+                document.getElementById('ai-drawer-body').innerHTML =
+                    '<div class="p-3 bg-slate-100 border border-slate-200 rounded-xl text-xs text-slate-700">' +
+                        '<p class="text-[10px] font-bold uppercase text-slate-400 mb-1">' + escapeHTMLSafe(label) + ':</p>' +
+                        '<p class="italic leading-relaxed">' + escapeHTMLSafe(preview) + '</p>' +
+                    '</div>';
+
+                this.openDrawer();
+
+                var prompt = (defaultAction === 'solve')
+                    ? ('Hãy đóng vai gia sư tận tâm. Phân tích và hướng dẫn giải chi tiết từng bước bài tập sau (nêu rõ vì sao các phương án nhiễu sai nếu là trắc nghiệm):\n\n"""\n' + contextText + '\n"""')
+                    : ('Hãy đóng vai gia sư tận tâm. Giảng giải thật dễ hiểu, rõ bản chất và cho 1 ví dụ minh họa cho đoạn kiến thức sau:\n\n"""\n' + contextText + '\n"""');
+
+                this.runDrawerPrompt(prompt, defaultAction === 'solve' ? 'Phân tích & giải bài tập' : 'Giảng giải đoạn đã chọn');
+            },
+
+            askDrawerMode: function(mode) {
+                var baseCtx = this.drawerContext;
+                if (!baseCtx && currentLessonId && window.MASTER_DB_GLOBAL[currentLessonId]) {
+                    baseCtx = 'Bài học: ' + window.MASTER_DB_GLOBAL[currentLessonId].title;
+                }
+                if (!baseCtx) {
+                    showToast('Hãy chọn một bài học hoặc bôi đen đoạn cần hỏi trước nhé!', 'info');
+                    return;
+                }
+
+                var label = '';
+                var prompt = '';
+                if (mode === 'feynman') {
+                    label = '🌱 Giảng siêu dễ hiểu';
+                    prompt = 'Hãy giảng lại nội dung sau theo phương pháp Feynman (dùng ngôn ngữ cực kỳ đơn giản, ví dụ đời thường, dễ hiểu cho học sinh mất gốc):\n\n"""\n' + baseCtx + '\n"""';
+                } else if (mode === 'socratic') {
+                    label = '🧭 Gợi ý từng bước';
+                    prompt = 'Đừng đưa ngay đáp án cuối cùng. Hãy đóng vai gia sư dẫn dắt từng bước (Socratic): nêu phương pháp chung, gợi ý Bước 1 thật rõ rồi đặt 1 câu hỏi nhỏ để học sinh tự làm tiếp cho nội dung sau:\n\n"""\n' + baseCtx + '\n"""';
+                } else {
+                    label = '🧩 Cho 2 ví dụ tương tự';
+                    prompt = 'Dựa trên nội dung sau, hãy tự tạo 2 bài tập/ví dụ tương tự (1 mức cơ bản, 1 mức khá) kèm đáp án và hướng dẫn ngắn:\n\n"""\n' + baseCtx + '\n"""';
+                }
+                this.runDrawerPrompt(prompt, label);
+            },
+
+            sendFollowUp: function() {
+                var inp = document.getElementById('ai-followup-input');
+                if (!inp) return;
+                var q = inp.value.trim();
+                if (!q) return;
+                inp.value = '';
+
+                var ctxNote = this.drawerContext ? ('[Ngữ cảnh đang trao đổi: ' + this.drawerContext.slice(0, 400) + ']\n\n') : '';
+                var lessonNote = (currentLessonId && window.MASTER_DB_GLOBAL[currentLessonId]) ? ('[Bài học hiện tại: ' + window.MASTER_DB_GLOBAL[currentLessonId].title + ' - Lớp ' + window.MASTER_DB_GLOBAL[currentLessonId].grade + ']\n') : '';
+                this.runDrawerPrompt(lessonNote + ctxNote + 'Câu hỏi của học sinh: ' + q, q);
+            },
+
+            runDrawerPrompt: async function(prompt, userBubbleText) {
+                var body = document.getElementById('ai-drawer-body');
+                if (!body) return;
+
+                var userDiv = document.createElement('div');
+                userDiv.className = 'flex justify-end';
+                userDiv.innerHTML = '<div class="bg-indigo-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs font-semibold max-w-[85%] shadow-xs">' + escapeHTMLSafe(userBubbleText) + '</div>';
+                body.appendChild(userDiv);
+
+                var loadDiv = document.createElement('div');
+                loadDiv.className = 'p-3.5 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm text-xs text-indigo-600 font-bold';
+                loadDiv.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Gia sư AI đang suy nghĩ...';
+                body.appendChild(loadDiv);
+                body.scrollTop = body.scrollHeight;
+
+                var sys = 'Bạn là gia sư AI thân thiện, chuẩn chương trình GDPT 2018 Việt Nam. Trình bày ngắn gọn, rõ ý bằng Markdown và dùng LaTeX ($...$ hoặc $$...$$) cho công thức.';
+
+                try {
+                    var res = await this.callHybridGateway(prompt, sys);
+                    loadDiv.className = 'p-4 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm markdown-body text-sm';
+                    loadDiv.innerHTML = renderMarkdownSafe(res.text);
+                    renderKaTeX(loadDiv);
+                    var chInfo = document.getElementById('ai-channel-info');
+                    if (chInfo) chInfo.innerText = 'Đã phản hồi qua: ' + res.channel;
+                    this.chatHistory.push({ q: userBubbleText, a: res.text });
+                } catch (err) {
+                    loadDiv.className = 'p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 space-y-2';
+                    loadDiv.innerHTML =
+                        '<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>' + escapeHTMLSafe(err.message) + '</p>' +
+                        '<button type="button" onclick="SnoteAIEngine.copyLastPromptFallback()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold transition"><i class="fa-solid fa-copy mr-1"></i>Copy lệnh & Mở ChatGPT</button>';
+                }
+                body.scrollTop = body.scrollHeight;
+            },
+
+            copyLastPromptFallback: function() {
+                var txt = this.lastPromptSent || this.drawerContext || '';
+                if (!txt) {
+                    showToast('Chưa có nội dung để copy!', 'info');
+                    return;
+                }
+                copyTextSafe(txt, function() {
+                    showToast('Đã copy lệnh! Đang mở ChatGPT...', 'success');
+                    setTimeout(function() { window.open('https://chatgpt.com/', '_blank'); }, 1000);
+                });
+            }
+        };
+
+        // --- 6. ĐỘNG CƠ TẢI FILE LAZY-LOAD + KHUNG MỤC LỤC GDPT 2018 ---
         window.MASTER_DB_GLOBAL = {};
         window.MASTER_PRACTICE_GLOBAL = {};
 
-        const SNOTE_SUBJECT_MAP = {
-            MATH: { folder: 'toan', varPrefix: 'TOAN' },
-            PHY:  { folder: 'ly',   varPrefix: 'LY'   },
-            LIT:  { folder: 'van',  varPrefix: 'VAN'  },
-            ENG:  { folder: 'anh',  varPrefix: 'ANH'  }
-        };
-        const SNOTE_LOADED_PACKS = {};
-        const SNOTE_LOADING_PROMISES = {};
+        var SNOTE_LOADED_PACKS = {};
+        var SNOTE_LOADING_PROMISES = {};
 
         function safeGetGlobal(varName) {
             try { return eval(varName); } catch (e) { return {}; }
         }
 
+        // Quản lý Khung mục lục tĩnh (snote_catalog.js) & Chuyên đề tự thêm trên Firebase
+        // Quản lý Khung mục lục chuẩn (ghép bù từng Chương) & AI tự sinh Mục lục cho mọi môn
+        var SnoteCatalogManager = {
+            customTopics: {},
+
+            romanToNum: function(roman) {
+                var map = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12, XIII: 13, XIV: 14, XV: 15 };
+                return map[String(roman || '').toUpperCase()] || 0;
+            },
+
+            extractChapterNum: function(id, chapTitle) {
+                var idMatch = String(id || '').match(/-CH(\d+)-/i);
+                if (idMatch) return parseInt(idMatch[1], 10);
+
+                var numMatch = String(chapTitle || '').match(/^(?:Chương|Chuyên đề|Bài|Phần)\s+(\d+)\b/i);
+                if (numMatch) return parseInt(numMatch[1], 10);
+
+                var romMatch = String(chapTitle || '').match(/^(?:Chương|Phần)\s+([IVX]+)\b/i);
+                if (romMatch) return this.romanToNum(romMatch[1]);
+
+                return 0;
+            },
+
+            initCustomSync: function() {
+                if (!SNOTE_DB) return;
+                var self = this;
+                SNOTE_DB.ref('snote_custom_catalog').on('value', function(snap) {
+                    var val = snap.val();
+                    self.customTopics = (val && typeof val === 'object') ? val : {};
+                    self.injectCustomTopics();
+                    applyFilter(true);
+                });
+            },
+
+            injectCatalogForPack: function(grade, subjectCode) {
+                var self = this;
+                var gStr = String(grade);
+                var sStr = String(subjectCode);
+
+                // Quét các Chương đã có sẵn trong file Local .js của môn này
+                var localChapterNums = {};
+                var localChapterNames = {};
+                Object.keys(window.MASTER_DB_GLOBAL).forEach(function(id) {
+                    var item = window.MASTER_DB_GLOBAL[id];
+                    if (item && !item._isCatalogSkeleton && String(item.grade) === gStr && String(item.subject) === sStr) {
+                        var cNum = self.extractChapterNum(id, item.chapter);
+                        if (cNum > 0) localChapterNums[cNum] = true;
+                        if (item.chapter) localChapterNames[String(item.chapter).trim().toLowerCase()] = true;
+                    }
+                });
+
+                // Ghép nối thông minh: Chương nào chưa có file Local -> Tự bù từ SNOTE_CATALOG
+                if (window.SNOTE_CATALOG && window.SNOTE_CATALOG[gStr] && window.SNOTE_CATALOG[gStr][sStr]) {
+                    var chaptersList = window.SNOTE_CATALOG[gStr][sStr];
+                    var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[sStr];
+                    var subjName = subjMeta ? subjMeta.name : sStr;
+
+                    chaptersList.forEach(function(chObj, chIdx) {
+                        var chapName = chObj.chapter || ('Chương ' + (chIdx + 1));
+                        var catChapNum = self.extractChapterNum('', chapName) || (chIdx + 1);
+                        var chapNameNorm = chapName.trim().toLowerCase();
+
+                        // Bỏ qua nếu Chương này đã có bản Local chuẩn
+                        if (localChapterNums[catChapNum] || localChapterNames[chapNameNorm]) {
+                            return;
+                        }
+
+                        var lessons = Array.isArray(chObj.lessons) ? chObj.lessons : [];
+                        lessons.forEach(function(lessonTitle, lIdx) {
+                            var genId = sStr + gStr + '-CAT-CH' + (chIdx + 1) + '-B' + (lIdx + 1);
+                            if (!window.MASTER_DB_GLOBAL[genId]) {
+                                window.MASTER_DB_GLOBAL[genId] = {
+                                    grade: gStr,
+                                    subject: sStr,
+                                    subjectName: subjName,
+                                    chapter: chapName,
+                                    title: lessonTitle,
+                                    breadcrumbs: ['Lớp ' + gStr, subjName, chapName],
+                                    _isCatalogSkeleton: true,
+                                    theory: "",
+                                    tips: "",
+                                    practice: ""
+                                };
+                            }
+                        });
+                    });
+                }
+
+                this.injectCustomTopics();
+            },
+
+            injectCustomTopics: function() {
+                var self = this;
+                Object.keys(this.customTopics).forEach(function(id) {
+                    var item = self.customTopics[id];
+                    if (item && item.grade && item.subject && item.title) {
+                        window.MASTER_DB_GLOBAL[id] = {
+                            grade: String(item.grade),
+                            subject: String(item.subject),
+                            subjectName: item.subjectName || item.subject,
+                            chapter: item.chapter || "Chuyên đề mở rộng",
+                            title: item.title,
+                            breadcrumbs: ['Lớp ' + item.grade, item.subjectName || item.subject, item.chapter || "Chuyên đề mở rộng"],
+                            _isCatalogSkeleton: true,
+                            _isCustomTopic: true,
+                            theory: "",
+                            tips: "",
+                            practice: ""
+                        };
+                    }
+                });
+            },
+
+            promptAddTopic: function() {
+                var grade = document.getElementById('filter-grade').value;
+                var subjCode = document.getElementById('filter-subject').value;
+                var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
+                var subjName = subjMeta ? subjMeta.name : subjCode;
+
+                var chapInput = prompt('Nhập tên Chương / Chuyên đề (' + subjName + ' Lớp ' + grade + '):', 'Chuyên đề ôn tập');
+                if (!chapInput || !chapInput.trim()) return;
+
+                var titleInput = prompt('Nhập tên Bài học mới cần bổ sung:', 'Bài 1: ...');
+                if (!titleInput || !titleInput.trim()) return;
+
+                var newId = subjCode + grade + '_CUSTOM_' + Date.now();
+                var record = {
+                    id: newId,
+                    grade: String(grade),
+                    subject: String(subjCode),
+                    subjectName: subjName,
+                    chapter: chapInput.trim(),
+                    title: titleInput.trim(),
+                    createdAt: Date.now()
+                };
+
+                this.customTopics[newId] = record;
+                this.injectCustomTopics();
+
+                if (SNOTE_DB) {
+                    SNOTE_DB.ref('snote_custom_catalog/' + newId).set(record).catch(function() {});
+                }
+
+                applyFilter(true);
+                selectLesson(newId);
+                showToast('Đã thêm bài mới! Bấm nút ✨ AI phía trên để sinh bài giảng chi tiết.', 'success');
+            },
+
+            // TỰ ĐỘNG SINH TRỌN BỘ MỤC LỤC SGK GDPT 2018 CHO BẤT KỲ MÔN NÀO CHƯA CÓ SẴN
+            generateSubjectCurriculumAI: async function() {
+                var grade = document.getElementById('filter-grade').value;
+                var subjCode = document.getElementById('filter-subject').value;
+                var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
+                var subjName = subjMeta ? subjMeta.name : subjCode;
+                var container = document.getElementById('lesson-tree');
+
+                if (container) {
+                    container.innerHTML = '<div class="py-10 px-3 text-center text-indigo-600 font-bold text-xs"><i class="fa-solid fa-spinner fa-spin text-xl mb-2 block"></i>Đang biên soạn trọn bộ Mục lục SGK ' + escapeHTMLSafe(subjName) + ' Lớp ' + escapeHTMLSafe(grade) + ' (GDPT 2018)...</div>';
+                }
+
+                var sys = 'Bạn là chuyên gia chương trình SGK GDPT 2018 Việt Nam (bộ Kết nối tri thức với cuộc sống). CHỈ trả về duy nhất một mảng JSON hợp lệ, KHÔNG kèm giải thích hay markdown.';
+                var promptText = 'Hãy liệt kê ĐẦY ĐỦ tất cả các Chương/Chủ đề và từng Bài học chuẩn SGK môn "' + subjName + '" Lớp ' + grade + ' (chương trình GDPT 2018). Trả về đúng định dạng mảng JSON sau:\n[{"chapter": "Chương I: Tên chương", "lessons": ["Bài 1: Tên bài 1", "Bài 2: Tên bài 2"]}]';
+
+                try {
+                    var res = await SnoteAIEngine.callHybridGateway(promptText, sys);
+                    var raw = String(res.text || '').trim();
+                    raw = raw.replace(/^```json/i, '').replace(/^```/, '').replace(/```$/, '').trim();
+                    var firstBr = raw.indexOf('[');
+                    var lastBr = raw.lastIndexOf(']');
+                    if (firstBr !== -1 && lastBr !== -1) {
+                        raw = raw.slice(firstBr, lastBr + 1);
+                    }
+
+                    var parsed = JSON.parse(raw);
+                    if (!Array.isArray(parsed) || parsed.length === 0) {
+                        throw new Error('Dữ liệu mục lục AI trả về chưa đúng cấu trúc.');
+                    }
+
+                    var updates = {};
+                    var baseTime = Date.now();
+                    var countAdded = 0;
+
+                    parsed.forEach(function(chObj, cIdx) {
+                        var chapTitle = (chObj && chObj.chapter) ? String(chObj.chapter).trim() : ('Chương ' + (cIdx + 1));
+                        var lessons = (chObj && Array.isArray(chObj.lessons)) ? chObj.lessons : [];
+                        lessons.forEach(function(lTitle, lIdx) {
+                            var cleanTitle = String(lTitle || '').trim();
+                            if (!cleanTitle) return;
+                            var newId = subjCode + grade + '_AICAT_C' + String(cIdx + 1).padStart(2, '0') + '_B' + String(lIdx + 1).padStart(2, '0');
+                            var rec = {
+                                id: newId,
+                                grade: String(grade),
+                                subject: String(subjCode),
+                                subjectName: subjName,
+                                chapter: chapTitle,
+                                title: cleanTitle,
+                                createdAt: baseTime + countAdded
+                            };
+                            SnoteCatalogManager.customTopics[newId] = rec;
+                            updates[newId] = rec;
+                            countAdded++;
+                        });
+                    });
+
+                    this.injectCustomTopics();
+                    if (SNOTE_DB && countAdded > 0) {
+                        SNOTE_DB.ref('snote_custom_catalog').update(updates).catch(function() {});
+                    }
+
+                    applyFilter(true);
+                    showToast('Đã nạp thành công ' + countAdded + ' bài học chuẩn SGK cho ' + subjName + ' Lớp ' + grade + '!', 'success');
+                } catch (err) {
+                    applyFilter(true);
+                    showToast('Lỗi tạo mục lục tự động: ' + (err.message || 'Thử lại sau'), 'error');
+                }
+            }
+        };
+
         function loadSubjectPack(grade, subjectCode) {
-            const packKey = grade + '_' + subjectCode;
+            var packKey = grade + '_' + subjectCode;
             if (SNOTE_LOADED_PACKS[packKey]) {
                 return Promise.resolve();
             }
@@ -359,36 +1856,40 @@
                 return SNOTE_LOADING_PROMISES[packKey];
             }
 
-            const cfg = SNOTE_SUBJECT_MAP[subjectCode];
+            var cfg = SNOTE_CURRICULUM_CONFIG.subjects[subjectCode];
             if (!cfg) return Promise.resolve();
 
-            const maxChapter = 9;
-            const promises = [];
+            var maxChapter = cfg.maxChapter || 9;
+            var promises = [];
 
-            for (let i = 1; i <= maxChapter; i++) {
-                promises.push(new Promise(function(resolve) {
-                    const s = document.createElement('script');
-                    s.src = 'data/lop_' + grade + '/data_' + cfg.folder + '/' + cfg.folder + grade + '_ch' + i + '.js';
-                    s.onload = resolve;
-                    s.onerror = resolve;
-                    document.body.appendChild(s);
-                }));
-                promises.push(new Promise(function(resolve) {
-                    const s = document.createElement('script');
-                    s.src = 'data/lop_' + grade + '/data_' + cfg.folder + '/' + cfg.folder + grade + '_practice_ch' + i + '.js';
-                    s.onload = resolve;
-                    s.onerror = resolve;
-                    document.body.appendChild(s);
-                }));
+            for (var i = 1; i <= maxChapter; i++) {
+                (function(chIdx) {
+                    promises.push(new Promise(function(resolve) {
+                        var s = document.createElement('script');
+                        s.src = 'data/lop_' + grade + '/data_' + cfg.folder + '/' + cfg.folder + grade + '_ch' + chIdx + '.js';
+                        s.onload = resolve;
+                        s.onerror = resolve;
+                        document.body.appendChild(s);
+                    }));
+                    promises.push(new Promise(function(resolve) {
+                        var s = document.createElement('script');
+                        s.src = 'data/lop_' + grade + '/data_' + cfg.folder + '/' + cfg.folder + grade + '_practice_ch' + chIdx + '.js';
+                        s.onload = resolve;
+                        s.onerror = resolve;
+                        document.body.appendChild(s);
+                    }));
+                })(i);
             }
 
-            const p = Promise.all(promises).then(function() {
-                const dbPrefix = 'DATA_' + cfg.varPrefix + grade;
-                const pracPrefix = 'DATA_PRACTICE_' + cfg.varPrefix + grade;
-                for (let i = 1; i <= maxChapter; i++) {
-                    Object.assign(window.MASTER_DB_GLOBAL, safeGetGlobal(dbPrefix + '_CH' + i));
-                    Object.assign(window.MASTER_PRACTICE_GLOBAL, safeGetGlobal(pracPrefix + '_CH' + i));
+            var p = Promise.all(promises).then(function() {
+                var dbPrefix = 'DATA_' + cfg.varPrefix + grade;
+                var pracPrefix = 'DATA_PRACTICE_' + cfg.varPrefix + grade;
+                for (var chIdx = 1; chIdx <= maxChapter; chIdx++) {
+                    Object.assign(window.MASTER_DB_GLOBAL, safeGetGlobal(dbPrefix + '_CH' + chIdx));
+                    Object.assign(window.MASTER_PRACTICE_GLOBAL, safeGetGlobal(pracPrefix + '_CH' + chIdx));
                 }
+                // Tự động bù Khung mục lục GDPT 2018 cho môn chưa có file Local
+                SnoteCatalogManager.injectCatalogForPack(grade, subjectCode);
                 SNOTE_LOADED_PACKS[packKey] = true;
                 delete SNOTE_LOADING_PROMISES[packKey];
             });
@@ -398,104 +1899,263 @@
         }
 
         function bootSystem() {
+            initGradeAndSubjectSelectors();
+            SelfAssessmentEngine.init();
+            SnoteCatalogManager.initCustomSync();
+            SnoteAIEngine.updateQuotaBadge();
             applyFilter();
         }
 
-        // --- 4. HIỂN THỊ MENU BÀI HỌC ---
-        let activeTab = 'theory';
-        let currentLessonId = null;
+        // --- 7. HIỂN THỊ MENU & NỘI DUNG BÀI HỌC ---
+        var activeTab = 'theory';
+        var currentLessonId = null;
 
-        async function applyFilter() {
-            const gradeFilter = document.getElementById('filter-grade').value;
-            const subjectFilter = document.getElementById('filter-subject').value;
-            const searchKeyword = document.getElementById('search-input').value.toLowerCase().trim();
-            const container = document.getElementById('lesson-tree');
-            const packKey = gradeFilter + '_' + subjectFilter;
+        async function applyFilter(skipReloadCheck) {
+            var gradeFilter = document.getElementById('filter-grade').value;
+            var subjectFilter = document.getElementById('filter-subject').value;
+            var searchKeyword = document.getElementById('search-input').value.toLowerCase().trim();
+            var container = document.getElementById('lesson-tree');
+            var packKey = gradeFilter + '_' + subjectFilter;
 
-            if (!SNOTE_LOADED_PACKS[packKey]) {
+            try {
+                localStorage.setItem('snote_last_grade', gradeFilter);
+                localStorage.setItem('snote_last_subject', subjectFilter);
+            } catch (e) {}
+
+            if (!skipReloadCheck && !SNOTE_LOADED_PACKS[packKey]) {
                 container.innerHTML = '<div class="text-xs text-blue-600 font-semibold text-center py-8"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang tải dữ liệu môn học...</div>';
                 document.getElementById('data-count').innerText = 'Đang tải dữ liệu...';
                 await loadSubjectPack(gradeFilter, subjectFilter);
             }
 
-            let matchedCount = 0;
-            const matchedLessons = Object.entries(window.MASTER_DB_GLOBAL).filter(function(entry) {
-                const item = entry[1];
-                return (item.grade === gradeFilter) && (item.subject === subjectFilter) &&
-                       (searchKeyword === "" || item.title.toLowerCase().includes(searchKeyword) || (item.chapter && item.chapter.toLowerCase().includes(searchKeyword)));
+            var baseLessons = Object.entries(window.MASTER_DB_GLOBAL).filter(function(entry) {
+                var item = entry[1];
+                return (String(item.grade) === String(gradeFilter)) && (String(item.subject) === String(subjectFilter));
             });
 
-            const chapters = {};
+            SelfAssessmentEngine.updateFilterCounts(baseLessons);
+
+            var matchedLessons = baseLessons.filter(function(entry) {
+                var id = entry[0];
+                var item = entry[1];
+                var matchText = (searchKeyword === "" || item.title.toLowerCase().indexOf(searchKeyword) !== -1 || (item.chapter && item.chapter.toLowerCase().indexOf(searchKeyword) !== -1));
+                if (!matchText) return false;
+
+                if (SelfAssessmentEngine.currentFilter !== 'all') {
+                    var rec = SelfAssessmentEngine.getRecord(id);
+                    return rec && rec.status === SelfAssessmentEngine.currentFilter;
+                }
+                return true;
+            });
+
+            var chapters = {};
             matchedLessons.forEach(function(entry) {
-                const id = entry[0];
-                const item = entry[1];
-                const chap = item.chapter || "Chuyên đề";
+                var id = entry[0];
+                var item = entry[1];
+                var chap = item.chapter || "Chuyên đề";
                 if (!chapters[chap]) chapters[chap] = [];
                 chapters[chap].push([id, item]);
-                matchedCount++;
             });
 
-            let html = '';
-            for (const [chapTitle, lessons] of Object.entries(chapters)) {
-                html += `<div class="border border-slate-200 rounded-xl bg-slate-50/60 overflow-hidden shadow-2xs mb-3"><div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-between"><span class="truncate pr-1"><i class="fa-solid fa-folder-open text-blue-500 mr-1.5"></i> ${chapTitle}</span><span class="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 shrink-0">${lessons.length} bài</span></div><div class="p-1 space-y-0.5">`;
+            var html = '';
+            Object.keys(chapters).forEach(function(chapTitle) {
+                var lessons = chapters[chapTitle];
+                html += '<div class="border border-slate-200 rounded-xl bg-slate-50/60 overflow-hidden shadow-2xs mb-3"><div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-between"><span class="truncate pr-1"><i class="fa-solid fa-folder-open text-blue-500 mr-1.5"></i> ' + escapeHTMLSafe(chapTitle) + '</span><span class="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 shrink-0">' + lessons.length + ' bài</span></div><div class="p-1 space-y-0.5">';
                 html += lessons.map(function(entry) {
-                    const id = entry[0];
-                    const item = entry[1];
-                    const isActive = (id === currentLessonId) ? 'active' : '';
-                    return `<button onclick="selectLesson('${id}')" class="lesson-item ${isActive} w-full text-left px-2.5 py-2.5 md:py-2 rounded-lg text-[13px] md:text-xs text-slate-600 hover:bg-white transition flex items-center justify-between"><span class="truncate pr-2">${item.title}</span><i class="fa-solid fa-angle-right text-[10px] text-slate-300"></i></button>`;
+                    var id = entry[0];
+                    var item = entry[1];
+                    var isActive = (id === currentLessonId) ? 'active' : '';
+                    var dotHtml = SelfAssessmentEngine.getStatusDotHTML(id);
+                    return '<button onclick="selectLesson(\'' + id + '\')" class="lesson-item ' + isActive + ' w-full text-left px-2.5 py-2.5 md:py-2 rounded-lg text-[13px] md:text-xs text-slate-600 hover:bg-white transition flex items-center justify-between"><span class="flex items-center min-w-0 pr-2">' + dotHtml + '<span class="truncate">' + escapeHTMLSafe(item.title) + '</span></span><i class="fa-solid fa-angle-right text-[10px] text-slate-300 shrink-0"></i></button>';
                 }).join('');
-                html += `</div></div>`;
+                html += '</div></div>';
+            });
+
+            var emptyMsg = (SelfAssessmentEngine.currentFilter !== 'all')
+                ? '<div class="text-xs text-slate-400 text-center py-8">Không có bài nào thuộc mức tự đánh giá này.</div>'
+                : '<div class="text-center py-8 px-3 space-y-3"><p class="text-xs text-slate-500 font-medium">Môn học này chưa có mục lục tĩnh.</p><button type="button" onclick="SnoteCatalogManager.generateSubjectCurriculumAI()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 px-3 rounded-xl text-xs font-bold shadow-sm transition"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>AI Nạp trọn bộ Mục lục SGK</button></div>';
+
+            container.innerHTML = html || emptyMsg;
+            document.getElementById('data-count').innerText = matchedLessons.length + ' bài giảng khả dụng';
+        }
+
+        function renderLocalTabContent(tab) {
+            var data = window.MASTER_DB_GLOBAL[currentLessonId];
+            if (!data) return;
+
+            var isSkeleton = Boolean(data._isCatalogSkeleton);
+
+            if (tab === 'theory') {
+                if (isSkeleton && !data.theory) {
+                    document.getElementById('pane-theory').innerHTML =
+                        '<div class="py-10 px-4 text-center space-y-4">' +
+                            '<div class="w-14 h-14 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-xs"><i class="fa-solid fa-wand-magic-sparkles"></i></div>' +
+                            '<div>' +
+                                '<h4 class="font-bold text-slate-800 text-base">Bài học thuộc Khung chương trình GDPT 2018</h4>' +
+                                '<p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Chọn chế độ biên soạn bên dưới để tải từ Kho dùng chung hoặc nhờ AI biên soạn bài giảng chuẩn mới nhất.</p>' +
+                            '</div>' +
+                            '<div class="flex flex-wrap justify-center pt-1">' +
+                                '<button type="button" onclick="SnoteAIEngine.selectTabSlot(\'theory\', \'theory_detail\', false)" class="mr-2 mb-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm transition">✨ Biên soạn Chi tiết dễ hiểu</button>' +
+                                '<button type="button" onclick="SnoteAIEngine.selectTabSlot(\'theory\', \'theory_summary\', false)" class="mr-2 mb-2 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 px-4 py-2.5 rounded-xl text-xs font-bold transition">⚡ Bản Tóm tắt 3 phút</button>' +
+                            '</div>' +
+                        '</div>';
+                } else {
+                    document.getElementById('pane-theory').innerHTML = renderMarkdownSafe(data.theory || "_Chưa có bản local. Hãy bấm **✨ Chi tiết dễ hiểu** phía trên để AI biên soạn ngay!_");
+                }
+            } else if (tab === 'tips') {
+                if (isSkeleton && !data.tips) {
+                    document.getElementById('pane-tips').innerHTML =
+                        '<div class="py-8 text-center space-y-3">' +
+                            '<p class="text-xs font-semibold text-amber-800">Tổng hợp ngay các lỗi sai kinh điển và mẹo nhớ nhanh cho bài này:</p>' +
+                            '<button type="button" onclick="SnoteAIEngine.selectTabSlot(\'tips\', \'tips_ai\', false)" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition">⚡ AI Tổng hợp 3 bẫy hay sai</button>' +
+                        '</div>';
+                } else {
+                    document.getElementById('pane-tips').innerHTML = renderMarkdownSafe(data.tips || "_Chưa có bí kíp local. Bấm **⚡ AI Tổng hợp 3 bẫy hay sai** phía trên để tạo ngay!_");
+                }
+            } else if (tab === 'practice') {
+                if (isSkeleton && !data.practice) {
+                    document.getElementById('pane-practice').innerHTML =
+                        '<div class="py-8 text-center space-y-3">' +
+                            '<p class="text-xs font-semibold text-slate-600">Tạo bộ bài tập mẫu từ cơ bản đến khá kèm lời giải từng bước:</p>' +
+                            '<button type="button" onclick="SnoteAIEngine.selectTabSlot(\'practice\', \'practice_ai\', false)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition">🧩 AI Sinh 3 bài mẫu [GIAI]</button>' +
+                        '</div>';
+                } else {
+                    document.getElementById('pane-practice').innerHTML = renderMarkdownSafe(data.practice || "_Chưa có bài tập mẫu local. Bấm **🧩 AI Sinh 3 bài mẫu** phía trên để tạo ngay!_");
+                }
+            } else if (tab === 'exam') {
+                var examHtml = '';
+                var chapterMatch = currentLessonId.match(/-CH\d+-/);
+                var chapterCode = (!isSkeleton && chapterMatch) ? chapterMatch[0] : null;
+                var hasExercises = false;
+                if (chapterCode && window.MASTER_PRACTICE_GLOBAL) {
+                    var index = 1;
+                    Object.entries(window.MASTER_PRACTICE_GLOBAL).forEach(function(entry) {
+                        var pracId = entry[0];
+                        var pracData = entry[1];
+                        if (pracId.indexOf(chapterCode) !== -1 && pracId.indexOf(data.subject) === 0) {
+                            hasExercises = true;
+                            examHtml += '<div class="exam-card border border-slate-200 rounded-xl overflow-hidden shadow-2xs mb-6 bg-white"><div class="bg-blue-50/60 border-b border-blue-100 p-4"><div class="flex justify-between items-center mb-2"><span class="text-xs uppercase tracking-widest font-extrabold text-blue-700">Câu ' + index + ': ' + escapeHTMLSafe(pracData.topic) + '</span><span class="text-[9px] md:text-[10px] bg-white px-2 py-0.5 rounded text-blue-700 border border-blue-200 font-bold shadow-xs">' + escapeHTMLSafe(pracData.level) + '</span></div><div class="text-[15px] md:text-base font-medium leading-relaxed markdown-body text-slate-800">' + renderMarkdownSafe(pracData.question) + '</div></div><div class="bg-amber-50/60 border-b border-amber-100 p-3 text-xs md:text-sm text-slate-700 flex space-x-2 items-start"><i class="fa-solid fa-lightbulb text-amber-500 mt-1 shrink-0"></i><div><span class="font-bold text-amber-700">Gợi ý:</span> ' + renderMarkdownSafe(pracData.hint) + '</div></div><div class="p-4 md:p-5 bg-white relative"><div class="flex flex-wrap btn-action"><button onclick="toggleSolution(\'' + pracId + '\')" id="btn-' + pracId + '" class="mr-2 mb-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold shadow-2xs transition flex items-center space-x-2"><i class="fa-solid fa-eye text-emerald-600"></i> Xem lời giải</button><button onclick="askAITutor(this)" class="mr-2 mb-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold shadow-2xs transition flex items-center space-x-2"><i class="fa-solid fa-robot text-indigo-500"></i> Hỏi AI</button></div><div id="sol-' + pracId + '" class="hidden mt-4 pt-4 border-t border-slate-100 markdown-body">' + renderMarkdownSafe(pracData.solution) + '</div></div></div>';
+                            index++;
+                        }
+                    });
+                }
+                if (!hasExercises) {
+                    examHtml =
+                        '<div class="text-center py-10 px-4 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50 space-y-3">' +
+                            '<p class="text-xs font-semibold text-slate-600">Sinh nhanh bộ 5 câu trắc nghiệm chuẩn GDPT 2018 để kiểm tra mức độ hiểu bài:</p>' +
+                            '<button type="button" onclick="SnoteAIEngine.selectTabSlot(\'exam\', \'exam_quiz_ai\', false)" class="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs transition">🎯 AI Sinh 5 câu trắc nghiệm [QUIZ]</button>' +
+                        '</div>';
+                }
+                document.getElementById('pane-exam').innerHTML = examHtml;
             }
-            container.innerHTML = html || '<div class="text-xs text-slate-400 text-center py-8">Chưa có dữ liệu cho phần này</div>';
-            document.getElementById('data-count').innerText = `${matchedCount} bài giảng khả dụng`;
+            renderKaTeX(document.getElementById('pane-' + tab));
+        }
+
+        function resetAITutorDrawer(newId) {
+            // 1. Xóa lịch sử hội thoại cũ trong bộ nhớ AI (nếu có)
+            if (typeof SnoteAIEngine !== 'undefined') {
+                if (Array.isArray(SnoteAIEngine.chatHistory)) SnoteAIEngine.chatHistory = [];
+                if (Array.isArray(SnoteAIEngine.messages)) SnoteAIEngine.messages = [];
+            }
+
+            // 2. Làm sạch khung hiển thị tin nhắn trong ngăn kéo #ai-drawer
+            var drawer = document.getElementById('ai-drawer');
+            if (!drawer) return;
+
+            var chatBox =
+                document.getElementById('ai-chat-messages') ||
+                document.getElementById('ai-drawer-messages') ||
+                document.getElementById('ai-messages') ||
+                drawer.querySelector('.overflow-y-auto');
+
+            if (!chatBox) return;
+
+            var lesson = (window.MASTER_DB_GLOBAL && newId) ? window.MASTER_DB_GLOBAL[newId] : null;
+            var title = (lesson && lesson.title) ? lesson.title : 'bài học này';
+
+            chatBox.innerHTML =
+                '<div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-slate-700 leading-relaxed">' +
+                    '<p class="font-bold text-indigo-700 mb-1"><i class="fa-solid fa-robot mr-1"></i>Gia sư AI đã sẵn sàng cho bài mới!</p>' +
+                    '<p>Bạn đang học <b>' + escapeHTMLSafe(title) + '</b>. Hãy bấm các nút gợi ý nhanh phía trên, bôi đen đoạn chữ trong bài, hoặc gõ câu hỏi bên dưới nhé.</p>' +
+                '</div>';
         }
 
         function selectLesson(id) {
-            currentLessonId = id; const data = window.MASTER_DB_GLOBAL[id]; if (!data) return;
-            if (window.innerWidth < 768) { document.getElementById('sidebar').classList.add('-translate-x-full'); document.getElementById('mobile-overlay').classList.add('hidden'); }
-            document.getElementById('empty-state').classList.add('hidden'); document.getElementById('nav-tabs').style.display = 'flex';
-            document.getElementById('lesson-title').innerText = data.title;
-            const badge = document.getElementById('lesson-badge'); badge.className = `inline-block px-2.5 py-0.5 rounded-full text-[10px] md:text-xs font-bold mb-2 ${data.badgeClass || 'bg-blue-100 text-blue-700'}`; badge.innerText = `${data.subjectName} - Lớp ${data.grade}`;
-            document.getElementById('lesson-breadcrumbs').innerHTML = (data.breadcrumbs || [data.chapter, data.title]).join(' <i class="fa-solid fa-chevron-right text-[8px] mx-1 text-slate-300"></i> ');
-            document.getElementById('pane-theory').innerHTML = renderMarkdownSafe(data.theory || "_Đang cập nhật nội dung..._"); document.getElementById('pane-tips').innerHTML = renderMarkdownSafe(data.tips || "_Chưa có bí kíp cho phần này._"); document.getElementById('pane-practice').innerHTML = renderMarkdownSafe(data.practice || "_Chưa có bài tập mẫu cho phần này._");
+            if (typeof SnoteWeaknessTutor !== 'undefined') SnoteWeaknessTutor.hideBox();
+            if (currentLessonId && currentLessonId !== id) resetAITutorDrawer(id);
+            currentLessonId = id;
+            var data = window.MASTER_DB_GLOBAL[id];
+            if (!data) return;
 
-            let examHtml = ''; const chapterMatch = id.match(/-CH\d+-/); const chapterCode = chapterMatch ? chapterMatch[0] : null; let hasExercises = false;
-            if (chapterCode && window.MASTER_PRACTICE_GLOBAL) {
-                let index = 1;
-                for (const [pracId, pracData] of Object.entries(window.MASTER_PRACTICE_GLOBAL)) {
-                    if (pracId.includes(chapterCode) && pracId.startsWith(data.subject)) {
-                        hasExercises = true;
-                        // Đã sửa lỗi CSS vỡ nút: Bỏ space-x-2, thay bằng mr-2 mb-2 cho các button
-                        examHtml += `<div class="exam-card border border-slate-200 rounded-xl overflow-hidden shadow-2xs mb-6 bg-white"><div class="bg-blue-50/60 border-b border-blue-100 p-4"><div class="flex justify-between items-center mb-2"><span class="text-xs uppercase tracking-widest font-extrabold text-blue-700">Câu ${index}: ${pracData.topic}</span><span class="text-[9px] md:text-[10px] bg-white px-2 py-0.5 rounded text-blue-700 border border-blue-200 font-bold shadow-xs">${pracData.level}</span></div><div class="text-[15px] md:text-base font-medium leading-relaxed markdown-body text-slate-800">${renderMarkdownSafe(pracData.question)}</div></div><div class="bg-amber-50/60 border-b border-amber-100 p-3 text-xs md:text-sm text-slate-700 flex space-x-2 items-start"><i class="fa-solid fa-lightbulb text-amber-500 mt-1 shrink-0"></i><div><span class="font-bold text-amber-700">Gợi ý:</span> ${renderMarkdownSafe(pracData.hint)}</div></div><div class="p-4 md:p-5 bg-white relative"><div class="flex flex-wrap btn-action"><button onclick="toggleSolution('${pracId}')" id="btn-${pracId}" class="mr-2 mb-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold shadow-2xs transition flex items-center space-x-2"><i class="fa-solid fa-eye text-emerald-600"></i> Xem lời giải</button><button onclick="askAITutor(this)" class="mr-2 mb-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold shadow-2xs transition flex items-center space-x-2"><i class="fa-solid fa-robot text-indigo-500"></i> Hỏi AI</button></div><div id="sol-${pracId}" class="hidden mt-4 pt-4 border-t border-slate-100 markdown-body">${renderMarkdownSafe(pracData.solution)}</div></div></div>`;
-                        index++;
-                    }
-                }
+            SnoteAIEngine.activeSlotByTab = { theory: 'local', tips: 'local', practice: 'local', exam: 'local' };
+            SnoteAIEngine.lastAIQuizMarkdown = "";
+
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('mobile-overlay').classList.add('hidden');
             }
-            if (!hasExercises) examHtml = '<div class="text-center py-12 text-slate-500 italic border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50 text-sm">Chưa có bài tập cho phần này.</div>';
-            document.getElementById('pane-exam').innerHTML = examHtml; switchTab(activeTab); renderKaTeX();
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('nav-tabs').style.display = 'flex';
+            document.getElementById('lesson-title').innerText = data.title;
+
+            var badge = document.getElementById('lesson-badge');
+            badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] md:text-xs font-bold mb-2 ' + (data.badgeClass || 'bg-blue-100 text-blue-700');
+            var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[data.subject];
+            var subjLabel = data.subjectName || (subjMeta ? subjMeta.name : data.subject);
+            badge.innerText = subjLabel + ' - Lớp ' + data.grade;
+
+            document.getElementById('lesson-breadcrumbs').innerHTML = (data.breadcrumbs || [data.chapter, data.title]).join(' <i class="fa-solid fa-chevron-right text-[8px] mx-1 text-slate-300"></i> ');
+
+            SelfAssessmentEngine.renderForLesson(id);
+            renderLocalTabContent('theory');
+            renderLocalTabContent('tips');
+            renderLocalTabContent('practice');
+            renderLocalTabContent('exam');
+
+            switchTab(activeTab);
+            applyFilter(true);
         }
 
-        function switchTab(tab) { activeTab = tab; ['theory', 'tips', 'practice', 'exam'].forEach(t => { const btn = document.getElementById(`tab-${t}-btn`); const pane = document.getElementById(`pane-${t}`); if (t === tab) { btn.classList.add('active'); pane.classList.remove('hidden'); } else { btn.classList.remove('active'); pane.classList.add('hidden'); } }); renderKaTeX(); }
+        function switchTab(tab) {
+            activeTab = tab;
+            ['theory', 'tips', 'practice', 'exam'].forEach(function(t) {
+                var btn = document.getElementById('tab-' + t + '-btn');
+                var pane = document.getElementById('pane-' + t);
+                if (t === tab) {
+                    btn.classList.add('active');
+                    pane.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('active');
+                    pane.classList.add('hidden');
+                }
+            });
+            SnoteAIEngine.renderTabToolbar(tab);
+            if ((SnoteAIEngine.activeSlotByTab[tab] || 'local') === 'local') {
+                SnoteAIEngine.setSourceBadge('📘 Bản Local');
+                SnoteQAValidator.renderQABanner({ mode: 'local' });
+            }
+            renderKaTeX(document.getElementById('pane-' + tab));
+        }
 
-        // --- ĐỘNG CƠ THI TĨNH (S-NOTE MOCK EXAM ENGINE) ---
-        const MockExamEngine = {
+        // --- 8. ĐỘNG CƠ THI TĨNH (S-NOTE MOCK EXAM ENGINE) ---
+        var MockExamEngine = {
             questions: [],
             timeLeft: 0,
             timerInterval: null,
             isSubmitted: false,
 
-            parseQuizzesFromText(rawText) {
-                const quizzes = [];
-                const regex = /\[QUIZ\]([\s\S]*?)\[\/QUIZ\]/g;
-                let match;
+            parseQuizzesFromText: function(rawText) {
+                var quizzes = [];
+                var regex = /\[QUIZ\]([\s\S]*?)\[\/QUIZ\]/g;
+                var match;
                 while ((match = regex.exec(rawText)) !== null) {
-                    const block = match[1];
-                    const lines = block.trim().split('\n');
-                    const qText = lines[0].trim(); 
+                    var block = match[1];
+                    var lines = block.trim().split('\n');
+                    var qText = lines[0].trim(); 
                     
-                    const options = [];
-                    const optRegex = /\[(\*?)([A-Z])\]\s*([\s\S]*?)(?=\n\[\*?[A-Z]\]|$)/g;
-                    let optMatch;
+                    var options = [];
+                    var optRegex = /\[(\*?)([A-Z])\]\s*([\s\S]*?)(?=\n\[\*?[A-Z]\]|$)/g;
+                    var optMatch;
                     while ((optMatch = optRegex.exec(block)) !== null) {
                         options.push({
                             isCorrect: optMatch[1] === '*',
@@ -503,14 +2163,14 @@
                             text: optMatch[3].trim()
                         });
                     }
-                    if(options.length > 0) quizzes.push({ q: qText, options: options, selectedIdx: -1 });
+                    if (options.length > 0) quizzes.push({ q: qText, options: options, selectedIdx: -1 });
                 }
                 return quizzes;
             },
 
-            start(timeMinutes, title, rawMarkdownData) {
+            start: function(timeMinutes, title, rawMarkdownData) {
                 this.questions = this.parseQuizzesFromText(rawMarkdownData);
-                if(this.questions.length === 0) {
+                if (this.questions.length === 0) {
                     showToast("Không tìm thấy câu hỏi trắc nghiệm [QUIZ] nào trong bài học này!", "error");
                     return;
                 }
@@ -527,53 +2187,54 @@
                 
                 clearInterval(this.timerInterval);
                 this.updateTimerUI();
-                this.timerInterval = setInterval(() => {
-                    this.timeLeft--;
-                    this.updateTimerUI();
-                    if(this.timeLeft <= 0) this.forceSubmit();
+                var self = this;
+                this.timerInterval = setInterval(function() {
+                    self.timeLeft--;
+                    self.updateTimerUI();
+                    if (self.timeLeft <= 0) self.forceSubmit();
                 }, 1000);
             },
 
-            updateTimerUI() {
-                if(this.timeLeft < 0) return;
-                const m = String(Math.floor(this.timeLeft / 60)).padStart(2, '0');
-                const s = String(this.timeLeft % 60).padStart(2, '0');
-                document.getElementById('se-timer').innerText = `${m}:${s}`;
+            updateTimerUI: function() {
+                if (this.timeLeft < 0) return;
+                var m = String(Math.floor(this.timeLeft / 60)).padStart(2, '0');
+                var s = String(this.timeLeft % 60).padStart(2, '0');
+                document.getElementById('se-timer').innerText = m + ':' + s;
             },
 
-            renderQuestions() {
-                const container = document.getElementById('se-question-list');
-                container.innerHTML = this.questions.map((q, qIdx) => `
-                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 question-block" id="se-q-${qIdx}">
-                        <h4 class="font-bold text-slate-800 text-[15px] mb-4 leading-relaxed"><span class="bg-slate-800 text-white px-2 py-0.5 rounded text-[10px] uppercase mr-2 shadow-sm">Câu ${qIdx + 1}</span> ${renderMarkdownSafe(q.q).replace(/<p>|<\/p>/g,'')}</h4>
-                        <div class="space-y-2.5">
-                            ${q.options.map((opt, oIdx) => `
-                                <div onclick="MockExamEngine.selectOption(${qIdx}, ${oIdx})" id="se-opt-${qIdx}-${oIdx}" class="exam-option border-2 border-slate-100 p-3 rounded-xl cursor-pointer hover:border-blue-300 hover:bg-blue-50/50 transition flex items-start space-x-3">
-                                    <div class="w-5 h-5 rounded-full border-2 border-slate-300 flex-shrink-0 mt-0.5 bg-white opt-radio"></div>
-                                    <div class="text-[13px] font-medium text-slate-700 markdown-body self-center">${renderMarkdownSafe(opt.text).replace(/<p>|<\/p>/g,'')}</div>
-                                </div>
-                            `).join('')}
-                        </div>
-                        <div id="se-exp-${qIdx}" class="hidden mt-4 p-3 bg-emerald-50 text-emerald-800 text-xs font-bold rounded-xl border border-emerald-200">
-                            Đáp án chuẩn: ${(() => { const c = q.options.find(o => o.isCorrect); return c ? c.letter : ''; })()}
-                        </div>
-                    </div>
-                `).join('');
-                renderKaTeX();
+            renderQuestions: function() {
+                var container = document.getElementById('se-question-list');
+                container.innerHTML = this.questions.map(function(q, qIdx) {
+                    var corObj = q.options.find(function(o) { return o.isCorrect; });
+                    var corLetter = corObj ? corObj.letter : '';
+                    return '<div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 question-block" id="se-q-' + qIdx + '">' +
+                        '<h4 class="font-bold text-slate-800 text-[15px] mb-4 leading-relaxed"><span class="bg-slate-800 text-white px-2 py-0.5 rounded text-[10px] uppercase mr-2 shadow-sm">Câu ' + (qIdx + 1) + '</span> ' + renderMarkdownSafe(q.q).replace(/<p>|<\/p>/g, '') + '</h4>' +
+                        '<div class="space-y-2.5">' +
+                            q.options.map(function(opt, oIdx) {
+                                return '<div onclick="MockExamEngine.selectOption(' + qIdx + ', ' + oIdx + ')" id="se-opt-' + qIdx + '-' + oIdx + '" class="exam-option border-2 border-slate-100 p-3 rounded-xl cursor-pointer hover:border-blue-300 hover:bg-blue-50/50 transition flex items-start space-x-3">' +
+                                    '<div class="w-5 h-5 rounded-full border-2 border-slate-300 flex-shrink-0 mt-0.5 bg-white opt-radio"></div>' +
+                                    '<div class="text-[13px] font-medium text-slate-700 markdown-body self-center">' + renderMarkdownSafe(opt.text).replace(/<p>|<\/p>/g, '') + '</div>' +
+                                '</div>';
+                            }).join('') +
+                        '</div>' +
+                        '<div id="se-exp-' + qIdx + '" class="hidden mt-4 p-3 bg-emerald-50 text-emerald-800 text-xs font-bold rounded-xl border border-emerald-200">Đáp án chuẩn: ' + corLetter + '</div>' +
+                    '</div>';
+                }).join('');
+                renderKaTeX(container);
             },
 
-            selectOption(qIdx, oIdx) {
+            selectOption: function(qIdx, oIdx) {
                 if (this.isSubmitted) return;
                 this.questions[qIdx].selectedIdx = oIdx;
                 
-                for (let i = 0; i < this.questions[qIdx].options.length; i++) {
-                    const optDiv = document.getElementById(`se-opt-${qIdx}-${i}`);
+                for (var i = 0; i < this.questions[qIdx].options.length; i++) {
+                    var optDiv = document.getElementById('se-opt-' + qIdx + '-' + i);
                     optDiv.classList.remove('border-blue-500', 'bg-blue-50');
                     optDiv.classList.add('border-slate-100');
                     optDiv.querySelector('.opt-radio').classList.remove('border-blue-500', 'bg-blue-500');
                     optDiv.querySelector('.opt-radio').classList.add('border-slate-300', 'bg-white');
                 }
-                const activeDiv = document.getElementById(`se-opt-${qIdx}-${oIdx}`);
+                var activeDiv = document.getElementById('se-opt-' + qIdx + '-' + oIdx);
                 activeDiv.classList.add('border-blue-500', 'bg-blue-50');
                 activeDiv.classList.remove('border-slate-100');
                 activeDiv.querySelector('.opt-radio').classList.add('border-blue-500', 'bg-blue-500');
@@ -582,21 +2243,21 @@
                 this.updateProgress();
             },
 
-            updateProgress() {
-                const done = this.questions.filter(q => q.selectedIdx !== -1).length;
-                document.getElementById('se-progress').innerText = `${done} / ${this.questions.length} câu đã làm`;
+            updateProgress: function() {
+                var done = this.questions.filter(function(q) { return q.selectedIdx !== -1; }).length;
+                document.getElementById('se-progress').innerText = done + ' / ' + this.questions.length + ' câu đã làm';
             },
 
-            forceSubmit() {
+            forceSubmit: function() {
                 clearInterval(this.timerInterval);
                 this.isSubmitted = true;
                 
-                let correctCount = 0;
-                this.questions.forEach(q => {
-                    if(q.selectedIdx !== -1 && q.options[q.selectedIdx].isCorrect) correctCount++;
+                var correctCount = 0;
+                this.questions.forEach(function(q) {
+                    if (q.selectedIdx !== -1 && q.options[q.selectedIdx].isCorrect) correctCount++;
                 });
 
-                const score = (correctCount / this.questions.length) * 10;
+                var score = (correctCount / this.questions.length) * 10;
                 
                 document.getElementById('se-score').innerText = score.toFixed(1);
                 document.getElementById('se-correct-count').innerText = correctCount;
@@ -606,14 +2267,14 @@
                 document.getElementById('se-result-modal').classList.add('flex');
             },
 
-            reviewAnswers() {
+            reviewAnswers: function() {
                 document.getElementById('se-result-modal').classList.add('hidden');
                 
-                this.questions.forEach((q, qIdx) => {
-                    document.getElementById(`se-exp-${qIdx}`).classList.remove('hidden');
+                this.questions.forEach(function(q, qIdx) {
+                    document.getElementById('se-exp-' + qIdx).classList.remove('hidden');
                     
-                    q.options.forEach((opt, oIdx) => {
-                        const optDiv = document.getElementById(`se-opt-${qIdx}-${oIdx}`);
+                    q.options.forEach(function(opt, oIdx) {
+                        var optDiv = document.getElementById('se-opt-' + qIdx + '-' + oIdx);
                         optDiv.classList.remove('cursor-pointer', 'hover:border-blue-300', 'hover:bg-blue-50/50');
                         
                         if (opt.isCorrect) {
@@ -631,24 +2292,25 @@
                 });
             },
 
-            exit() {
+            exit: function() {
                 clearInterval(this.timerInterval);
                 document.getElementById('snote-exam-overlay').classList.add('hidden');
                 document.getElementById('snote-exam-overlay').classList.remove('flex');
             }
         };
 
-        // Gọi khởi động
         window.addEventListener('load', bootSystem);
     </script>
     <script>
-        if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(err => console.log('Lỗi SW: ', err)); }); }
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('./sw.js').catch(function(err) { console.log('Lỗi SW: ', err); });
+            });
+        }
     </script>
-    <!-- =======================================================
-         GIAO DIỆN THI TRẮC NGHIỆM TĨNH BÊN TRONG S-NOTE
-    ======================================================== -->
-    <div id="snote-exam-overlay" class="fixed inset-0 bg-slate-50/95 backdrop-blur-md z-[100] hidden flex-col h-screen overflow-hidden">
-        <!-- Header Đếm ngược -->
+
+    <!-- GIAO DIỆN THI TRẮC NGHIỆM TĨNH BÊN TRONG S-NOTE -->
+    <div id="snote-exam-overlay" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-50/95 backdrop-blur-md z-[100] hidden flex-col h-screen overflow-hidden">
         <header class="bg-white border-b border-slate-200 px-6 py-3 flex justify-between items-center shadow-sm shrink-0">
             <div>
                 <h3 class="font-black text-slate-800 text-lg uppercase tracking-wide" id="se-title">Bài Thi Giữa Kỳ</h3>
@@ -663,15 +2325,11 @@
             </div>
         </header>
 
-        <!-- Khu vực Câu hỏi -->
         <div class="flex-1 overflow-y-auto p-4 md:p-8" id="se-scroll-area">
-            <div class="max-w-3xl mx-auto space-y-6" id="se-question-list">
-                <!-- Nội dung câu hỏi sinh ra tự động -->
-            </div>
+            <div class="max-w-3xl mx-auto space-y-6" id="se-question-list"></div>
         </div>
 
-        <!-- Kết quả (Ẩn mặc định) -->
-        <div id="se-result-modal" class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+        <div id="se-result-modal" class="absolute top-0 right-0 bottom-0 left-0 bg-slate-900/80 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
             <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl pop-in">
                 <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-4xl mx-auto mb-4"><i class="fa-solid fa-check"></i></div>
                 <h2 class="text-2xl font-black text-slate-800 mb-2">Đã Nộp Bài!</h2>
@@ -685,40 +2343,28 @@
             </div>
         </div>
     </div>
+
     <!-- ĐỒNG BỘ PRESENCE & THÔNG BÁO THỜI GIAN THỰC TỪ ADMIN -->
     <script>
         (function() {
-            if (!window.firebase || !firebase.database) return;
-            var fbConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
-            if (!firebase.apps.length) {
-                firebase.initializeApp(fbConfig);
-            }
-            var snoteDb = firebase.database();
+            if (!SNOTE_DB) return;
 
-            function escapeHTMLSafe(str) {
-                if (!str) return "";
-                return String(str).replace(/[&<>'"]/g, function(tag) {
-                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag];
-                });
-            }
-
-            // 1. Báo vị trí S-Note lên online_users cho Admin thấy
+            var user = getSnoteCurrentUser();
             var mySnotePresence = null;
-            var lastUser = {};
-            try { lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}'); } catch(e) {}
 
-            if (lastUser && lastUser.name) {
-                var safeUid = lastUser.uid || (lastUser.name + "_" + (lastUser.class || "")).toLowerCase().replace(/\s+/g, "");
-                snoteDb.ref('.info/connected').on('value', function(snap) {
+            if (user && user.name) {
+                SNOTE_DB.ref('.info/connected').on('value', function(snap) {
                     if (snap.val() === true) {
-                        if (mySnotePresence) { try { mySnotePresence.remove(); } catch(e) {} }
-                        mySnotePresence = snoteDb.ref('online_users').push();
+                        if (mySnotePresence) {
+                            try { mySnotePresence.onDisconnect().cancel(); mySnotePresence.remove(); } catch(e) {}
+                        }
+                        mySnotePresence = SNOTE_DB.ref('online_users').push();
                         mySnotePresence.onDisconnect().remove();
                         mySnotePresence.set({
                             onlineAt: firebase.database.ServerValue.TIMESTAMP,
-                            uid: safeUid,
-                            name: lastUser.name.trim(),
-                            className: (lastUser.class || "").trim(),
+                            uid: user.uid,
+                            name: user.name.trim(),
+                            className: (user.className || "").trim(),
                             page: "snote",
                             activity: "Đang xem Sổ tay S-Note",
                             score: 0
@@ -726,7 +2372,6 @@
                     }
                 });
 
-                // Tự động cập nhật tên bài đang học khi học sinh bấm chọn bài
                 if (typeof window.selectLesson === 'function') {
                     var _origSelectLesson = window.selectLesson;
                     window.selectLesson = function(id) {
@@ -741,8 +2386,7 @@
                 }
             }
 
-            // 2. Lắng nghe Thông Báo ghim từ Giáo viên (chờ bấm Đã đọc)
-            snoteDb.ref('system_announcement').on('value', function(snap) {
+            SNOTE_DB.ref('system_announcement').on('value', function(snap) {
                 var data = snap.val();
                 var oldBar = document.getElementById('edumaster-broadcast-bar');
                 if (!data || !data.id || !data.message) {
@@ -782,10 +2426,9 @@
                 }
             });
 
-            // 3. Lắng nghe Thông Báo duyệt điểm bài thi Arena
-            if (lastUser && lastUser.uid) {
-                var notifiedKey = 'eduMasterNotifiedSubs_' + lastUser.uid;
-                snoteDb.ref('users/' + lastUser.uid + '/history').on('value', function(snap) {
+            if (user && user.uid) {
+                var notifiedKey = 'eduMasterNotifiedSubs_' + user.uid;
+                SNOTE_DB.ref('users/' + user.uid + '/history').on('value', function(snap) {
                     if (!snap.exists()) return;
                     var rawVal = snap.val();
                     var list = Array.isArray(rawVal) ? rawVal : Object.values(rawVal || {});
