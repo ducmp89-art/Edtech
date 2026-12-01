@@ -69,6 +69,8 @@
         };
     </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <!-- MARKED.JS v4.3.0 (Render bài giảng S-Note an toàn cho iOS 12) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@4.3.0/marked.min.js"></script>
 
     <!-- FIREBASE -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -262,6 +264,10 @@
             <button onclick="AdminEngine.switchTab('exam-results')" id="nav-exam-results" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white">
                 <span>🎮</span> Kết Quả EduMaster
                 <span class="ml-auto bg-indigo-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black" id="badge-exam-results">0</span>
+            </button>
+            <button onclick="AdminEngine.switchTab('snote-qa')" id="nav-snote-qa" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white">
+                <span>🛡️</span> S-Note QA & Lỗ Hổng
+                <span class="ml-auto bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black" id="badge-snote-qa">0</span>
             </button>
         </nav>
 
@@ -578,6 +584,80 @@
             </div>
 
         </div>
+        <!-- 7. TRẠM KIỂM DUYỆT S-NOTE & BẢN ĐỒ LỖ HỔNG LỚP -->
+            <div id="tab-snote-qa" class="tab-content space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0">
+                    <div>
+                        <h3 class="font-black text-slate-800 text-lg uppercase tracking-wide">Kiểm Duyệt S-Note & Bản Đồ Lỗ Hổng</h3>
+                        <p class="text-xs text-slate-500 font-medium">Duyệt khóa chuẩn bài giảng AI (SGK Kết nối tri thức 2026–2027) và theo dõi điểm yếu tự đánh giá của học sinh.</p>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" id="snote-subtab-qa" onclick="SnoteAdminQA.switchSubTab('qa')" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-slate-900 text-white shadow-sm transition">🛡️ Duyệt Bài AI (<span id="snote-cnt-qa-tab">0</span>)</button>
+                        <button type="button" id="snote-subtab-gaps" onclick="SnoteAdminQA.switchSubTab('gaps')" class="px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">🚦 Lỗ Hổng Lớp (<span id="snote-cnt-gaps-tab">0</span>)</button>
+                    </div>
+                </div>
+
+                <!-- KHU VỰC 1: TRẠM KIỂM DUYỆT BÀI GIẢNG AI -->
+                <div id="snote-panel-qa" class="space-y-4">
+                    <div class="flex flex-wrap items-center">
+                        <button type="button" id="qa-f-all" onclick="SnoteAdminQA.setQAFilter('all')" class="mr-2 mb-2 px-3 py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-white border-slate-900 transition">Tất cả (<span id="qa-cnt-all">0</span>)</button>
+                        <button type="button" id="qa-f-flagged" onclick="SnoteAdminQA.setQAFilter('flagged')" class="mr-2 mb-2 px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-rose-600 border-rose-200 hover:bg-rose-50 transition">🚩 Bị báo lỗi (<span id="qa-cnt-flagged">0</span>)</button>
+                        <button type="button" id="qa-f-pending" onclick="SnoteAdminQA.setQAFilter('pending')" class="mr-2 mb-2 px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-amber-700 border-amber-200 hover:bg-amber-50 transition">🤖 Chờ duyệt (<span id="qa-cnt-pending">0</span>)</button>
+                        <button type="button" id="qa-f-verified" onclick="SnoteAdminQA.setQAFilter('verified')" class="mb-2 px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50 transition">✅ Đã khóa chuẩn (<span id="qa-cnt-verified">0</span>)</button>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-black tracking-wider text-slate-400">
+                                    <tr>
+                                        <th class="px-5 py-4">Mã Bài Học</th>
+                                        <th class="px-5 py-4">Loại Nội Dung</th>
+                                        <th class="px-5 py-4">Trạng Thái Kiểm Định</th>
+                                        <th class="px-5 py-4">Người Tạo / Ghi Chú</th>
+                                        <th class="px-5 py-4 text-right">Hành Động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="snote-qa-table-body" class="divide-y divide-slate-100 font-semibold text-slate-700">
+                                    <tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">Đang tải dữ liệu từ Kho dùng chung S-Note...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHU VỰC 2: BẢN ĐỒ LỖ HỔNG TỰ ĐÁNH GIÁ CỦA LỚP -->
+                <div id="snote-panel-gaps" class="hidden space-y-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between space-y-2 sm:space-y-0">
+                        <div class="flex flex-wrap items-center">
+                            <button type="button" id="gap-f-weak" onclick="SnoteAdminQA.setGapFilter('weak')" class="mr-2 mb-1 px-3 py-1.5 rounded-xl text-xs font-black border bg-rose-600 text-white border-rose-600 transition">🔴+🟡 Tất cả điểm yếu</button>
+                            <button type="button" id="gap-f-red" onclick="SnoteAdminQA.setGapFilter('red')" class="mr-2 mb-1 px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-rose-600 border-rose-200 hover:bg-rose-50 transition">🔴 Chưa nắm được</button>
+                            <button type="button" id="gap-f-yellow" onclick="SnoteAdminQA.setGapFilter('yellow')" class="mr-2 mb-1 px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-amber-700 border-amber-200 hover:bg-amber-50 transition">🟡 Hay sai / Tạm</button>
+                            <button type="button" id="gap-f-all" onclick="SnoteAdminQA.setGapFilter('all')" class="mb-1 px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50 transition">Tất cả (gồm 🟢)</button>
+                        </div>
+                        <input type="text" id="gap-search-input" oninput="SnoteAdminQA.renderGapsTable()" placeholder="Lọc theo tên HS, lớp, bài học..." class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-black tracking-wider text-slate-400">
+                                    <tr>
+                                        <th class="px-5 py-4">Học Sinh</th>
+                                        <th class="px-5 py-4">Khối / Môn</th>
+                                        <th class="px-5 py-4">Bài Học Tự Đánh Giá</th>
+                                        <th class="px-5 py-4">Mức Độ</th>
+                                        <th class="px-5 py-4">Ghi Chú Lỗi Hay Mắc</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="snote-gaps-table-body" class="divide-y divide-slate-100 font-semibold text-slate-700">
+                                    <tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">Chưa có dữ liệu tự đánh giá nào từ S-Note.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
     </main>
 
     <!-- MODAL CHẤM THI VÀ PHÚC KHẢO -->
@@ -611,6 +691,49 @@
                     <button onclick="AdminEngine.saveGradeToSystem()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black py-2.5 px-6 rounded-xl shadow-lg transition active:scale-95 uppercase tracking-wide text-xs">
                         Lưu & Công Bố
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- MODAL KIỂM DUYỆT & CHỈNH SỬA TRỰC TIẾP BÀI GIẢNG S-NOTE -->
+    <div id="snote-qa-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[100] hidden items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-3xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50 shrink-0">
+                <div class="min-w-0 pr-3">
+                    <h3 class="font-black text-slate-800 text-sm sm:text-base truncate">🛡️ Kiểm Duyệt: <span id="sqa-modal-title" class="text-blue-600">...</span></h3>
+                    <p id="sqa-modal-meta" class="text-[11px] text-slate-500 font-semibold mt-0.5 truncate">...</p>
+                </div>
+                <button type="button" onclick="SnoteAdminQA.closeModal()" class="w-8 h-8 bg-slate-200 hover:bg-rose-500 hover:text-white rounded-full font-bold transition flex items-center justify-center shrink-0">✕</button>
+            </div>
+
+            <div id="sqa-modal-flag-alert" class="hidden px-5 py-2.5 bg-rose-50 border-b border-rose-200 text-xs text-rose-700 font-bold shrink-0"></div>
+            <div id="sqa-ai-review-box" class="hidden px-5 py-3 bg-indigo-50 border-b border-indigo-200 text-xs text-slate-800 max-h-44 overflow-y-auto custom-scrollbar shrink-0"></div>
+
+            <div class="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                <div class="flex flex-col h-full overflow-hidden">
+                    <div class="px-4 py-2 bg-slate-100 border-b border-slate-200 flex justify-between items-center text-[10px] font-black uppercase text-slate-500 shrink-0">
+                        <span>✍️ Chỉnh sửa trực tiếp (Markdown + LaTeX)</span>
+                        <button type="button" onclick="SnoteAdminQA.updateModalPreview()" class="text-blue-600 hover:underline">🔄 Cập nhật xem trước</button>
+                    </div>
+                    <textarea id="sqa-modal-editor" class="flex-1 w-full p-4 font-mono text-xs bg-slate-900 text-emerald-400 outline-none resize-none custom-scrollbar" spellcheck="false"></textarea>
+                </div>
+                <div class="flex flex-col h-full overflow-hidden bg-white">
+                    <div class="px-4 py-2 bg-slate-100 border-b border-slate-200 text-[10px] font-black uppercase text-slate-500 shrink-0">
+                        👁️ Xem trước hiển thị trên S-Note
+                    </div>
+                    <div id="sqa-modal-preview" class="flex-1 overflow-y-auto p-5 text-sm text-slate-800 leading-relaxed custom-scrollbar space-y-2"></div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between shrink-0">
+                <div class="flex flex-wrap items-center">
+                    <button type="button" onclick="SnoteAdminQA.deleteCurrentCache()" class="mr-2 mb-1 sm:mb-0 px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-black transition">🗑️ Xóa bản Cache này</button>
+                    <button type="button" id="sqa-btn-crosscheck" onclick="SnoteAdminQA.runAICrossCheck()" class="mr-2 mb-1 sm:mb-0 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black shadow-sm transition">🔍 AI Kiểm tra chéo</button>
+                    <button type="button" id="sqa-btn-autofix" onclick="SnoteAdminQA.runAIAutoFix()" class="hidden mr-2 mb-1 sm:mb-0 px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-black shadow-sm transition">✨ AI Tự sửa lỗi</button>
+                </div>
+                <div class="flex flex-wrap items-center">
+                    <button type="button" id="sqa-btn-unverify" onclick="SnoteAdminQA.saveAndVerify(false)" class="hidden mr-2 mb-1 sm:mb-0 px-4 py-2 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-xl text-xs font-black transition">🔓 Mở khóa chuẩn</button>
+                    <button type="button" onclick="SnoteAdminQA.saveAndVerify(true)" class="mb-1 sm:mb-0 px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md transition">✅ Lưu & Khóa Bản Chuẩn</button>
                 </div>
             </div>
         </div>
@@ -916,6 +1039,7 @@
                 this.listenToOnlinePresence();
                 this.listenToExamResults();
                 this.listenToRoomSettings();
+                SnoteAdminQA.init();
 
                 setInterval(() => {
                     const d = new Date();
@@ -984,6 +1108,7 @@
                     this.renderGradingTab();
                     if (document.getElementById('tab-dashboard').classList.contains('active')) {
                         this.renderCharts();
+                        SnoteAdminQA.refreshGapsFromUsers(this.usersList);
                     }
                 });
             },
@@ -1302,7 +1427,8 @@
                     'builder': 'Trình Soạn Thảo & Đồng Bộ',
                     'proctor': 'Nhật Ký Giám Sát & Vi Phạm',
                     'grading': 'Chấm Bài Tự Luận & Phúc Khảo',
-                    'exam-results': 'Kết Quả Luyện Tập EduMaster'
+                    'exam-results': 'Kết Quả Luyện Tập EduMaster',
+                    'snote-qa': 'Kiểm Duyệt S-Note & Bản Đồ Lỗ Hổng'
                 };
                 document.getElementById('header-title').innerText = titles[tabId] || 'Quản Trị';
 
@@ -1315,6 +1441,7 @@
                 if (tabId === 'dashboard') setTimeout(() => this.renderCharts(), 120);
                 if (tabId === 'users') this.renderUsersTable();
                 if (tabId === 'exam-results') this.renderExamResultsTable();
+                if (tabId === 'snote-qa') { SnoteAdminQA.renderQATable(); SnoteAdminQA.renderGapsTable(); }
             },
             listenToExamResults() {
                 if (!window.firebase || !firebase.database) return;
@@ -3119,6 +3246,448 @@
                 }
             }
         };
-    </script>
+
+    // ====================================================================
+        // MODULE KIỂM DUYỆT HỌC LIỆU S-NOTE & BẢN ĐỒ LỖ HỔNG LỚP (BƯỚC 4)
+        // ====================================================================
+        const SnoteAdminQA = {
+            cacheItems: [],
+            gapItems: [],
+            qaFilter: 'all',
+            gapFilter: 'weak',
+            currentEdit: null,
+
+            slotLabels: {
+                theory_summary: '⚡ Tóm tắt 3 phút',
+                theory_detail: '✨ Chi tiết chuẩn KNTT',
+                theory_advanced: '🚀 Mở rộng nâng cao',
+                tips_ai: '⚡ Bí kíp & 3 bẫy hay sai',
+                practice_ai: '🧩 3 Bài tập mẫu [GIAI]',
+                exam_quiz_ai: '🎯 5 Câu trắc nghiệm [QUIZ]'
+            },
+
+            init() {
+                if (!window.firebase || !firebase.database) return;
+                const self = this;
+                firebase.database().ref('snote_ai_cache').on('value', function(snap) {
+                    const raw = snap.val() || {};
+                    const list = [];
+                    Object.keys(raw).forEach(function(lessonKey) {
+                        const slotsObj = raw[lessonKey];
+                        if (!slotsObj || typeof slotsObj !== 'object') return;
+                        Object.keys(slotsObj).forEach(function(slotKey) {
+                            const rec = slotsObj[slotKey];
+                            if (rec && typeof rec === 'object' && rec.text) {
+                                list.push({
+                                    lessonKey: lessonKey,
+                                    slotKey: slotKey,
+                                    text: rec.text,
+                                    channel: rec.channel || 'AI',
+                                    createdBy: rec.createdBy || 'Học sinh',
+                                    updatedAt: Number(rec.updatedAt) || 0,
+                                    verified: Boolean(rec.verified),
+                                    flagged: Boolean(rec.flagged),
+                                    flagReason: rec.flagReason || '',
+                                    flaggedBy: rec.flaggedBy || ''
+                                });
+                            }
+                        });
+                    });
+                    // Ưu tiên đẩy bài bị Báo lỗi lên trên cùng, sau đó đến bài mới nhất
+                    list.sort(function(a, b) {
+                        if (a.flagged !== b.flagged) return a.flagged ? -1 : 1;
+                        if (a.verified !== b.verified) return a.verified ? 1 : -1;
+                        return b.updatedAt - a.updatedAt;
+                    });
+                    self.cacheItems = list;
+                    self.updateBadges();
+                    self.renderQATable();
+                });
+            },
+
+            refreshGapsFromUsers(usersList) {
+                const gaps = [];
+                (usersList || []).forEach(function(u) {
+                    if (!u || !u.self_assessment || typeof u.self_assessment !== 'object') return;
+                    const uName = u.name || u.username || u.uid || 'Học sinh';
+                    const uClass = u.class || u.className || '---';
+                    Object.keys(u.self_assessment).forEach(function(k) {
+                        const rec = u.self_assessment[k];
+                        if (!rec || typeof rec !== 'object') return;
+                        if (!rec.status && !rec.note) return;
+                        gaps.push({
+                            uid: u.uid,
+                            studentName: uName,
+                            className: uClass,
+                            grade: rec.grade || u.grade || '---',
+                            subject: rec.subject || '---',
+                            lessonId: rec.lessonId || k,
+                            title: rec.title || k,
+                            chapter: rec.chapter || '',
+                            status: rec.status || 'yellow',
+                            note: rec.note || '',
+                            updatedAt: Number(rec.updatedAt) || 0
+                        });
+                    });
+                });
+                gaps.sort(function(a, b) {
+                    const rank = { red: 1, yellow: 2, green: 3 };
+                    const ra = rank[a.status] || 4;
+                    const rb = rank[b.status] || 4;
+                    if (ra !== rb) return ra - rb;
+                    return b.updatedAt - a.updatedAt;
+                });
+                this.gapItems = gaps;
+                this.updateBadges();
+                this.renderGapsTable();
+            },
+
+            updateBadges() {
+                const flaggedCnt = this.cacheItems.filter(function(i) { return i.flagged; }).length;
+                const pendingCnt = this.cacheItems.filter(function(i) { return !i.verified && !i.flagged; }).length;
+                const verifiedCnt = this.cacheItems.filter(function(i) { return i.verified; }).length;
+                const weakGapsCnt = this.gapItems.filter(function(g) { return g.status === 'red' || g.status === 'yellow'; }).length;
+
+                const setTxt = function(id, val) { const el = document.getElementById(id); if (el) el.innerText = val; };
+                setTxt('badge-snote-qa', flaggedCnt + pendingCnt);
+                setTxt('snote-cnt-qa-tab', this.cacheItems.length);
+                setTxt('snote-cnt-gaps-tab', weakGapsCnt);
+                setTxt('qa-cnt-all', this.cacheItems.length);
+                setTxt('qa-cnt-flagged', flaggedCnt);
+                setTxt('qa-cnt-pending', pendingCnt);
+                setTxt('qa-cnt-verified', verifiedCnt);
+            },
+
+            switchSubTab(mode) {
+                const isQA = (mode === 'qa');
+                document.getElementById('snote-panel-qa').classList.toggle('hidden', !isQA);
+                document.getElementById('snote-panel-gaps').classList.toggle('hidden', isQA);
+                document.getElementById('snote-subtab-qa').className = isQA
+                    ? 'px-4 py-2 rounded-xl text-xs font-black uppercase bg-slate-900 text-white shadow-sm transition'
+                    : 'px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+                document.getElementById('snote-subtab-gaps').className = !isQA
+                    ? 'px-4 py-2 rounded-xl text-xs font-black uppercase bg-slate-900 text-white shadow-sm transition'
+                    : 'px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+            },
+
+            setQAFilter(mode) {
+                this.qaFilter = mode;
+                const map = {
+                    all: 'bg-slate-900 text-white border-slate-900',
+                    flagged: 'bg-rose-600 text-white border-rose-600',
+                    pending: 'bg-amber-500 text-white border-amber-500',
+                    verified: 'bg-emerald-600 text-white border-emerald-600'
+                };
+                const idle = {
+                    all: 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50',
+                    flagged: 'bg-white text-rose-600 border-rose-200 hover:bg-rose-50',
+                    pending: 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50',
+                    verified: 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'
+                };
+                ['all', 'flagged', 'pending', 'verified'].forEach(function(k) {
+                    const b = document.getElementById('qa-f-' + k);
+                    if (b) b.className = 'mr-2 mb-2 px-3 py-1.5 rounded-xl text-xs ' + (k === mode ? ('font-black border ' + map[k]) : ('font-bold border ' + idle[k])) + ' transition';
+                });
+                this.renderQATable();
+            },
+
+            renderQATable() {
+                const tbody = document.getElementById('snote-qa-table-body');
+                if (!tbody) return;
+                const self = this;
+                const filtered = this.cacheItems.filter(function(item) {
+                    if (self.qaFilter === 'flagged') return item.flagged;
+                    if (self.qaFilter === 'pending') return !item.verified && !item.flagged;
+                    if (self.qaFilter === 'verified') return item.verified;
+                    return true;
+                });
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">Không có bài giảng AI nào trong mục lọc này.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(function(item) {
+                    const slotName = self.slotLabels[item.slotKey] || item.slotKey;
+                    let stBadge = '<span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase">🤖 Chờ duyệt</span>';
+                    if (item.flagged) {
+                        stBadge = '<span class="bg-rose-100 text-rose-700 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border border-rose-200">🚩 Bị báo lỗi</span>';
+                    } else if (item.verified) {
+                        stBadge = '<span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border border-emerald-200">✅ Đã khóa chuẩn</span>';
+                    }
+                    const noteInfo = item.flagged
+                        ? ('<span class="text-rose-600 font-bold">Lý do: "' + Utils.escapeHTML(item.flagReason) + '"</span>')
+                        : ('<span class="text-slate-500">Tạo bởi: ' + Utils.escapeHTML(item.createdBy) + '</span>');
+
+                    const safeL = item.lessonKey.replace(/'/g, "\\'");
+                    const safeS = item.slotKey.replace(/'/g, "\\'");
+
+                    return `
+                    <tr class="hover:bg-slate-50 transition ${item.flagged ? 'bg-rose-50/40' : ''}">
+                        <td class="px-5 py-3.5 font-mono font-black text-blue-700">${Utils.escapeHTML(item.lessonKey)}</td>
+                        <td class="px-5 py-3.5 font-bold text-slate-700">${Utils.escapeHTML(slotName)}</td>
+                        <td class="px-5 py-3.5">${stBadge}</td>
+                        <td class="px-5 py-3.5 text-[11px]">${noteInfo}</td>
+                        <td class="px-5 py-3.5 text-right">
+                            <button type="button" onclick="SnoteAdminQA.openModal('${safeL}', '${safeS}')" class="px-3 py-1.5 bg-slate-900 hover:bg-blue-600 text-white rounded-lg text-[11px] font-bold transition">👁️ Xem & Duyệt</button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            },
+
+            openModal(lessonKey, slotKey) {
+                const item = this.cacheItems.find(function(i) { return i.lessonKey === lessonKey && i.slotKey === slotKey; });
+                if (!item) return;
+                this.currentEdit = item;
+
+                document.getElementById('sqa-modal-title').innerText = item.lessonKey + ' (' + (this.slotLabels[item.slotKey] || item.slotKey) + ')';
+                document.getElementById('sqa-modal-meta').innerText = 'Nguồn: ' + item.channel + ' • Tạo bởi: ' + item.createdBy;
+                document.getElementById('sqa-modal-editor').value = item.text || '';
+
+                const flagAlert = document.getElementById('sqa-modal-flag-alert');
+                if (item.flagged) {
+                    flagAlert.innerHTML = '🚩 Học sinh (' + Utils.escapeHTML(item.flaggedBy || 'Ẩn danh') + ') báo lỗi: "' + Utils.escapeHTML(item.flagReason) + '"';
+                    flagAlert.classList.remove('hidden');
+                } else {
+                    flagAlert.classList.add('hidden');
+                }
+
+                const unverifyBtn = document.getElementById('sqa-btn-unverify');
+                if (unverifyBtn) {
+                    if (item.verified) unverifyBtn.classList.remove('hidden');
+                    else unverifyBtn.classList.add('hidden');
+                }
+
+                this.updateModalPreview();
+                const modal = document.getElementById('snote-qa-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            },
+
+            lastCrossCheckReport: '',
+
+            closeModal() {
+                const modal = document.getElementById('snote-qa-modal');
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                const revBox = document.getElementById('sqa-ai-review-box');
+                if (revBox) { revBox.classList.add('hidden'); revBox.innerHTML = ''; }
+                const fixBtn = document.getElementById('sqa-btn-autofix');
+                if (fixBtn) fixBtn.classList.add('hidden');
+                this.lastCrossCheckReport = '';
+                this.currentEdit = null;
+            },
+
+            async callAdminAI(userPrompt, sysPrompt) {
+                const WORKER_URL = 'https://snote-ai.ducmp89.workers.dev';
+                const GAS_URL = 'https://script.google.com/macros/s/AKfycbwagg17RSyzZ0vxs1V8HYiIcbwh9rTKe5hKbdLLZ8w1_dtRdh6RDX3j0x9ZrOL09ue3dw/exec';
+                let lastErr = '';
+
+                try {
+                    const resW = await fetch(WORKER_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prompt: userPrompt, systemInstruction: sysPrompt, temperature: 0.2 })
+                    });
+                    const dataW = await resW.json();
+                    if (dataW && dataW.status === 'success' && dataW.text) return dataW.text;
+                    lastErr = (dataW && dataW.error) ? dataW.error : 'Worker lỗi';
+                } catch (eW) { lastErr = eW.message || 'Lỗi mạng Worker'; }
+
+                try {
+                    const resG = await fetch(GAS_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: 'askAI', prompt: userPrompt, systemInstruction: sysPrompt, temperature: 0.2 })
+                    });
+                    const dataG = await resG.json();
+                    if (dataG && dataG.status === 'success' && dataG.text) return dataG.text;
+                    lastErr += ' | GAS: ' + ((dataG && dataG.error) ? dataG.error : 'Lỗi');
+                } catch (eG) { lastErr += ' | GAS: ' + (eG.message || 'Lỗi mạng'); }
+
+                throw new Error(lastErr || 'Không thể kết nối máy chủ AI');
+            },
+
+            async runAICrossCheck() {
+                const content = (document.getElementById('sqa-modal-editor').value || '').trim();
+                if (!content) return Utils.toast('Chưa có nội dung để kiểm tra!', 'error');
+
+                const btn = document.getElementById('sqa-btn-crosscheck');
+                const fixBtn = document.getElementById('sqa-btn-autofix');
+                const box = document.getElementById('sqa-ai-review-box');
+                const titleInfo = document.getElementById('sqa-modal-title').innerText || '';
+                const slotKey = this.currentEdit ? this.currentEdit.slotKey : '';
+
+                const structureRule = (slotKey === 'exam_quiz_ai')
+                    ? '3. Bắt buộc có cấu trúc thẻ [QUIZ]...[/QUIZ] (đủ 4 phương án A-D, đúng 1 dấu *) và [GIAI]...[/GIAI].'
+                    : (slotKey === 'practice_ai'
+                        ? '3. Bắt buộc có thẻ [GIAI]...[/GIAI] cho mỗi bài tập mẫu và công thức LaTeX chuẩn.'
+                        : '3. Đây là mục Lý thuyết/Bí kíp (KHÔNG yêu cầu thẻ [QUIZ] hay [GIAI]), chỉ kiểm tra trình bày Markdown và công thức LaTeX.');
+
+                if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Đang phản biện...'; }
+                if (fixBtn) fixBtn.classList.add('hidden');
+                if (box) {
+                    box.classList.remove('hidden');
+                    box.innerHTML = '<div class="font-bold text-indigo-700">⏳ AI Giám khảo đang giải nháp độc lập và rà soát chuẩn SGK Kết nối tri thức...</div>';
+                }
+
+                const sysPrompt =
+                    'Bạn là Chuyên gia Khảo thí & Thẩm định SGK Kết nối tri thức với cuộc sống (GDPT 2018 - Bộ GD&ĐT). ' +
+                    'Nhiệm vụ: Phản biện ĐỘC LẬP, bắt lỗi thật chính xác nội dung bên dưới. KHÔNG viết lại toàn bộ bài.\n' +
+                    'Kiểm tra đúng 4 tiêu chí:\n' +
+                    '1. Chính xác tính toán & logic (tự tính lại từng phép biến đổi, điều kiện xác định, đáp án).\n' +
+                    '2. Chuẩn chương trình KNTT 2026–2027 (không vượt cấp, không nhầm danh pháp cũ 2006 hay sai định nghĩa).\n' +
+                    structureRule + '\n' +
+                    '4. Kết luận ngắn gọn ở đầu: **✅ ĐẠT CHUẨN (Có thể khóa)** hoặc **⚠️ CẦN SỬA (Liệt kê ngắn gọn từng lỗi và cách sửa)**.';
+
+                try {
+                    const reviewText = await this.callAdminAI('Hãy thẩm định nội dung bài: ' + titleInfo + '\n\n--- NỘI DUNG CẦN KIỂM TRA ---\n' + content, sysPrompt);
+                    this.lastCrossCheckReport = reviewText;
+
+                    const rendered = (window.marked && typeof marked.parse === 'function') ? marked.parse(reviewText) : ('<pre class="whitespace-pre-wrap">' + Utils.escapeHTML(reviewText) + '</pre>');
+                    box.innerHTML =
+                        '<div class="flex items-center justify-between mb-1.5">' +
+                            '<span class="font-black text-indigo-800 uppercase tracking-wider text-[11px]">🛡️ Báo Cáo Phản Biện Chéo (AI Giám Khảo)</span>' +
+                            '<button type="button" onclick="document.getElementById(\'sqa-ai-review-box\').classList.add(\'hidden\')" class="text-[10px] font-bold text-slate-500 hover:text-rose-600">✕ Ẩn</button>' +
+                        '</div>' +
+                        '<div class="space-y-1 leading-relaxed">' + rendered + '</div>';
+                    if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                        window.MathJax.typesetPromise([box]).catch(function() {});
+                    }
+                    if (fixBtn) fixBtn.classList.remove('hidden');
+                    Utils.toast('Đã hoàn tất kiểm tra chéo!', 'success');
+                } catch (err) {
+                    box.innerHTML = '<div class="font-bold text-rose-600">⚠️ Không thể gọi AI kiểm tra chéo: ' + Utils.escapeHTML(err.message) + '</div>';
+                } finally {
+                    if (btn) { btn.disabled = false; btn.innerHTML = '🔍 AI Kiểm tra chéo'; }
+                }
+            },
+
+            async runAIAutoFix() {
+                const content = (document.getElementById('sqa-modal-editor').value || '').trim();
+                if (!content || !this.lastCrossCheckReport) {
+                    return Utils.toast('Hãy bấm "AI Kiểm tra chéo" trước để có danh sách lỗi cần sửa!', 'info');
+                }
+
+                const fixBtn = document.getElementById('sqa-btn-autofix');
+                if (fixBtn) { fixBtn.disabled = true; fixBtn.innerHTML = '⏳ Đang tự sửa...'; }
+
+                const sysPrompt =
+                    'Bạn là Biên tập viên SGK Kết nối tri thức với cuộc sống (GDPT 2018). ' +
+                    'Hãy chỉnh sửa lại bài viết gốc để khắc phục triệt để TẤT CẢ các lỗi hợp lệ được nêu trong Báo cáo phản biện. ' +
+                    'Giữ nguyên cấu trúc Markdown, công thức LaTeX ($...$ / $$...$$) và các thẻ [QUIZ]/[GIAI] nếu có. ' +
+                    'CHỈ trả về nội dung bài viết đã hoàn chỉnh, KHÔNG thêm lời chào hay giải thích bên ngoài.';
+
+                const userPrompt =
+                    '--- BÀI VIẾT GỐC ---\n' + content +
+                    '\n\n--- BÁO CÁO LỖI CẦN SỬA ---\n' + this.lastCrossCheckReport +
+                    '\n\nHãy xuất lại toàn bộ bài viết sau khi đã sửa chuẩn 100%.';
+
+                try {
+                    const fixedText = await this.callAdminAI(userPrompt, sysPrompt);
+                    document.getElementById('sqa-modal-editor').value = fixedText.trim();
+                    this.updateModalPreview();
+                    Utils.toast('✨ Đã tự động sửa bài và cập nhật xem trước! Hãy kiểm tra lại rồi bấm Khóa bản chuẩn.', 'success');
+                } catch (err) {
+                    Utils.toast('Lỗi tự sửa: ' + err.message, 'error');
+                } finally {
+                    if (fixBtn) { fixBtn.disabled = false; fixBtn.innerHTML = '✨ AI Tự sửa lỗi'; }
+                }
+            },
+
+            updateModalPreview() {
+                const raw = document.getElementById('sqa-modal-editor').value || '';
+                const preview = document.getElementById('sqa-modal-preview');
+                if (!preview) return;
+                const cleanText = raw.replace(/\[GIAI\]/g, '\n> **Lời giải:**\n').replace(/\[\/GIAI\]/g, '\n').replace(/\[QUIZ\]/g, '\n---\n').replace(/\[\/QUIZ\]/g, '\n');
+                preview.innerHTML = (window.marked && typeof marked.parse === 'function')
+                    ? marked.parse(cleanText)
+                    : ('<pre class="whitespace-pre-wrap text-xs">' + Utils.escapeHTML(raw) + '</pre>');
+                if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                    window.MathJax.typesetPromise([preview]).catch(function() {});
+                }
+            },
+
+            saveAndVerify(isVerified) {
+                if (!this.currentEdit || !window.firebase || !firebase.database) return;
+                const newText = document.getElementById('sqa-modal-editor').value.trim();
+                if (!newText) return Utils.toast('Nội dung không được để trống!', 'error');
+
+                const path = 'snote_ai_cache/' + this.currentEdit.lessonKey + '/' + this.currentEdit.slotKey;
+                firebase.database().ref(path).update({
+                    text: newText,
+                    verified: Boolean(isVerified),
+                    flagged: false,
+                    flagReason: '',
+                    verifiedAt: Date.now()
+                }).then(() => {
+                    Utils.toast(isVerified ? '✅ Đã lưu và khóa Bản chuẩn Giáo viên!' : '🔓 Đã mở khóa bản chuẩn!', 'success');
+                    this.closeModal();
+                }).catch(err => Utils.toast('Lỗi lưu: ' + err.message, 'error'));
+            },
+
+            deleteCurrentCache() {
+                if (!this.currentEdit || !window.firebase || !firebase.database) return;
+                if (!confirm('Xóa bản Cache này để hệ thống AI biên soạn lại từ đầu?')) return;
+                const path = 'snote_ai_cache/' + this.currentEdit.lessonKey + '/' + this.currentEdit.slotKey;
+                firebase.database().ref(path).remove().then(() => {
+                    Utils.toast('Đã xóa bản Cache thành công!', 'success');
+                    this.closeModal();
+                }).catch(err => Utils.toast('Lỗi xóa: ' + err.message, 'error'));
+            },
+
+            setGapFilter(mode) {
+                this.gapFilter = mode;
+                ['weak', 'red', 'yellow', 'all'].forEach(function(k) {
+                    const b = document.getElementById('gap-f-' + k);
+                    if (!b) return;
+                    if (k === mode) {
+                        b.className = 'mr-2 mb-1 px-3 py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-white border-slate-900 transition';
+                    } else {
+                        b.className = 'mr-2 mb-1 px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-600 border-slate-200 hover:bg-slate-50 transition';
+                    }
+                });
+                this.renderGapsTable();
+            },
+
+            renderGapsTable() {
+                const tbody = document.getElementById('snote-gaps-table-body');
+                if (!tbody) return;
+                const kwEl = document.getElementById('gap-search-input');
+                const kw = kwEl ? String(kwEl.value || '').toLowerCase().trim() : '';
+                const self = this;
+
+                const filtered = this.gapItems.filter(function(g) {
+                    if (self.gapFilter === 'weak' && g.status !== 'red' && g.status !== 'yellow') return false;
+                    if (self.gapFilter === 'red' && g.status !== 'red') return false;
+                    if (self.gapFilter === 'yellow' && g.status !== 'yellow') return false;
+                    if (kw) {
+                        const hay = (g.studentName + ' ' + g.className + ' ' + g.title + ' ' + g.subject + ' ' + g.note).toLowerCase();
+                        if (hay.indexOf(kw) === -1) return false;
+                    }
+                    return true;
+                });
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">Chưa có dữ liệu lỗ hổng nào khớp bộ lọc.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered.map(function(g) {
+                    let badge = '<span class="bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-lg text-[10px] font-black">🟢 Đã vững</span>';
+                    if (g.status === 'red') badge = '<span class="bg-rose-100 text-rose-700 px-2.5 py-1 rounded-lg text-[10px] font-black border border-rose-200">🔴 Chưa nắm</span>';
+                    else if (g.status === 'yellow') badge = '<span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-lg text-[10px] font-black border border-amber-200">🟡 Hay sai</span>';
+
+                    return `
+                    <tr class="hover:bg-slate-50 transition ${g.status === 'red' ? 'bg-rose-50/30' : ''}">
+                        <td class="px-5 py-3.5 font-bold text-slate-800">${Utils.escapeHTML(g.studentName)} <span class="text-[10px] text-slate-400 font-normal">(${Utils.escapeHTML(g.className)})</span></td>
+                        <td class="px-5 py-3.5 text-slate-600">Khối ${Utils.escapeHTML(g.grade)} • ${Utils.escapeHTML(g.subject)}</td>
+                        <td class="px-5 py-3.5 font-bold text-blue-700">${Utils.escapeHTML(g.title)}</td>
+                        <td class="px-5 py-3.5">${badge}</td>
+                        <td class="px-5 py-3.5 text-slate-700 italic">${g.note ? ('"' + Utils.escapeHTML(g.note) + '"') : '<span class="text-slate-300">Không có ghi chú</span>'}</td>
+                    </tr>`;
+                }).join('');
+            }
+        };
+        </script>
 </body>
 </html>
