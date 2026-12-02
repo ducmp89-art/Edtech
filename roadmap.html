@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lộ Trình Học Tập Cá Nhân | EduMaster 2026</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
+    <script>
+        (function() {
+            var isOldIOS = /iP(ad|hone|od).+(OS 1[0-2]_|Version\/1[0-2])/i.test(navigator.userAgent);
+            if (!isOldIOS) {
+                var twScript = document.createElement('script');
+                twScript.src = 'https://cdn.tailwindcss.com';
+                twScript.onload = function() {
+                    if (window.tailwind) {
+                        window.tailwind.config = { corePlugins: { preflight: false } };
+                    }
+                };
+                document.head.appendChild(twScript);
+            } else {
+                document.documentElement.classList.add('ios12-fallback');
+            }
+        })();
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- FIREBASE v8.10.1 (An toàn iOS 12) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script>
+        var firebaseConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+    </script>
+
+    <style>
+        /* Fallback bảng màu Tailwind v3 cho Safari iOS 12 */
+        .bg-slate-50 { background-color: #f8fafc !important; } .bg-slate-100 { background-color: #f1f5f9 !important; } .bg-slate-200 { background-color: #e2e8f0 !important; } .bg-slate-800 { background-color: #1e293b !important; } .bg-slate-900 { background-color: #0f172a !important; }
+        .text-slate-400 { color: #94a3b8 !important; } .text-slate-500 { color: #64748b !important; } .text-slate-600 { color: #475569 !important; } .text-slate-700 { color: #334155 !important; } .text-slate-800 { color: #1e293b !important; }
+        .border-slate-100 { border-color: #f1f5f9 !important; } .border-slate-200 { border-color: #e2e8f0 !important; }
+
+        .bg-emerald-50 { background-color: #ecfdf5 !important; } .bg-emerald-100 { background-color: #d1fae5 !important; } .bg-emerald-500 { background-color: #10b981 !important; } .bg-emerald-600 { background-color: #059669 !important; }
+        .text-emerald-600 { color: #059669 !important; } .text-emerald-700 { color: #047857 !important; } .text-emerald-800 { color: #065f46 !important; }
+        .border-emerald-200 { border-color: #a7f3d0 !important; }
+
+        .bg-rose-50 { background-color: #fff1f2 !important; } .bg-rose-100 { background-color: #ffe4e6 !important; } .bg-rose-500 { background-color: #f43f5e !important; } .bg-rose-600 { background-color: #e11d48 !important; }
+        .text-rose-600 { color: #e11d48 !important; } .text-rose-700 { color: #be123c !important; }
+        .border-rose-200 { border-color: #fecdd3 !important; }
+
+        .bg-amber-50 { background-color: #fffbeb !important; } .bg-amber-100 { background-color: #fef3c7 !important; } .bg-amber-500 { background-color: #f59e0b !important; }
+        .text-amber-600 { color: #d97706 !important; } .text-amber-700 { color: #b45309 !important; } .text-amber-800 { color: #92400e !important; }
+        .border-amber-200 { border-color: #fde68a !important; }
+
+        .shrink-0 { flex-shrink: 0 !important; }
+        .text-\[10px\] { font-size: 10px !important; line-height: 14px !important; }
+        .text-\[11px\] { font-size: 11px !important; line-height: 16px !important; }
+
+        html, body { height: 100%; height: -webkit-fill-available; }
+        * { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; -webkit-font-smoothing: antialiased; box-sizing: border-box; }
+        .custom-scrollbar { -webkit-overflow-scrolling: touch; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 fixed top-0 right-0 bottom-0 left-0 flex flex-col overflow-hidden">
+
+    <!-- THANH THÔNG BÁO TOÀN HỆ THỐNG -->
+    <div id="edumaster-broadcast-bar" class="hidden bg-amber-500 text-white px-4 py-2.5 text-xs font-bold flex items-center justify-between shadow-md shrink-0">
+        <div class="flex items-center space-x-2 min-w-0">
+            <span class="shrink-0">📢</span>
+            <span id="broadcast-msg-text" class="truncate">...</span>
+        </div>
+        <button type="button" onclick="RoadmapEngine.dismissBroadcast()" class="ml-3 px-2.5 py-1 bg-white text-amber-800 rounded-lg text-[10px] font-black uppercase shrink-0">Đã đọc ✓</button>
+    </div>
+
+    <!-- HEADER -->
+    <header class="bg-white border-b border-slate-200 px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between shrink-0 shadow-sm">
+        <div class="flex items-center space-x-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">🧭</div>
+            <div class="min-w-0">
+                <h1 class="text-sm sm:text-base font-black text-slate-800 uppercase tracking-wide truncate leading-tight">Lộ Trình Cá Nhân</h1>
+                <p id="rm-user-subtitle" class="text-[11px] font-bold text-slate-500 truncate">Đang tải hồ sơ học sinh...</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-2 shrink-0">
+            <a href="snote.html" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black transition">📘 S-Note</a>
+            <a href="arena.html" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition shadow-sm">🏛️ Arena</a>
+            <a href="exam.html" class="hidden sm:inline-block px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black transition">🎮 EduMaster</a>
+        </div>
+    </header>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <main class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6">
+        <!-- MÀN HÌNH CHƯA ĐĂNG NHẬP -->
+        <div id="rm-guest-box" class="hidden max-w-md mx-auto mt-12 bg-white rounded-3xl p-8 border border-slate-200 shadow-sm text-center">
+            <div class="text-4xl mb-3">🔐</div>
+            <h2 class="text-base font-black text-slate-800 uppercase mb-2">Chưa nhận diện tài khoản</h2>
+            <p class="text-xs text-slate-500 font-medium mb-5">Vui lòng đăng nhập tại cổng chính để hệ thống tổng hợp lỗ hổng S-Note và điểm thi Arena của riêng bạn.</p>
+            <a href="index.html" class="inline-block px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md">Về Cổng Đăng Nhập</a>
+        </div>
+
+        <!-- BẢNG ĐIỀU KHIỂN LỘ TRÌNH -->
+        <div id="rm-dashboard" class="hidden max-w-6xl mx-auto space-y-6">
+
+            <!-- 1. THẺ PHÂN TẦNG NĂNG LỰC & 4 CHỈ SỐ -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div id="rm-tier-card" class="lg:col-span-6 bg-slate-900 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[10px] font-black uppercase tracking-widest text-blue-300">🎯 Phân Tầng Năng Lực Hiện Tại</span>
+                            <span id="rm-tier-badge" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-black uppercase">Đang phân tích...</span>
+                        </div>
+                        <h2 id="rm-tier-title" class="text-lg font-black mb-1">Đang tổng hợp dữ liệu...</h2>
+                        <p id="rm-tier-desc" class="text-xs text-slate-300 leading-relaxed">Hệ thống đang kết hợp kết quả thi Arena và mức độ tự đánh giá S-Note của bạn.</p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-700 flex flex-wrap items-center">
+                        <a href="snote.html" class="mr-2 mb-1 px-3.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-black hover:bg-blue-50 transition">📖 Ôn lỗ hổng S-Note</a>
+                        <a href="arena.html" class="mb-1 px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-black hover:bg-blue-500 transition">🚀 Vào Phòng Thi Arena</a>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-6 grid grid-cols-2 gap-3">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-rose-600">🔴 Chưa nắm được</span>
+                        <div class="flex items-baseline justify-between mt-2">
+                            <span id="stat-red" class="text-3xl font-black text-rose-600">0</span>
+                            <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">Ưu tiên 1</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-amber-700">🟡 Hay sai / Tạm</span>
+                        <div class="flex items-baseline justify-between mt-2">
+                            <span id="stat-yellow" class="text-3xl font-black text-amber-600">0</span>
+                            <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Ưu tiên 2</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700">🟢 Đã nắm vững</span>
+                        <div class="flex items-baseline justify-between mt-2">
+                            <span id="stat-green" class="text-3xl font-black text-emerald-600">0</span>
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Hoàn thành</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-blue-600">🏆 Điểm TB Arena</span>
+                        <div class="flex items-baseline justify-between mt-2">
+                            <span id="stat-avg-score" class="text-3xl font-black text-slate-800">--</span>
+                            <span id="stat-exam-count" class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">0 bài</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. HÀNG ĐỢI ƯU TIÊN VÁ LỖ HỔNG (TỪ S-NOTE) -->
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between space-y-2 sm:space-y-0">
+                    <div>
+                        <h3 class="text-sm font-black text-slate-800 uppercase tracking-wide">🚦 Hàng Đợi Ưu Tiên Vá Lỗ Hổng</h3>
+                        <p class="text-xs text-slate-500 font-medium">Các bài bạn tự đánh giá 🔴 hoặc 🟡 trên S-Note được xếp lên đầu để ôn lại ngay.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center">
+                        <button type="button" id="rm-f-weak" onclick="RoadmapEngine.setFilter('weak')" class="mr-1.5 mb-1 px-3 py-1.5 rounded-xl text-[11px] font-black bg-slate-900 text-white">Cần ôn (🔴+🟡)</button>
+                        <button type="button" id="rm-f-red" onclick="RoadmapEngine.setFilter('red')" class="mr-1.5 mb-1 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-rose-600">🔴 Chưa nắm</button>
+                        <button type="button" id="rm-f-green" onclick="RoadmapEngine.setFilter('green')" class="mb-1 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-emerald-700">🟢 Đã vững</button>
+                    </div>
+                </div>
+                <div id="rm-queue-list" class="p-4 sm:p-5 space-y-3">
+                    <div class="py-8 text-center text-xs text-slate-400 font-semibold">Đang tải danh sách bài học...</div>
+                </div>
+            </section>
+
+            <!-- 3. LỊCH SỬ BÀI THI ARENA GẦN ĐÂY -->
+            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200">
+                    <h3 class="text-sm font-black text-slate-800 uppercase tracking-wide">🏛️ Kết Quả Thi Arena Gần Đây</h3>
+                    <p class="text-xs text-slate-500 font-medium">Dùng làm căn cứ tự động nâng hoặc hạ tầng luyện tập cho bạn.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                            <tr>
+                                <th class="px-5 py-3">Đề Thi / Phòng</th>
+                                <th class="px-5 py-3">Điểm Số</th>
+                                <th class="px-5 py-3">Trạng Thái</th>
+                                <th class="px-5 py-3 text-right">Thời Gian Nộp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rm-history-body" class="divide-y divide-slate-100 font-semibold text-slate-700">
+                            <tr><td colspan="4" class="px-5 py-6 text-center text-slate-400">Chưa có lịch sử thi Arena.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        var RoadmapEngine = {
+            user: null,
+            assessments: [],
+            history: [],
+            filterMode: 'weak',
+            currentAnnId: '',
+
+            escapeHTML: function(str) {
+                if (str === undefined || str === null) return '';
+                return String(str).replace(/[&<>'"]/g, function(t) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t];
+                });
+            },
+
+            init: function() {
+                try {
+                    var raw = localStorage.getItem('eduMasterLastUser');
+                    if (raw) this.user = JSON.parse(raw);
+                } catch (e) { this.user = null; }
+
+                if (!this.user || !this.user.uid) {
+                    document.getElementById('rm-guest-box').classList.remove('hidden');
+                    document.getElementById('rm-user-subtitle').innerText = 'Khách (Chưa đăng nhập)';
+                    return;
+                }
+
+                document.getElementById('rm-dashboard').classList.remove('hidden');
+                var uName = this.user.name || 'Học sinh';
+                var uClass = this.user.class || this.user.className || '---';
+                var uGrade = this.user.grade || '---';
+                document.getElementById('rm-user-subtitle').innerText = uName + ' • Lớp ' + uClass + ' (Khối ' + uGrade + ')';
+
+                this.syncPresence();
+                this.listenBroadcast();
+                this.listenUserData();
+            },
+
+            syncPresence: function() {
+                if (!window.firebase || !firebase.database || !this.user) return;
+                var ref = firebase.database().ref('online_users/' + this.user.uid);
+                ref.onDisconnect().remove();
+                ref.set({
+                    uid: this.user.uid,
+                    name: this.user.name || 'Học sinh',
+                    className: this.user.class || this.user.className || '---',
+                    page: 'snote',
+                    activity: 'Đang xem Lộ trình cá nhân'
+                });
+            },
+
+            listenBroadcast: function() {
+                if (!window.firebase || !firebase.database) return;
+                var self = this;
+                firebase.database().ref('system_announcement').on('value', function(snap) {
+                    var ann = snap.val();
+                    var bar = document.getElementById('edumaster-broadcast-bar');
+                    if (!ann || !ann.message || !bar) return;
+                    var dismissed = '';
+                    try { dismissed = localStorage.getItem('eduMaster_dismissedAnnId') || ''; } catch (e) {}
+                    if (ann.id && ann.id === dismissed) {
+                        bar.classList.add('hidden');
+                        return;
+                    }
+                    self.currentAnnId = ann.id || '';
+                    document.getElementById('broadcast-msg-text').innerText = ann.message;
+                    bar.classList.remove('hidden');
+                });
+            },
+
+            dismissBroadcast: function() {
+                if (this.currentAnnId) {
+                    try { localStorage.setItem('eduMaster_dismissedAnnId', this.currentAnnId); } catch (e) {}
+                }
+                var bar = document.getElementById('edumaster-broadcast-bar');
+                if (bar) bar.classList.add('hidden');
+            },
+
+            listenUserData: function() {
+                if (!window.firebase || !firebase.database || !this.user) return;
+                var self = this;
+                var uid = this.user.uid;
+
+                firebase.database().ref('users/' + uid + '/self_assessment').on('value', function(snap) {
+                    var val = snap.val() || {};
+                    var list = [];
+                    Object.keys(val).forEach(function(k) {
+                        var rec = val[k];
+                        if (rec && typeof rec === 'object') {
+                            list.push({
+                                key: k,
+                                lessonId: rec.lessonId || k,
+                                title: rec.title || k,
+                                chapter: rec.chapter || '',
+                                subject: rec.subject || '---',
+                                grade: rec.grade || self.user.grade || '---',
+                                status: rec.status || 'yellow',
+                                note: rec.note || '',
+                                updatedAt: Number(rec.updatedAt) || 0
+                            });
+                        }
+                    });
+                    list.sort(function(a, b) {
+                        var rank = { red: 1, yellow: 2, green: 3 };
+                        var diff = (rank[a.status] || 4) - (rank[b.status] || 4);
+                        return diff !== 0 ? diff : (b.updatedAt - a.updatedAt);
+                    });
+                    self.assessments = list;
+                    self.renderAll();
+                });
+
+                firebase.database().ref('users/' + uid + '/history').on('value', function(snap) {
+                    var val = snap.val();
+                    var arr = Array.isArray(val) ? val : (val ? Object.values(val) : []);
+                    self.history = arr.filter(function(x) { return x && x.id; }).reverse();
+                    self.renderAll();
+                });
+            },
+
+            setFilter: function(mode) {
+                this.filterMode = mode;
+                var ids = ['weak', 'red', 'green'];
+                for (var i = 0; i < ids.length; i++) {
+                    var k = ids[i];
+                    var btn = document.getElementById('rm-f-' + k);
+                    if (!btn) continue;
+                    if (k === mode) {
+                        btn.className = 'mr-1.5 mb-1 px-3 py-1.5 rounded-xl text-[11px] font-black bg-slate-900 text-white';
+                    } else {
+                        btn.className = 'mr-1.5 mb-1 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600';
+                    }
+                }
+                this.renderQueue();
+            },
+
+            markAsGreen: function(safeKey) {
+                if (!window.firebase || !firebase.database || !this.user) return;
+                firebase.database().ref('users/' + this.user.uid + '/self_assessment/' + safeKey).update({
+                    status: 'green',
+                    updatedAt: Date.now()
+                });
+            },
+
+            openInSnote: function(lessonId) {
+                try { localStorage.setItem('snote_jump_lesson', lessonId); } catch (e) {}
+                window.location.href = 'snote.html';
+            },
+
+            renderAll: function() {
+                var redCnt = 0, yellowCnt = 0, greenCnt = 0;
+                for (var i = 0; i < this.assessments.length; i++) {
+                    var st = this.assessments[i].status;
+                    if (st === 'red') redCnt++;
+                    else if (st === 'yellow') yellowCnt++;
+                    else if (st === 'green') greenCnt++;
+                }
+
+                document.getElementById('stat-red').innerText = redCnt;
+                document.getElementById('stat-yellow').innerText = yellowCnt;
+                document.getElementById('stat-green').innerText = greenCnt;
+
+                var totalScore = 0, scoredCount = 0;
+                for (var j = 0; j < this.history.length; j++) {
+                    var sc = parseFloat(this.history[j].finalScore !== undefined && this.history[j].finalScore !== null ? this.history[j].finalScore : this.history[j].objScore);
+                    if (!isNaN(sc)) {
+                        totalScore += sc;
+                        scoredCount++;
+                    }
+                }
+                var avg = scoredCount > 0 ? (totalScore / scoredCount) : null;
+                document.getElementById('stat-avg-score').innerText = avg !== null ? (avg.toFixed(1) + 'đ') : '--';
+                document.getElementById('stat-exam-count').innerText = this.history.length + ' bài';
+
+                // Phân tầng năng lực 3 mức
+                var badgeEl = document.getElementById('rm-tier-badge');
+                var titleEl = document.getElementById('rm-tier-title');
+                var descEl = document.getElementById('rm-tier-desc');
+
+                if (redCnt >= 3 || (avg !== null && avg < 5.5)) {
+                    badgeEl.className = 'px-2.5 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-black uppercase';
+                    badgeEl.innerText = 'Tầng 1 • Nền tảng';
+                    titleEl.innerText = 'Ưu tiên vá lỗ hổng gốc & củng cố cơ bản';
+                    descEl.innerText = 'Hãy xử lý dứt điểm các bài 🔴 trên S-Note (dùng bản Tóm tắt 3 phút + AI Giải đáp ngay) trước khi làm đề Cơ bản trên Arena.';
+                } else if (avg !== null && avg >= 8.0 && redCnt === 0) {
+                    badgeEl.className = 'px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-black uppercase';
+                    badgeEl.innerText = 'Tầng 3 • Bứt phá';
+                    titleEl.innerText = 'Sẵn sàng chinh phục vận dụng cao';
+                    descEl.innerText = 'Nền tảng của bạn rất vững! Hãy khai thác tab Mở rộng nâng cao trên S-Note và thử sức các đề Nâng cao trên Arena.';
+                } else {
+                    badgeEl.className = 'px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[10px] font-black uppercase';
+                    badgeEl.innerText = 'Tầng 2 • Tăng tốc';
+                    titleEl.innerText = 'Củng cố bài Hay sai & luyện đề chuẩn BGD';
+                    descEl.innerText = 'Bạn đã có nền tảng khá ổn. Tập trung gỡ nốt các bài 🟡 Hay sai và luyện thêm đề Vận dụng trên Arena để vượt mốc 8.0+.';
+                }
+
+                this.renderQueue();
+                this.renderHistory();
+            },
+
+            renderQueue: function() {
+                var box = document.getElementById('rm-queue-list');
+                if (!box) return;
+                var self = this;
+
+                var list = this.assessments.filter(function(item) {
+                    if (self.filterMode === 'weak') return item.status === 'red' || item.status === 'yellow';
+                    if (self.filterMode === 'red') return item.status === 'red';
+                    if (self.filterMode === 'green') return item.status === 'green';
+                    return true;
+                });
+
+                if (list.length === 0) {
+                    box.innerHTML = '<div class="py-8 text-center text-xs text-slate-400 font-semibold">🎉 Không có bài học nào trong mục lọc này. Hãy vào S-Note để đánh giá tiến độ các bài tiếp theo!</div>';
+                    return;
+                }
+
+                box.innerHTML = list.map(function(item) {
+                    var isRed = item.status === 'red';
+                    var isYellow = item.status === 'yellow';
+                    var cardCls = isRed ? 'bg-rose-50 border-rose-200' : (isYellow ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200');
+                    var stBadge = isRed
+                        ? '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black uppercase">🔴 Chưa nắm</span>'
+                        : (isYellow
+                            ? '<span class="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-black uppercase">🟡 Hay sai</span>'
+                            : '<span class="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black uppercase">🟢 Đã vững</span>');
+
+                    var safeKeyJs = String(item.key).replace(/'/g, "\\'");
+                    var safeIdJs = String(item.lessonId).replace(/'/g, "\\'");
+
+                    return '<div class="p-4 rounded-xl border ' + cardCls + ' flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0">' +
+                        '<div class="min-w-0 pr-3">' +
+                            '<div class="flex flex-wrap items-center mb-1">' +
+                                '<span class="mr-2">' + stBadge + '</span>' +
+                                '<span class="text-[11px] font-bold text-slate-500">Khối ' + self.escapeHTML(item.grade) + ' • ' + self.escapeHTML(item.subject) + '</span>' +
+                            '</div>' +
+                            '<p class="text-sm font-black text-slate-800">' + self.escapeHTML(item.title) + '</p>' +
+                            (item.note ? '<p class="text-xs text-slate-700 italic mt-1">Ghi chú lỗi: "' + self.escapeHTML(item.note) + '"</p>' : '') +
+                        '</div>' +
+                        '<div class="flex items-center space-x-2 shrink-0">' +
+                            '<button type="button" onclick="RoadmapEngine.openInSnote(\'' + safeIdJs + '\')" class="px-3 py-2 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-[11px] font-black transition">📖 Ôn ngay</button>' +
+                            (item.status !== 'green' ? '<button type="button" onclick="RoadmapEngine.markAsGreen(\'' + safeKeyJs + '\')" class="px-3 py-2 bg-white hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 rounded-xl text-[11px] font-black transition">✓ Đã vững</button>' : '') +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            },
+
+            renderHistory: function() {
+                var tbody = document.getElementById('rm-history-body');
+                if (!tbody) return;
+                if (this.history.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="px-5 py-6 text-center text-slate-400">Chưa có bài thi Arena nào.</td></tr>';
+                    return;
+                }
+                var self = this;
+                tbody.innerHTML = this.history.slice(0, 10).map(function(h) {
+                    var score = (h.finalScore !== undefined && h.finalScore !== null) ? h.finalScore : (h.objScore || 0);
+                    var st = h.status === 'PUBLISHED'
+                        ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black">Đã công bố</span>'
+                        : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black">Chờ duyệt / TN</span>';
+                    return '<tr class="hover:bg-slate-50">' +
+                        '<td class="px-5 py-3 font-bold text-slate-800">' + self.escapeHTML(h.roomName || h.roomId || 'Đề thi') + '</td>' +
+                        '<td class="px-5 py-3 font-black text-blue-600">' + self.escapeHTML(score) + 'đ</td>' +
+                        '<td class="px-5 py-3">' + st + '</td>' +
+                        '<td class="px-5 py-3 text-right text-slate-400 text-[11px]">' + self.escapeHTML(h.submittedAt || '---') + '</td>' +
+                    '</tr>';
+                }).join('');
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            RoadmapEngine.init();
+        });
+    </script>
+</body>
+</html>
