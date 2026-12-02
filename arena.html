@@ -6,7 +6,7 @@
     <meta name="apple-mobile-web-app-title" content="EduMaster">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Live Arena 2025 | Chuyên Trang Khảo Thí</title>
+    <title>Live Arena 2026 | Chuyên Trang Khảo Thí</title>
     
     <!-- CSS NỀN CHO IOS 12 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
@@ -224,6 +224,7 @@
                     <p class="text-xs text-blue-300 font-bold mb-4" id="display-class">Lớp</p>
                     
                     <div class="flex flex-wrap items-center justify-center mb-5">
+                        <a href="roadmap.html" class="m-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/40 border border-emerald-400/40 text-[11px] text-emerald-200 hover:text-white transition font-bold">🧭 Lộ trình</a>
                         <a href="snote.html" class="m-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-blue-500/30 border border-white/20 text-[11px] text-blue-200 hover:text-white transition font-bold">📚 Sổ tay</a>
                         <a href="exam.html" class="m-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-amber-500/30 border border-white/20 text-[11px] text-amber-200 hover:text-white transition font-bold">🎮 EduMaster</a>
                         <a href="index.html" class="m-1 px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500 border border-rose-500/30 text-[11px] text-rose-200 hover:text-white transition font-bold">🚪 Đăng xuất</a>
@@ -266,6 +267,11 @@
                     <div class="flex space-x-2">
                         <select id="filter-grade" onchange="ArenaEngine.applyFilters()" class="bg-white/10 border border-white/20 text-white text-sm font-bold rounded-lg px-2.5 py-1.5 outline-none [&>option]:text-slate-900"><option value="all">Khối</option></select>
                         <select id="filter-subject" onchange="ArenaEngine.applyFilters()" class="bg-white/10 border border-white/20 text-white text-sm font-bold rounded-lg px-2.5 py-1.5 outline-none [&>option]:text-slate-900"><option value="all">Môn</option></select>
+                        <select id="filter-difficulty" onchange="ArenaEngine.applyFilters()" class="bg-white/10 border border-white/20 text-white text-sm font-bold rounded-lg px-2.5 py-1.5 outline-none [&>option]:text-slate-900" title="Chọn chế độ rút trích câu hỏi khi vào thi">
+                            <option value="all">📋 Đề chuẩn (100%)</option>
+                            <option value="basic">🟢 Luyện Cơ bản</option>
+                            <option value="advanced">🔴 Luyện Nâng cao</option>
+                        </select>
                     </div>
                 </div>
                 
@@ -307,8 +313,8 @@
             <!-- CỘT PHẢI: Thanh Công Cụ & Đồng Hồ -->
             <div class="flex items-center justify-end space-x-3 md:space-x-4 w-auto md:w-1/4 shrink-0">
                 <div class="desktop-toolbar flex flex-wrap items-center bg-slate-100 p-1 rounded-lg border border-slate-200 space-x-1 text-[13px] justify-center mr-3 md:mr-4">
-                    <button id="btn-mode-scroll" onclick="ArenaEngine.setLayoutMode('scroll')" class="toolkit-btn active px-2 py-1 rounded text-slate-500 hover:text-indigo-600 transition flex items-center justify-center font-bold text-[10px]" title="Cuộn toàn bài">Cuộn</button>
-                    <button id="btn-mode-single" onclick="ArenaEngine.setLayoutMode('single')" class="toolkit-btn px-2 py-1 rounded text-slate-500 hover:text-indigo-600 transition flex items-center justify-center font-bold text-[10px]" title="Hiển thị Từng câu">Từng Câu</button>
+                    <button id="btn-mode-scroll" onclick="ArenaEngine.setLayoutMode('scroll')" class="toolkit-btn active px-2 py-1 rounded text-slate-500 hover:text-indigo-600 transition flex items-center justify-center font-bold text-[10px] whitespace-nowrap" title="Cuộn toàn bài">Cuộn</button>
+                    <button id="btn-mode-single" onclick="ArenaEngine.setLayoutMode('single')" class="toolkit-btn px-2 py-1 rounded text-slate-500 hover:text-indigo-600 transition flex items-center justify-center font-bold text-[10px] whitespace-nowrap" title="Hiển thị Từng câu">Từng Câu</button>
                 </div>
 
                 <div class="text-center md:border-l border-slate-200 md:pl-3">
@@ -1378,8 +1384,73 @@
                 });
             },
 
+            getSelectedExamMode() {
+                const diffEl = document.getElementById('filter-difficulty');
+                const val = diffEl ? diffEl.value : 'all';
+                if (val === 'basic') return { key: 'basic', label: '🟢 Luyện Cơ bản', tag: ' [Cơ bản]', cls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40' };
+                if (val === 'advanced') return { key: 'advanced', label: '🔴 Luyện Nâng cao', tag: ' [Nâng cao]', cls: 'bg-rose-500/20 text-rose-200 border-rose-400/40' };
+                return { key: 'all', label: '📋 Đề chuẩn', tag: '', cls: 'bg-blue-500/20 text-blue-200 border-blue-400/40' };
+            },
+
+            getExamDifficulty(exam) {
+                return this.getSelectedExamMode();
+            },
+
+            extractQuestionsByMode(rawQuestions, modeKey) {
+                const list = Array.isArray(rawQuestions) ? rawQuestions : [];
+                if (modeKey !== 'basic' && modeKey !== 'advanced') return list;
+                if (list.length <= 3) return list;
+
+                const isBasicLvl = function(lvl) {
+                    const s = String(lvl || '').toLowerCase().trim();
+                    return s === 'nb' || s === 'th' || s === 'easy' || s === 'basic' ||
+                           s.indexOf('nhận biết') !== -1 || s.indexOf('thông hiểu') !== -1 || s.indexOf('cơ bản') !== -1;
+                };
+                const isAdvLvl = function(lvl) {
+                    const s = String(lvl || '').toLowerCase().trim();
+                    return s === 'vd' || s === 'vdc' || s === 'hard' || s === 'advanced' ||
+                           s.indexOf('vận dụng') !== -1 || s.indexOf('nâng cao') !== -1;
+                };
+
+                const hasLevelTags = list.some(function(q) { return q && q.level && String(q.level).trim() !== ''; });
+                let picked = [];
+
+                if (hasLevelTags) {
+                    if (modeKey === 'basic') {
+                        picked = list.filter(function(q) { return q && isBasicLvl(q.level); });
+                    } else {
+                        picked = list.filter(function(q) { return q && (isAdvLvl(q.level) || (!q.level && q.type === 'essay')); });
+                    }
+                }
+
+                // Fallback thông minh cho đề chưa gắn thẻ level (hoặc lọc ra quá ít câu)
+                if (picked.length < 2) {
+                    if (modeKey === 'basic') {
+                        const nonEssay = list.filter(function(q) { return q && q.type !== 'essay'; });
+                        const pool = nonEssay.length >= 3 ? nonEssay : list;
+                        const takeCount = Math.max(2, Math.ceil(pool.length * 0.6));
+                        picked = pool.slice(0, takeCount);
+                    } else {
+                        const advPool = list.filter(function(q) { return q && (q.type === 'tf' || q.type === 'short' || q.type === 'essay'); });
+                        const startIdx = Math.floor(list.length * 0.6);
+                        const tailSlice = list.slice(startIdx);
+                        const mergedMap = new Map();
+                        tailSlice.forEach(function(q) { if (q) mergedMap.set(q.id, q); });
+                        advPool.forEach(function(q) { if (q) mergedMap.set(q.id, q); });
+                        picked = list.filter(function(q) { return q && mergedMap.has(q.id); });
+                        if (picked.length === list.length && list.length > 4) {
+                            picked = list.slice(Math.floor(list.length * 0.5));
+                        }
+                    }
+                }
+
+                return picked.length > 0 ? picked : list;
+            },
+
             applyFilters() {
-                const gradeVal = document.getElementById('filter-grade').value; const subjVal = document.getElementById('filter-subject').value;
+                const gradeVal = document.getElementById('filter-grade').value;
+                const subjVal = document.getElementById('filter-subject').value;
+
                 const filteredRooms = this.database.filter(exam => {
                     let determinedType = (exam.type || 'exam').toLowerCase(); if (determinedType === 'public') determinedType = 'exam';
                     if (exam.questions && exam.questions.length > 0) {
@@ -1392,7 +1463,8 @@
                     if (subjVal !== 'all' && String(exam.subject) !== String(subjVal)) return false;
                     return true;
                 });
-                document.getElementById('total-exams-count').innerText = filteredRooms.length; this.renderPublicRooms(filteredRooms);
+                document.getElementById('total-exams-count').innerText = filteredRooms.length;
+                this.renderPublicRooms(filteredRooms);
             },
             
             openProfile() {
@@ -1478,7 +1550,8 @@
                     if(this.currentLabTab === 'listening') enterBtnText = "LUYỆN NGHE";
                     if(this.currentLabTab === 'speaking') enterBtnText = "LUYỆN NÓI";
 
-                    let badgesHTML = '';
+                    const diffInfo = this.getExamDifficulty(r);
+                    let badgesHTML = `<span class="text-[9px] px-1.5 py-0.5 rounded font-black border uppercase ${diffInfo.cls}">${diffInfo.label}</span>`;
                     if (cfg.isLocked) badgesHTML += `<span class="text-[9px] bg-rose-600 text-white px-1.5 py-0.5 rounded font-black uppercase">🔒 Đang khóa</span>`;
                     if (cfg.maxAttempts === 1) badgesHTML += `<span class="text-[9px] bg-amber-500/30 text-amber-200 px-1.5 py-0.5 rounded font-black border border-amber-400/50 uppercase">1️⃣ 1 Lượt</span>`;
                     if (cfg.hideAnswers) badgesHTML += `<span class="text-[9px] bg-indigo-500/30 text-indigo-200 px-1.5 py-0.5 rounded font-black border border-indigo-400/40 uppercase">🙈 Ẩn ĐA</span>`;
@@ -1635,13 +1708,32 @@
                     this.answers = draftObj.answers || {};
                     this.flags = draftObj.flags || {};
                 } else {
-                    this.roomData = { ...room, startTime: now + 5000, endTime: now + 5000 + (room.durationMinutes * 60 * 1000) };
+                    const modeInfo = this.getSelectedExamMode();
+                    const rawTotal = (room.questions || []).length;
+                    const extractedQuestions = this.extractQuestionsByMode(room.questions, modeInfo.key);
+                    let adjustedDuration = Number(room.durationMinutes) || 45;
+                    if (modeInfo.key !== 'all' && rawTotal > 0 && extractedQuestions.length < rawTotal) {
+                        adjustedDuration = Math.max(5, Math.round(adjustedDuration * (extractedQuestions.length / rawTotal)));
+                    }
+
+                    const roomWithMode = {
+                        ...room,
+                        roomName: room.roomName + modeInfo.tag,
+                        durationMinutes: adjustedDuration,
+                        startTime: now + 5000,
+                        endTime: now + 5000 + (adjustedDuration * 60 * 1000)
+                    };
+                    this.roomData = roomWithMode;
+
                     if (isRetry === true) {
-                        this.examData = this.buildShuffledExamData(room.questions, room);
+                        this.examData = this.buildShuffledExamData(extractedQuestions, roomWithMode);
                         this.examVariantCode = String(Math.floor(100 + Math.random() * 900));
                     } else {
-                        this.examData = JSON.parse(JSON.stringify(room.questions || []));
+                        this.examData = JSON.parse(JSON.stringify(extractedQuestions));
                         this.examVariantCode = "";
+                    }
+                    if (modeInfo.key !== 'all') {
+                        Utils.toast(modeInfo.label + ': Đã rút trích ' + this.examData.length + '/' + rawTotal + ' câu (' + adjustedDuration + ' phút)!', 'info');
                     }
                     this.answers = {}; this.flags = {};
                 }
@@ -2092,7 +2184,11 @@
                         html += `<div class="bg-blue-50/80 border border-blue-200 p-4 md:p-5 rounded-xl shadow-sm relative z-10"><label class="block text-[10px] md:text-[11px] font-black text-blue-700 uppercase tracking-widest mb-2">✍️ Bài làm tự luận</label>${!this.isSubmitted ? stemToolbarHTML(q.id, 'essay') : ''}<textarea ${disableAttr} onfocus="var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.remove('hidden');" onblur="setTimeout(() => { var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.add('hidden'); }, 150);" oninput="ArenaEngine.inputEssay('${q.id}', this.value)" id="in-essay-${q.id}" rows="4" class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg outline-none focus:border-blue-500 font-medium text-slate-800 shadow-inner resize-none leading-relaxed block text-base transition-all bg-white" placeholder="Gõ bài làm tự luận của bạn vào đây..."></textarea></div>`;
                     }
                     if (this.isSubmitted) {
-                        html += `<div class="mt-6 bg-white/90 border border-slate-200 rounded-xl p-4 md:p-5 shadow-inner relative overflow-hidden z-10"><div class="flex items-center justify-between mb-3"><div class="flex items-center space-x-2"><span class="bg-slate-200 text-slate-600 w-6 h-6 rounded-full flex items-center justify-center font-black text-xs">💡</span><h4 class="font-black text-slate-700 text-xs md:text-sm uppercase tracking-widest">Lời Giải & Phân Tích</h4></div><button type="button" onclick="ArenaEngine.askGemini('${q.id}')" class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-[10px] md:text-xs font-black shadow-md transition transform active:scale-95 flex items-center space-x-1 md:space-x-2"><span>✨</span> Hỏi AI</button></div>${q.explain ? `<div class="text-[13px] md:text-sm font-medium text-slate-700 leading-relaxed mb-4 pb-4 border-b border-slate-200 break-words">${q.explain}</div>` : ''}</div>`;
+                        const safeQIdJs = String(q.id).replace(/'/g, "\\'");
+                        const similarBtnHtml = (reviewStatus === 'wrong' && q.type !== 'essay' && !isNoi)
+                            ? `<button type="button" onclick="ArenaSimilarDrill.generateById('${safeQIdJs}')" class="mt-2 sm:mt-0 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-[10px] md:text-xs font-black shadow-md transition transform active:scale-95 flex items-center space-x-1"><span>🔄</span><span>Luyện câu tương tự</span></button>`
+                            : '';
+                        html += `<div class="mt-6 bg-white/90 border border-slate-200 rounded-xl p-4 md:p-5 shadow-inner relative overflow-hidden z-10"><div class="flex flex-wrap items-center justify-between mb-3"><div class="flex items-center space-x-2"><span class="bg-slate-200 text-slate-600 w-6 h-6 rounded-full flex items-center justify-center font-black text-xs">💡</span><h4 class="font-black text-slate-700 text-xs md:text-sm uppercase tracking-widest">Lời Giải & Phân Tích</h4></div><div class="flex flex-wrap items-center space-x-2">${similarBtnHtml}<button type="button" onclick="ArenaEngine.askGemini('${safeQIdJs}')" class="mt-2 sm:mt-0 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-[10px] md:text-xs font-black shadow-md transition transform active:scale-95 flex items-center space-x-1 md:space-x-2"><span>✨</span> Hỏi AI</button></div></div>${q.explain ? `<div class="text-[13px] md:text-sm font-medium text-slate-700 leading-relaxed mb-2 break-words">${q.explain}</div>` : ''}<div id="similar-drill-box-${q.id}" class="hidden"></div></div>`;
                     }
                     html += `</div>`; return html;
                 }).join('');
@@ -2717,5 +2813,241 @@
         canvas.addEventListener('mousedown', startPos); canvas.addEventListener('mouseup', endPos); canvas.addEventListener('mousemove', draw); canvas.addEventListener('touchstart', startPos, {passive: false}); canvas.addEventListener('touchend', endPos); canvas.addEventListener('touchmove', draw, {passive: false});
         ArenaEngine.clearCanvas = function() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
     </script>
+    <script>
+// ============================================================================
+// MODULE LUYỆN CÂU TƯƠNG TỰ 1 CHẠM (HYBRID AI: CLOUDFLARE + GAS MỸ | iOS 12 SAFE)
+// ============================================================================
+var ArenaSimilarDrill = {
+    WORKER_URL: "https://snote-ai.ducmp89.workers.dev/",
+    GAS_URL: "https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec",
+    cache: {},
+
+    callAI: async function(prompt, systemInstruction) {
+        var payload = JSON.stringify({
+            prompt: prompt,
+            systemInstruction: systemInstruction,
+            temperature: 0.6
+        });
+
+        // 1. Thử Cloudflare Worker trước
+        try {
+            var res = await fetch(this.WORKER_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: payload
+            });
+            var data = await res.json();
+            if (data && data.status === "success" && data.text) {
+                return data.text;
+            }
+        } catch (e1) {}
+
+        // 2. Dự phòng gọi thẳng GAS máy chủ Mỹ
+        var gasRes = await fetch(this.GAS_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: payload
+        });
+        var gasData = await gasRes.json();
+        if (gasData && gasData.status === "success" && gasData.text) {
+            return gasData.text;
+        }
+        throw new Error((gasData && gasData.error) ? gasData.error : "AI đang bận, em thử lại sau vài giây nhé!");
+    },
+
+    escapeHTML: function(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    },
+    formatText: function(str) {
+        return String(str || "")
+            .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+            .replace(/\*(.+?)\*/g, "<em>$1</em>");
+    },
+
+    parseAIBlock: function(rawText) {
+        var txt = String(rawText || "").trim();
+        var m = txt.match(/\[CAUHOI\]([\s\S]*?)\[\/CAUHOI\]/i);
+        var blk = m ? m[1] : txt;
+
+        var qM = blk.match(/Q\s*:\s*([\s\S]*?)(?=\n\s*A\s*:)/i);
+        var aM = blk.match(/\n\s*A\s*:\s*([\s\S]*?)(?=\n\s*B\s*:)/i);
+        var bM = blk.match(/\n\s*B\s*:\s*([\s\S]*?)(?=\n\s*C\s*:)/i);
+        var cM = blk.match(/\n\s*C\s*:\s*([\s\S]*?)(?=\n\s*D\s*:)/i);
+        var dM = blk.match(/\n\s*D\s*:\s*([\s\S]*?)(?=\n\s*ANS\s*:)/i);
+        var ansM = blk.match(/ANS\s*:\s*([A-D])/i);
+        var expM = blk.match(/EXPLAIN\s*:\s*([\s\S]*?)$/i);
+
+        if (!qM || !aM || !bM || !cM || !dM || !ansM) return null;
+
+        return {
+            q: qM[1].trim(),
+            options: [aM[1].trim(), bM[1].trim(), cM[1].trim(), dM[1].trim()],
+            correctIdx: ["A", "B", "C", "D"].indexOf(ansM[1].toUpperCase()),
+            explain: expM ? expM[1].trim() : "Hãy đối chiếu lại công thức và các bước biến đổi chuẩn."
+        };
+    },
+    generateById: function(qId) {
+        if (typeof ArenaEngine === "undefined" || !Array.isArray(ArenaEngine.examData)) return;
+        var q = ArenaEngine.examData.find(function(item) { return item && String(item.id) === String(qId); });
+        if (!q) return;
+        var fullQ = String(q.q || "");
+        if (q.passage) fullQ = "Ngữ cảnh: " + String(q.passage) + "\n\nCâu hỏi: " + fullQ;
+        this.generate(qId, fullQ, q.explain || "");
+    },
+
+    generate: async function(qId, rawQuestion, rawExplain) {
+        var boxId = "similar-drill-box-" + qId;
+        var box = document.getElementById(boxId);
+        if (!box) return;
+
+        box.classList.remove("hidden");
+        box.innerHTML =
+            '<div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-bold flex items-center">' +
+                '<span class="mr-2 animate-spin inline-block">⏳</span> Gemini AI đang tạo 1 câu hỏi tương tự (đổi số liệu/ngữ cảnh) cho em luyện ngay...' +
+            '</div>';
+
+        var cleanQ = String(rawQuestion || "").replace(/<[^>]+>/g, " ").trim();
+        var cleanExp = String(rawExplain || "").replace(/<[^>]+>/g, " ").trim();
+
+        var sysPrompt =
+            "Bạn là Giáo viên giỏi chuyên ra đề ôn luyện chuẩn GDPT 2018 Việt Nam.\n" +
+            "Nhiệm vụ: Dựa vào câu hỏi gốc mà học sinh vừa làm sai, hãy tạo ra ĐÚNG 1 câu hỏi trắc nghiệm 4 lựa chọn (A, B, C, D) CÙNG DẠNG, CÙNG MỨC ĐỘ nhưng ĐỔI SỐ LIỆU hoặc ĐỔI NGỮ CẢNH để học sinh luyện lại ngay.\n" +
+            "QUY TẮC BẮT BUỘC:\n" +
+            "1. Nếu có công thức Toán/Lý/Hóa, bọc gọn trong dấu $...$ (ví dụ: $x^2 - 4y^2$).\n" +
+            "2. Đảm bảo chỉ có DUY NHẤT 1 đáp án đúng hoàn toàn chính xác.\n" +
+            "3. BẮT BUỘC trả về đúng định dạng thẻ sau (không thêm lời chào thừa):\n" +
+            "[CAUHOI]\n" +
+            "Q: Nội dung câu hỏi mới\n" +
+            "A: Nội dung đáp án A\n" +
+            "B: Nội dung đáp án B\n" +
+            "C: Nội dung đáp án C\n" +
+            "D: Nội dung đáp án D\n" +
+            "ANS: A hoặc B hoặc C hoặc D\n" +
+            "EXPLAIN: Lời giải ngắn gọn, dễ hiểu (2-3 dòng).\n" +
+            "[/CAUHOI]";
+
+        var userPrompt = "Câu hỏi gốc học sinh vừa làm sai:\n" + cleanQ + (cleanExp ? ("\n\nLời giải câu gốc:\n" + cleanExp) : "");
+
+        try {
+            var aiRaw = await this.callAI(userPrompt, sysPrompt);
+            var parsed = this.parseAIBlock(aiRaw);
+            if (!parsed) {
+                throw new Error("AI trả về chưa đúng định dạng câu hỏi, em bấm thử lại nhé!");
+            }
+            this.cache[String(qId)] = {
+                data: parsed,
+                rawQuestion: rawQuestion,
+                rawExplain: rawExplain,
+                answered: false
+            };
+            this.renderBox(qId);
+        } catch (err) {
+            var safeId = String(qId).replace(/'/g, "\\'");
+            box.innerHTML =
+                '<div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex flex-wrap items-center justify-between">' +
+                    '<span>⚠️ ' + this.escapeHTML(err.message || "Không thể kết nối AI") + '</span>' +
+                    '<button type="button" onclick="ArenaSimilarDrill.retry(\'' + safeId + '\')" class="mt-2 sm:mt-0 px-3 py-1 bg-rose-600 text-white rounded-lg text-[11px] font-black">Thử lại</button>' +
+                '</div>';
+            this.cache[String(qId)] = { rawQuestion: rawQuestion, rawExplain: rawExplain };
+        }
+    },
+
+    retry: function(qId) {
+        var st = this.cache[String(qId)];
+        if (st) this.generate(qId, st.rawQuestion, st.rawExplain);
+    },
+
+    renderBox: function(qId) {
+        var st = this.cache[String(qId)];
+        var box = document.getElementById("similar-drill-box-" + qId);
+        if (!st || !st.data || !box) return;
+
+        var d = st.data;
+        var labels = ["A", "B", "C", "D"];
+        var safeId = String(qId).replace(/'/g, "\\'");
+
+        var optHtml = "";
+        for (var i = 0; i < 4; i++) {
+            optHtml +=
+                '<button type="button" id="sd-opt-' + qId + '-' + i + '" onclick="ArenaSimilarDrill.choose(\'' + safeId + '\',' + i + ')" ' +
+                    'class="w-full text-left p-3 mb-2 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50 text-xs sm:text-sm text-slate-800 font-medium transition flex items-start">' +
+                    '<span class="w-6 h-6 rounded-full bg-slate-100 text-slate-700 font-black text-xs flex items-center justify-center mr-2.5 shrink-0">' + labels[i] + '</span>' +
+                    '<span class="flex-1 leading-relaxed">' + this.formatText(d.options[i]) + '</span>' +
+                '</button>';
+        }
+
+        box.innerHTML =
+            '<div class="p-4 rounded-2xl bg-indigo-50/70 border-2 border-indigo-200 mt-3 shadow-sm">' +
+                '<div class="flex flex-wrap items-center justify-between mb-2.5">' +
+                    '<span class="text-[11px] font-black uppercase tracking-wider text-indigo-700">🎯 CÂU LUYỆN TƯƠNG TỰ (GEMINI AI)</span>' +
+                    '<button type="button" onclick="ArenaSimilarDrill.retry(\'' + safeId + '\')" class="px-2.5 py-1 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold transition">🔄 Đổi câu khác</button>' +
+                '</div>' +
+                '<div class="text-xs sm:text-sm font-bold text-slate-900 leading-relaxed mb-3">' + this.formatText(d.q) + '</div>' +
+                '<div>' + optHtml + '</div>' +
+                '<div id="sd-result-' + qId + '" class="hidden mt-3 p-3 rounded-xl text-xs sm:text-sm leading-relaxed"></div>' +
+            '</div>';
+
+        this.typesetMath(box);
+    },
+
+    choose: function(qId, chosenIdx) {
+        var st = this.cache[String(qId)];
+        if (!st || !st.data || st.answered) return;
+        st.answered = true;
+
+        var d = st.data;
+        var isCorrect = (chosenIdx === d.correctIdx);
+        var labels = ["A", "B", "C", "D"];
+
+        for (var i = 0; i < 4; i++) {
+            var btn = document.getElementById("sd-opt-" + qId + "-" + i);
+            if (!btn) continue;
+            btn.disabled = true;
+            btn.className = "w-full text-left p-3 mb-2 rounded-xl border-2 text-xs sm:text-sm font-medium flex items-start transition ";
+            if (i === d.correctIdx) {
+                btn.className += "border-emerald-500 bg-emerald-50 text-emerald-900 font-bold";
+            } else if (i === chosenIdx && !isCorrect) {
+                btn.className += "border-rose-500 bg-rose-50 text-rose-900";
+            } else {
+                btn.className += "border-slate-200 bg-white/60 text-slate-400";
+            }
+        }
+
+        var resBox = document.getElementById("sd-result-" + qId);
+        if (resBox) {
+            resBox.classList.remove("hidden");
+            if (isCorrect) {
+                resBox.className = "mt-3 p-3 rounded-xl text-xs sm:text-sm leading-relaxed bg-emerald-100 border border-emerald-300 text-emerald-900";
+                resBox.innerHTML = '<p class="font-black mb-1">✅ Chính xác! Em đã nắm được dạng bài này rồi!</p><p><b>Giải thích:</b> ' + d.explain + '</p>';
+            } else {
+                resBox.className = "mt-3 p-3 rounded-xl text-xs sm:text-sm leading-relaxed bg-rose-100 border border-rose-300 text-rose-900";
+                resBox.innerHTML = '<p class="font-black mb-1">❌ Chưa chính xác (Đáp án đúng là ' + labels[d.correctIdx] + ').</p><p><b>Giải thích:</b> ' + d.explain + '</p>';
+            }
+            this.typesetMath(resBox);
+        }
+    },
+
+    typesetMath: function(el) {
+        if (!el) return;
+        if (window.MathJax && typeof window.MathJax.typesetPromise === "function") {
+            window.MathJax.typesetPromise([el]).catch(function() {});
+        } else if (typeof window.renderMathInElement === "function") {
+            try {
+                window.renderMathInElement(el, {
+                    delimiters: [
+                        { left: "$$", right: "$$", display: true },
+                        { left: "$", right: "$", display: false }
+                    ],
+                    throwOnError: false
+                });
+            } catch (e) {}
+        }
+    }
+};
+</script>
 </body>
 </html>
