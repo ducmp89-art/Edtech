@@ -166,6 +166,8 @@
                 </a>
                 <a href="arena.html" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black py-2.5 px-4 rounded-xl flex items-center justify-center space-x-2 shadow-[0_4px_15px_rgba(79,70,229,0.3)] transition-transform hover:scale-[1.02] active:scale-95 text-xs md:text-[13px] uppercase tracking-wide">
                     <i class="fa-solid fa-building-columns text-lg"></i> Thi Tập Trung (Arena)
+                    <a href="roadmap.html" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2.5 px-4 rounded-xl flex items-center justify-center space-x-2 shadow-sm transition-transform hover:scale-[1.02] active:scale-95 text-xs md:text-[13px] uppercase tracking-wide">
+                    <i class="fa-solid fa-compass text-base"></i> <span>Lộ Trình Cá Nhân</span>
                 </a>
             </div>
         </div>
@@ -312,8 +314,8 @@
         // ============================================================
         var SNOTE_AI_CONFIG = {
             WORKER_URL: "https://snote-ai.ducmp89.workers.dev",
-            GAS_URL: "https://script.google.com/macros/s/AKfycbwagg17RSyzZ0vxs1V8HYiIcbwh9rTKe5hKbdLLZ8w1_dtRdh6RDX3j0x9ZrOL09ue3dw/exec",
-            TIMEOUT_MS: 25000,
+            GAS_URL: "https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec",
+            TIMEOUT_MS: 45000,
             DAILY_LIMIT: 15 // Tối đa lượt gọi AI trực tiếp / ngày mỗi tài khoản (Cache Firebase không bị tính)
         };
 
@@ -1898,12 +1900,48 @@
             return p;
         }
 
-        function bootSystem() {
+        async function bootSystem() {
             initGradeAndSubjectSelectors();
             SelfAssessmentEngine.init();
             SnoteCatalogManager.initCustomSync();
             SnoteAIEngine.updateQuotaBadge();
-            applyFilter();
+
+            var jumpId = '';
+            try {
+                jumpId = localStorage.getItem('snote_jump_lesson') || '';
+                if (jumpId) localStorage.removeItem('snote_jump_lesson');
+            } catch (e) {}
+
+            if (jumpId) {
+                var targetGrade = '';
+                var targetSubj = '';
+                var saRec = SelfAssessmentEngine.getRecord(jumpId);
+                if (saRec) {
+                    targetGrade = String(saRec.grade || '').replace(/\D/g, '');
+                    targetSubj = String(saRec.subject || '').trim().toUpperCase();
+                }
+                if (!targetGrade || !targetSubj) {
+                    var m = String(jumpId).match(/^([A-Z]+)(\d+)/i);
+                    if (m) {
+                        if (!targetSubj) targetSubj = m[1].toUpperCase();
+                        if (!targetGrade) targetGrade = m[2];
+                    }
+                }
+                if (targetGrade) {
+                    var gSel = document.getElementById('filter-grade');
+                    if (gSel && SNOTE_CURRICULUM_CONFIG.grades.some(function(g) { return g.id === targetGrade; })) {
+                        gSel.value = targetGrade;
+                        populateSubjectsForGrade(targetGrade, targetSubj || 'MATH');
+                    }
+                }
+            }
+
+            await applyFilter();
+
+            if (jumpId && window.MASTER_DB_GLOBAL && window.MASTER_DB_GLOBAL[jumpId]) {
+                selectLesson(jumpId);
+                showToast('Đã mở nhanh bài học từ Lộ trình cá nhân!', 'info');
+            }
         }
 
         // --- 7. HIỂN THỊ MENU & NỘI DUNG BÀI HỌC ---
