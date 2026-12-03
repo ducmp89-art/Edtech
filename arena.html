@@ -256,18 +256,20 @@
                 
                 <div id="lab-warning" class="hidden mb-4 p-3.5 rounded-xl text-[11px] md:text-xs font-bold flex items-center space-x-3 shrink-0"></div>
 
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between space-y-4 sm:space-y-0 sm:space-x-4 mb-4 shrink-0">
-                    <div>
-                        <div class="flex items-center space-x-2 mb-1">
-                            <h3 class="text-sm font-black text-white uppercase tracking-widest">Danh sách đề</h3>
-                            <button onclick="ArenaEngine.refreshExams()" id="btn-refresh-arena" class="w-6 h-6 flex items-center justify-center bg-blue-500/20 text-blue-300 rounded-full hover:bg-blue-500 hover:text-white transition" title="Cập nhật đề thi mới">🔄</button>
+                <div class="flex flex-col space-y-3 mb-4 shrink-0">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <div class="flex items-center space-x-2 mb-0.5">
+                                <h3 class="text-sm font-black text-white uppercase tracking-widest">Danh sách đề</h3>
+                                <button onclick="ArenaEngine.refreshExams()" id="btn-refresh-arena" class="w-6 h-6 flex items-center justify-center bg-blue-500/20 text-blue-300 rounded-full hover:bg-blue-500 hover:text-white transition" title="Cập nhật đề thi mới">🔄</button>
+                            </div>
+                            <p class="text-[11px] text-blue-200 font-semibold">Nhận diện <span id="total-exams-count" class="text-amber-400 font-black">0</span> đề thi.</p>
                         </div>
-                        <p class="text-[11px] text-blue-200 font-semibold">Nhận diện <span id="total-exams-count" class="text-amber-400 font-black">0</span> đề thi.</p>
                     </div>
-                    <div class="flex space-x-2">
-                        <select id="filter-grade" onchange="ArenaEngine.applyFilters()" class="bg-white/10 border border-white/20 text-white text-sm font-bold rounded-lg px-2.5 py-1.5 outline-none [&>option]:text-slate-900"><option value="all">Khối</option></select>
-                        <select id="filter-subject" onchange="ArenaEngine.applyFilters()" class="bg-white/10 border border-white/20 text-white text-sm font-bold rounded-lg px-2.5 py-1.5 outline-none [&>option]:text-slate-900"><option value="all">Môn</option></select>
-                        <select id="filter-difficulty" onchange="ArenaEngine.applyFilters()" class="bg-white/10 border border-white/20 text-white text-sm font-bold rounded-lg px-2.5 py-1.5 outline-none [&>option]:text-slate-900" title="Chọn chế độ rút trích câu hỏi khi vào thi">
+                    <div class="flex flex-wrap items-center w-full">
+                        <select id="filter-grade" onchange="ArenaEngine.applyFilters()" class="mr-2 mb-2 max-w-full bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold rounded-lg px-2 py-1.5 outline-none [&>option]:text-slate-900"><option value="all">Khối</option></select>
+                        <select id="filter-subject" onchange="ArenaEngine.applyFilters()" class="mr-2 mb-2 max-w-full bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold rounded-lg px-2 py-1.5 outline-none [&>option]:text-slate-900"><option value="all">Môn</option></select>
+                        <select id="filter-difficulty" onchange="ArenaEngine.applyFilters()" class="mb-2 max-w-full bg-white/10 border border-white/20 text-white text-xs sm:text-sm font-bold rounded-lg px-2 py-1.5 outline-none [&>option]:text-slate-900" title="Chọn chế độ rút trích câu hỏi khi vào thi">
                             <option value="all">📋 Đề chuẩn (100%)</option>
                             <option value="basic">🟢 Luyện Cơ bản</option>
                             <option value="advanced">🔴 Luyện Nâng cao</option>
@@ -334,6 +336,7 @@
                 <div id="media-dock-container" class="hidden max-w-4xl mx-auto mb-6 bg-indigo-950 text-white rounded-2xl border border-indigo-800 p-4 shadow-xl sticky top-0 z-20"></div>
                 <!-- KHUNG GHIM NGỮ LIỆU ĐỌC HIỂU (VĂN / TIẾNG ANH) -->
                 <div id="pinned-passage-dock" style="display: none;" class="hidden max-w-4xl mx-auto mb-5 bg-white border-2 border-blue-400 rounded-2xl shadow-xl sticky top-0 z-20 overflow-hidden"></div>
+                <div id="review-competency-banner" class="hidden max-w-4xl mx-auto mb-6 bg-white border-2 border-indigo-200 rounded-2xl p-4 md:p-5 shadow-md space-y-2.5"></div>
                 
                 <div class="max-w-4xl mx-auto space-y-6 md:space-y-8" id="questions-container"></div>
                 
@@ -424,7 +427,7 @@
     </div>
 
     <div id="result-modal" style="display: none;" class="fixed inset-0 bg-slate-900/90 z-[60] hidden flex-col items-center justify-center p-4">
-        <div class="bg-white p-6 md:p-8 rounded-3xl max-w-md w-full text-center shadow-2xl transform transition-all scale-100">
+        <div class="bg-white p-6 md:p-8 rounded-3xl max-w-md w-full text-center shadow-2xl transform transition-all scale-100 max-h-[90vh] overflow-y-auto custom-scrollbar">
             <div class="w-20 h-20 md:w-24 md:h-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-4xl md:text-5xl mx-auto mb-6 shadow-lg">✅</div>
             <h2 class="text-2xl md:text-3xl font-black text-slate-800 mb-2">Thông tin Bài thi</h2>
             <p class="text-xs md:text-sm text-slate-500 font-semibold mb-6">Hệ thống đã lưu bài làm và cập nhật điểm.</p>
@@ -433,9 +436,11 @@
                 <div class="flex justify-between items-center border-b border-slate-200 pb-2"><span class="font-bold text-slate-400 text-[10px] uppercase">Trắc Nghiệm</span> <span class="font-black text-sm text-emerald-600" id="res-obj"></span></div>
                 <div id="res-breakdown" class="hidden border-b border-slate-200 pb-2 space-y-1 text-[11px] font-bold text-slate-600"></div>
                 <div class="flex justify-between items-center"><span class="font-bold text-slate-400 text-[10px] uppercase">Tự Luận</span> <span class="font-black text-sm text-amber-500 animate-pulse" id="res-essay"></span></div>
+                <div id="res-competency" class="hidden border-t border-slate-200 pt-3 mt-2 space-y-2"></div>
             </div>
             <div class="flex flex-col space-y-3">
                 <button type="button" id="btn-close-modal" onclick="ArenaEngine.enterReviewMode()" class="w-full bg-blue-600 text-white font-black py-3 rounded-xl shadow-lg hover:bg-blue-700 transition uppercase text-xs tracking-wider">Mở Lời Giải</button>
+                <button type="button" onclick="ArenaLeaderboard.openCurrent()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-black py-3 rounded-xl shadow-md transition uppercase text-xs tracking-wider">🏆 Bảng Xếp Hạng Top 10</button>
                 <button type="button" onclick="window.location.reload()" class="w-full bg-slate-200 text-slate-700 font-bold py-3 rounded-xl hover:bg-slate-300 transition uppercase text-xs">Về Sảnh Chờ</button>
             </div>
         </div>
@@ -455,6 +460,22 @@
                 <button type="button" onclick="ArenaEngine.closeSubmitModal()" class="flex-1 py-3 bg-slate-200 hover:bg-slate-300 text-slate-700 font-black rounded-xl text-xs uppercase tracking-wider transition">Kiểm Tra Lại</button>
                 <button type="button" onclick="ArenaEngine.closeSubmitModal(); ArenaEngine.forceSubmit();" class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-lg transition">Nộp Bài Ngay</button>
             </div>
+        </div>
+    </div>
+    <!-- MODAL BẢNG XẾP HẠNG TOP 10 PHÒNG THI -->
+    <div id="leaderboard-modal" style="display: none;" class="fixed inset-0 bg-slate-900/90 z-[105] flex-col items-center justify-center p-4">
+        <div class="bg-white p-5 md:p-7 rounded-3xl max-w-lg w-full shadow-2xl flex flex-col max-h-[85vh] border border-slate-200">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100 shrink-0">
+                <div class="min-w-0 pr-2">
+                    <h2 class="text-base md:text-lg font-black text-slate-800 uppercase tracking-wider flex items-center space-x-2">
+                        <span class="text-xl">🏆</span><span>Bảng Xếp Hạng Top 10</span>
+                    </h2>
+                    <p id="lb-room-title" class="text-[11px] text-blue-600 font-bold truncate mt-0.5">Đang tải...</p>
+                </div>
+                <button type="button" onclick="ArenaLeaderboard.close()" class="w-9 h-9 bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-600 rounded-full font-black transition flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div id="lb-my-rank" class="hidden mb-3 p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs font-bold text-blue-800 flex items-center justify-between shrink-0"></div>
+            <div id="lb-list" class="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1"></div>
         </div>
     </div>
 
@@ -1571,7 +1592,7 @@
                         actionHTML = `<button type="button" onclick="ArenaEngine.joinRoom('${r.roomId}', false)" class="w-full md:w-auto bg-white text-slate-900 hover:bg-blue-50 border border-white/30 px-3 h-8 md:px-4 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase transition active:scale-95 shadow-lg">${enterBtnText}</button>`;
                     }
 
-                    return `<div class="bg-white/10 border flex flex-col md:flex-row items-start md:items-center justify-between space-y-3 md:space-y-0 md:space-x-4 p-4 md:p-5 rounded-xl transition group relative overflow-hidden ${cfg.isLocked ? 'border-rose-500/40 opacity-80' : (hasDone ? 'border-emerald-500/50 hover:border-emerald-400' : 'border-white/20 hover:border-blue-400')}">${hasDone ? '<div class="absolute top-0 right-0 bg-emerald-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-bl-md shadow-sm">ĐÃ LÀM</div>' : ''}<div class="flex-1 min-w-0 w-full"><div class="flex flex-wrap items-center space-x-1.5 mb-1.5"><span class="text-[9px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded font-black border border-indigo-500/30 uppercase tracking-widest">${r.subject} ${r.grade}</span><span class="text-[9px] text-blue-200 font-semibold flex items-center space-x-1">⏱️ ${r.durationMinutes}p</span><span class="text-[9px] text-rose-300 font-semibold flex items-center space-x-1 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20"><span class="w-1.5 h-1.5 bg-rose-500 rounded-full animate-pulse"></span> ${presence}</span>${badgesHTML}</div><h4 class="font-bold text-white text-[12px] md:text-[13px] group-hover:text-blue-200 transition leading-tight truncate" title="${r.roomName}">${r.roomName}</h4>${hasDone ? `<p class="text-[9px] text-emerald-400 font-bold mt-1">Đã làm: ${roomHistory.length} lần | Kỷ lục: ${maxScore.toFixed(1)}đ</p>` : ''}</div><div class="shrink-0 flex items-center space-x-2 w-full md:w-auto justify-end">${actionHTML}</div></div>`;
+                    return `<div class="bg-white/10 border flex flex-col md:flex-row items-start md:items-center justify-between space-y-3 md:space-y-0 md:space-x-4 p-4 md:p-5 rounded-xl transition group relative overflow-hidden ${cfg.isLocked ? 'border-rose-500/40 opacity-80' : (hasDone ? 'border-emerald-500/50 hover:border-emerald-400' : 'border-white/20 hover:border-blue-400')}">${hasDone ? '<div class="absolute top-0 right-0 bg-emerald-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-bl-md shadow-sm">ĐÃ LÀM</div>' : ''}<div class="flex-1 min-w-0 w-full"><div class="flex flex-wrap items-center space-x-1.5 mb-1.5"><span class="text-[9px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded font-black border border-indigo-500/30 uppercase tracking-widest">${r.subject} ${r.grade}</span><span class="text-[9px] text-blue-200 font-semibold flex items-center space-x-1">⏱️ ${r.durationMinutes}p</span><span class="text-[9px] text-rose-300 font-semibold flex items-center space-x-1 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20"><span class="w-1.5 h-1.5 bg-rose-500 rounded-full animate-pulse"></span> ${presence}</span>${badgesHTML}</div><h4 class="font-bold text-white text-[12px] md:text-[13px] group-hover:text-blue-200 transition leading-tight truncate" title="${r.roomName}">${r.roomName}</h4>${hasDone ? `<p class="text-[9px] text-emerald-400 font-bold mt-1">Đã làm: ${roomHistory.length} lần | Kỷ lục: ${maxScore.toFixed(1)}đ</p>` : ''}</div><div class="shrink-0 flex items-center space-x-2 w-full md:w-auto justify-end"><button type="button" onclick="ArenaLeaderboard.open('${r.roomId}', '${Utils.escapeHTML(r.roomName).replace(/'/g, "\\'")}')" class="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-white border border-amber-400/40 rounded-lg text-sm transition shrink-0" title="Xem Bảng Xếp Hạng Top 10">🏆</button>${actionHTML}</div></div>`;
                 }).join('');
             },
             
@@ -1772,7 +1793,9 @@
                 try { if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); } catch(e){}
                 
                 LabAudioEngine.initTracks(this.examData, this.roomData);
-                this.renderQuestions(); this.renderPalette(); this.renderMatrixSheet(); 
+                this.renderQuestions(); this.renderPalette(); this.renderMatrixSheet();
+                const revBanner = document.getElementById('review-competency-banner');
+                if (revBanner) revBanner.classList.add('hidden'); 
                 this.examData.forEach(q => this.syncUI(q.id)); 
                 this.updateMatrixProgress();
                 this.setMatrixFilter('all');
@@ -2181,14 +2204,18 @@
                         else { html += `<div class="inline-answer bg-amber-50/80 border border-amber-200 p-4 md:p-5 rounded-xl shadow-sm relative z-10"><label class="block text-[10px] md:text-[11px] font-black text-amber-700 uppercase tracking-widest mb-2">✍️ Nhập đáp án</label>${!this.isSubmitted ? stemToolbarHTML(q.id, 'short') : ''}<input type="text" ${disableAttr} onfocus="var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.remove('hidden');" onblur="setTimeout(() => { var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.add('hidden'); }, 150);" oninput="ArenaEngine.inputShort('${q.id}', this.value)" id="in-short-${q.id}" class="w-full max-w-sm px-4 py-2.5 border-2 border-amber-300 rounded-lg outline-none focus:border-amber-500 font-black text-slate-800 shadow-inner block text-base transition-all bg-white" placeholder="..."><div id="short-correct-${q.id}" class="hidden mt-3 text-xs md:text-sm font-bold text-emerald-600 bg-emerald-50 px-3 py-2 rounded-lg border border-emerald-200">Đáp án chuẩn: ${displayCorrect}</div></div>`; }
                     } else if (q.type === 'essay' && !isNoi) {
                         const disableAttr = this.isSubmitted ? 'disabled style="cursor: not-allowed; background-color: #f8fafc;"' : '';
-                        html += `<div class="bg-blue-50/80 border border-blue-200 p-4 md:p-5 rounded-xl shadow-sm relative z-10"><label class="block text-[10px] md:text-[11px] font-black text-blue-700 uppercase tracking-widest mb-2">✍️ Bài làm tự luận</label>${!this.isSubmitted ? stemToolbarHTML(q.id, 'essay') : ''}<textarea ${disableAttr} onfocus="var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.remove('hidden');" onblur="setTimeout(() => { var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.add('hidden'); }, 150);" oninput="ArenaEngine.inputEssay('${q.id}', this.value)" id="in-essay-${q.id}" rows="4" class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg outline-none focus:border-blue-500 font-medium text-slate-800 shadow-inner resize-none leading-relaxed block text-base transition-all bg-white" placeholder="Gõ bài làm tự luận của bạn vào đây..."></textarea></div>`;
+                        const hasVoiceApi = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+                        const voiceBtnHtml = (!this.isSubmitted && hasVoiceApi)
+                            ? `<button type="button" id="essay-mic-${q.id}" onclick="ArenaEngine.toggleEssayVoice('${q.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px] md:text-[11px] font-black transition">🎙️ Đọc lời giải</button>`
+                            : '';
+                        html += `<div class="bg-blue-50/80 border border-blue-200 p-4 md:p-5 rounded-xl shadow-sm relative z-10"><div class="flex items-center justify-between mb-2"><label class="block text-[10px] md:text-[11px] font-black text-blue-700 uppercase tracking-widest">✍️ Bài làm tự luận</label>${voiceBtnHtml}</div>${!this.isSubmitted ? stemToolbarHTML(q.id, 'essay') : ''}<textarea ${disableAttr} onfocus="var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.remove('hidden');" onblur="setTimeout(() => { var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.add('hidden'); }, 150);" oninput="ArenaEngine.inputEssay('${q.id}', this.value)" id="in-essay-${q.id}" rows="4" class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg outline-none focus:border-blue-500 font-medium text-slate-800 shadow-inner resize-none leading-relaxed block text-base transition-all bg-white" placeholder="Gõ hoặc bấm 🎙️ đọc bài làm tự luận của bạn vào đây..."></textarea></div>`;
                     }
                     if (this.isSubmitted) {
                         const safeQIdJs = String(q.id).replace(/'/g, "\\'");
                         const similarBtnHtml = (reviewStatus === 'wrong' && q.type !== 'essay' && !isNoi)
                             ? `<button type="button" onclick="ArenaSimilarDrill.generateById('${safeQIdJs}')" class="mt-2 sm:mt-0 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-[10px] md:text-xs font-black shadow-md transition transform active:scale-95 flex items-center space-x-1"><span>🔄</span><span>Luyện câu tương tự</span></button>`
                             : '';
-                        html += `<div class="mt-6 bg-white/90 border border-slate-200 rounded-xl p-4 md:p-5 shadow-inner relative overflow-hidden z-10"><div class="flex flex-wrap items-center justify-between mb-3"><div class="flex items-center space-x-2"><span class="bg-slate-200 text-slate-600 w-6 h-6 rounded-full flex items-center justify-center font-black text-xs">💡</span><h4 class="font-black text-slate-700 text-xs md:text-sm uppercase tracking-widest">Lời Giải & Phân Tích</h4></div><div class="flex flex-wrap items-center space-x-2">${similarBtnHtml}<button type="button" onclick="ArenaEngine.askGemini('${safeQIdJs}')" class="mt-2 sm:mt-0 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-[10px] md:text-xs font-black shadow-md transition transform active:scale-95 flex items-center space-x-1 md:space-x-2"><span>✨</span> Hỏi AI</button></div></div>${q.explain ? `<div class="text-[13px] md:text-sm font-medium text-slate-700 leading-relaxed mb-2 break-words">${q.explain}</div>` : ''}<div id="similar-drill-box-${q.id}" class="hidden"></div></div>`;
+                        html += `<div class="mt-6 bg-white/90 border border-slate-200 rounded-xl p-4 md:p-5 shadow-inner relative overflow-hidden z-10"><div class="flex flex-wrap items-center justify-between mb-3"><div class="flex items-center space-x-2"><span class="bg-slate-200 text-slate-600 w-6 h-6 rounded-full flex items-center justify-center font-black text-xs">💡</span><h4 class="font-black text-slate-700 text-xs md:text-sm uppercase tracking-widest">Lời Giải & Phân Tích</h4></div><div class="flex flex-wrap items-center space-x-2">${similarBtnHtml}<button type="button" id="btn-ask-ai-${q.id}" onclick="ArenaEngine.askGemini('${safeQIdJs}')" class="mt-2 sm:mt-0 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-[10px] md:text-xs font-black shadow-md transition transform active:scale-95 flex items-center space-x-1 md:space-x-2"><span>✨</span><span>Hỏi AI tại chỗ</span></button></div></div>${q.explain ? `<div class="text-[13px] md:text-sm font-medium text-slate-700 leading-relaxed mb-2 break-words">${q.explain}</div>` : ''}<div id="ai-explain-box-${q.id}" class="hidden mt-3"></div><div id="similar-drill-box-${q.id}" class="hidden"></div></div>`;
                     }
                     html += `</div>`; return html;
                 }).join('');
@@ -2592,6 +2619,14 @@
                         id: "SUB_" + Date.now(), roomId: this.roomData ? this.roomData.roomId : "FREE_PRACTICE", roomName: this.roomData ? this.roomData.roomName : "Đề tự luyện", studentName: this.student.name || "Thí sinh tự do", className: this.student.class || "Chưa rõ", submittedAt: new Date().toLocaleString('vi-VN'), objCorrect: Number(objCorrect.toFixed(2)), objTotal: objTotal, objScore: computedObjScore, scoringMode: scoringProfile.mode, scoringLabel: scoringProfile.label, partStats: partStats, essayTotal: essayTotal, essayScore: null, finalScore: null, cheatCount: this.cheatCount, answers: this.answers, examQuestions: this.examData
                     };
                     this.currentSubmissionId = submissionRecord.id;
+                    try {
+                        if (typeof ArenaLeaderboard !== 'undefined' && this.roomData && this.roomData.roomId) {
+                            const totalDurSec = (Number(this.roomData.durationMinutes) || 45) * 60;
+                            const remSec = this.roomData.endTime ? Math.max(0, Math.floor((this.roomData.endTime - Date.now()) / 1000)) : 0;
+                            const elapsedSec = Math.max(1, totalDurSec - remSec);
+                            ArenaLeaderboard.submitRecord(this.roomData.roomId, computedObjScore, elapsedSec);
+                        }
+                    } catch (lbErr) {}
                     const existingSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
                     existingSubs.unshift(submissionRecord);
                     localStorage.setItem('ARENA_SUBMISSIONS', JSON.stringify(existingSubs));
@@ -2681,7 +2716,9 @@
 
                     document.getElementById('res-name').innerText = this.student.name || "Thí sinh";
                     document.getElementById('res-obj').innerText = `${computedObjScore}đ (${Number(objCorrect.toFixed(2))} / ${objTotal})`;
+                    if (typeof ArenaCompetency !== 'undefined') { ArenaCompetency.render(this.examData, this.answers, this.roomData); }
                     this.renderResultBreakdown(partStats, scoringProfile);
+                    if (typeof ArenaCompetency !== 'undefined') { ArenaCompetency.render(this.examData, this.answers, this.roomData); }
                     document.getElementById('res-essay').innerText = essayTotal > 0 ? `${essayTotal} câu (Chờ duyệt)` : 'Không có';
                     document.getElementById('result-modal').classList.remove('hidden');
                     document.getElementById('result-modal').style.display = 'flex';
@@ -2768,23 +2805,124 @@
                     if (headerActions) { headerActions.innerHTML = `<button type="button" id="btn-review-wrong" onclick="ArenaEngine.toggleReviewWrongOnly()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold shadow-sm transition active:scale-95 flex items-center space-x-1"><span>🎯</span><span class="hidden sm:inline">Câu Sai</span></button><button type="button" onclick="ArenaEngine.manualCheckScore()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold shadow-md transition active:scale-95 flex items-center space-x-1"><span>🔄</span><span class="hidden sm:inline">Điểm</span></button><button type="button" onclick="window.location.reload()" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold shadow-md transition active:scale-95 flex items-center space-x-1"><span>⬅️</span><span class="hidden sm:inline">Sảnh</span></button>`; }
                     
                     LabAudioEngine.initTracks(this.examData, this.roomData);
-                    this.renderQuestions(); this.renderPalette(); this.renderMatrixSheet(); 
+                    this.renderQuestions(); this.renderPalette(); this.renderMatrixSheet();
+                    if (typeof ArenaCompetency !== 'undefined') { ArenaCompetency.render(this.examData, this.answers, this.roomData); } 
                     this.setMode('matrix'); 
                     this.setLayoutMode('scroll');
                     setTimeout(() => { this.examData.forEach(q => this.syncUI(q.id)); this.updateMatrixProgress(); }, 50);
                 } catch(e) { console.error("Lỗi Review Mode:", e); Utils.toast("Đã có lỗi ngầm khi tải lời giải.", "error"); }
             },
+            essayVoiceRec: null,
+            essayVoiceQId: null,
+            toggleEssayVoice(qId) {
+                const SRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SRec) return Utils.toast("Trình duyệt này không hỗ trợ nhập giọng nói.", "info");
+                if (this.essayVoiceRec && this.essayVoiceQId === qId) {
+                    try { this.essayVoiceRec.stop(); } catch (e) {}
+                    return;
+                }
+                if (this.essayVoiceRec) {
+                    try { this.essayVoiceRec.stop(); } catch (e) {}
+                }
+
+                const self = this;
+                const btn = document.getElementById('essay-mic-' + qId);
+                const inp = document.getElementById('in-essay-' + qId);
+                const rec = new SRec();
+                const subj = String((this.roomData && this.roomData.subject) || '').toLowerCase();
+                rec.lang = (subj.indexOf('anh') !== -1 || subj.indexOf('english') !== -1) ? 'en-US' : 'vi-VN';
+                rec.continuous = false;
+                rec.interimResults = false;
+
+                rec.onstart = function() {
+                    self.essayVoiceRec = rec;
+                    self.essayVoiceQId = qId;
+                    if (btn) {
+                        btn.className = 'px-2.5 py-1 rounded-lg bg-rose-600 text-white border border-rose-700 text-[10px] md:text-[11px] font-black animate-pulse transition';
+                        btn.innerText = '⏹️ Đang nghe...';
+                    }
+                };
+                rec.onresult = function(ev) {
+                    if (ev.results && ev.results[0] && ev.results[0][0] && inp) {
+                        const spoken = ev.results[0][0].transcript;
+                        const nextVal = (inp.value ? (inp.value + ' ') : '') + spoken;
+                        inp.value = nextVal;
+                        self.inputEssay(qId, nextVal);
+                    }
+                };
+                rec.onend = function() {
+                    self.essayVoiceRec = null;
+                    self.essayVoiceQId = null;
+                    if (btn) {
+                        btn.className = 'px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px] md:text-[11px] font-black transition';
+                        btn.innerText = '🎙️ Đọc lời giải';
+                    }
+                };
+                try { rec.start(); } catch (e) { Utils.toast("Vui lòng cấp quyền Micro cho trình duyệt!", "error"); }
+            },
+
             async askGemini(qId) {
-                const q = this.examData.find(x => String(x.id) === String(qId)); if (!q) return; let promptText = "";
-                if (q.image) { promptText += `\n[LƯU Ý DÀNH CHO GIA SƯ AI: Câu hỏi này đi kèm với một hình ảnh. Tôi sẽ tải hình ảnh đó lên cùng với câu lệnh này (hoặc đính kèm link: ${q.image}). Hãy phân tích kỹ hình ảnh trước khi đưa ra câu trả lời.]\n\n`; }
-                if (q.passage) { promptText += `Dựa vào đoạn ngữ cảnh sau:\n"${q.passage}"\n\n`; }
-                
-                const formattedQ = (q.q || "").replace('{SCRIPT}', '\n[NỘI DUNG BĂNG NGHE / SCRIPT]: ');
-                promptText += `Hãy đóng vai trò là một gia sư GIỎI và tận tâm. Dưới đây là một bài tập mà tôi đang cần hỗ trợ:\n\nĐỀ BÀI: ${formattedQ}\n\n`;
-                
-                if (q.type === 'single') { promptText += `CÁC LỰA CHỌN:\n`; (q.a||[]).forEach((ans, i) => { promptText += `${['A', 'B', 'C', 'D', 'E', 'F'][i]}. ${ans}\n`; }); const studentAnsIndex = this.answers[q.id]; const studentAnsLetter = studentAnsIndex !== undefined ? ['A', 'B', 'C', 'D', 'E', 'F'][studentAnsIndex] : 'Tôi đã bỏ trống câu này'; promptText += `\nLỰA CHỌN CỦA TÔI: ${studentAnsLetter}\n\n`; } else if (q.type === 'short') { promptText += `ĐÁP ÁN CỦA TÔI ĐÃ NHẬP: ${this.answers[q.id] || 'Tôi đã bỏ trống câu này'}\n\n`; } else if (q.type === 'tf') { promptText += `CÁC MỆNH ĐỀ:\n`; (q.statements||[]).forEach((stmt, i) => { const pre = String.fromCharCode(97 + i); promptText += `${pre}) ${stmt}\n`; }); promptText += `\nLỰA CHỌN CỦA TÔI:\n`; (q.statements||[]).forEach((stmt, i) => { const pre = String.fromCharCode(97 + i); const val = this.answers[q.id] ? this.answers[q.id][i] : null; let textVal = val === 'T' ? 'Đúng' : (val === 'F' ? 'Sai' : 'Bỏ trống'); promptText += `- Mệnh đề ${pre}: Tôi chọn [${textVal}]\n`; }); promptText += `\n`; }
-                promptText += `YÊU CẦU DÀNH CHO GIA SƯ:\n1. Hãy giải bài tập này từng bước một cách chi tiết, ĐỘC LẬP và KHÁCH QUAN.\n2. Từ kết quả tự giải, hãy đối chiếu và phân tích xem LỰA CHỌN CỦA TÔI là đúng hay sai và giải thích chi tiết, nhẹ nhàng.\n3. Nếu có công thức Toán, Lý, hoặc phương trình Hóa học, hãy sử dụng chuẩn mã lệnh LaTeX.\n4. Sau mỗi lần giải thích, đúc kết lại chi tiết vấn đề từng môn, đưa ra 5 ví dụ để học sinh làm và kiểm tra sự hiểu bài`;
-                try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(promptText); Utils.toast("Đã copy lệnh! Đang chuyển hướng AI...", "success"); setTimeout(() => { window.open('https://chatgpt.com/', '_blank'); }, 1500); } else { throw new Error("Clipboard API không khả dụng"); } } catch (err) { let textArea = document.createElement("textarea"); textArea.value = promptText; textArea.style.position = "fixed"; textArea.style.left = "-999999px"; textArea.style.top = "-999999px"; document.body.appendChild(textArea); textArea.focus(); textArea.select(); try { document.execCommand('copy'); Utils.toast("Đã copy lệnh! Đang chuyển hướng AI...", "success"); setTimeout(() => { window.open('https://chatgpt.com/', '_blank'); }, 1500); } catch (e) { Utils.toast("Trình duyệt chặn Copy. Vui lòng bôi đen để copy thủ công.", "error"); } textArea.remove(); }
+                const q = this.examData.find(x => String(x.id) === String(qId));
+                const box = document.getElementById('ai-explain-box-' + qId);
+                const btn = document.getElementById('btn-ask-ai-' + qId);
+                if (!q || !box) return;
+
+                box.classList.remove('hidden');
+                box.innerHTML = `<div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-bold flex items-center"><span class="mr-2 animate-spin inline-block">⏳</span> Gia sư AI đang phân tích câu hỏi và đối chiếu bài làm của em...</div>`;
+                if (btn) btn.disabled = true;
+
+                let userPrompt = "";
+                if (q.passage) userPrompt += `Ngữ cảnh:\n"${String(q.passage).replace(/<[^>]+>/g, ' ').trim()}"\n\n`;
+                const formattedQ = String(q.q || "").replace(/<[^>]+>/g, ' ').replace('{SCRIPT}', '\n[SCRIPT]: ').trim();
+                userPrompt += `ĐỀ BÀI: ${formattedQ}\n`;
+
+                if (q.type === 'single') {
+                    const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+                    userPrompt += `CÁC LỰA CHỌN:\n` + (q.a || []).map((ans, i) => `${labels[i]}. ${String(ans).replace(/<[^>]+>/g, ' ').trim()}`).join('\n') + `\n`;
+                    const sIdx = this.answers[q.id];
+                    userPrompt += `Học sinh chọn: ${sIdx !== undefined ? labels[sIdx] : 'Bỏ trống'}\n`;
+                    if (q.correct !== undefined) userPrompt += `Đáp án đúng: ${labels[parseInt(q.correct, 10)] || q.correct}\n`;
+                } else if (q.type === 'short') {
+                    userPrompt += `Học sinh nhập: ${this.answers[q.id] || 'Bỏ trống'}\nĐáp án chuẩn: ${Array.isArray(q.correct) ? q.correct.join(' hoặc ') : (q.correct || '')}\n`;
+                } else if (q.type === 'tf') {
+                    userPrompt += `CÁC MỆNH ĐỀ:\n` + (q.statements || []).map((st, i) => {
+                        const pre = String.fromCharCode(97 + i);
+                        const val = this.answers[q.id] ? this.answers[q.id][i] : null;
+                        const cor = q.correct ? q.correct[i] : null;
+                        return `${pre}) ${String(st).replace(/<[^>]+>/g, ' ').trim()} | HS chọn: ${val === 'T' ? 'Đúng' : (val === 'F' ? 'Sai' : 'Trống')} | Chuẩn: ${cor === 'T' ? 'Đúng' : 'Sai'}`;
+                    }).join('\n') + `\n`;
+                } else if (q.type === 'essay') {
+                    userPrompt += `Bài làm tự luận của học sinh:\n${this.answers[q.id] || '(Chưa làm)'}\n`;
+                }
+                if (q.explain) userPrompt += `\nGợi ý / Barem gốc: ${String(q.explain).replace(/<[^>]+>/g, ' ').trim()}\n`;
+
+                const sysPrompt =
+                    "Bạn là Gia sư AI tận tâm chuẩn GDPT 2018 Việt Nam.\n" +
+                    "Nhiệm vụ: Giải thích ngắn gọn, dễ hiểu trực tiếp ngay trong thẻ bài thi theo đúng 3 mục:\n" +
+                    "1. **Phân tích & Lời giải từng bước:** Giải rõ ràng, công thức Toán/Lý/Hóa bọc trong $...$.\n" +
+                    "2. **Nhận xét bài làm của em:** Chỉ rõ vì sao em đúng hoặc sai ở bước nào.\n" +
+                    "3. **Mẹo ghi nhớ nhanh:** 1 câu chốt kiến thức cốt lõi để lần sau không nhầm.\n" +
+                    "Không viết lời chào dài dòng.";
+
+                try {
+                    const aiText = await ArenaSimilarDrill.callAI(userPrompt, sysPrompt);
+                    const formattedHtml = ArenaSimilarDrill.formatText(ArenaSimilarDrill.escapeHTML(aiText)).replace(/\n/g, '<br>');
+                    const safeQId = String(qId).replace(/'/g, "\\'");
+                    box.innerHTML =
+                        `<div class="p-4 rounded-xl bg-indigo-50/80 border-2 border-indigo-200 text-xs sm:text-sm text-slate-800 leading-relaxed shadow-sm">` +
+                            `<div class="flex items-center justify-between border-b border-indigo-200 pb-2 mb-2.5">` +
+                                `<span class="text-[11px] font-black uppercase tracking-wider text-indigo-700">✨ Gia sư AI giải thích tại chỗ</span>` +
+                                `<button type="button" onclick="document.getElementById('ai-explain-box-${safeQId}').classList.add('hidden')" class="text-[10px] font-bold text-slate-400 hover:text-rose-600 px-2 py-0.5 rounded bg-white border border-slate-200">Ẩn ✕</button>` +
+                            `</div>` +
+                            `<div class="break-words">${formattedHtml}</div>` +
+                        `</div>`;
+                    ArenaSimilarDrill.typesetMath(box);
+                } catch (err) {
+                    const safeQId = String(qId).replace(/'/g, "\\'");
+                    box.innerHTML = `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-between"><span>⚠️ ${Utils.escapeHTML(err.message || 'AI đang bận, thử lại sau vài giây!')}</span><button type="button" onclick="ArenaEngine.askGemini('${safeQId}')" class="px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[10px] font-black ml-2">Thử lại</button></div>`;
+                } finally {
+                    if (btn) btn.disabled = false;
+                }
             }
         };
     </script>
@@ -2794,24 +2932,186 @@
         <button onclick="document.getElementById('scratchpad').style.display='flex'; setTimeout(() => resizeCanvas(), 100);" class="bg-indigo-600 text-white w-12 h-12 md:w-14 md:h-14 rounded-full shadow-xl flex items-center justify-center text-xl md:text-2xl hover:scale-110 transition-transform" title="Mở Nháp điện tử">✍️</button>
     </div>
 
-    <div id="scratchpad" style="display: none;" class="hidden fixed bottom-20 md:bottom-24 left-4 md:left-6 z-50 bg-white border-2 border-indigo-200 shadow-2xl rounded-2xl p-3 w-[90vw] md:w-80 h-72 md:h-80 flex-col cursor-crosshair">
-        <div class="flex justify-between items-center mb-2 select-none">
-            <span class="font-bold text-indigo-700 text-sm">📝 Nháp điện tử</span>
-            <div class="flex space-x-2">
-                <button onclick="ArenaEngine.clearCanvas()" class="text-[11px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-600 hover:bg-rose-100 hover:text-rose-600 transition">Xóa nháp</button>
-                <button onclick="document.getElementById('scratchpad').style.display='none'" class="text-[11px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-600 hover:bg-slate-200 transition">Đóng</button>
+    <div id="scratchpad" style="display: none;" class="fixed bottom-20 md:bottom-24 left-4 md:left-6 z-50 bg-white border-2 border-indigo-200 shadow-2xl rounded-2xl p-3 w-[90vw] md:w-96 h-80 md:h-96 flex-col">
+        <!-- Thanh tiêu đề & chuyển chế độ -->
+        <div class="flex justify-between items-center mb-2 select-none shrink-0">
+            <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                <button type="button" id="sp-tab-draw" onclick="ArenaScratchpad.switchMode('draw')" class="px-2.5 py-1 rounded-md text-[11px] font-black bg-indigo-600 text-white shadow-sm transition">🎨 Vẽ tay</button>
+                <button type="button" id="sp-tab-text" onclick="ArenaScratchpad.switchMode('text')" class="px-2.5 py-1 rounded-md text-[11px] font-black text-slate-600 hover:text-indigo-700 transition">⌨️ Gõ chữ</button>
+            </div>
+            <div class="flex items-center space-x-1">
+                <button type="button" onclick="ArenaScratchpad.clearActive()" class="text-[11px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-600 hover:bg-rose-100 hover:text-rose-600 transition">Xóa</button>
+                <button type="button" onclick="document.getElementById('scratchpad').style.display='none'" class="text-[11px] font-bold bg-slate-100 px-2 py-1 rounded text-slate-600 hover:bg-slate-200 transition">✕</button>
             </div>
         </div>
-        <canvas id="draftCanvas" class="bg-slate-50 border border-slate-200 rounded flex-1 touch-none"></canvas>
+
+        <!-- Thanh công cụ Vẽ tay -->
+        <div id="sp-draw-tools" class="flex items-center justify-between mb-2 select-none shrink-0">
+            <div class="flex items-center space-x-1.5">
+                <button type="button" onclick="ArenaScratchpad.setColor('#4338ca', this)" class="sp-tool w-5 h-5 rounded-full bg-indigo-700 border-2 border-slate-900 shadow-sm" title="Bút Xanh"></button>
+                <button type="button" onclick="ArenaScratchpad.setColor('#e11d48', this)" class="sp-tool w-5 h-5 rounded-full bg-rose-600 border-2 border-transparent shadow-sm" title="Bút Đỏ"></button>
+                <button type="button" onclick="ArenaScratchpad.setColor('#0f172a', this)" class="sp-tool w-5 h-5 rounded-full bg-slate-900 border-2 border-transparent shadow-sm" title="Bút Đen"></button>
+                <button type="button" id="sp-eraser-btn" onclick="ArenaScratchpad.setEraser(this)" class="sp-tool text-[11px] font-bold bg-slate-100 px-2 py-0.5 rounded text-slate-600 hover:bg-amber-100 transition" title="Tẩy">🧹 Tẩy</button>
+            </div>
+            <button type="button" onclick="ArenaScratchpad.undo()" class="text-[11px] font-bold bg-slate-100 px-2 py-0.5 rounded text-slate-600 hover:bg-blue-100 hover:text-blue-700 transition" title="Hoàn tác">↩️ Hoàn tác</button>
+        </div>
+
+        <!-- Khung Vẽ tay -->
+        <canvas id="draftCanvas" class="bg-slate-50 border border-slate-200 rounded flex-1 touch-none cursor-crosshair"></canvas>
+
+        <!-- Khung Gõ chữ từ bàn phím -->
+        <div id="sp-text-wrap" class="hidden flex-1 flex-col min-h-0">
+            <div class="flex flex-wrap mb-1.5 select-none shrink-0">
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('√')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">√</button>
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('²')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">²</button>
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('³')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">³</button>
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('π')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">π</button>
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('±')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">±</button>
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('≤')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">≤</button>
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('≥')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">≥</button>
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('Δ')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">Δ</button>
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('°')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">°</button>
+                <button type="button" tabindex="-1" onmousedown="event.preventDefault(); ArenaScratchpad.insertSymbol('⇒')" class="mr-1 mb-1 w-6 h-6 bg-slate-100 hover:bg-indigo-100 border border-slate-200 rounded text-[11px] font-black text-slate-700">⇒</button>
+            </div>
+            <textarea id="sp-text-input" placeholder="Gõ nháp công thức, tính toán hoặc lập dàn ý nhanh tại đây..." class="flex-1 w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-indigo-400 focus:bg-white text-sm text-slate-800 leading-relaxed resize-none"></textarea>
+        </div>
     </div>
 
     <script>
-        const canvas = document.getElementById('draftCanvas'); const ctx = canvas.getContext('2d'); let drawing = false;
-        function resizeCanvas() { canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight; }
-        function startPos(e) { drawing = true; draw(e); } function endPos() { drawing = false; ctx.beginPath(); }
-        function draw(e) { if (!drawing) return; e.preventDefault(); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.strokeStyle = '#4338ca'; const rect = canvas.getBoundingClientRect(); let x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left; let y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top; ctx.lineTo(x, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y); }
-        canvas.addEventListener('mousedown', startPos); canvas.addEventListener('mouseup', endPos); canvas.addEventListener('mousemove', draw); canvas.addEventListener('touchstart', startPos, {passive: false}); canvas.addEventListener('touchend', endPos); canvas.addEventListener('touchmove', draw, {passive: false});
-        ArenaEngine.clearCanvas = function() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+        const canvas = document.getElementById('draftCanvas');
+        const ctx = canvas.getContext('2d');
+        let drawing = false;
+        const ArenaScratchpad = {
+            mode: 'draw',
+            color: '#4338ca',
+            isEraser: false,
+            history: [],
+            switchMode: function(m) {
+                this.mode = m;
+                const tabDraw = document.getElementById('sp-tab-draw');
+                const tabText = document.getElementById('sp-tab-text');
+                const drawTools = document.getElementById('sp-draw-tools');
+                const textWrap = document.getElementById('sp-text-wrap');
+                const textInp = document.getElementById('sp-text-input');
+
+                if (m === 'text') {
+                    tabText.className = 'px-2.5 py-1 rounded-md text-[11px] font-black bg-indigo-600 text-white shadow-sm transition';
+                    tabDraw.className = 'px-2.5 py-1 rounded-md text-[11px] font-black text-slate-600 hover:text-indigo-700 transition';
+                    drawTools.classList.add('hidden');
+                    canvas.classList.add('hidden');
+                    textWrap.classList.remove('hidden');
+                    textWrap.classList.add('flex');
+                    if (textInp) textInp.focus();
+                } else {
+                    tabDraw.className = 'px-2.5 py-1 rounded-md text-[11px] font-black bg-indigo-600 text-white shadow-sm transition';
+                    tabText.className = 'px-2.5 py-1 rounded-md text-[11px] font-black text-slate-600 hover:text-indigo-700 transition';
+                    drawTools.classList.remove('hidden');
+                    canvas.classList.remove('hidden');
+                    textWrap.classList.add('hidden');
+                    textWrap.classList.remove('flex');
+                    setTimeout(resizeCanvas, 50);
+                }
+            },
+            insertSymbol: function(sym) {
+                const inp = document.getElementById('sp-text-input');
+                if (!inp) return;
+                const start = inp.selectionStart || 0;
+                const end = inp.selectionEnd || 0;
+                inp.value = inp.value.slice(0, start) + sym + inp.value.slice(end);
+                inp.focus();
+                try { inp.setSelectionRange(start + sym.length, start + sym.length); } catch (e) {}
+            },
+            clearActive: function() {
+                if (this.mode === 'text') {
+                    const inp = document.getElementById('sp-text-input');
+                    if (inp) { inp.value = ''; inp.focus(); }
+                } else {
+                    ArenaEngine.clearCanvas();
+                }
+            },
+            saveState: function() {
+                if (!canvas.width || !canvas.height) return;
+                try {
+                    this.history.push(ctx.getImageData(0, 0, canvas.width, canvas.height));
+                    if (this.history.length > 15) this.history.shift();
+                } catch (e) {}
+            },
+            setColor: function(hex, btn) {
+                this.color = hex;
+                this.isEraser = false;
+                document.querySelectorAll('.sp-tool').forEach(function(b) {
+                    b.classList.remove('border-slate-900', 'bg-amber-200');
+                    if (b.classList.contains('rounded-full')) b.classList.add('border-transparent');
+                });
+                if (btn) { btn.classList.remove('border-transparent'); btn.classList.add('border-slate-900'); }
+            },
+            setEraser: function(btn) {
+                this.isEraser = true;
+                document.querySelectorAll('.sp-tool').forEach(function(b) {
+                    b.classList.remove('border-slate-900', 'bg-amber-200');
+                    if (b.classList.contains('rounded-full')) b.classList.add('border-transparent');
+                });
+                if (btn) btn.classList.add('bg-amber-200');
+            },
+            undo: function() {
+                if (this.history.length > 0) {
+                    const prev = this.history.pop();
+                    ctx.putImageData(prev, 0, 0);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+        };
+
+        function resizeCanvas() {
+            if (!canvas || canvas.classList.contains('hidden')) return;
+            let snap = null;
+            if (canvas.width > 0 && canvas.height > 0) {
+                try { snap = ctx.getImageData(0, 0, canvas.width, canvas.height); } catch (e) {}
+            }
+            if (canvas.offsetWidth > 0 && canvas.offsetHeight > 0) {
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+                if (snap) { try { ctx.putImageData(snap, 0, 0); } catch (e) {} }
+            }
+        }
+        function startPos(e) {
+            ArenaScratchpad.saveState();
+            drawing = true;
+            draw(e);
+        }
+        function endPos() { drawing = false; ctx.beginPath(); }
+        function draw(e) {
+            if (!drawing) return;
+            e.preventDefault();
+            ctx.lineCap = 'round';
+            if (ArenaScratchpad.isEraser) {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.lineWidth = 18;
+            } else {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = ArenaScratchpad.color;
+            }
+            const rect = canvas.getBoundingClientRect();
+            let x = (e.clientX || (e.touches && e.touches[0].clientX)) - rect.left;
+            let y = (e.clientY || (e.touches && e.touches[0].clientY)) - rect.top;
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+        canvas.addEventListener('mousedown', startPos);
+        canvas.addEventListener('mouseup', endPos);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('touchstart', startPos, { passive: false });
+        canvas.addEventListener('touchend', endPos);
+        canvas.addEventListener('touchmove', draw, { passive: false });
+        ArenaEngine.clearCanvas = function() {
+            ArenaScratchpad.saveState();
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        };
     </script>
     <script>
 // ============================================================================
@@ -3022,10 +3322,10 @@ var ArenaSimilarDrill = {
             resBox.classList.remove("hidden");
             if (isCorrect) {
                 resBox.className = "mt-3 p-3 rounded-xl text-xs sm:text-sm leading-relaxed bg-emerald-100 border border-emerald-300 text-emerald-900";
-                resBox.innerHTML = '<p class="font-black mb-1">✅ Chính xác! Em đã nắm được dạng bài này rồi!</p><p><b>Giải thích:</b> ' + d.explain + '</p>';
+                resBox.innerHTML = '<p class="font-black mb-1">✅ Chính xác! Em đã nắm được dạng bài này rồi!</p><p><b>Giải thích:</b> ' + this.formatText(d.explain) + '</p>';
             } else {
                 resBox.className = "mt-3 p-3 rounded-xl text-xs sm:text-sm leading-relaxed bg-rose-100 border border-rose-300 text-rose-900";
-                resBox.innerHTML = '<p class="font-black mb-1">❌ Chưa chính xác (Đáp án đúng là ' + labels[d.correctIdx] + ').</p><p><b>Giải thích:</b> ' + d.explain + '</p>';
+                resBox.innerHTML = '<p class="font-black mb-1">❌ Chưa chính xác (Đáp án đúng là ' + labels[d.correctIdx] + ').</p><p><b>Giải thích:</b> ' + this.formatText(d.explain) + '</p>';
             }
             this.typesetMath(resBox);
         }
@@ -3049,5 +3349,271 @@ var ArenaSimilarDrill = {
     }
 };
 </script>
+<script>
+        // ====================================================================
+        // MODULE BẢNG XẾP HẠNG TOP 10 PHÒNG THI (FIREBASE REALTIME | iOS 12 SAFE)
+        // ====================================================================
+        var ArenaLeaderboard = {
+            getMyUid: function() {
+                try {
+                    var u = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
+                    if (u && u.uid) return String(u.uid).replace(/[.#$\[\]\/]/g, '_');
+                } catch (e) {}
+                var name = (ArenaEngine.student && ArenaEngine.student.name) ? ArenaEngine.student.name : 'guest';
+                var cls = (ArenaEngine.student && ArenaEngine.student.class) ? ArenaEngine.student.class : '';
+                return (name + '_' + cls).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            },
+
+            formatTime: function(sec) {
+                var s = Math.max(0, parseInt(sec, 10) || 0);
+                var m = Math.floor(s / 60);
+                var r = s % 60;
+                return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+            },
+
+            submitRecord: function(roomId, score, timeSec) {
+                if (!window.firebase || !firebase.database || !roomId) return;
+                var safeRoom = ArenaEngine.safeRoomKey(roomId);
+                var uid = this.getMyUid();
+                var ref = firebase.database().ref('arena_leaderboards/' + safeRoom + '/' + uid);
+                var newScore = Number(parseFloat(score || 0).toFixed(2));
+                var newTime = Math.max(1, parseInt(timeSec, 10) || 1);
+
+                ref.once('value').then(function(snap) {
+                    var old = snap.val();
+                    var shouldUpdate = !old ||
+                        (newScore > (parseFloat(old.score) || 0)) ||
+                        (newScore === (parseFloat(old.score) || 0) && newTime < (parseInt(old.timeSec, 10) || 999999));
+
+                    if (shouldUpdate) {
+                        ref.set({
+                            uid: uid,
+                            name: (ArenaEngine.student && ArenaEngine.student.name) ? ArenaEngine.student.name.trim() : 'Thí sinh',
+                            className: (ArenaEngine.student && ArenaEngine.student.class) ? ArenaEngine.student.class.trim() : '',
+                            score: newScore,
+                            timeSec: newTime,
+                            updatedAt: Date.now()
+                        });
+                    }
+                }).catch(function() {});
+            },
+
+            openCurrent: function() {
+                if (!ArenaEngine.roomData || !ArenaEngine.roomData.roomId) return;
+                this.open(ArenaEngine.roomData.roomId, ArenaEngine.roomData.roomName || ArenaEngine.roomData.roomId);
+            },
+
+            close: function() {
+                var modal = document.getElementById('leaderboard-modal');
+                if (modal) modal.style.display = 'none';
+            },
+
+            open: function(roomId, roomName) {
+                var modal = document.getElementById('leaderboard-modal');
+                var titleEl = document.getElementById('lb-room-title');
+                var listEl = document.getElementById('lb-list');
+                var myRankEl = document.getElementById('lb-my-rank');
+                if (!modal || !listEl) return;
+
+                if (titleEl) titleEl.innerText = roomName || roomId;
+                if (myRankEl) myRankEl.classList.add('hidden');
+                listEl.innerHTML = '<div class="text-center py-10 text-slate-400 text-xs font-bold">⏳ Đang tải bảng xếp hạng...</div>';
+                modal.style.display = 'flex';
+
+                if (!window.firebase || !firebase.database) {
+                    listEl.innerHTML = '<div class="text-center py-8 text-rose-500 text-xs font-bold">Không có kết nối Firebase.</div>';
+                    return;
+                }
+
+                var self = this;
+                var myUid = this.getMyUid();
+                var safeRoom = ArenaEngine.safeRoomKey(roomId);
+
+                firebase.database().ref('arena_leaderboards/' + safeRoom).once('value').then(function(snap) {
+                    var raw = snap.val() || {};
+                    var arr = Object.keys(raw).map(function(k) { return raw[k]; }).filter(function(item) { return item && item.name; });
+
+                    arr.sort(function(a, b) {
+                        var sDiff = (parseFloat(b.score) || 0) - (parseFloat(a.score) || 0);
+                        if (sDiff !== 0) return sDiff;
+                        var tDiff = (parseInt(a.timeSec, 10) || 999999) - (parseInt(b.timeSec, 10) || 999999);
+                        if (tDiff !== 0) return tDiff;
+                        return (a.updatedAt || 0) - (b.updatedAt || 0);
+                    });
+
+                    if (arr.length === 0) {
+                        listEl.innerHTML = '<div class="text-center py-10 bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs font-bold">Chưa có thí sinh nào ghi danh trên bảng vàng phòng này.<br>Hãy là người đầu tiên! 🚀</div>';
+                        return;
+                    }
+
+                    var myIdx = arr.findIndex(function(x) { return x.uid === myUid; });
+                    if (myIdx !== -1 && myRankEl) {
+                        var me = arr[myIdx];
+                        myRankEl.innerHTML = '<span>🎯 Hạng của bạn: <b class="text-blue-700">#' + (myIdx + 1) + '</b> / ' + arr.length + ' thí sinh</span><span>' + me.score + 'đ • ⏱️ ' + self.formatTime(me.timeSec) + '</span>';
+                        myRankEl.classList.remove('hidden');
+                    }
+
+                    var top10 = arr.slice(0, 10);
+                    listEl.innerHTML = top10.map(function(item, idx) {
+                        var isMe = item.uid === myUid;
+                        var medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : ('#' + (idx + 1))));
+                        var rowCls = isMe
+                            ? 'bg-blue-50 border-2 border-blue-400'
+                            : (idx === 0 ? 'bg-amber-50 border border-amber-300' : 'bg-white border border-slate-200');
+                        var badgeCls = idx < 3 ? 'text-lg' : 'text-xs font-black text-slate-500';
+
+                        return '<div class="p-3 rounded-xl flex items-center justify-between ' + rowCls + '">' +
+                            '<div class="flex items-center space-x-3 min-w-0">' +
+                                '<div class="w-7 text-center shrink-0 ' + badgeCls + '">' + medal + '</div>' +
+                                '<div class="min-w-0">' +
+                                    '<p class="text-xs md:text-sm font-black text-slate-800 truncate">' + Utils.escapeHTML(item.name) + (isMe ? ' <span class="text-[10px] text-blue-600">(Bạn)</span>' : '') + '</p>' +
+                                    '<p class="text-[10px] font-bold text-slate-400 uppercase">' + Utils.escapeHTML(item.className ? ('Lớp ' + item.className) : 'Thí sinh') + '</p>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="text-right shrink-0 pl-2">' +
+                                '<p class="text-sm font-black text-emerald-600 leading-none">' + item.score + 'đ</p>' +
+                                '<p class="text-[10px] font-mono font-bold text-slate-400 mt-1">⏱️ ' + self.formatTime(item.timeSec) + '</p>' +
+                            '</div>' +
+                        '</div>';
+                    }).join('');
+                }).catch(function() {
+                    listEl.innerHTML = '<div class="text-center py-8 text-rose-500 text-xs font-bold">Lỗi tải bảng xếp hạng, vui lòng thử lại!</div>';
+                });
+            }
+        };
+    </script>
+    <script>
+        // ====================================================================
+        // MODULE PHÂN TÍCH NĂNG LỰC THEO MỨC ĐỘ (NB / TH / VD) & CHUYÊN ĐỀ YẾU
+        // ====================================================================
+        var ArenaCompetency = {
+            classifyLevel: function(q, idx, total) {
+                var raw = String((q && q.level) || '').toLowerCase().trim();
+                if (raw) {
+                    if (raw === 'nb' || raw === 'easy' || raw === 'basic' || raw.indexOf('nhận biết') !== -1 || raw.indexOf('cơ bản') !== -1) return 'NB';
+                    if (raw === 'th' || raw === 'medium' || raw.indexOf('thông hiểu') !== -1) return 'TH';
+                    if (raw === 'vd' || raw === 'vdc' || raw === 'hard' || raw === 'advanced' || raw.indexOf('vận dụng') !== -1 || raw.indexOf('nâng cao') !== -1) return 'VD';
+                }
+                // Dự phòng thông minh cho đề chưa gắn thẻ level
+                if (q.type === 'tf' || q.type === 'short') return 'VD';
+                return (total > 0 && idx < Math.ceil(total * 0.5)) ? 'NB' : 'TH';
+            },
+
+            getQuestionRatio: function(q, answers) {
+                if (!q) return 0;
+                if (q.type === 'single') {
+                    return (q.correct !== undefined && answers[q.id] !== undefined && String(answers[q.id]) === String(q.correct)) ? 1 : 0;
+                }
+                if (q.type === 'short') {
+                    return ArenaEngine.checkShortAnswer(answers[q.id], q.correct) ? 1 : 0;
+                }
+                if (q.type === 'tf') {
+                    var corArr = q.correct || [];
+                    var stdArr = answers[q.id] || [];
+                    if (!corArr.length) return 0;
+                    var matched = 0;
+                    for (var i = 0; i < corArr.length; i++) {
+                        if (stdArr[i] === corArr[i]) matched++;
+                    }
+                    return matched / corArr.length;
+                }
+                return 0;
+            },
+
+            render: function(examData, answers, roomData) {
+                var box = document.getElementById('res-competency');
+                if (!box) return;
+
+                var list = Array.isArray(examData) ? examData : [];
+                var ans = answers || {};
+                var tiers = {
+                    NB: { label: 'Nhận biết', earned: 0, total: 0 },
+                    TH: { label: 'Thông hiểu', earned: 0, total: 0 },
+                    VD: { label: 'Vận dụng', earned: 0, total: 0 }
+                };
+                var topicMap = {};
+                var objList = list.filter(function(q) {
+                    if (!q) return false;
+                    var isNoi = (q.skill && q.skill.trim().toLowerCase() === 'noi') || (q.q && (q.q.toLowerCase().indexOf('[nói]') !== -1 || q.q.toLowerCase().indexOf('[noi]') !== -1));
+                    return q.type !== 'essay' && !isNoi;
+                });
+
+                if (objList.length === 0) {
+                    box.classList.add('hidden');
+                    return;
+                }
+
+                var self = this;
+                objList.forEach(function(q, idx) {
+                    var lv = self.classifyLevel(q, idx, objList.length);
+                    var ratio = self.getQuestionRatio(q, ans);
+                    tiers[lv].total += 1;
+                    tiers[lv].earned += ratio;
+
+                    var topic = String(q.topic || q.chuong || '').trim();
+                    if (topic) {
+                        if (!topicMap[topic]) topicMap[topic] = { earned: 0, total: 0 };
+                        topicMap[topic].total += 1;
+                        topicMap[topic].earned += ratio;
+                    }
+                });
+
+                // 1. Thanh tiến độ 3 mức độ
+                var barsHTML = ['NB', 'TH', 'VD'].map(function(k) {
+                    var t = tiers[k];
+                    if (t.total === 0) return '';
+                    var pct = Math.round((t.earned / t.total) * 100);
+                    var barCol = pct >= 80 ? 'bg-emerald-500' : (pct >= 50 ? 'bg-amber-500' : 'bg-rose-500');
+                    var txtCol = pct >= 80 ? 'text-emerald-700' : (pct >= 50 ? 'text-amber-700' : 'text-rose-600');
+                    return '<div class="space-y-1">' +
+                        '<div class="flex justify-between text-[11px] font-bold">' +
+                            '<span class="text-slate-600">' + t.label + ' (' + Number(t.earned.toFixed(1)) + '/' + t.total + ')</span>' +
+                            '<span class="' + txtCol + '">' + pct + '%</span>' +
+                        '</div>' +
+                        '<div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">' +
+                            '<div class="' + barCol + ' h-full rounded-full transition-all duration-500" style="width:' + pct + '%"></div>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+
+                // 2. Chẩn đoán nhanh
+                var nbPct = tiers.NB.total ? Math.round((tiers.NB.earned / tiers.NB.total) * 100) : 100;
+                var thPct = tiers.TH.total ? Math.round((tiers.TH.earned / tiers.TH.total) * 100) : 100;
+                var vdPct = tiers.VD.total ? Math.round((tiers.VD.earned / tiers.VD.total) * 100) : 100;
+
+                var advice = '';
+                if (nbPct < 60) {
+                    advice = '⚠️ Kiến thức nền (Nhận biết) còn hổng. Em nên mở S-Note xem lại bản Tóm tắt 3 phút trước khi làm đề mới.';
+                } else if (thPct < 65) {
+                    advice = '💡 Đã nắm được cơ bản nhưng còn vướng ở mức Thông hiểu. Hãy xem kỹ lời giải các câu sai và bấm "Luyện câu tương tự".';
+                } else if (vdPct < 70 && tiers.VD.total > 0) {
+                    advice = '🚀 Nền tảng rất vững! Em chỉ cần luyện thêm dạng Vận dụng (mục Mở rộng nâng cao trong S-Note) để bứt phá điểm 9–10.';
+                } else {
+                    advice = '🏆 Xuất sắc! Em làm chủ tốt cả 3 mức độ kiến thức của đề này.';
+                }
+
+                // 3. Chuyên đề yếu (nếu đề có gắn thẻ topic)
+                var weakTopics = Object.keys(topicMap).filter(function(tp) {
+                    return (topicMap[tp].earned / topicMap[tp].total) < 0.6;
+                });
+                var weakHTML = weakTopics.length > 0
+                    ? '<div class="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">📌 Cần ôn lại: ' + Utils.escapeHTML(weakTopics.slice(0, 3).join(', ')) + '</div>'
+                    : '';
+
+                box.innerHTML =
+                    '<p class="text-[10px] font-black text-indigo-700 uppercase tracking-wider">📊 Phân Tích Năng Lực (NB – TH – VD)</p>' +
+                    '<div class="space-y-2">' + barsHTML + '</div>' +
+                    weakHTML +
+                    '<div class="text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-xl p-2.5 leading-relaxed">' + advice + '</div>' +
+                    '<a href="snote.html" class="block w-full text-center py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-black uppercase tracking-wider transition">📚 Mở S-Note Ôn Kiến Thức Ngay</a>';
+                box.classList.remove('hidden');
+                var revBanner = document.getElementById('review-competency-banner');
+                if (revBanner) {
+                    revBanner.innerHTML = box.innerHTML;
+                    revBanner.classList.remove('hidden');
+                }
+            }
+        };
+    </script>
 </body>
 </html>
