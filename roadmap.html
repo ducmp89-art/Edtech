@@ -152,6 +152,90 @@
                     </div>
                 </div>
             </div>
+            <!-- 1.2. CHẨN ĐOÁN NĂNG LỰC & PHÂN TÍCH LỖI SAI (ARENA + EDUMASTER + S-NOTE) -->
+            <section id="rm-ai-diagnosis-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0 bg-slate-50">
+                    <div class="sm:pr-4">
+                        <div class="flex items-center space-x-2">
+                            <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">ĐA PHÂN HỆ</span>
+                            <h3 class="text-sm sm:text-base font-black text-slate-800 uppercase tracking-wide">🩺 Đánh Giá Khách Quan & Phân Tích Lỗi Sai</h3>
+                        </div>
+                        <p class="text-xs text-slate-500 font-medium mt-1">Tổng hợp điểm số từ <b>Arena</b>, <b>EduMaster</b>, <b>S-Note</b> và bóc tách các câu sai thường gặp của bạn.</p>
+                    </div>
+                    <button type="button" id="btn-gen-diagnosis" onclick="RoadmapEngine.generateAIDiagnosis()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow transition shrink-0">
+                        🔍 AI Chẩn Đoán Ngay
+                    </button>
+                </div>
+
+                <div class="p-4 sm:p-5 space-y-4">
+                    <!-- TỔNG HỢP NHANH 3 NGUỒN DỮ LIỆU -->
+                    <div id="rm-diag-quick-stats" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                            <p class="text-[10px] font-black uppercase text-blue-700">🏛️ Arena (Đề thi)</p>
+                            <p id="diag-arena-stat" class="text-xs font-bold text-slate-700 mt-1">Đang tổng hợp...</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                            <p class="text-[10px] font-black uppercase text-amber-700">🎮 EduMaster (Luyện tập)</p>
+                            <p id="diag-edu-stat" class="text-xs font-bold text-slate-700 mt-1">Đang tổng hợp...</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                            <p class="text-[10px] font-black uppercase text-rose-700">❌ Câu sai phát hiện</p>
+                            <p id="diag-wrong-stat" class="text-xs font-bold text-slate-700 mt-1">0 câu sai</p>
+                        </div>
+                    </div>
+
+                    <!-- TOP CHỦ ĐỀ / ĐỀ THI HAY SAI NHẤT -->
+                    <div id="rm-wrong-topics-wrap" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200">
+                        <p class="text-[11px] font-black uppercase text-rose-700 mb-2">📌 Các mảng kiến thức / bài thi bạn hay sai nhất:</p>
+                        <div id="rm-wrong-topics-list" class="flex flex-wrap items-center"></div>
+                    </div>
+
+                    <!-- KẾT QUẢ NHẬN XÉT & PHÂN TÍCH TỪ AI -->
+                    <div id="rm-ai-diagnosis-box">
+                        <div class="py-6 px-4 text-center text-xs text-slate-500 font-semibold bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                            Bấm nút <b>🔍 AI Chẩn Đoán Ngay</b> để nhận đánh giá khách quan về điểm mạnh, điểm cần cố gắng và phân tích bản chất các lỗi sai bạn hay gặp.
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- 1.5. AI LẬP LỊCH ÔN TẬP 7 NGÀY CÁ NHÂN HÓA -->
+            <section id="rm-ai-plan-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-slate-900 text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between space-y-3 lg:space-y-0">
+                    <div class="lg:pr-4">
+                        <span class="inline-block px-2 py-0.5 rounded bg-blue-600 text-[10px] font-black uppercase tracking-wider mb-1">GEMINI AI • CÁ NHÂN HÓA</span>
+                        <h3 class="text-sm sm:text-base font-black">📅 Lịch Ôn Tập 7 Ngày Vá Lỗ Hổng</h3>
+                        <p class="text-[11px] text-slate-300 mt-0.5">AI dựa vào đúng các bài 🔴/🟡 trên S-Note và điểm thi Arena của bạn để lập lịch học từng ngày.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center shrink-0">
+                        <select id="rm-goal-select" class="mr-2 mb-1.5 px-2.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold outline-none">
+                            <option value="Vá lỗ hổng kiến thức nền tảng">🩹 Vá lỗ hổng cấp tốc</option>
+                            <option value="Ôn thi Giữa kỳ / Cuối kỳ đạt 8.5+">🏆 Ôn thi đạt 8.5+</option>
+                            <option value="Luyện đề nâng cao bứt phá điểm 9-10">🚀 Bứt phá điểm 9–10</option>
+                        </select>
+                        <select id="rm-time-select" class="mr-2 mb-1.5 px-2.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold outline-none">
+                            <option value="30 phút/ngày">⏱️ 30 phút/ngày</option>
+                            <option value="45 phút/ngày" selected>⏱️ 45 phút/ngày</option>
+                            <option value="60 phút/ngày">⏱️ 60 phút/ngày</option>
+                        </select>
+                        <button type="button" id="btn-gen-roadmap" onclick="RoadmapEngine.generateAIPlan()" class="mb-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow transition">
+                            ✨ AI Lập Lịch 7 Ngày
+                        </button>
+                    </div>
+                </div>
+                <div class="p-4 sm:p-5">
+                    <div id="rm-plan-progress-wrap" class="hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between">
+                        <span class="text-xs font-black text-emerald-800">Tiến độ 7 ngày: <span id="rm-plan-progress-text">0/7</span></span>
+                        <div class="w-full sm:w-56 bg-emerald-100 h-2 rounded-full overflow-hidden mt-2 sm:mt-0 border border-emerald-200">
+                            <div id="rm-plan-progress-bar" class="bg-emerald-600 h-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div id="rm-ai-plan-box" class="space-y-2.5">
+                        <div class="py-6 text-center text-xs text-slate-500 font-semibold bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                            Chọn mục tiêu và bấm <b>✨ AI Lập Lịch 7 Ngày</b> để Gemini thiết kế lộ trình học riêng cho bạn.
+                        </div>
+                    </div>
+                </div>
+            </section>
 
             <!-- 2. HÀNG ĐỢI ƯU TIÊN VÁ LỖ HỔNG (TỪ S-NOTE) -->
             <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -196,12 +280,36 @@
 
         </div>
     </main>
+    <!-- MODAL XEM LẠI TRỰC TIẾP CÁC CÂU SAI THEO TỪNG ĐỀ / CHỦ ĐỀ -->
+    <div id="rm-wrong-review-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-50 hidden items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+                <div class="min-w-0 pr-3">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-rose-600">🔎 XEM LẠI CÂU LÀM SAI</span>
+                    <h3 id="rm-wrm-title" class="text-sm sm:text-base font-black text-slate-800 truncate mt-0.5">...</h3>
+                    <p id="rm-wrm-meta" class="text-[11px] font-semibold text-slate-500 mt-0.5">...</p>
+                </div>
+                <button type="button" onclick="RoadmapEngine.closeWrongTopicModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white font-black text-xs flex items-center justify-center shrink-0 transition">✕</button>
+            </div>
+            <div id="rm-wrm-body" class="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-5 space-y-3.5 bg-slate-50"></div>
+            <div class="px-5 py-3.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between shrink-0">
+                <div class="flex items-center space-x-2 mb-1 sm:mb-0">
+                    <a href="arena.html" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition">🏛️ Làm lại trên Arena</a>
+                    <a href="exam.html" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-black transition">🎮 Ôn trong EduMaster</a>
+                </div>
+                <button type="button" onclick="RoadmapEngine.closeWrongTopicModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition">Đóng</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         var RoadmapEngine = {
             user: null,
             assessments: [],
             history: [],
+            eduResults: [],
+            mistakes: [],
+            savedDiagnosis: null,
             filterMode: 'weak',
             currentAnnId: '',
 
@@ -233,18 +341,35 @@
                 this.syncPresence();
                 this.listenBroadcast();
                 this.listenUserData();
+                this.loadSavedPlan();
+                this.loadSavedDiagnosis();
             },
+
+            _presenceRef: null,
 
             syncPresence: function() {
                 if (!window.firebase || !firebase.database || !this.user) return;
-                var ref = firebase.database().ref('online_users/' + this.user.uid);
-                ref.onDisconnect().remove();
-                ref.set({
-                    uid: this.user.uid,
-                    name: this.user.name || 'Học sinh',
-                    className: this.user.class || this.user.className || '---',
-                    page: 'snote',
-                    activity: 'Đang xem Lộ trình cá nhân'
+                var self = this;
+                firebase.database().ref('.info/connected').on('value', function(snap) {
+                    if (snap.val() === true) {
+                        if (self._presenceRef) {
+                            try {
+                                self._presenceRef.onDisconnect().cancel();
+                                self._presenceRef.remove();
+                            } catch (e) {}
+                        }
+                        self._presenceRef = firebase.database().ref('online_users').push();
+                        self._presenceRef.onDisconnect().remove();
+                        self._presenceRef.set({
+                            onlineAt: firebase.database.ServerValue.TIMESTAMP,
+                            uid: self.user.uid,
+                            name: self.user.name || 'Học sinh',
+                            className: self.user.class || self.user.className || '---',
+                            page: 'snote',
+                            activity: 'Đang xem Lộ trình cá nhân',
+                            score: 0
+                        });
+                    }
                 });
             },
 
@@ -280,6 +405,7 @@
                 var self = this;
                 var uid = this.user.uid;
 
+                // 1. Đọc tự đánh giá S-Note
                 firebase.database().ref('users/' + uid + '/self_assessment').on('value', function(snap) {
                     var val = snap.val() || {};
                     var list = [];
@@ -308,12 +434,46 @@
                     self.renderAll();
                 });
 
+                // 2. Đọc lịch sử thi Arena
                 firebase.database().ref('users/' + uid + '/history').on('value', function(snap) {
                     var val = snap.val();
                     var arr = Array.isArray(val) ? val : (val ? Object.values(val) : []);
                     self.history = arr.filter(function(x) { return x && x.id; }).reverse();
                     self.renderAll();
                 });
+
+                // 3. Đọc Sổ tay câu sai (Firebase + LocalStorage)
+                firebase.database().ref('users/' + uid + '/mistakes').on('value', function(snap) {
+                    var val = snap.val();
+                    var arr = Array.isArray(val) ? val : (val ? Object.values(val) : []);
+                    if (arr.length === 0) {
+                        try {
+                            var localM = JSON.parse(localStorage.getItem('eduMasterMistakes_' + uid) || '[]');
+                            if (Array.isArray(localM)) arr = localM;
+                        } catch (e) {}
+                    }
+                    self.mistakes = arr.filter(function(m) { return m && m.q; });
+                    self.renderDiagnosisSummary();
+                });
+
+                // 4. Đọc lịch sử luyện tập EduMaster (exam_results)
+                firebase.database().ref('exam_results').limitToLast(200).once('value').then(function(snap) {
+                    var val = snap.val() || {};
+                    var myName = String(self.user.name || '').trim().toLowerCase();
+                    var myCls = String(self.user.class || self.user.className || '').trim().toLowerCase();
+                    var matched = [];
+                    Object.keys(val).forEach(function(k) {
+                        var r = val[k];
+                        if (!r) return;
+                        var rName = String(r.name || '').trim().toLowerCase();
+                        var rCls = String(r.className || '').trim().toLowerCase();
+                        if (rName === myName && (!myCls || myCls === '---' || rCls === myCls)) {
+                            matched.push(r);
+                        }
+                    });
+                    self.eduResults = matched.reverse();
+                    self.renderDiagnosisSummary();
+                }).catch(function() {});
             },
 
             setFilter: function(mode) {
@@ -394,6 +554,7 @@
 
                 this.renderQueue();
                 this.renderHistory();
+                this.renderDiagnosisSummary();
             },
 
             renderQueue: function() {
@@ -441,6 +602,497 @@
                         '</div>' +
                     '</div>';
                 }).join('');
+            },
+            WORKER_URL: 'https://snote-ai.ducmp89.workers.dev/',
+            GAS_URL: 'https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec',
+            savedPlan: null,
+
+            formatText: function(str) {
+                return this.escapeHTML(str)
+                    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.+?)\*/g, '<em>$1</em>');
+            },
+
+            callAI: async function(prompt, systemInstruction) {
+                var payload = JSON.stringify({
+                    prompt: prompt,
+                    systemInstruction: systemInstruction,
+                    temperature: 0.5
+                });
+                try {
+                    var res = await fetch(this.WORKER_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: payload
+                    });
+                    var data = await res.json();
+                    if (data && data.status === 'success' && data.text) return data.text;
+                } catch (e1) {}
+
+                var gasRes = await fetch(this.GAS_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: payload
+                });
+                var gasData = await gasRes.json();
+                if (gasData && gasData.status === 'success' && gasData.text) return gasData.text;
+                throw new Error((gasData && gasData.error) ? gasData.error : 'AI đang bận, bạn thử lại sau vài giây nhé!');
+            },
+
+            generateAIPlan: async function() {
+                if (!this.user) return;
+                var btn = document.getElementById('btn-gen-roadmap');
+                var box = document.getElementById('rm-ai-plan-box');
+                var goal = document.getElementById('rm-goal-select').value;
+                var timePerDay = document.getElementById('rm-time-select').value;
+
+                if (btn) { btn.disabled = true; btn.innerText = '⏳ AI Đang Lập Lịch...'; }
+                box.innerHTML = '<div class="py-6 text-center text-xs font-bold text-blue-700 bg-blue-50 rounded-xl border border-blue-200">⏳ Gemini AI đang phân tích lỗ hổng S-Note & điểm Arena để lập lịch 7 ngày...</div>';
+
+                var redItems = [], yellowItems = [], weakExams = [];
+                for (var i = 0; i < this.assessments.length; i++) {
+                    var a = this.assessments[i];
+                    if (a.status === 'red') redItems.push(a.title + (a.note ? ' (' + a.note + ')' : ''));
+                    else if (a.status === 'yellow') yellowItems.push(a.title);
+                }
+                for (var j = 0; j < this.history.length; j++) {
+                    var h = this.history[j];
+                    var sc = parseFloat(h.finalScore !== undefined && h.finalScore !== null ? h.finalScore : h.objScore);
+                    if (!isNaN(sc) && sc < 6.5) weakExams.push((h.roomName || h.roomId) + ' (' + sc.toFixed(1) + 'đ)');
+                }
+
+                var sysPrompt =
+                    'Bạn là Cố vấn học tập AI chuẩn GDPT 2018 Việt Nam.\n' +
+                    'Nhiệm vụ: Lập kế hoạch ôn tập 7 ngày ngắn gọn, thực tế, ưu tiên xử lý bài báo Đỏ/Vàng trên S-Note và đề Arena điểm thấp.\n' +
+                    'BẮT BUỘC trả về đúng 7 khối thẻ sau (KHÔNG dùng JSON):\n' +
+                    '[NGAY]\n' +
+                    'TITLE: Ngày 1 - Chủ đề ngắn gọn\n' +
+                    'TASK: 2-3 gạch đầu dòng hành động cụ thể (nêu rõ mở S-Note hay Arena và làm gì).\n' +
+                    '[/NGAY]';
+
+                var userPayload = {
+                    hocSinh: this.user.name || 'Học sinh',
+                    lop: this.user.class || this.user.className || '---',
+                    mucTieu: goal,
+                    thoiLuong: timePerDay,
+                    baiChuaNamDo: redItems.slice(0, 8),
+                    baiHaySaiVang: yellowItems.slice(0, 8),
+                    deArenaDiemThap: weakExams.slice(0, 5)
+                };
+
+                try {
+                    var raw = await this.callAI('Dữ liệu học tập:\n' + JSON.stringify(userPayload, null, 2), sysPrompt);
+                    var days = [];
+                    var regex = /\[NGAY\]([\s\S]*?)\[\/NGAY\]/gi;
+                    var m;
+                    while ((m = regex.exec(raw)) !== null) {
+                        var blk = m[1] || '';
+                        var tM = blk.match(/TITLE\s*:\s*([^\n\r]+)/i);
+                        var dM = blk.match(/TASK\s*:\s*([\s\S]*?)$/i);
+                        days.push({
+                            title: tM ? tM[1].trim() : ('Ngày ' + (days.length + 1)),
+                            task: dM ? dM[1].trim() : blk.trim(),
+                            done: false
+                        });
+                    }
+                    if (days.length === 0) throw new Error('AI trả về chưa đúng thẻ [NGAY], bạn bấm thử lại nhé!');
+
+                    this.savedPlan = { goal: goal, timePerDay: timePerDay, days: days };
+                    try { localStorage.setItem('eduMaster_roadmap_plan_' + this.user.uid, JSON.stringify(this.savedPlan)); } catch (e) {}
+                    this.renderPlan();
+                } catch (err) {
+                    box.innerHTML = '<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">⚠️ ' + this.escapeHTML(err.message || 'Lỗi kết nối AI') + '</div>';
+                } finally {
+                    if (btn) { btn.disabled = false; btn.innerText = '✨ AI Lập Lịch 7 Ngày'; }
+                }
+            },
+
+            loadSavedPlan: function() {
+                if (!this.user || !this.user.uid) return;
+                try {
+                    var raw = localStorage.getItem('eduMaster_roadmap_plan_' + this.user.uid);
+                    if (raw) {
+                        this.savedPlan = JSON.parse(raw);
+                        this.renderPlan();
+                    }
+                } catch (e) {}
+            },
+
+            toggleDayDone: function(idx) {
+                if (!this.savedPlan || !this.savedPlan.days || !this.savedPlan.days[idx]) return;
+                this.savedPlan.days[idx].done = !this.savedPlan.days[idx].done;
+                try { localStorage.setItem('eduMaster_roadmap_plan_' + this.user.uid, JSON.stringify(this.savedPlan)); } catch (e) {}
+                this.renderPlan();
+            },
+
+            renderPlan: function() {
+                var box = document.getElementById('rm-ai-plan-box');
+                var progWrap = document.getElementById('rm-plan-progress-wrap');
+                if (!box || !this.savedPlan || !Array.isArray(this.savedPlan.days) || this.savedPlan.days.length === 0) return;
+
+                var days = this.savedPlan.days;
+                var doneCnt = 0;
+                for (var i = 0; i < days.length; i++) { if (days[i].done) doneCnt++; }
+
+                if (progWrap) {
+                    progWrap.classList.remove('hidden');
+                    document.getElementById('rm-plan-progress-text').innerText = doneCnt + '/' + days.length + ' ngày (' + this.savedPlan.goal + ' • ' + this.savedPlan.timePerDay + ')';
+                    document.getElementById('rm-plan-progress-bar').style.width = Math.round((doneCnt / days.length) * 100) + '%';
+                }
+
+                var self = this;
+                box.innerHTML = days.map(function(day, idx) {
+                    var taskHtml = self.formatText(day.task).replace(/\n/g, '<br>');
+                    return '<div class="p-3.5 rounded-xl border transition ' + (day.done ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200') + '">' +
+                        '<div class="flex items-start justify-between">' +
+                            '<div class="flex items-start space-x-3 flex-1">' +
+                                '<input type="checkbox" ' + (day.done ? 'checked' : '') + ' onchange="RoadmapEngine.toggleDayDone(' + idx + ')" class="mt-1 w-4 h-4 cursor-pointer shrink-0">' +
+                                '<div class="flex-1">' +
+                                    '<p class="text-xs sm:text-sm font-black ' + (day.done ? 'text-emerald-800 line-through' : 'text-slate-800') + '">' + self.formatText(day.title) + '</p>' +
+                                    '<div class="text-xs text-slate-600 leading-relaxed mt-1">' + taskHtml + '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<span class="ml-2 px-2 py-0.5 rounded text-[10px] font-black shrink-0 ' + (day.done ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600') + '">' + (day.done ? '✓ Xong' : ('Ngày ' + (idx + 1))) + '</span>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            },
+            wrongTopicDetails: {},
+
+            collectWrongPatterns: function() {
+                var topicCounts = {};
+                var topicDetails = {};
+                var sampleWrongs = [];
+                var seenQ = {};
+
+                var addWrong = function(topic, qText, sourceLabel, detailObj) {
+                    var cleanT = String(topic || 'Chưa phân loại').trim();
+                    var cleanQ = String(qText || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+                    if (!cleanQ) return;
+
+                    topicCounts[cleanT] = (topicCounts[cleanT] || 0) + 1;
+                    if (!topicDetails[cleanT]) topicDetails[cleanT] = [];
+
+                    var dupKey = cleanT + '||' + cleanQ;
+                    if (!seenQ[dupKey]) {
+                        seenQ[dupKey] = true;
+                        topicDetails[cleanT].push({
+                            q: cleanQ,
+                            source: sourceLabel,
+                            studentAns: detailObj && detailObj.studentAns ? detailObj.studentAns : '',
+                            correctAns: detailObj && detailObj.correctAns ? detailObj.correctAns : '',
+                            explain: detailObj && detailObj.explain ? detailObj.explain : ''
+                        });
+                    }
+
+                    if (!seenQ[cleanQ] && sampleWrongs.length < 12) {
+                        seenQ[cleanQ] = true;
+                        sampleWrongs.push({
+                            topic: cleanT,
+                            source: sourceLabel,
+                            question: cleanQ.length > 160 ? (cleanQ.slice(0, 160) + '...') : cleanQ
+                        });
+                    }
+                };
+
+                var labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+                // 1. Lấy câu sai từ Sổ tay câu sai (EduMaster + Arena đồng bộ)
+                for (var i = 0; i < this.mistakes.length; i++) {
+                    var m = this.mistakes[i];
+                    var corText = m.targetText || '';
+                    if (!corText && Array.isArray(m.a) && m.correct !== undefined && m.a[m.correct] !== undefined) {
+                        corText = (labels[m.correct] ? (labels[m.correct] + '. ') : '') + String(m.a[m.correct]);
+                    }
+                    addWrong(m.chuong || 'Luyện tập EduMaster', m.q, 'EduMaster', {
+                        studentAns: 'Từng làm sai',
+                        correctAns: corText,
+                        explain: m.resource || ''
+                    });
+                }
+
+                // 2. Bóc tách câu làm sai trực tiếp từ các bài thi Arena gần đây
+                for (var j = 0; j < Math.min(this.history.length, 8); j++) {
+                    var sub = this.history[j];
+                    var qs = Array.isArray(sub.examQuestions) ? sub.examQuestions : [];
+                    var ansMap = sub.answers || {};
+                    for (var k = 0; k < qs.length; k++) {
+                        var q = qs[k];
+                        if (!q || q.type === 'essay') continue;
+                        var isWrong = false;
+                        var sAnsTxt = '';
+                        var cAnsTxt = '';
+
+                        if (q.type === 'single') {
+                            var uIdx = ansMap[q.id];
+                            var cIdx = q.correct;
+                            if (cIdx !== undefined && String(uIdx) !== String(cIdx)) {
+                                isWrong = true;
+                                sAnsTxt = (uIdx !== undefined && q.a && q.a[uIdx] !== undefined)
+                                    ? ((labels[uIdx] || '') + '. ' + String(q.a[uIdx]))
+                                    : 'Bỏ trống';
+                                cAnsTxt = (q.a && q.a[cIdx] !== undefined)
+                                    ? ((labels[cIdx] || '') + '. ' + String(q.a[cIdx]))
+                                    : String(cIdx);
+                            }
+                        } else if (q.type === 'tf') {
+                            var corArr = q.correct || [];
+                            var stdArr = ansMap[q.id] || [];
+                            var wrongParts = [];
+                            for (var t = 0; t < corArr.length; t++) {
+                                if (stdArr[t] !== corArr[t]) {
+                                    isWrong = true;
+                                    var sttChar = String.fromCharCode(97 + t);
+                                    wrongParts.push(sttChar + ') Đáp án: ' + (corArr[t] === 'T' ? 'Đúng' : 'Sai'));
+                                }
+                            }
+                            if (isWrong) {
+                                sAnsTxt = 'Chọn sai/thiếu ý Đúng-Sai';
+                                cAnsTxt = wrongParts.join(' | ');
+                            }
+                        } else if (q.type === 'short') {
+                            var sAns = String(ansMap[q.id] || '').trim();
+                            var cAns = String(q.correct || '').trim();
+                            if (!sAns || (cAns && sAns.toLowerCase() !== cAns.toLowerCase())) {
+                                isWrong = true;
+                                sAnsTxt = sAns || 'Bỏ trống';
+                                cAnsTxt = cAns;
+                            }
+                        }
+
+                        if (isWrong) {
+                            addWrong(q.topic || sub.roomName || sub.roomId || 'Đề Arena', q.q, 'Arena', {
+                                studentAns: sAnsTxt,
+                                correctAns: cAnsTxt,
+                                explain: q.explain || ''
+                            });
+                        }
+                    }
+                }
+
+                this.wrongTopicDetails = topicDetails;
+
+                var topTopics = Object.keys(topicCounts).map(function(k) {
+                    return { name: k, count: topicCounts[k] };
+                }).sort(function(a, b) { return b.count - a.count; });
+
+                var totalWrongCnt = 0;
+                for (var x = 0; x < topTopics.length; x++) totalWrongCnt += topTopics[x].count;
+
+                return {
+                    totalWrong: totalWrongCnt,
+                    topTopics: topTopics,
+                    sampleWrongs: sampleWrongs
+                };
+            },
+
+            renderDiagnosisSummary: function() {
+                var arenaEl = document.getElementById('diag-arena-stat');
+                var eduEl = document.getElementById('diag-edu-stat');
+                var wrongEl = document.getElementById('diag-wrong-stat');
+                var topicsWrap = document.getElementById('rm-wrong-topics-wrap');
+                var topicsList = document.getElementById('rm-wrong-topics-list');
+                if (!arenaEl) return;
+
+                // Arena stats
+                var sumA = 0, cntA = 0, maxA = 0;
+                for (var i = 0; i < this.history.length; i++) {
+                    var sc = parseFloat(this.history[i].finalScore !== undefined && this.history[i].finalScore !== null ? this.history[i].finalScore : this.history[i].objScore);
+                    if (!isNaN(sc)) {
+                        sumA += sc; cntA++;
+                        if (sc > maxA) maxA = sc;
+                    }
+                }
+                arenaEl.innerText = cntA > 0
+                    ? (this.history.length + ' bài • TB ' + (sumA / cntA).toFixed(1) + 'đ (Cao nhất ' + maxA.toFixed(1) + 'đ)')
+                    : 'Chưa có bài thi Arena';
+
+                // EduMaster stats
+                var eduCnt = this.eduResults.length;
+                if (eduCnt > 0) {
+                    var sumE = 0;
+                    for (var e = 0; e < eduCnt; e++) sumE += (Number(this.eduResults[e].score) || 0);
+                    eduEl.innerText = eduCnt + ' lượt luyện • TB ' + (sumE / eduCnt).toFixed(1) + ' điểm';
+                } else {
+                    eduEl.innerText = 'Chưa có lượt luyện EduMaster';
+                }
+
+                // Wrong patterns
+                var pat = this.collectWrongPatterns();
+                wrongEl.innerText = pat.totalWrong + ' lượt sai trên ' + pat.topTopics.length + ' chủ đề/đề';
+
+                var self = this;
+                if (topicsWrap && topicsList) {
+                    if (pat.topTopics.length > 0) {
+                        topicsWrap.classList.remove('hidden');
+                        topicsList.innerHTML = pat.topTopics.slice(0, 8).map(function(tp) {
+                            var safeTopicJs = String(tp.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                            return '<button type="button" onclick="RoadmapEngine.openWrongTopicModal(\'' + safeTopicJs + '\')" class="mr-2 mb-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-600 hover:text-white border border-rose-200 text-[11px] font-bold text-rose-700 shadow-sm transition text-left">' +
+                                '👁️ ' + self.escapeHTML(tp.name) + ' <b class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">' + tp.count + ' câu</b>' +
+                            '</button>';
+                        }).join('');
+                    } else {
+                        topicsWrap.classList.add('hidden');
+                    }
+                }
+            },
+            openWrongTopicModal: function(topicName) {
+                var list = (this.wrongTopicDetails && this.wrongTopicDetails[topicName]) ? this.wrongTopicDetails[topicName] : [];
+                var modal = document.getElementById('rm-wrong-review-modal');
+                var titleEl = document.getElementById('rm-wrm-title');
+                var metaEl = document.getElementById('rm-wrm-meta');
+                var bodyEl = document.getElementById('rm-wrm-body');
+                if (!modal || !bodyEl) return;
+
+                titleEl.innerText = topicName;
+                metaEl.innerText = 'Tìm thấy ' + list.length + ' câu làm sai / bỏ trống cần xem lại.';
+
+                var self = this;
+                if (list.length === 0) {
+                    bodyEl.innerHTML = '<div class="py-8 text-center text-xs text-slate-400 font-semibold">Không tìm thấy chi tiết câu hỏi cho mục này.</div>';
+                } else {
+                    bodyEl.innerHTML = list.map(function(item, idx) {
+                        var expClean = String(item.explain || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+                        return '<div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">' +
+                            '<div class="flex items-center justify-between">' +
+                                '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black uppercase">Câu sai #' + (idx + 1) + '</span>' +
+                                '<span class="text-[10px] font-bold text-slate-400 uppercase">' + self.escapeHTML(item.source) + '</span>' +
+                            '</div>' +
+                            '<p class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">' + self.escapeHTML(item.q) + '</p>' +
+                            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">' +
+                                '<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs"><span class="font-black text-rose-700">❌ Bạn đã chọn:</span> <span class="text-slate-700">' + self.escapeHTML(item.studentAns || 'Sai / Bỏ trống') + '</span></div>' +
+                                '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs"><span class="font-black text-emerald-700">✅ Đáp án đúng:</span> <span class="text-slate-800 font-semibold">' + self.escapeHTML(item.correctAns || 'Xem trong đề gốc') + '</span></div>' +
+                            '</div>' +
+                            (expClean ? '<div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700 leading-relaxed"><span class="font-black text-blue-700">💡 Giải thích:</span> ' + self.escapeHTML(expClean) + '</div>' : '') +
+                        '</div>';
+                    }).join('');
+                }
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            },
+
+            closeWrongTopicModal: function() {
+                var modal = document.getElementById('rm-wrong-review-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            },
+
+            generateAIDiagnosis: async function() {
+                if (!this.user) return;
+                var btn = document.getElementById('btn-gen-diagnosis');
+                var box = document.getElementById('rm-ai-diagnosis-box');
+                if (btn) { btn.disabled = true; btn.innerText = '⏳ AI Đang Phân Tích...'; }
+                box.innerHTML = '<div class="py-6 text-center text-xs font-bold text-indigo-700 bg-indigo-50 rounded-xl border border-indigo-200">⏳ Gemini AI đang đối chiếu điểm Arena, EduMaster, S-Note và phân tích các câu sai của bạn...</div>';
+
+                var pat = this.collectWrongPatterns();
+                var redItems = [], yellowItems = [], greenCnt = 0;
+                for (var i = 0; i < this.assessments.length; i++) {
+                    var a = this.assessments[i];
+                    if (a.status === 'red') redItems.push(a.title + (a.note ? ' (' + a.note + ')' : ''));
+                    else if (a.status === 'yellow') yellowItems.push(a.title);
+                    else if (a.status === 'green') greenCnt++;
+                }
+
+                var arenaSummary = this.history.slice(0, 8).map(function(h) {
+                    var sc = (h.finalScore !== undefined && h.finalScore !== null) ? h.finalScore : (h.objScore || 0);
+                    return (h.roomName || h.roomId) + ': ' + sc + 'đ';
+                });
+                var eduSummary = this.eduResults.slice(0, 8).map(function(r) {
+                    return (r.subject || 'Luyện tập') + ': ' + (r.score || 0) + (r.total ? ('/' + r.total) : 'đ');
+                });
+
+                var sysPrompt =
+                    'Bạn là Chuyên gia khảo thí và Cố vấn học tập AI khách quan, công tâm và sâu sắc (chuẩn GDPT 2018 Việt Nam).\n' +
+                    'Nhiệm vụ: Đánh giá thực chất năng lực hiện tại của học sinh dựa trên số liệu Arena, EduMaster, S-Note và phân tích các câu sai thường gặp.\n' +
+                    'Yêu cầu: Nói thẳng nhưng mang tính xây dựng, bám sát đúng số liệu được cung cấp (không bịa số liệu).\n' +
+                    'BẮT BUỘC trả về đúng cấu trúc thẻ sau (KHÔNG dùng JSON):\n' +
+                    '[CHANDOAN]\n' +
+                    'DIEMMANH: 2-3 gạch đầu dòng nêu điểm mạnh hoặc tiến bộ thực tế.\n' +
+                    'CANCODANG: 2-3 gạch đầu dòng nhận xét khách quan điểm yếu/lỗ hổng cần cải thiện ngay.\n' +
+                    'LOISAI: Phân tích rõ các dạng câu sai thường gặp từ danh sách câu sai (chỉ rõ hay sai do hổng kiến thức nền, nhầm công thức, hay bỏ trống/vội vàng).\n' +
+                    'HANHDONG: 3 hành động cụ thể nhất cần làm trong tuần này để tăng điểm.\n' +
+                    '[/CHANDOAN]';
+
+                var payload = {
+                    hocSinh: this.user.name || 'Học sinh',
+                    lop: this.user.class || this.user.className || '---',
+                    ketQuaArena: arenaSummary,
+                    ketQuaEduMaster: eduSummary,
+                    snoteChuaNamDo: redItems.slice(0, 6),
+                    snoteHaySaiVang: yellowItems.slice(0, 6),
+                    snoteDaVungXanh: greenCnt,
+                    topChuDeSaiNhieu: pat.topTopics.slice(0, 6),
+                    mauCauSaiThucTe: pat.sampleWrongs
+                };
+
+                try {
+                    var raw = await this.callAI('Hồ sơ dữ liệu học tập tổng hợp:\n' + JSON.stringify(payload, null, 2), sysPrompt);
+                    var m = String(raw || '').match(/\[CHANDOAN\]([\s\S]*?)\[\/CHANDOAN\]/i);
+                    var blk = m ? m[1] : String(raw || '');
+
+                    var dmM = blk.match(/DIEMMANH\s*:\s*([\s\S]*?)(?=\n\s*CANCODANG\s*:|$)/i);
+                    var ccM = blk.match(/CANCODANG\s*:\s*([\s\S]*?)(?=\n\s*LOISAI\s*:|$)/i);
+                    var lsM = blk.match(/LOISAI\s*:\s*([\s\S]*?)(?=\n\s*HANHDONG\s*:|$)/i);
+                    var hdM = blk.match(/HANHDONG\s*:\s*([\s\S]*?)$/i);
+
+                    if (!dmM && !ccM && !lsM) throw new Error('AI trả về chưa đúng thẻ [CHANDOAN], bạn bấm thử lại nhé!');
+
+                    this.savedDiagnosis = {
+                        updatedAt: new Date().toLocaleString('vi-VN'),
+                        diemManh: dmM ? dmM[1].trim() : 'Chưa có đủ dữ liệu để đánh giá điểm mạnh.',
+                        canCoGang: ccM ? ccM[1].trim() : 'Cần bổ sung thêm dữ liệu luyện tập.',
+                        loiSai: lsM ? lsM[1].trim() : 'Chưa ghi nhận mẫu câu sai cụ thể.',
+                        hanhDong: hdM ? hdM[1].trim() : 'Hoàn thành đều đặn lộ trình 7 ngày bên dưới.'
+                    };
+                    try { localStorage.setItem('eduMaster_roadmap_diag_' + this.user.uid, JSON.stringify(this.savedDiagnosis)); } catch (e) {}
+                    this.renderDiagnosisResult();
+                } catch (err) {
+                    box.innerHTML = '<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">⚠️ ' + this.escapeHTML(err.message || 'Lỗi kết nối AI') + '</div>';
+                } finally {
+                    if (btn) { btn.disabled = false; btn.innerText = '🔍 AI Chẩn Đoán Ngay'; }
+                }
+            },
+
+            loadSavedDiagnosis: function() {
+                if (!this.user || !this.user.uid) return;
+                try {
+                    var raw = localStorage.getItem('eduMaster_roadmap_diag_' + this.user.uid);
+                    if (raw) {
+                        this.savedDiagnosis = JSON.parse(raw);
+                        this.renderDiagnosisResult();
+                    }
+                } catch (e) {}
+            },
+
+            renderDiagnosisResult: function() {
+                var box = document.getElementById('rm-ai-diagnosis-box');
+                if (!box || !this.savedDiagnosis) return;
+                var d = this.savedDiagnosis;
+                var fmt = function(txt) { return RoadmapEngine.formatText(txt).replace(/\n/g, '<br>'); };
+
+                box.innerHTML =
+                    '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+                        '<div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">' +
+                            '<p class="text-[11px] font-black uppercase text-emerald-700 mb-1.5">✅ Điểm Mạnh & Tiến Bộ</p>' +
+                            '<div class="text-xs text-slate-700 leading-relaxed">' + fmt(d.diemManh) + '</div>' +
+                        '</div>' +
+                        '<div class="p-4 rounded-xl bg-amber-50 border border-amber-200">' +
+                            '<p class="text-[11px] font-black uppercase text-amber-700 mb-1.5">🎯 Nhận Xét Khách Quan & Điểm Cần Cố Gắng</p>' +
+                            '<div class="text-xs text-slate-700 leading-relaxed">' + fmt(d.canCoGang) + '</div>' +
+                        '</div>' +
+                        '<div class="p-4 rounded-xl bg-rose-50 border border-rose-200">' +
+                            '<p class="text-[11px] font-black uppercase text-rose-700 mb-1.5">🔎 Phân Tích Các Lỗi Sai Thường Gặp</p>' +
+                            '<div class="text-xs text-slate-700 leading-relaxed">' + fmt(d.loiSai) + '</div>' +
+                        '</div>' +
+                        '<div class="p-4 rounded-xl bg-blue-50 border border-blue-200">' +
+                            '<p class="text-[11px] font-black uppercase text-blue-700 mb-1.5">🚀 Hành Động Khắc Phục Ngay</p>' +
+                            '<div class="text-xs text-slate-700 leading-relaxed">' + fmt(d.hanhDong) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<p class="text-[10px] text-slate-400 font-semibold text-right mt-2">Cập nhật lần cuối: ' + this.escapeHTML(d.updatedAt || '') + '</p>';
             },
 
             renderHistory: function() {
