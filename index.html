@@ -88,7 +88,7 @@
     <div class="relative z-10 w-full max-w-4xl p-4 sm:p-6 my-auto pt-8 pb-16 md:py-12">
         <div class="text-center mb-8 md:mb-12">
             <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-3xl font-black shadow-lg mb-4">⚡</div>
-            <h1 class="text-3xl md:text-4xl font-black uppercase tracking-widest gradient-title">EduMaster 2025</h1>
+            <h1 class="text-3xl md:text-4xl font-black uppercase tracking-widest gradient-title">EduMaster 2026</h1>
             <p class="text-slate-400 mt-2 font-medium tracking-wide text-xs sm:text-sm">HỆ THỐNG ĐỊNH DANH HỌC SINH ĐÁM MÂY</p>
         </div>
 
@@ -163,7 +163,7 @@
         </div>
     </div>
 
-    <!-- MODAL 2: QUẢN TRỊ (Giữ nguyên) -->
+    <!-- MODAL 2: QUẢN TRỊ -->
     <div id="modal-admin" style="display: none;" class="fixed inset-0 bg-[#020617]/90 backdrop-blur-sm z-50 items-center justify-center p-4 opacity-0 transition-opacity duration-300">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl relative">
             <button onclick="Portal.closeModals()" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 transition">✕</button>
@@ -257,26 +257,49 @@
                     setTimeout(() => { m.classList.add('hidden'); m.style.display = 'none'; }, 300);
                 });
             },
-            enterAdmin() {
-                const pass = document.getElementById('adm-pass').value.trim();
-                // "edumaster2026"
-                if (btoa(pass) === 'ZWR1bWFzdGVyMjAyNg==') { 
-                    try { sessionStorage.setItem('edumaster_admin_auth', 'true'); } catch(e){}
-                    document.body.style.opacity = '0';
-                    setTimeout(() => { window.location.href = 'admin.html'; }, 400);
-                } else {
-                    Utils.toast("Sai mật khẩu quản trị!", "error");
-                    document.getElementById('adm-pass').value = '';
+            async enterAdmin() {
+                const passInput = document.getElementById('adm-pass');
+                const pass = passInput ? passInput.value.trim() : '';
+                if (!pass) return Utils.toast("Vui lòng nhập mật khẩu quản trị!", "error");
+
+                const btn = document.querySelector('#modal-admin button[onclick*="enterAdmin"]');
+                const origText = btn ? btn.innerText : 'Đăng Nhập Hệ Thống';
+                if (btn) { btn.innerText = '⏳ Đang xác thực...'; btn.disabled = true; }
+
+                try {
+                    const res = await fetch('https://snote-ai.ducmp89.workers.dev', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'verifyAdmin', password: pass })
+                    });
+                    const data = await res.json();
+
+                    if (data && data.ok === true) {
+                        try { sessionStorage.setItem('edumaster_admin_auth', 'true'); } catch(e){}
+                        document.body.style.opacity = '0';
+                        setTimeout(() => { window.location.href = 'admin.html'; }, 400);
+                    } else {
+                        Utils.toast((data && data.error) ? data.error : "Sai mật khẩu quản trị!", "error");
+                        if (passInput) passInput.value = '';
+                        if (btn) { btn.innerText = origText; btn.disabled = false; }
+                    }
+                } catch (err) {
+                    Utils.toast("Lỗi kết nối máy chủ xác thực!", "error");
+                    if (btn) { btn.innerText = origText; btn.disabled = false; }
                 }
             }
         };
 
         const AuthEngine = {
+            safeKey(str) {
+                return String(str || '').trim().toLowerCase().replace(/\s+/g, '').replace(/[.#$\[\]\/]/g, '_');
+            },
+
             async register() {
                 const name = document.getElementById('reg-name').value.trim();
                 const rawCls = document.getElementById('reg-class').value.trim().toUpperCase();
                 const rawGrade = document.getElementById('reg-grade').value.trim();
-                const username = document.getElementById('reg-username').value.trim().toLowerCase();
+                const username = document.getElementById('reg-username').value.trim().toLowerCase().replace(/\s+/g, '');
                 const pass = document.getElementById('reg-password').value;
                 const btn = document.getElementById('btn-register');
 
@@ -291,15 +314,27 @@
                     cls = gradeStr + cls;
                 }
 
+                const safeUserKey = this.safeKey(username);
+                const normalizedUid = this.safeKey(name + "_" + cls);
+                if (!safeUserKey || !normalizedUid) return Utils.toast("Tên tài khoản hoặc họ tên chứa ký tự không hợp lệ!", "error");
+
                 btn.innerHTML = `<span>⏳</span> <span>Đang xử lý...</span>`; btn.disabled = true;
 
                 try {
-                    const normalizedUid = (name + "_" + cls).toLowerCase().replace(/\s+/g, "");
-                    const userRef = db.ref('users/' + normalizedUid);
-                    const snapshot = await userRef.once('value');
-                    
-                    if (snapshot.exists()) {
-                        Utils.toast("Tài khoản (Tên + Lớp " + cls + ") này đã tồn tại trên hệ thống!", "error");
+                    // Kiểm tra song song: trùng Tên đăng nhập HOẶC trùng Hồ sơ (Tên + Lớp)
+                    const [unameSnap, userSnap] = await Promise.all([
+                        db.ref('usernames/' + safeUserKey).once('value'),
+                        db.ref('users/' + normalizedUid).once('value')
+                    ]);
+
+                    if (unameSnap.exists()) {
+                        Utils.toast("Tên tài khoản '" + username + "' đã có người dùng. Hãy chọn tên khác!", "error");
+                        btn.innerHTML = `<span>📝</span> <span>Tạo Tài Khoản</span>`; btn.disabled = false;
+                        return;
+                    }
+
+                    if (userSnap.exists()) {
+                        Utils.toast("Hồ sơ (Tên + Lớp " + cls + ") này đã tồn tại trên hệ thống!", "error");
                         btn.innerHTML = `<span>📝</span> <span>Tạo Tài Khoản</span>`; btn.disabled = false;
                         return;
                     }
@@ -318,7 +353,9 @@
                         createdAt: firebase.database.ServerValue.TIMESTAMP
                     };
 
-                    await userRef.set(newProfile);
+                    await db.ref('users/' + normalizedUid).set(newProfile);
+                    // Ghi chỉ mục tra cứu siêu tốc cho các lần đăng nhập sau
+                    await db.ref('usernames/' + safeUserKey).set(normalizedUid).catch(function() {});
 
                     Utils.toast("Đăng ký thành công (Lớp " + cls + ")! Vui lòng chờ Giáo viên phê duyệt.", "success");
                     
@@ -332,13 +369,14 @@
                     setTimeout(() => Portal.switchAuthTab('login'), 1500);
 
                 } catch(error) {
+                    console.error(error);
                     Utils.toast("Lỗi kết nối cơ sở dữ liệu!", "error");
                     btn.innerHTML = `<span>📝</span> <span>Tạo Tài Khoản</span>`; btn.disabled = false;
                 }
             },
 
             async login() {
-                const username = document.getElementById('log-username').value.trim().toLowerCase();
+                const username = document.getElementById('log-username').value.trim().toLowerCase().replace(/\s+/g, '');
                 const pass = document.getElementById('log-password').value;
                 const btn = document.getElementById('btn-login');
 
@@ -347,24 +385,63 @@
                 btn.innerHTML = `<span>⏳</span> <span>Đang xác thực...</span>`; btn.disabled = true;
 
                 try {
-                    // SỬA Ở ĐÂY: Vì Firebase ID giờ là Tên_Lớp, ta phải quét toàn bộ users để tìm tài khoản có username khớp
-                    const usersRef = db.ref('users');
-                    const snapshot = await usersRef.once('value');
+                    const safeUserKey = this.safeKey(username);
                     let foundProfile = null;
                     let foundUid = null;
 
-                    snapshot.forEach(child => {
-                        const profile = child.val();
-                        // Hỗ trợ đăng nhập bằng cả username hoặc tên tài khoản cũ
-                        if (profile.username === username || child.key === username) {
-                            foundProfile = profile;
-                            foundUid = child.key;
+                    // TẦNG 1 (Siêu tốc ~100 bytes): Tra cứu trực tiếp trong bảng chỉ mục usernames/
+                    try {
+                        const mapSnap = await db.ref('usernames/' + safeUserKey).once('value');
+                        if (mapSnap.exists()) {
+                            const mappedUid = mapSnap.val();
+                            const profileSnap = await db.ref('users/' + mappedUid).once('value');
+                            if (profileSnap.exists()) {
+                                foundProfile = profileSnap.val();
+                                foundUid = mappedUid;
+                            }
                         }
-                    });
+                    } catch (e1) {}
+
+                    // TẦNG 2 (Tài khoản cũ lưu key = username): Đọc thẳng users/{safeUserKey}
+                    if (!foundProfile) {
+                        try {
+                            const directSnap = await db.ref('users/' + safeUserKey).once('value');
+                            if (directSnap.exists()) {
+                                foundProfile = directSnap.val();
+                                foundUid = safeUserKey;
+                                db.ref('usernames/' + safeUserKey).set(foundUid).catch(function() {});
+                            }
+                        } catch (e2) {}
+                    }
+
+                    // TẦNG 3 (Tự động di trú 1 lần cho tài khoản cũ chưa có trong usernames/)
+                    if (!foundProfile) {
+                        let querySnap = null;
+                        try {
+                            querySnap = await db.ref('users').orderByChild('username').equalTo(username).once('value');
+                        } catch (idxErr) {
+                            // Dự phòng nếu Firebase Rules chưa khai báo .indexOn: ["username"]
+                            querySnap = await db.ref('users').once('value');
+                        }
+
+                        if (querySnap && querySnap.exists()) {
+                            querySnap.forEach(function(child) {
+                                if (foundProfile) return;
+                                const profile = child.val();
+                                if (profile && (profile.username === username || child.key === username)) {
+                                    foundProfile = profile;
+                                    foundUid = child.key;
+                                }
+                            });
+                            // Ghi bù chỉ mục để từ lần đăng nhập thứ 2 trở đi chạy Tầng 1 siêu tốc
+                            if (foundProfile && foundUid) {
+                                db.ref('usernames/' + safeUserKey).set(foundUid).catch(function() {});
+                            }
+                        }
+                    }
 
                     if (foundProfile) {
                         if (foundProfile.password === btoa(pass)) {
-                            // TÍCH HỢP: KIỂM TRA TRẠNG THÁI PHÊ DUYỆT TỪ QUẢN TRỊ VIÊN
                             if (foundProfile.approvalStatus === 'pending') {
                                 Utils.toast("Tài khoản đang chờ Hội đồng duyệt. Vui lòng quay lại sau!", "info");
                                 btn.innerHTML = `<span>🚀</span> <span>Vào Hệ Thống</span>`; btn.disabled = false;
@@ -377,7 +454,6 @@
                             }
 
                             Utils.toast("Đăng nhập thành công!", "success");
-                            // Truyền UID tìm được vào hàm syncAndRedirect
                             this.syncAndRedirect(foundUid, foundProfile.name, foundProfile.class || foundProfile.className, foundProfile);
                         } else {
                             Utils.toast("Sai mật khẩu!", "error");
@@ -403,7 +479,7 @@
                 });
                 
                 if(cloudProfile) {
-                    const pid = uid; // Đồng bộ key profile theo uid thay vì name_class để tránh lỗi
+                    const pid = uid;
                     const allProfiles = StorageUtil.get('eduMasterProfiles') || {};
                     allProfiles[pid] = {
                         coins: cloudProfile.coins || 0,
