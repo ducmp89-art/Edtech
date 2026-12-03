@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edumaster-cache-v5.0';
+const CACHE_NAME = 'edumaster-cache-v5.2';
 
 const ASSETS_TO_CACHE = [
     './',
@@ -46,7 +46,8 @@ self.addEventListener('fetch', (event) => {
         event.request.url.includes('script.google.com') ||
         event.request.url.includes('workers.dev') ||
         event.request.url.includes('cdn.jsdelivr.net') ||
-        event.request.url.includes('cdn.tailwindcss.com')
+        event.request.url.includes('cdn.tailwindcss.com') ||
+        event.request.url.includes('data_arena/')
     ) {
         return;
     }
