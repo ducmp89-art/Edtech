@@ -191,6 +191,27 @@
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .paper-preview { background-color: #ffffff; background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px); background-size: 20px 20px; }
         mjx-container[display="true"], mjx-container { display: inline-block !important; margin: 0 4px !important; }
+        /* Tối ưu bảng dữ liệu vuốt ngang mượt trên Android & iPad nhỏ */
+        .admin-table-wrap,
+        .overflow-x-auto {
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            width: 100%;
+            max-width: 100%;
+        }
+        @media (max-width: 767px) {
+            #tab-users table,
+            #tab-grading table,
+            #tab-exam-results table {
+                min-width: 640px !important;
+            }
+            #tab-users th,
+            #tab-users td {
+                white-space: nowrap !important;
+                padding-left: 12px !important;
+                padding-right: 12px !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-100 fixed top-0 right-0 bottom-0 left-0 w-full h-full overflow-hidden flex text-slate-800">
@@ -429,7 +450,7 @@
                         <p class="text-xs text-slate-500 font-medium">Phê duyệt tài khoản và xem thống kê lịch sử điểm thi của từng học sinh.</p>
                     </div>
                 </div>
-                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-black tracking-wider text-slate-400">
                             <tr>
@@ -463,7 +484,7 @@
                 <!-- BẢNG THỐNG KÊ & PHÂN BỔ ĐỀ THI THEO KHỐI / MÔN -->
                 <div id="room-stats-panel" class="grid grid-cols-1 lg:grid-cols-12 gap-4"></div>
 
-                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-black tracking-wider text-slate-400">
                             <tr>
@@ -560,7 +581,7 @@
                     </div>
                 </div>
 
-                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-x-auto">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-black tracking-wider text-slate-400">
@@ -583,8 +604,7 @@
                 </div>
             </div>
 
-        </div>
-        <!-- 7. TRẠM KIỂM DUYỆT S-NOTE & BẢN ĐỒ LỖ HỔNG LỚP -->
+            <!-- 7. TRẠM KIỂM DUYỆT S-NOTE & BẢN ĐỒ LỖ HỔNG LỚP -->
             <div id="tab-snote-qa" class="tab-content space-y-6">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0">
                     <div>
@@ -658,6 +678,7 @@
                     </div>
                 </div>
             </div>
+        </div>
     </main>
 
     <!-- MODAL CHẤM THI VÀ PHÚC KHẢO -->
@@ -901,16 +922,35 @@
                 }
             },
 
-            login() {
+            async login() {
                 const u = document.getElementById('login-username').value.trim();
                 const p = document.getElementById('login-password').value.trim();
-                
-                if (u === 'admin' && p === 'edumaster2026') {
-                    try { sessionStorage.setItem('edumaster_admin_auth', 'true'); } catch(e) {}
-                    document.getElementById('admin-login-screen').classList.add('hidden');
-                    Utils.toast("Xác thực thành công. Chào mừng trở lại!", "success");
-                } else {
-                    Utils.toast("Tài khoản hoặc mật khẩu không chính xác!", "error");
+                if (!u || !p) return Utils.toast("Vui lòng nhập đủ tài khoản và mật khẩu!", "error");
+
+                const btn = document.querySelector('#admin-login-screen button[onclick*="login"]');
+                const origText = btn ? btn.innerText : 'Xác Thực Đăng Nhập';
+                if (btn) { btn.innerText = '⏳ Đang xác thực...'; btn.disabled = true; }
+
+                try {
+                    const res = await fetch('https://snote-ai.ducmp89.workers.dev', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'verifyAdmin', username: u, password: p })
+                    });
+                    const data = await res.json();
+
+                    if (data && data.ok === true) {
+                        try { sessionStorage.setItem('edumaster_admin_auth', 'true'); } catch(e) {}
+                        document.getElementById('admin-login-screen').classList.add('hidden');
+                        Utils.toast("Xác thực thành công. Chào mừng trở lại!", "success");
+                    } else {
+                        Utils.toast((data && data.error) ? data.error : "Tài khoản hoặc mật khẩu không chính xác!", "error");
+                        document.getElementById('login-password').value = '';
+                    }
+                } catch (err) {
+                    Utils.toast("Lỗi kết nối máy chủ xác thực!", "error");
+                } finally {
+                    if (btn) { btn.innerText = origText; btn.disabled = false; }
                 }
             },
 
@@ -1166,9 +1206,9 @@
                     this.renderDashboardStats();
                     this.renderProctorCards();
                     this.renderGradingTab();
+                    SnoteAdminQA.refreshGapsFromUsers(this.usersList);
                     if (document.getElementById('tab-dashboard').classList.contains('active')) {
                         this.renderCharts();
-                        SnoteAdminQA.refreshGapsFromUsers(this.usersList);
                     }
                 });
             },
@@ -1282,6 +1322,11 @@
             deleteUser(uid) {
                 if(confirm("Xóa vĩnh viễn tài khoản này? Học sinh sẽ mất toàn bộ Vàng, Thống Kê và Avatar.")) {
                     if(!window.firebase || !firebase.database) return;
+                    const targetUser = (this.usersList || []).find(function(u) { return u && u.uid === uid; });
+                    if (targetUser && targetUser.username) {
+                        const safeU = String(targetUser.username).trim().toLowerCase().replace(/\s+/g, '').replace(/[.#$\[\]\/]/g, '_');
+                        firebase.database().ref('usernames/' + safeU).remove().catch(function() {});
+                    }
                     firebase.database().ref('users/' + uid).remove()
                     .then(() => Utils.toast("Đã xóa tài khoản", "success"));
                 }
