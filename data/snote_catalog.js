@@ -251,3 +251,1209 @@ window.SNOTE_CATALOG = {
         ]
     }
 };
+// ============================================================================
+// DANH SÁCH GÓI DỮ LIỆU CỤC BỘ (LOCAL .JS) THỰC SỰ TỒN TẠI TRONG THƯ MỤC data/
+// - Ghi mảng số chương [1, 2, 3] để chỉ tải đúng các chương có file .js (0 lỗi 404).
+// - Ghi true nếu muốn quét toàn bộ 1..maxChapter như cũ.
+// - Môn nào KHÔNG có trong danh sách này sẽ nạp thẳng từ SNOTE_CATALOG trong 0ms.
+// ============================================================================
+window.SNOTE_LOCAL_PACKS = {
+    // Ví dụ (bạn sửa lại đúng theo các thư mục data/lop_* đang có trên máy):
+    "8_MATH": true,
+    "10_MATH": true,
+    "10_PHY": true
+};
+// ============================================================================
+// PHẦN 1: MỤC LỤC CHI TIẾT CẤP THCS (KHỐI 6-9) - CHUẨN SGK KẾT NỐI TRI THỨC
+// ============================================================================
+(function() {
+    var THCS_EXTRA_CATALOG = {
+        // ====================================================================
+        // KHỐI 6
+        // ====================================================================
+        "6": {
+            "HIST": [
+                {
+                    chapter: "Chương 1: Vì sao phải học Lịch sử?",
+                    lessons: [
+                        "Bài 1: Lịch sử và cuộc sống",
+                        "Bài 2: Dựa vào đâu để biết và dựng lại lịch sử?",
+                        "Bài 3: Thời gian trong lịch sử"
+                    ]
+                },
+                {
+                    chapter: "Chương 2: Thời kì nguyên thủy",
+                    lessons: [
+                        "Bài 4: Nguồn gốc loài người",
+                        "Bài 5: Xã hội nguyên thủy",
+                        "Bài 6: Sự chuyển biến và phân hóa của xã hội nguyên thủy"
+                    ]
+                },
+                {
+                    chapter: "Chương 3: Xã hội cổ đại",
+                    lessons: [
+                        "Bài 7: Ai Cập và Lưỡng Hà cổ đại",
+                        "Bài 8: Ấn Độ cổ đại",
+                        "Bài 9: Trung Quốc từ thời cổ đại đến thế kỉ VII",
+                        "Bài 10: Hy Lạp và La Mã cổ đại"
+                    ]
+                },
+                {
+                    chapter: "Chương 4: Đông Nam Á từ những thế kỉ tiếp giáp đầu Công nguyên đến thế kỉ X",
+                    lessons: [
+                        "Bài 11: Các quốc gia sơ kì ở Đông Nam Á",
+                        "Bài 12: Sự hình thành và bước đầu phát triển của các vương quốc phong kiến ở Đông Nam Á (từ thế kỉ VII đến thế kỉ X)",
+                        "Bài 13: Giao lưu văn hóa ở Đông Nam Á từ đầu Công nguyên đến thế kỉ X"
+                    ]
+                },
+                {
+                    chapter: "Chương 5: Việt Nam từ khoảng thế kỉ VII trước Công nguyên đến đầu thế kỉ X",
+                    lessons: [
+                        "Bài 14: Nhà nước Văn Lang - Âu Lạc",
+                        "Bài 15: Đời sống của người Việt thời kì Văn Lang - Âu Lạc",
+                        "Bài 16: Chính sách cai trị của phong kiến phương Bắc và sự chuyển biến của Việt Nam thời kì Bắc thuộc",
+                        "Bài 17: Đấu tranh bảo tồn và phát triển văn hóa dân tộc của người Việt",
+                        "Bài 18: Các cuộc đấu tranh giành độc lập dân tộc trước thế kỉ X",
+                        "Bài 19: Bước ngoặt lịch sử đầu thế kỉ X",
+                        "Bài 20: Vương quốc Chăm-pa và Vương quốc Phù Nam"
+                    ]
+                }
+            ],
+            "GEO": [
+                {
+                    chapter: "Chương 1: Bản đồ - Phương tiện thể hiện bề mặt Trái Đất",
+                    lessons: [
+                        "Bài 1: Hệ thống kinh, vĩ tuyến. Tọa độ địa lí",
+                        "Bài 2: Bản đồ. Một số lưới kinh, vĩ tuyến. Phương hướng trên bản đồ",
+                        "Bài 3: Tỉ lệ bản đồ. Tính khoảng cách thực tế dựa vào tỉ lệ bản đồ",
+                        "Bài 4: Kí hiệu và bảng chú giải bản đồ. Tìm đường đi trên bản đồ",
+                        "Bài 5: Lược đồ trí nhớ"
+                    ]
+                },
+                {
+                    chapter: "Chương 2: Trái Đất - Hành tinh của Hệ Mặt Trời",
+                    lessons: [
+                        "Bài 6: Trái Đất trong Hệ Mặt Trời",
+                        "Bài 7: Chuyển động tự quay quanh trục của Trái Đất và hệ quả",
+                        "Bài 8: Chuyển động của Trái Đất quanh Mặt Trời và hệ quả",
+                        "Bài 9: Xác định phương hướng ngoài thực tế"
+                    ]
+                },
+                {
+                    chapter: "Chương 3: Cấu tạo của Trái Đất. Vỏ Trái Đất",
+                    lessons: [
+                        "Bài 10: Cấu tạo của Trái Đất. Các mảng kiến tạo",
+                        "Bài 11: Quá trình nội sinh và quá trình ngoại sinh. Hiện tượng tạo núi",
+                        "Bài 12: Núi lửa và động đất",
+                        "Bài 13: Các dạng địa hình chính trên Trái Đất. Khoáng sản",
+                        "Bài 14: Thực hành: Đọc lược đồ địa hình tỉ lệ lớn và lát cắt địa hình đơn giản"
+                    ]
+                },
+                {
+                    chapter: "Chương 4: Khí hậu và Biến đổi khí hậu",
+                    lessons: [
+                        "Bài 15: Lớp vỏ khí của Trái Đất. Khí áp và gió",
+                        "Bài 16: Nhiệt độ không khí. Mây và mưa",
+                        "Bài 17: Thời tiết và khí hậu. Biến đổi khí hậu",
+                        "Bài 18: Thực hành: Phân tích biểu đồ nhiệt độ, lượng mưa"
+                    ]
+                },
+                {
+                    chapter: "Chương 5: Nước trên Trái Đất",
+                    lessons: [
+                        "Bài 19: Thủy quyển và vòng tuần hoàn lớn của nước",
+                        "Bài 20: Sông và hồ. Nước ngầm và băng hà",
+                        "Bài 21: Biển và đại dương"
+                    ]
+                },
+                {
+                    chapter: "Chương 6: Đất và Sinh vật trên Trái Đất",
+                    lessons: [
+                        "Bài 22: Lớp đất trên Trái Đất",
+                        "Bài 23: Sự sống trên Trái Đất",
+                        "Bài 24: Rừng nhiệt đới",
+                        "Bài 25: Sự phân bố các đới thiên nhiên trên Trái Đất",
+                        "Bài 26: Thực hành: Tìm hiểu môi trường tự nhiên địa phương"
+                    ]
+                },
+                {
+                    chapter: "Chương 7: Con người và Thiên nhiên",
+                    lessons: [
+                        "Bài 27: Dân số thế giới",
+                        "Bài 28: Mối quan hệ giữa con người và thiên nhiên"
+                    ]
+                }
+            ],
+            "IT": [
+                {
+                    chapter: "Chủ đề 1: Máy tính và cộng đồng",
+                    lessons: [
+                        "Bài 1: Thông tin và dữ liệu",
+                        "Bài 2: Xử lí thông tin",
+                        "Bài 3: Thông tin trong máy tính"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 2: Mạng máy tính và Internet",
+                    lessons: [
+                        "Bài 4: Mạng máy tính",
+                        "Bài 5: Internet"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 3: Tổ chức lưu trữ, tìm kiếm và trao đổi thông tin",
+                    lessons: [
+                        "Bài 6: Mạng thông tin toàn cầu",
+                        "Bài 7: Tìm kiếm thông tin trên Internet",
+                        "Bài 8: Thư điện tử"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 4: Đạo đức, pháp luật và văn hóa trong môi trường số",
+                    lessons: [
+                        "Bài 9: An toàn thông tin trên Internet"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 5: Ứng dụng tin học",
+                    lessons: [
+                        "Bài 10: Sơ đồ tư duy",
+                        "Bài 11: Định dạng văn bản",
+                        "Bài 12: Trình bày thông tin ở dạng bảng",
+                        "Bài 13: Thực hành: Tìm kiếm và thay thế",
+                        "Bài 14: Thực hành tổng hợp: Hoàn thiện sổ lưu niệm"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 6: Giải quyết vấn đề với sự trợ giúp của máy tính",
+                    lessons: [
+                        "Bài 15: Thuật toán",
+                        "Bài 16: Các cấu trúc điều khiển",
+                        "Bài 17: Chương trình máy tính"
+                    ]
+                }
+            ],
+            "CIV": [
+                {
+                    chapter: "Học kỳ I",
+                    lessons: [
+                        "Bài 1: Tự hào về truyền thống gia đình, dòng họ",
+                        "Bài 2: Yêu thương con người",
+                        "Bài 3: Siêng năng, kiên trì",
+                        "Bài 4: Tôn trọng sự thật",
+                        "Bài 5: Tự lập",
+                        "Bài 6: Tự nhận thức bản thân"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II",
+                    lessons: [
+                        "Bài 7: Ứng phó với tình huống nguy hiểm",
+                        "Bài 8: Tiết kiệm",
+                        "Bài 9: Công dân nước Cộng hòa xã hội chủ nghĩa Việt Nam",
+                        "Bài 10: Quyền và nghĩa vụ cơ bản của công dân",
+                        "Bài 11: Quyền cơ bản của trẻ em",
+                        "Bài 12: Thực hiện quyền trẻ em"
+                    ]
+                }
+            ]
+        },
+
+        // ====================================================================
+        // KHỐI 7
+        // ====================================================================
+        "7": {
+            "HIST": [
+                {
+                    chapter: "Chương 1: Tây Âu từ thế kỉ V đến nửa đầu thế kỉ XVI",
+                    lessons: [
+                        "Bài 1: Quá trình hình thành và phát triển của chế độ phong kiến ở Tây Âu",
+                        "Bài 2: Các cuộc phát kiến địa lí và sự hình thành quan hệ sản xuất tư bản chủ nghĩa ở Tây Âu",
+                        "Bài 3: Phong trào Văn hóa Phục hưng và Cải cách tôn giáo"
+                    ]
+                },
+                {
+                    chapter: "Chương 2: Trung Quốc và Ấn Độ thời trung đại",
+                    lessons: [
+                        "Bài 4: Trung Quốc từ thế kỉ VII đến giữa thế kỉ XIX",
+                        "Bài 5: Ấn Độ từ thế kỉ IV đến giữa thế kỉ XIX"
+                    ]
+                },
+                {
+                    chapter: "Chương 3: Đông Nam Á từ nửa sau thế kỉ X đến nửa đầu thế kỉ XVI",
+                    lessons: [
+                        "Bài 6: Các vương quốc phong kiến Đông Nam Á từ nửa sau thế kỉ X đến nửa đầu thế kỉ XVI",
+                        "Bài 7: Vương quốc Lào",
+                        "Bài 8: Vương quốc Cam-pu-chia"
+                    ]
+                },
+                {
+                    chapter: "Chương 4: Đất nước dưới thời các vương triều Ngô - Đinh - Tiền Lê (939 - 1009)",
+                    lessons: [
+                        "Bài 9: Đất nước buổi đầu độc lập (939 - 967)",
+                        "Bài 10: Đại Cồ Việt thời Đinh và Tiền Lê (968 - 1009)"
+                    ]
+                },
+                {
+                    chapter: "Chương 5: Đại Việt thời Lý - Trần - Hồ (1009 - 1407)",
+                    lessons: [
+                        "Bài 11: Nhà Lý xây dựng và phát triển đất nước (1009 - 1225)",
+                        "Bài 12: Cuộc kháng chiến chống quân xâm lược Tống (1075 - 1077)",
+                        "Bài 13: Đại Việt thời Trần (1226 - 1400)",
+                        "Bài 14: Ba lần kháng chiến chống quân xâm lược Mông - Nguyên",
+                        "Bài 15: Nước Đại Ngu thời Hồ (1400 - 1407)"
+                    ]
+                },
+                {
+                    chapter: "Chương 6: Khởi nghĩa Lam Sơn và Đại Việt thời Lê sơ (1418 - 1527)",
+                    lessons: [
+                        "Bài 16: Khởi nghĩa Lam Sơn (1418 - 1427)",
+                        "Bài 17: Đại Việt thời Lê sơ (1428 - 1527)"
+                    ]
+                },
+                {
+                    chapter: "Chương 7: Vùng đất phía Nam Việt Nam từ đầu thế kỉ X đến đầu thế kỉ XVI",
+                    lessons: [
+                        "Bài 18: Vương quốc Chăm-pa và vùng đất Nam Bộ từ đầu thế kỉ X đến đầu thế kỉ XVI"
+                    ]
+                }
+            ],
+            "GEO": [
+                {
+                    chapter: "Chương 1: Châu Âu",
+                    lessons: [
+                        "Bài 1: Vị trí địa lí, đặc điểm tự nhiên châu Âu",
+                        "Bài 2: Đặc điểm dân cư, xã hội châu Âu",
+                        "Bài 3: Khai thác, sử dụng và bảo vệ thiên nhiên ở châu Âu",
+                        "Bài 4: Liên minh châu Âu (EU)"
+                    ]
+                },
+                {
+                    chapter: "Chương 2: Châu Á",
+                    lessons: [
+                        "Bài 5: Vị trí địa lí, đặc điểm tự nhiên châu Á",
+                        "Bài 6: Đặc điểm dân cư, xã hội châu Á",
+                        "Bài 7: Bản đồ chính trị châu Á, các khu vực của châu Á",
+                        "Bài 8: Thực hành: Tìm hiểu về các nền kinh tế lớn và kinh tế mới nổi của châu Á"
+                    ]
+                },
+                {
+                    chapter: "Chương 3: Châu Phi",
+                    lessons: [
+                        "Bài 9: Vị trí địa lí, đặc điểm tự nhiên châu Phi",
+                        "Bài 10: Đặc điểm dân cư, xã hội châu Phi",
+                        "Bài 11: Phương thức con người khai thác, sử dụng và bảo vệ thiên nhiên ở châu Phi",
+                        "Bài 12: Thực hành: Tìm hiểu khái quát Cộng hòa Nam Phi"
+                    ]
+                },
+                {
+                    chapter: "Chương 4: Châu Mỹ",
+                    lessons: [
+                        "Bài 13: Phát kiến ra châu Mỹ. Vị trí địa lí và phạm vi châu Mỹ",
+                        "Bài 14: Đặc điểm tự nhiên Bắc Mỹ",
+                        "Bài 15: Đặc điểm dân cư, xã hội, phương thức khai thác tự nhiên bền vững ở Bắc Mỹ",
+                        "Bài 16: Đặc điểm tự nhiên Trung và Nam Mỹ",
+                        "Bài 17: Đặc điểm dân cư Trung và Nam Mỹ, vấn đề đô thị hóa, văn hóa Mỹ La-tinh",
+                        "Bài 18: Vấn đề khai thác, sử dụng và bảo vệ rừng A-ma-dôn"
+                    ]
+                },
+                {
+                    chapter: "Chương 5: Châu Đại Dương",
+                    lessons: [
+                        "Bài 19: Thiên nhiên châu Đại Dương",
+                        "Bài 20: Dân cư, xã hội Ô-xtrây-li-a",
+                        "Bài 21: Phương thức con người khai thác, sử dụng và bảo vệ thiên nhiên ở Ô-xtrây-li-a"
+                    ]
+                },
+                {
+                    chapter: "Chương 6: Châu Nam Cực",
+                    lessons: [
+                        "Bài 22: Vị trí địa lí, lịch sử khám phá và nghiên cứu châu Nam Cực"
+                    ]
+                }
+            ],
+            "IT": [
+                {
+                    chapter: "Chủ đề 1: Máy tính và cộng đồng",
+                    lessons: [
+                        "Bài 1: Thiết bị vào - ra",
+                        "Bài 2: Phần mềm máy tính",
+                        "Bài 3: Quản lí dữ liệu trong máy tính"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 2: Tổ chức lưu trữ, tìm kiếm và trao đổi thông tin",
+                    lessons: [
+                        "Bài 4: Mạng xã hội và một số kênh trao đổi thông tin trên Internet"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 3: Đạo đức, pháp luật và văn hóa trong môi trường số",
+                    lessons: [
+                        "Bài 5: Ứng xử trên mạng"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 4: Ứng dụng tin học",
+                    lessons: [
+                        "Bài 6: Làm quen với phần mềm bảng tính",
+                        "Bài 7: Tính toán tự động trên bảng tính",
+                        "Bài 8: Công cụ hỗ trợ tính toán",
+                        "Bài 9: Trình bày bảng tính",
+                        "Bài 10: Hoàn thiện bảng tính",
+                        "Bài 11: Tạo bài trình chiếu",
+                        "Bài 12: Sử dụng ảnh minh họa, hiệu ứng động trong bài trình chiếu",
+                        "Bài 13: Thực hành tổng hợp: Hoàn thiện bài trình chiếu"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 5: Giải quyết vấn đề với sự trợ giúp của máy tính",
+                    lessons: [
+                        "Bài 14: Thuật toán tìm kiếm tuần tự",
+                        "Bài 15: Thuật toán tìm kiếm nhị phân",
+                        "Bài 16: Thuật toán sắp xếp"
+                    ]
+                }
+            ],
+            "CIV": [
+                {
+                    chapter: "Học kỳ I",
+                    lessons: [
+                        "Bài 1: Tự hào về truyền thống quê hương",
+                        "Bài 2: Bảo tồn di sản văn hóa",
+                        "Bài 3: Quan tâm, cảm thông và chia sẻ",
+                        "Bài 4: Học tập tự giác, tích cực",
+                        "Bài 5: Giữ chữ tín"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II",
+                    lessons: [
+                        "Bài 6: Quản lí tiền",
+                        "Bài 7: Ứng phó với tâm lí căng thẳng",
+                        "Bài 8: Phòng, chống bạo lực học đường",
+                        "Bài 9: Phòng, chống tệ nạn xã hội",
+                        "Bài 10: Quyền và nghĩa vụ của công dân trong gia đình"
+                    ]
+                }
+            ]
+        },
+
+        // ====================================================================
+        // KHỐI 8
+        // ====================================================================
+        "8": {
+            "HIST": [
+                {
+                    chapter: "Chương 1: Châu Âu và Bắc Mỹ từ nửa sau thế kỉ XVI đến thế kỉ XVIII",
+                    lessons: [
+                        "Bài 1: Cách mạng tư sản Anh và Chiến tranh giành độc lập của 13 thuộc địa Anh ở Bắc Mỹ",
+                        "Bài 2: Cách mạng tư sản Pháp cuối thế kỉ XVIII",
+                        "Bài 3: Cách mạng công nghiệp (nửa sau thế kỉ XVIII - giữa thế kỉ XIX)"
+                    ]
+                },
+                {
+                    chapter: "Chương 2: Đông Nam Á từ nửa sau thế kỉ XVI đến giữa thế kỉ XIX",
+                    lessons: [
+                        "Bài 4: Đông Nam Á từ nửa sau thế kỉ XVI đến giữa thế kỉ XIX"
+                    ]
+                },
+                {
+                    chapter: "Chương 3: Việt Nam từ đầu thế kỉ XVI đến thế kỉ XVIII",
+                    lessons: [
+                        "Bài 5: Cuộc xung đột Nam - Bắc triều và Trịnh - Nguyễn",
+                        "Bài 6: Công cuộc khai phá vùng đất phía Nam từ thế kỉ XVI đến thế kỉ XVIII",
+                        "Bài 7: Khởi nghĩa nông dân ở Đàng Ngoài thế kỉ XVIII",
+                        "Bài 8: Phong trào Tây Sơn",
+                        "Bài 9: Tình hình kinh tế, văn hóa, tôn giáo trong các thế kỉ XVI - XVIII"
+                    ]
+                },
+                {
+                    chapter: "Chương 4: Châu Âu và nước Mỹ từ cuối thế kỉ XVIII đến đầu thế kỉ XX",
+                    lessons: [
+                        "Bài 10: Sự hình thành của chủ nghĩa đế quốc ở các nước Âu - Mỹ (cuối thế kỉ XIX - đầu thế kỉ XX)",
+                        "Bài 11: Phong trào công nhân từ cuối thế kỉ XVIII đến đầu thế kỉ XX và sự ra đời của chủ nghĩa xã hội khoa học",
+                        "Bài 12: Chiến tranh thế giới thứ nhất (1914 - 1918) và Cách mạng tháng Mười Nga năm 1917"
+                    ]
+                },
+                {
+                    chapter: "Chương 5: Sự phát triển của khoa học, kĩ thuật, văn học, nghệ thuật trong các thế kỉ XVIII - XIX",
+                    lessons: [
+                        "Bài 13: Sự phát triển của khoa học, kĩ thuật, văn học, nghệ thuật trong các thế kỉ XVIII - XIX"
+                    ]
+                },
+                {
+                    chapter: "Chương 6: Châu Á từ nửa sau thế kỉ XIX đến đầu thế kỉ XX",
+                    lessons: [
+                        "Bài 14: Trung Quốc và Nhật Bản từ nửa sau thế kỉ XIX đến đầu thế kỉ XX",
+                        "Bài 15: Ấn Độ và Đông Nam Á từ nửa sau thế kỉ XIX đến đầu thế kỉ XX"
+                    ]
+                },
+                {
+                    chapter: "Chương 7: Việt Nam từ thế kỉ XIX đến đầu thế kỉ XX",
+                    lessons: [
+                        "Bài 16: Việt Nam dưới thời Nguyễn (nửa đầu thế kỉ XIX)",
+                        "Bài 17: Cuộc kháng chiến chống thực dân Pháp xâm lược từ năm 1858 đến năm 1884",
+                        "Bài 18: Phong trào chống Pháp trong những năm 1885 - 1896",
+                        "Bài 19: Phong trào yêu nước chống Pháp ở Việt Nam từ đầu thế kỉ XX đến năm 1917"
+                    ]
+                }
+            ],
+            "GEO": [
+                {
+                    chapter: "Chương 1: Vị trí địa lí và phạm vi lãnh thổ, địa hình và khoáng sản Việt Nam",
+                    lessons: [
+                        "Bài 1: Vị trí địa lí và phạm vi lãnh thổ Việt Nam",
+                        "Bài 2: Địa hình Việt Nam",
+                        "Bài 3: Ảnh hưởng của địa hình đối với sự phân hóa tự nhiên và khai thác kinh tế",
+                        "Bài 4: Khoáng sản Việt Nam"
+                    ]
+                },
+                {
+                    chapter: "Chương 2: Khí hậu và thủy văn Việt Nam",
+                    lessons: [
+                        "Bài 5: Thực hành: Vẽ và phân tích biểu đồ khí hậu",
+                        "Bài 6: Khí hậu Việt Nam",
+                        "Bài 7: Thủy văn Việt Nam",
+                        "Bài 8: Tác động của biến đổi khí hậu đối với khí hậu và thủy văn Việt Nam"
+                    ]
+                },
+                {
+                    chapter: "Chương 3: Thổ nhưỡng và sinh vật Việt Nam",
+                    lessons: [
+                        "Bài 9: Thổ nhưỡng Việt Nam",
+                        "Bài 10: Sinh vật Việt Nam"
+                    ]
+                },
+                {
+                    chapter: "Chương 4: Biển đảo Việt Nam",
+                    lessons: [
+                        "Bài 11: Phạm vi Biển Đông. Các vùng biển của Việt Nam ở Biển Đông. Đặc điểm tự nhiên vùng biển đảo Việt Nam",
+                        "Bài 12: Môi trường và tài nguyên thiên nhiên biển đảo Việt Nam"
+                    ]
+                }
+            ],
+            "IT": [
+                {
+                    chapter: "Chủ đề 1: Máy tính và cộng đồng",
+                    lessons: [
+                        "Bài 1: Lược sử công cụ tính toán"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 2: Tổ chức lưu trữ, tìm kiếm và trao đổi thông tin",
+                    lessons: [
+                        "Bài 2: Thông tin trong môi trường số",
+                        "Bài 3: Thực hành: Khai thác thông tin số"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 3: Đạo đức, pháp luật và văn hóa trong môi trường số",
+                    lessons: [
+                        "Bài 4: Đạo đức và văn hóa trong sử dụng công nghệ kĩ thuật số"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 4: Ứng dụng tin học",
+                    lessons: [
+                        "Bài 5: Sử dụng bảng tính giải quyết bài toán thực tế",
+                        "Bài 6: Sắp xếp và lọc dữ liệu",
+                        "Bài 7: Trực quan hóa dữ liệu",
+                        "Bài 8a: Làm việc với danh sách dạng liệt kê và hình ảnh trong văn bản",
+                        "Bài 9a: Tạo đầu trang, chân trang cho văn bản",
+                        "Bài 10a: Định dạng nâng cao cho trang chiếu",
+                        "Bài 11a: Sử dụng bản mẫu tạo bài trình chiếu"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 5: Giải quyết vấn đề với sự trợ giúp của máy tính",
+                    lessons: [
+                        "Bài 12: Từ thuật toán đến chương trình",
+                        "Bài 13: Biểu diễn dữ liệu",
+                        "Bài 14: Cấu trúc điều khiển",
+                        "Bài 15: Gỡ lỗi"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 6: Hướng nghiệp với tin học",
+                    lessons: [
+                        "Bài 16: Tin học với nghề nghiệp"
+                    ]
+                }
+            ],
+            "CIV": [
+                {
+                    chapter: "Học kỳ I",
+                    lessons: [
+                        "Bài 1: Tự hào về truyền thống dân tộc Việt Nam",
+                        "Bài 2: Tôn trọng sự đa dạng của các dân tộc",
+                        "Bài 3: Lao động cần cù, sáng tạo",
+                        "Bài 4: Bảo vệ lẽ phải",
+                        "Bài 5: Bảo vệ môi trường và tài nguyên thiên nhiên"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II",
+                    lessons: [
+                        "Bài 6: Xác định mục tiêu cá nhân",
+                        "Bài 7: Phòng, chống bạo lực gia đình",
+                        "Bài 8: Lập kế hoạch chi tiêu",
+                        "Bài 9: Phòng ngừa tai nạn vũ khí, cháy, nổ và các chất độc hại",
+                        "Bài 10: Quyền và nghĩa vụ lao động của công dân"
+                    ]
+                }
+            ]
+        },
+
+        // ====================================================================
+        // KHỐI 9
+        // ====================================================================
+        "9": {
+            "HIST": [
+                {
+                    chapter: "Chương 1: Thế giới từ năm 1918 đến năm 1945",
+                    lessons: [
+                        "Bài 1: Nước Nga và Liên Xô từ năm 1918 đến năm 1945",
+                        "Bài 2: Châu Âu và nước Mỹ từ năm 1918 đến năm 1945",
+                        "Bài 3: Châu Á từ năm 1918 đến năm 1945",
+                        "Bài 4: Chiến tranh thế giới thứ hai (1939 - 1945)"
+                    ]
+                },
+                {
+                    chapter: "Chương 2: Việt Nam từ năm 1918 đến năm 1945",
+                    lessons: [
+                        "Bài 5: Phong trào dân tộc dân chủ trong những năm 1918 - 1930",
+                        "Bài 6: Hoạt động của Nguyễn Ái Quốc và sự thành lập Đảng Cộng sản Việt Nam",
+                        "Bài 7: Phong trào cách mạng Việt Nam thời kì 1930 - 1939",
+                        "Bài 8: Cách mạng tháng Tám năm 1945"
+                    ]
+                },
+                {
+                    chapter: "Chương 3: Thế giới từ năm 1945 đến năm 1991",
+                    lessons: [
+                        "Bài 9: Chiến tranh lạnh (1947 - 1989)",
+                        "Bài 10: Liên Xô và Đông Âu từ năm 1945 đến năm 1991",
+                        "Bài 11: Nước Mỹ và Tây Âu từ năm 1945 đến năm 1991",
+                        "Bài 12: Khu vực Mỹ La-tinh và châu Á từ năm 1945 đến năm 1991"
+                    ]
+                },
+                {
+                    chapter: "Chương 4: Việt Nam từ năm 1945 đến năm 1991",
+                    lessons: [
+                        "Bài 13: Việt Nam trong năm đầu sau Cách mạng tháng Tám năm 1945",
+                        "Bài 14: Việt Nam kháng chiến chống thực dân Pháp xâm lược giai đoạn 1946 - 1950",
+                        "Bài 15: Việt Nam kháng chiến chống thực dân Pháp xâm lược giai đoạn 1951 - 1954",
+                        "Bài 16: Việt Nam kháng chiến chống Mỹ, cứu nước, thống nhất đất nước giai đoạn 1954 - 1965",
+                        "Bài 17: Việt Nam kháng chiến chống Mỹ, cứu nước, thống nhất đất nước giai đoạn 1965 - 1975",
+                        "Bài 18: Việt Nam từ năm 1976 đến năm 1991"
+                    ]
+                },
+                {
+                    chapter: "Chương 5: Thế giới từ năm 1991 đến nay",
+                    lessons: [
+                        "Bài 19: Trật tự thế giới mới từ năm 1991 đến nay. Liên bang Nga và nước Mỹ từ năm 1991 đến nay",
+                        "Bài 20: Châu Á từ năm 1991 đến nay"
+                    ]
+                },
+                {
+                    chapter: "Chương 6: Việt Nam từ năm 1991 đến nay & Cách mạng khoa học - kĩ thuật",
+                    lessons: [
+                        "Bài 21: Việt Nam từ năm 1991 đến nay",
+                        "Bài 22: Cách mạng khoa học - kĩ thuật và xu thế toàn cầu hóa"
+                    ]
+                }
+            ],
+            "GEO": [
+                {
+                    chapter: "Chương 1: Địa lí dân cư Việt Nam",
+                    lessons: [
+                        "Bài 1: Dân tộc và dân số",
+                        "Bài 2: Phân bố dân cư và các loại hình quần cư",
+                        "Bài 3: Thực hành: Tìm hiểu vấn đề việc làm ở địa phương và phân hóa thu nhập theo vùng"
+                    ]
+                },
+                {
+                    chapter: "Chương 2: Địa lí các ngành kinh tế",
+                    lessons: [
+                        "Bài 4: Nông nghiệp",
+                        "Bài 5: Lâm nghiệp và thủy sản",
+                        "Bài 6: Thực hành: Viết báo cáo về một mô hình sản xuất nông nghiệp có hiệu quả",
+                        "Bài 7: Công nghiệp",
+                        "Bài 8: Thực hành: Xác định các trung tâm công nghiệp chính ở nước ta",
+                        "Bài 9: Dịch vụ",
+                        "Bài 10: Thực hành: Tìm hiểu xu hướng phát triển ngành thương mại, du lịch"
+                    ]
+                },
+                {
+                    chapter: "Chương 3: Sự phân hóa lãnh thổ",
+                    lessons: [
+                        "Bài 11: Vùng Trung du và miền núi Bắc Bộ",
+                        "Bài 12: Vùng Đồng bằng sông Hồng",
+                        "Bài 13: Thực hành: Tìm hiểu về Vùng kinh tế trọng điểm Bắc Bộ",
+                        "Bài 14: Bắc Trung Bộ",
+                        "Bài 15: Duyên hải Nam Trung Bộ",
+                        "Bài 16: Thực hành: Phân tích ảnh hưởng của hạn hán và sa mạc hóa đối với phát triển kinh tế - xã hội ở vùng khô hạn Ninh Thuận - Bình Thuận",
+                        "Bài 17: Vùng Tây Nguyên",
+                        "Bài 18: Vùng Đông Nam Bộ",
+                        "Bài 19: Thực hành: Tìm hiểu vai trò của Thành phố Hồ Chí Minh",
+                        "Bài 20: Vùng Đồng bằng sông Cửu Long",
+                        "Bài 21: Thực hành: Tìm hiểu về tác động của biến đổi khí hậu đối với Đồng bằng sông Cửu Long"
+                    ]
+                },
+                {
+                    chapter: "Chương 4: Phát triển tổng hợp kinh tế và bảo vệ tài nguyên, môi trường biển đảo",
+                    lessons: [
+                        "Bài 22: Phát triển tổng hợp kinh tế và bảo vệ tài nguyên, môi trường biển đảo"
+                    ]
+                }
+            ],
+            "IT": [
+                {
+                    chapter: "Chủ đề 1: Máy tính và cộng đồng",
+                    lessons: [
+                        "Bài 1: Thế giới kĩ thuật số"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 2: Tổ chức lưu trữ, tìm kiếm và trao đổi thông tin",
+                    lessons: [
+                        "Bài 2: Thông tin trong giải quyết vấn đề",
+                        "Bài 3: Thực hành: Đánh giá chất lượng thông tin"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 3: Đạo đức, pháp luật và văn hóa trong môi trường số",
+                    lessons: [
+                        "Bài 4: Một số vấn đề pháp lí về sử dụng dịch vụ Internet"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 4: Ứng dụng tin học",
+                    lessons: [
+                        "Bài 5: Tìm hiểu phần mềm mô phỏng",
+                        "Bài 6: Thực hành: Khai thác phần mềm mô phỏng",
+                        "Bài 7: Trình bày thông tin trong trao đổi và hợp tác",
+                        "Bài 8: Thực hành: Sử dụng công cụ trực quan trình bày thông tin trong trao đổi và hợp tác",
+                        "Bài 9a: Sử dụng công cụ xác thực dữ liệu",
+                        "Bài 10a: Sử dụng hàm COUNTIF",
+                        "Bài 11a: Sử dụng hàm SUMIF",
+                        "Bài 12a: Sử dụng hàm IF",
+                        "Bài 13a: Hoàn thiện bảng tính quản lí tài chính gia đình"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 5: Giải quyết vấn đề với sự trợ giúp của máy tính",
+                    lessons: [
+                        "Bài 14: Giải quyết vấn đề"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 6: Hướng nghiệp với tin học",
+                    lessons: [
+                        "Bài 15: Bài toán tin học",
+                        "Bài 16: Tin học với nghề nghiệp"
+                    ]
+                }
+            ],
+            "CIV": [
+                {
+                    chapter: "Học kỳ I",
+                    lessons: [
+                        "Bài 1: Sống có lí tưởng",
+                        "Bài 2: Khoan dung",
+                        "Bài 3: Tích cực tham gia các hoạt động cộng đồng",
+                        "Bài 4: Khách quan và công bằng",
+                        "Bài 5: Bảo vệ hòa bình"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II",
+                    lessons: [
+                        "Bài 6: Quản lí thời gian hiệu quả",
+                        "Bài 7: Thích ứng với thay đổi",
+                        "Bài 8: Tiêu dùng thông minh",
+                        "Bài 9: Vi phạm pháp luật và trách nhiệm pháp lí",
+                        "Bài 10: Quyền tự do kinh doanh và nghĩa vụ đóng thuế"
+                    ]
+                }
+            ]
+        }
+    };
+
+    window.SNOTE_CATALOG = window.SNOTE_CATALOG || {};
+    Object.keys(THCS_EXTRA_CATALOG).forEach(function(g) {
+        if (!window.SNOTE_CATALOG[g]) window.SNOTE_CATALOG[g] = {};
+        Object.keys(THCS_EXTRA_CATALOG[g]).forEach(function(subj) {
+            if (!window.SNOTE_CATALOG[g][subj]) {
+                window.SNOTE_CATALOG[g][subj] = THCS_EXTRA_CATALOG[g][subj];
+            }
+        });
+    });
+})();
+// ============================================================================
+// PHẦN 2: KHUNG CHUYÊN ĐỀ CHI TIẾT CẤP THPT (KHỐI 10-12) - CHUẨN GDPT 2018
+// ============================================================================
+(function() {
+    var THPT_EXTRA_CATALOG = {
+        // ====================================================================
+        // KHỐI 10
+        // ====================================================================
+        "10": {
+            "BIO": [
+                {
+                    chapter: "Chuyên đề 1: Mở đầu & Các cấp độ tổ chức sống",
+                    lessons: [
+                        "Chủ đề 1: Khái quát môn Sinh học và phương pháp nghiên cứu",
+                        "Chủ đề 2: Các cấp độ tổ chức của thế giới sống"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Thành phần hóa học & Cấu trúc tế bào",
+                    lessons: [
+                        "Chủ đề 3: Các nguyên tố hóa học và vai trò của nước",
+                        "Chủ đề 4: Các phân tử sinh học (Carbohydrate, Lipid, Protein, Nucleic acid)",
+                        "Chủ đề 5: Cấu trúc tế bào nhân sơ",
+                        "Chủ đề 6: Cấu trúc tế bào nhân thực",
+                        "Chủ đề 7: Trao đổi chất qua màng sinh chất",
+                        "Chủ đề 8: Truyền tin giữa các tế bào"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 3: Chuyển hóa năng lượng & Chu kì tế bào",
+                    lessons: [
+                        "Chủ đề 9: Khái quát chuyển hóa năng lượng và vai trò của Enzyme",
+                        "Chủ đề 10: Tổng hợp các chất và tích lũy năng lượng (Quang hợp)",
+                        "Chủ đề 11: Phân giải các chất và giải phóng năng lượng (Hô hấp tế bào)",
+                        "Chủ đề 12: Chu kì tế bào và quá trình nguyên phân",
+                        "Chủ đề 13: Quá trình giảm phân",
+                        "Chủ đề 14: Công nghệ tế bào và ứng dụng thực tiễn"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 4: Sinh học vi sinh vật & Virus",
+                    lessons: [
+                        "Chủ đề 15: Khái quát về vi sinh vật và các kiểu dinh dưỡng",
+                        "Chủ đề 16: Quá trình tổng hợp, phân giải và sinh trưởng ở vi sinh vật",
+                        "Chủ đề 17: Công nghệ vi sinh vật và ứng dụng đời sống",
+                        "Chủ đề 18: Cấu tạo, chu trình nhân lên và ứng dụng của Virus"
+                    ]
+                }
+            ],
+            "HIST": [
+                {
+                    chapter: "Chuyên đề 1: Lịch sử, Sử học và Di sản",
+                    lessons: [
+                        "Chủ đề 1: Hiện thực lịch sử và nhận thức lịch sử",
+                        "Chủ đề 2: Vai trò của tri thức lịch sử trong đời sống",
+                        "Chủ đề 3: Sử học với bảo tồn di sản văn hóa và phát triển du lịch"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Các nền văn minh thế giới cổ - trung đại",
+                    lessons: [
+                        "Chủ đề 4: Khái niệm văn minh và văn minh Ai Cập cổ đại",
+                        "Chủ đề 5: Văn minh Ấn Độ cổ - trung đại",
+                        "Chủ đề 6: Văn minh Trung Hoa cổ - trung đại",
+                        "Chủ đề 7: Văn minh Hy Lạp - La Mã cổ đại",
+                        "Chủ đề 8: Văn minh Tây Âu thời kì Phục hưng"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 3: Các cuộc Cách mạng công nghiệp",
+                    lessons: [
+                        "Chủ đề 9: Cách mạng công nghiệp lần thứ nhất và lần thứ hai",
+                        "Chủ đề 10: Cách mạng công nghiệp lần thứ ba và lần thứ tư (4.0)"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 4: Văn minh Đông Nam Á & Văn minh Việt Nam",
+                    lessons: [
+                        "Chủ đề 11: Cơ sở hình thành và thành tựu văn minh Đông Nam Á cổ - trung đại",
+                        "Chủ đề 12: Văn minh Văn Lang - Âu Lạc",
+                        "Chủ đề 13: Văn minh Chăm-pa và Văn minh Phù Nam",
+                        "Chủ đề 14: Cơ sở hình thành và thành tựu của Văn minh Đại Việt",
+                        "Chủ đề 15: Cộng đồng các dân tộc Việt Nam và khối đại đoàn kết"
+                    ]
+                }
+            ],
+            "GEO": [
+                {
+                    chapter: "Chuyên đề 1: Bản đồ & Hệ quả chuyển động của Trái Đất",
+                    lessons: [
+                        "Chủ đề 1: Các phương pháp biểu hiện đối tượng trên bản đồ và ứng dụng GPS",
+                        "Chủ đề 2: Nguồn gốc Trái Đất, vỏ Trái Đất và thuyết kiến tạo mảng",
+                        "Chủ đề 3: Hệ quả địa lí của chuyển động tự quay quanh trục",
+                        "Chủ đề 4: Hệ quả địa lí của chuyển động quanh Mặt Trời"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Các quyển của vỏ địa lí",
+                    lessons: [
+                        "Chủ đề 5: Thạch quyển - Tác động của nội lực và ngoại lực",
+                        "Chủ đề 6: Khí quyển - Nhiệt độ, khí áp, gió và mưa trên Trái Đất",
+                        "Chủ đề 7: Thủy quyển - Nước trên lục địa và nước biển, đại dương",
+                        "Chủ đề 8: Thổ nhưỡng quyển và Sinh quyển",
+                        "Chủ đề 9: Quy luật thống nhất, hoàn chỉnh và quy luật địa đới - phi địa đới"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 3: Địa lí dân cư & Cơ cấu kinh tế",
+                    lessons: [
+                        "Chủ đề 10: Quy mô, gia tăng và cơ cấu dân số thế giới",
+                        "Chủ đề 11: Phân bố dân cư và quá trình đô thị hóa",
+                        "Chủ đề 12: Nguồn lực phát triển kinh tế và cơ cấu nền kinh tế"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 4: Địa lí các ngành kinh tế & Phát triển bền vững",
+                    lessons: [
+                        "Chủ đề 13: Địa lí ngành Nông nghiệp, Lâm nghiệp và Thủy sản",
+                        "Chủ đề 14: Địa lí ngành Công nghiệp",
+                        "Chủ đề 15: Địa lí ngành Dịch vụ (Giao thông, Thương mại, Du lịch, Tài chính)",
+                        "Chủ đề 16: Môi trường, tài nguyên thiên nhiên và phát triển bền vững"
+                    ]
+                }
+            ],
+            "IT": [
+                {
+                    chapter: "Chuyên đề 1: Thông tin, Dữ liệu & Mạng Internet",
+                    lessons: [
+                        "Chủ đề 1: Thông tin, dữ liệu và vai trò của thiết bị thông minh",
+                        "Chủ đề 2: Hệ nhị phân và biểu diễn dữ liệu trong máy tính",
+                        "Chủ đề 3: Mạng máy tính, Điện toán đám mây và Internet vạn vật (IoT)",
+                        "Chủ đề 4: An toàn không gian mạng, bản quyền và đạo đức số"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Thiết kế đồ họa cơ bản",
+                    lessons: [
+                        "Chủ đề 5: Làm quen với phần mềm thiết kế đồ họa vector",
+                        "Chủ đề 6: Tạo và chỉnh sửa đối tượng đồ họa, văn bản và màu sắc"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 3: Lập trình Python cơ bản & Hướng nghiệp",
+                    lessons: [
+                        "Chủ đề 7: Biến, kiểu dữ liệu, phép gán và lệnh nhập xuất trong Python",
+                        "Chủ đề 8: Cấu trúc rẽ nhánh (if - elif - else)",
+                        "Chủ đề 9: Cấu trúc lặp (for, while)",
+                        "Chủ đề 10: Kiểu dữ liệu danh sách (List) và xử lí xâu kí tự (String)",
+                        "Chủ đề 11: Thiết kế hàm (Function), kiểm thử và gỡ lỗi chương trình",
+                        "Chủ đề 12: Định hướng nghề nghiệp Thiết kế đồ họa và Phát triển phần mềm"
+                    ]
+                }
+            ],
+            "ECO": [
+                {
+                    chapter: "Phần 1: Giáo dục kinh tế",
+                    lessons: [
+                        "Chủ đề 1: Các hoạt động kinh tế cơ bản trong đời sống xã hội",
+                        "Chủ đề 2: Các chủ thể của nền kinh tế",
+                        "Chủ đề 3: Thị trường và chức năng của thị trường",
+                        "Chủ đề 4: Cơ chế thị trường và giá cả thị trường",
+                        "Chủ đề 5: Ngân sách nhà nước và vai trò của thuế",
+                        "Chủ đề 6: Sản xuất kinh doanh và các mô hình doanh nghiệp",
+                        "Chủ đề 7: Tín dụng và cách sử dụng dịch vụ tín dụng an toàn",
+                        "Chủ đề 8: Lập kế hoạch tài chính cá nhân"
+                    ]
+                },
+                {
+                    chapter: "Phần 2: Giáo dục pháp luật",
+                    lessons: [
+                        "Chủ đề 9: Hệ thống chính trị nước Cộng hòa xã hội chủ nghĩa Việt Nam",
+                        "Chủ đề 10: Bộ máy nhà nước Cộng hòa xã hội chủ nghĩa Việt Nam",
+                        "Chủ đề 11: Hiến pháp nước Cộng hòa xã hội chủ nghĩa Việt Nam",
+                        "Chủ đề 12: Hệ thống pháp luật và các hình thức thực hiện pháp luật"
+                    ]
+                }
+            ]
+        },
+
+        // ====================================================================
+        // KHỐI 11
+        // ====================================================================
+        "11": {
+            "BIO": [
+                {
+                    chapter: "Chuyên đề 1: Trao đổi chất và chuyển hóa năng lượng ở thực vật",
+                    lessons: [
+                        "Chủ đề 1: Khái quát về trao đổi chất và chuyển hóa năng lượng",
+                        "Chủ đề 2: Trao đổi nước và khoáng ở thực vật",
+                        "Chủ đề 3: Quang hợp ở các nhóm thực vật (C3, C4, CAM)",
+                        "Chủ đề 4: Hô hấp ở thực vật và ứng dụng bảo quản nông sản"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Trao đổi chất và chuyển hóa năng lượng ở động vật",
+                    lessons: [
+                        "Chủ đề 5: Dinh dưỡng và tiêu hóa ở động vật",
+                        "Chủ đề 6: Hô hấp ở động vật",
+                        "Chủ đề 7: Hệ tuần hoàn ở động vật",
+                        "Chủ đề 8: Miễn dịch ở người và động vật",
+                        "Chủ đề 9: Bài tiết và cân bằng nội môi"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 3: Cảm ứng, Sinh trưởng & Sinh sản ở sinh vật",
+                    lessons: [
+                        "Chủ đề 10: Cảm ứng ở thực vật (Hướng động và Ứng động)",
+                        "Chủ đề 11: Cảm ứng ở động vật, hệ thần kinh và tập tính",
+                        "Chủ đề 12: Sinh trưởng, phát triển và hormone ở thực vật",
+                        "Chủ đề 13: Sinh trưởng, phát triển ở động vật",
+                        "Chủ đề 14: Sinh sản ở thực vật và sinh sản ở động vật"
+                    ]
+                }
+            ],
+            "HIST": [
+                {
+                    chapter: "Chuyên đề 1: Cách mạng tư sản & Chủ nghĩa tư bản",
+                    lessons: [
+                        "Chủ đề 1: Khái quát về cách mạng tư sản cận đại",
+                        "Chủ đề 2: Sự xác lập và phát triển của chủ nghĩa tư bản hiện đại"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Chủ nghĩa xã hội từ năm 1917 đến nay",
+                    lessons: [
+                        "Chủ đề 3: Sự hình thành Liên bang Cộng hòa xã hội chủ nghĩa Xô viết",
+                        "Chủ đề 4: Sự phát triển của chủ nghĩa xã hội sau Chiến tranh thế giới thứ hai"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 3: Quá trình giành độc lập ở Đông Nam Á",
+                    lessons: [
+                        "Chủ đề 5: Quá trình xâm lược và cai trị của chủ nghĩa thực dân ở Đông Nam Á",
+                        "Chủ đề 6: Hành trình đấu tranh giành độc lập và tái thiết ở Đông Nam Á"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 4: Chiến tranh bảo vệ Tổ quốc, Cải cách & Biển Đông",
+                    lessons: [
+                        "Chủ đề 7: Khái quát lịch sử chiến tranh bảo vệ Tổ quốc của Việt Nam",
+                        "Chủ đề 8: Các cuộc khởi nghĩa và chiến tranh giải phóng tiêu biểu",
+                        "Chủ đề 9: Các cuộc cải cách lớn trong lịch sử Việt Nam (Hồ Quý Ly, Lê Thánh Tông, Minh Mạng)",
+                        "Chủ đề 10: Vị trí chiến lược của Biển Đông và lịch sử bảo vệ chủ quyền Hoàng Sa, Trường Sa"
+                    ]
+                }
+            ],
+            "GEO": [
+                {
+                    chapter: "Phần 1: Kinh tế - xã hội thế giới",
+                    lessons: [
+                        "Chủ đề 1: Sự khác biệt về trình độ phát triển kinh tế - xã hội giữa các nhóm nước",
+                        "Chủ đề 2: Toàn cầu hóa và khu vực hóa kinh tế",
+                        "Chủ đề 3: Các tổ chức khu vực và quốc tế tiêu biểu (LHQ, WTO, IMF, APEC)",
+                        "Chủ đề 4: Các vấn đề an ninh toàn cầu hiện nay"
+                    ]
+                },
+                {
+                    chapter: "Phần 2: Địa lí khu vực",
+                    lessons: [
+                        "Chủ đề 5: Khu vực Mỹ La-tinh",
+                        "Chủ đề 6: Liên minh châu Âu (EU)",
+                        "Chủ đề 7: Khu vực Đông Nam Á và Hiệp hội ASEAN",
+                        "Chủ đề 8: Khu vực Tây Nam Á"
+                    ]
+                },
+                {
+                    chapter: "Phần 3: Địa lí các quốc gia tiêu biểu",
+                    lessons: [
+                        "Chủ đề 9: Hợp chúng quốc Hoa Kỳ",
+                        "Chủ đề 10: Liên bang Nga",
+                        "Chủ đề 11: Nhật Bản",
+                        "Chủ đề 12: Cộng hòa nhân dân Trung Hoa",
+                        "Chủ đề 13: Ô-xtrây-li-a và Cộng hòa Nam Phi"
+                    ]
+                }
+            ],
+            "IT": [
+                {
+                    chapter: "Chuyên đề 1: Hệ điều hành, Phần cứng & Môi trường số",
+                    lessons: [
+                        "Chủ đề 1: Hệ điều hành, phần mềm ứng dụng và phần mềm nguồn mở",
+                        "Chủ đề 2: Kiến trúc bên trong máy tính (CPU, bộ nhớ, cổng logic)",
+                        "Chủ đề 3: Lưu trữ trực tuyến, tìm kiếm nâng cao và giao tiếp an toàn trên mạng"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Cơ sở dữ liệu (CSDL) & Ngôn ngữ SQL",
+                    lessons: [
+                        "Chủ đề 4: Khái niệm Cơ sở dữ liệu và Hệ quản trị CSDL",
+                        "Chủ đề 5: Mô hình CSDL quan hệ (Bảng, Khóa chính, Khóa ngoài, Liên kết)",
+                        "Chủ đề 6: Ngôn ngữ truy vấn SQL cơ bản (SELECT, WHERE, JOIN, GROUP BY)",
+                        "Chủ đề 7: Thiết kế, cập nhật dữ liệu và bảo mật hệ CSDL"
+                    ]
+                }
+            ],
+            "ECO": [
+                {
+                    chapter: "Phần 1: Giáo dục kinh tế",
+                    lessons: [
+                        "Chủ đề 1: Cạnh tranh trong nền kinh tế thị trường",
+                        "Chủ đề 2: Quy luật cung - cầu trong nền kinh tế thị trường",
+                        "Chủ đề 3: Lạm phát và các biện pháp kiểm soát lạm phát",
+                        "Chủ đề 4: Thất nghiệp và giải pháp giải quyết việc làm",
+                        "Chủ đề 5: Thị trường lao động và định hướng việc làm",
+                        "Chủ đề 6: Ý tưởng, cơ hội kinh doanh và năng lực của người kinh doanh",
+                        "Chủ đề 7: Đạo đức kinh doanh và văn hóa tiêu dùng"
+                    ]
+                },
+                {
+                    chapter: "Phần 2: Giáo dục pháp luật",
+                    lessons: [
+                        "Chủ đề 8: Quyền bình đẳng của công dân trước pháp luật",
+                        "Chủ đề 9: Bình đẳng giới và bình đẳng giữa các dân tộc, tôn giáo",
+                        "Chủ đề 10: Các quyền dân chủ cơ bản của công dân",
+                        "Chủ đề 11: Các quyền tự do cơ bản của công dân"
+                    ]
+                }
+            ]
+        },
+
+        // ====================================================================
+        // KHỐI 12
+        // ====================================================================
+        "12": {
+            "BIO": [
+                {
+                    chapter: "Chuyên đề 1: Di truyền học phân tử",
+                    lessons: [
+                        "Chủ đề 1: Cấu trúc DNA và cơ chế tái bản DNA",
+                        "Chủ đề 2: Gene, quá trình phiên mã, dịch mã và hệ gene",
+                        "Chủ đề 3: Điều hòa biểu hiện gene (Mô hình Operon Lac)",
+                        "Chủ đề 4: Đột biến gene và Công nghệ gene"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Di truyền nhiễm sắc thể & Quy luật di truyền",
+                    lessons: [
+                        "Chủ đề 5: Cấu trúc nhiễm sắc thể và đột biến cấu trúc, số lượng NST",
+                        "Chủ đề 6: Quy luật di truyền Mendel và mở rộng học thuyết Mendel",
+                        "Chủ đề 7: Di truyền liên kết gene, hoán vị gene và di truyền giới tính",
+                        "Chủ đề 8: Di truyền ngoài nhân và sự tương tác giữa kiểu gene với môi trường",
+                        "Chủ đề 9: Di truyền học quần thể và Di truyền học người"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 3: Tiến hóa & Sinh thái học",
+                    lessons: [
+                        "Chủ đề 10: Bằng chứng tiến hóa, học thuyết Darwin và thuyết tiến hóa hiện đại",
+                        "Chủ đề 11: Loài, cơ chế hình thành loài mới và lịch sử phát triển sinh giới",
+                        "Chủ đề 12: Môi trường sống, quần thể sinh vật và quần xã sinh vật",
+                        "Chủ đề 13: Hệ sinh thái, dòng năng lượng, chu trình sinh địa hóa và bảo vệ sinh quyển"
+                    ]
+                }
+            ],
+            "HIST": [
+                {
+                    chapter: "Chuyên đề 1: Thế giới trong và sau Chiến tranh lạnh & ASEAN",
+                    lessons: [
+                        "Chủ đề 1: Tổ chức Liên hợp quốc và vai trò duy trì hòa bình",
+                        "Chủ đề 2: Trật tự hai cực I-an-ta trong Chiến tranh lạnh",
+                        "Chủ đề 3: Trật tự thế giới đa cực sau Chiến tranh lạnh",
+                        "Chủ đề 4: Quá trình hình thành, phát triển của ASEAN và Cộng đồng ASEAN"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Cách mạng Việt Nam từ năm 1945 đến nay",
+                    lessons: [
+                        "Chủ đề 5: Cách mạng tháng Tám năm 1945",
+                        "Chủ đề 6: Cuộc kháng chiến chống thực dân Pháp (1945 - 1954)",
+                        "Chủ đề 7: Cuộc kháng chiến chống Mỹ, cứu nước (1954 - 1975)",
+                        "Chủ đề 8: Đấu tranh bảo vệ Tổ quốc từ sau tháng 4/1975 đến nay"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 3: Công cuộc Đổi mới, Đối ngoại & Hồ Chí Minh",
+                    lessons: [
+                        "Chủ đề 9: Đường lối và thành tựu công cuộc Đổi mới từ năm 1986 đến nay",
+                        "Chủ đề 10: Hoạt động đối ngoại của Việt Nam từ đầu thế kỉ XX đến nay",
+                        "Chủ đề 11: Tiểu sử, sự nghiệp cách mạng và di sản của Chủ tịch Hồ Chí Minh"
+                    ]
+                }
+            ],
+            "GEO": [
+                {
+                    chapter: "Chuyên đề 1: Địa lí tự nhiên & Dân cư Việt Nam",
+                    lessons: [
+                        "Chủ đề 1: Vị trí địa lí và phạm vi lãnh thổ Việt Nam",
+                        "Chủ đề 2: Thiên nhiên nhiệt đới ẩm gió mùa",
+                        "Chủ đề 3: Sự phân hóa đa dạng của thiên nhiên Việt Nam",
+                        "Chủ đề 4: Sử dụng hợp lí tài nguyên thiên nhiên và phòng chống thiên tai",
+                        "Chủ đề 5: Dân số, lao động, việc làm và đô thị hóa ở Việt Nam"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Địa lí các ngành kinh tế Việt Nam",
+                    lessons: [
+                        "Chủ đề 6: Chuyển dịch cơ cấu kinh tế Việt Nam",
+                        "Chủ đề 7: Phát triển ngành Nông nghiệp, Lâm nghiệp và Thủy sản",
+                        "Chủ đề 8: Phát triển các ngành Công nghiệp trọng điểm",
+                        "Chủ đề 9: Phát triển ngành Giao thông vận tải, Thương mại và Du lịch"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 3: Địa lí các vùng kinh tế & Biển đảo",
+                    lessons: [
+                        "Chủ đề 10: Vùng Trung du và miền núi Bắc Bộ & Vùng Đồng bằng sông Hồng",
+                        "Chủ đề 11: Bắc Trung Bộ, Duyên hải Nam Trung Bộ và Tây Nguyên",
+                        "Chủ đề 12: Vùng Đông Nam Bộ & Vùng Đồng bằng sông Cửu Long",
+                        "Chủ đề 13: Các vùng kinh tế trọng điểm và phát triển kinh tế biển đảo gắn với an ninh quốc phòng"
+                    ]
+                }
+            ],
+            "IT": [
+                {
+                    chapter: "Chuyên đề 1: Trí tuệ nhân tạo (AI) & Mạng máy tính",
+                    lessons: [
+                        "Chủ đề 1: Giới thiệu Trí tuệ nhân tạo (AI) và ứng dụng thực tiễn",
+                        "Chủ đề 2: Thiết bị mạng (Switch, Router, Access Point) và kết nối mạng",
+                        "Chủ đề 3: Giao thức mạng TCP/IP và chia sẻ tài nguyên mạng",
+                        "Chủ đề 4: Giữ gìn tính nhân văn và ứng xử chuẩn mực trong không gian số"
+                    ]
+                },
+                {
+                    chapter: "Chuyên đề 2: Thiết kế trang Web (HTML & CSS) & Hướng nghiệp",
+                    lessons: [
+                        "Chủ đề 5: Cấu trúc trang HTML và các thẻ định dạng văn bản, danh sách, bảng",
+                        "Chủ đề 6: Tạo liên kết, chèn đa phương tiện và thiết kế biểu mẫu (Form) HTML",
+                        "Chủ đề 7: Định dạng giao diện với CSS (Bộ chọn, Màu sắc, Box Model, Bố cục)",
+                        "Chủ đề 8: Định hướng nhóm nghề Dịch vụ và Quản trị Công nghệ thông tin"
+                    ]
+                }
+            ],
+            "ECO": [
+                {
+                    chapter: "Phần 1: Giáo dục kinh tế",
+                    lessons: [
+                        "Chủ đề 1: Tăng trưởng kinh tế và phát triển kinh tế bền vững",
+                        "Chủ đề 2: Hội nhập kinh tế quốc tế của Việt Nam",
+                        "Chủ đề 3: Bảo hiểm và hệ thống an sinh xã hội",
+                        "Chủ đề 4: Lập kế hoạch kinh doanh",
+                        "Chủ đề 5: Trách nhiệm xã hội của doanh nghiệp",
+                        "Chủ đề 6: Quản lí thu, chi trong gia đình"
+                    ]
+                },
+                {
+                    chapter: "Phần 2: Giáo dục pháp luật",
+                    lessons: [
+                        "Chủ đề 7: Quyền và nghĩa vụ của công dân trong kinh doanh và nộp thuế",
+                        "Chủ đề 8: Quyền và nghĩa vụ về sở hữu tài sản, tôn trọng tài sản và bảo vệ môi trường",
+                        "Chủ đề 9: Quyền và nghĩa vụ về hôn nhân, gia đình, học tập và chăm sóc sức khỏe",
+                        "Chủ đề 10: Một số vấn đề cơ bản của Pháp luật quốc tế (Công pháp quốc tế, Luật Biển 1982, WTO)"
+                    ]
+                }
+            ]
+        }
+    };
+
+    window.SNOTE_CATALOG = window.SNOTE_CATALOG || {};
+    Object.keys(THPT_EXTRA_CATALOG).forEach(function(g) {
+        if (!window.SNOTE_CATALOG[g]) window.SNOTE_CATALOG[g] = {};
+        Object.keys(THPT_EXTRA_CATALOG[g]).forEach(function(subj) {
+            if (!window.SNOTE_CATALOG[g][subj]) {
+                window.SNOTE_CATALOG[g][subj] = THPT_EXTRA_CATALOG[g][subj];
+            }
+        });
+    });
+})();
