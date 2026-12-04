@@ -207,6 +207,16 @@
             #right-panel.matrix-desktop-hidden { display: none !important; }
         }
         @media (max-width: 767px) { .desktop-toolbar { display: none !important; } }
+        /* Nâng cấp UX Phòng thi (Tương thích iOS 12) */
+        body.eye-care-mode #exam-scroll-area { background-color: #f4ecd8 !important; }
+        body.eye-care-mode .paper-bg { background-color: #fdf8ec !important; background-image: radial-gradient(#dfd3b8 1.2px, transparent 1.2px) !important; border-color: #e6d8b8 !important; }
+        #questions-container.font-scale-sm { font-size: 90%; }
+        #questions-container.font-scale-lg .text-\[14px\], #questions-container.font-scale-lg .text-\[15px\] { font-size: 17px !important; line-height: 1.65 !important; }
+        #questions-container.font-scale-xl .text-\[14px\], #questions-container.font-scale-xl .text-\[15px\] { font-size: 19px !important; line-height: 1.7 !important; }
+        .matrix-row-active { background-color: #eff6ff !important; border-left: 3px solid #2563eb !important; }
+        @media (max-width: 767px) {
+            #arena-utility-items:not(.mobile-open) { display: none !important; }
+        }
     </style>
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col relative text-slate-800" oncontextmenu="return false;">
@@ -324,10 +334,13 @@
                     <p class="font-mono font-black text-xl md:text-2xl text-rose-600 leading-none" id="exam-timer">00:00</p>
                 </div>
                 <div id="header-actions" class="flex space-x-2">
-                    <button type="button" onclick="ArenaEngine.confirmSubmit()" class="bg-slate-800 hover:bg-black text-white px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-[11px] md:text-xs font-bold shadow-md transition active:scale-95 flex items-center space-x-1.5">📥 <span class="hidden xl:inline">Nộp Bài</span></button>
+                    <button type="button" onclick="ArenaEngine.confirmSubmit()" class="bg-slate-800 hover:bg-black text-white px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-[11px] md:text-xs font-bold shadow-md transition active:scale-95 flex items-center space-x-1.5">📥 <span class="hidden sm:inline">Nộp Bài</span></button>
                 </div>
             </div>
         </header>
+        <div id="exam-time-progress-wrap" class="w-full h-1 bg-slate-200 shrink-0 overflow-hidden">
+            <div id="exam-time-progress-bar" class="h-full bg-blue-600 transition-all duration-1000" style="width: 100%;"></div>
+        </div>
 
         <div class="flex-1 flex overflow-hidden w-full relative" id="exam-main-layout">
             <div class="flex-1 overflow-y-auto p-3 md:p-4 lg:p-8 pb-32 transition-all duration-300 custom-scrollbar relative bg-slate-100/50" id="exam-scroll-area">
@@ -337,7 +350,8 @@
                 <!-- KHUNG GHIM NGỮ LIỆU ĐỌC HIỂU (VĂN / TIẾNG ANH) -->
                 <div id="pinned-passage-dock" style="display: none;" class="hidden max-w-4xl mx-auto mb-5 bg-white border-2 border-blue-400 rounded-2xl shadow-xl sticky top-0 z-20 overflow-hidden"></div>
                 <div id="review-competency-banner" class="hidden max-w-4xl mx-auto mb-6 bg-white border-2 border-indigo-200 rounded-2xl p-4 md:p-5 shadow-md space-y-2.5"></div>
-                
+                <div id="quick-section-jump" class="hidden max-w-4xl mx-auto mb-4 flex flex-wrap items-center"></div>
+
                 <div class="max-w-4xl mx-auto space-y-6 md:space-y-8" id="questions-container"></div>
                 
                 <div id="pagination-controls" style="display: none;" class="hidden flex justify-between max-w-4xl mx-auto mt-6 bg-white p-3 md:p-4 rounded-2xl shadow-sm border border-slate-200">
@@ -1811,6 +1825,7 @@
                     } else {
                         const tEl = document.getElementById('exam-timer');
                         if (tEl) tEl.innerText = `${String(Math.floor(diff / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
+                        if (typeof ArenaProUX !== 'undefined') ArenaProUX.updateTimeBar(diff);
                         if (diff <= 300 && !this.warned5Min) {
                             this.warned5Min = true;
                             if (tEl) tEl.classList.add('animate-pulse');
@@ -2265,7 +2280,7 @@
                         } else {
                             let itemHTML = `<div class="py-1.5 lg:py-2 border-b border-slate-100 px-1.5 lg:px-2 flex items-center justify-between" id="mat-q-${q.id}"><span class="font-black text-[11px] lg:text-[12px] text-slate-700 w-14 lg:w-16 cursor-pointer hover:text-blue-600 shrink-0 flex items-center" ${jumpAttr}>${qFullLbl}:${flagSpan}</span>`;
                             if (q.type === 'short') { let dis = this.isSubmitted ? 'disabled style="cursor: not-allowed;"' : ''; itemHTML += `<input type="text" ${dis} oninput="ArenaEngine.inputShort('${q.id}', this.value)" id="mat-short-${q.id}" class="flex-1 w-full min-w-0 max-w-[150px] border border-slate-300 rounded px-1.5 lg:px-2 py-1 text-[11px] font-bold text-blue-700 focus:border-blue-500 outline-none text-center shadow-inner ml-1.5 lg:ml-2" placeholder="...">`; }
-                            else { itemHTML += `<span class="flex-1 text-center text-[9px] lg:text-[10px] text-slate-400 italic font-medium ml-1.5">${ent.isNoi ? 'Thu âm bên tờ đề' : 'Làm bên tờ đề'}</span>`; }
+                            else { itemHTML += `<span id="mat-essay-status-${q.id}" class="flex-1 text-center text-[9px] lg:text-[10px] text-slate-400 italic font-medium ml-1.5">${ent.isNoi ? 'Thu âm bên tờ đề' : 'Chưa viết'}</span>`; }
                             itemHTML += `</div>`;
                             return itemHTML;
                         }
@@ -2375,6 +2390,17 @@
                     }
                 } else if (q.type === 'essay') {
                     const val = this.answers[q.id] || ""; const inInp = document.getElementById(`in-essay-${q.id}`); if (inInp && inInp.value !== val) inInp.value = val;
+                    const matSt = document.getElementById(`mat-essay-status-${q.id}`);
+                    if (matSt) {
+                        const words = String(val).trim() ? String(val).trim().split(/\s+/).length : 0;
+                        if (words > 0) {
+                            matSt.className = 'flex-1 text-center text-[9px] lg:text-[10px] text-emerald-700 font-black ml-1.5 bg-emerald-50 rounded px-1 py-0.5';
+                            matSt.innerText = '✓ Đã viết (' + words + ' từ)';
+                        } else {
+                            matSt.className = 'flex-1 text-center text-[9px] lg:text-[10px] text-slate-400 italic font-medium ml-1.5';
+                            matSt.innerText = 'Chưa viết';
+                        }
+                    }
                 }
             },
             selectSingle(qId, aIdx) { if(this.isSubmitted) return; this.answers[qId] = parseInt(aIdx); this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
@@ -2927,9 +2953,15 @@
         };
     </script>
 
-    <div class="fixed bottom-6 left-4 md:left-6 z-40 flex flex-col space-y-3">
-        <button onclick="document.body.classList.toggle('font-times')" class="bg-slate-700 text-white w-12 h-12 md:w-14 md:h-14 rounded-full shadow-xl flex items-center justify-center text-xl md:text-2xl hover:scale-110 transition-transform font-serif" title="Bật/Tắt Font thi thật">T</button>
-        <button onclick="document.getElementById('scratchpad').style.display='flex'; setTimeout(() => resizeCanvas(), 100);" class="bg-indigo-600 text-white w-12 h-12 md:w-14 md:h-14 rounded-full shadow-xl flex items-center justify-center text-xl md:text-2xl hover:scale-110 transition-transform" title="Mở Nháp điện tử">✍️</button>
+    <div id="arena-utility-dock" class="fixed bottom-6 left-3 z-40 flex flex-col items-center">
+        <div id="arena-utility-items" class="flex flex-col items-center bg-slate-900/90 text-white p-1.5 rounded-full shadow-2xl border border-white/20 space-y-1.5 mb-2 md:mb-0">
+            <button type="button" onclick="ArenaProUX.changeFont(-1)" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-[11px] font-black transition" title="Thu nhỏ cỡ chữ">A-</button>
+            <button type="button" onclick="ArenaProUX.changeFont(1)" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-xs font-black transition" title="Phóng to cỡ chữ">A+</button>
+            <button type="button" id="btn-ux-font" onclick="ArenaProUX.toggleTimesFont()" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm font-serif font-bold transition" title="Bật/Tắt Font thi thật">T</button>
+            <button type="button" id="btn-ux-eyecare" onclick="ArenaProUX.toggleEyeCare()" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm transition" title="Chế độ giấy vàng bảo vệ mắt">👁️</button>
+            <button type="button" onclick="document.getElementById('scratchpad').style.display='flex'; setTimeout(function() { resizeCanvas(); }, 100); document.getElementById('arena-utility-items').classList.remove('mobile-open');" class="w-8 h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-sm font-black shadow transition" title="Mở Nháp điện tử">✍️</button>
+        </div>
+        <button type="button" id="btn-toggle-utility" onclick="document.getElementById('arena-utility-items').classList.toggle('mobile-open');" class="md:hidden w-12 h-12 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white shadow-2xl border-2 border-white flex items-center justify-center text-lg transition active:scale-90" title="Tiện ích phòng thi">🛠️</button>
     </div>
 
     <div id="scratchpad" style="display: none;" class="fixed bottom-20 md:bottom-24 left-4 md:left-6 z-50 bg-white border-2 border-indigo-200 shadow-2xl rounded-2xl p-3 w-[90vw] md:w-96 h-80 md:h-96 flex-col">
@@ -3614,6 +3646,136 @@ var ArenaSimilarDrill = {
                 }
             }
         };
+    </script>
+    <script>
+        // ====================================================================
+        // MODULE NÂNG CẤP UX PHÒNG THI (TIME BAR, QUICK JUMP, PHÍM TẮT | iOS 12 SAFE)
+        // ====================================================================
+        var ArenaProUX = {
+            fontLevel: 0, // -1: nhỏ, 0: chuẩn, 1: lớn, 2: rất lớn
+
+            changeFont: function(delta) {
+                this.fontLevel = Math.max(-1, Math.min(2, this.fontLevel + delta));
+                var box = document.getElementById('questions-container');
+                if (!box) return;
+                box.classList.remove('font-scale-sm', 'font-scale-lg', 'font-scale-xl');
+                if (this.fontLevel === -1) box.classList.add('font-scale-sm');
+                else if (this.fontLevel === 1) box.classList.add('font-scale-lg');
+                else if (this.fontLevel === 2) box.classList.add('font-scale-xl');
+                var labels = { '-1': 'Nhỏ', '0': 'Chuẩn', '1': 'Lớn', '2': 'Rất lớn' };
+                Utils.toast('Cỡ chữ đề thi: ' + (labels[String(this.fontLevel)] || 'Chuẩn'), 'info');
+            },
+
+            toggleTimesFont: function() {
+                var on = document.body.classList.toggle('font-times');
+                var btn = document.getElementById('btn-ux-font');
+                if (btn) btn.className = on
+                    ? 'w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-serif font-bold transition'
+                    : 'w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm font-serif font-bold transition';
+            },
+
+            toggleEyeCare: function() {
+                var on = document.body.classList.toggle('eye-care-mode');
+                var btn = document.getElementById('btn-ux-eyecare');
+                if (btn) btn.className = on
+                    ? 'w-8 h-8 rounded-full bg-amber-500 text-slate-900 flex items-center justify-center text-sm transition'
+                    : 'w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm transition';
+                Utils.toast(on ? '👁️ Đã bật nền giấy vàng dịu mắt' : 'Đã tắt chế độ bảo vệ mắt', 'info');
+            },
+
+            updateTimeBar: function(remainSec) {
+                var bar = document.getElementById('exam-time-progress-bar');
+                if (!bar || !ArenaEngine.roomData) return;
+                var totalSec = (Number(ArenaEngine.roomData.durationMinutes) || 45) * 60;
+                var pct = totalSec > 0 ? Math.max(0, Math.min(100, (remainSec / totalSec) * 100)) : 0;
+                bar.style.width = pct.toFixed(1) + '%';
+                if (remainSec <= 300) {
+                    bar.className = 'h-full bg-rose-600 transition-all duration-1000';
+                } else if (remainSec <= 900) {
+                    bar.className = 'h-full bg-amber-500 transition-all duration-1000';
+                } else {
+                    bar.className = 'h-full bg-blue-600 transition-all duration-1000';
+                }
+            },
+
+            renderSectionJump: function() {
+                var bar = document.getElementById('quick-section-jump');
+                if (!bar || typeof ArenaEngine === 'undefined') return;
+                var plan = ArenaEngine.getSectionPlan();
+                if (!plan || !plan.groups || plan.groups.length <= 1 || ArenaEngine.layoutMode === 'single') {
+                    bar.classList.add('hidden');
+                    return;
+                }
+                bar.innerHTML = plan.groups.map(function(grp) {
+                    if (!grp.entries || !grp.entries.length) return '';
+                    var firstQId = grp.entries[0].q.id;
+                    var firstIdx = grp.entries[0].rawIdx;
+                    var shortTitle = grp.heading.length > 28 ? (grp.heading.slice(0, 28) + '...') : grp.heading;
+                    return '<button type="button" onclick="ArenaEngine.jumpToQuestionFromMatrix(\'' + firstQId + '\', ' + firstIdx + ')" class="mr-2 mb-2 px-3 py-1.5 rounded-xl bg-white hover:bg-blue-600 hover:text-white border border-slate-200 text-slate-700 text-[11px] font-black shadow-sm transition">' +
+                        Utils.escapeHTML(shortTitle) + ' <span class="opacity-70">(' + grp.entries.length + ')</span></button>';
+                }).join('');
+                bar.classList.remove('hidden');
+            },
+
+            highlightMatrixRow: function(qId) {
+                document.querySelectorAll('.matrix-row-active').forEach(function(el) {
+                    el.classList.remove('matrix-row-active');
+                });
+                var row = document.getElementById('mat-q-' + qId);
+                if (row) row.classList.add('matrix-row-active');
+            },
+
+            initHooks: function() {
+                if (typeof ArenaEngine === 'undefined') return;
+                var self = this;
+
+                var origRenderQ = ArenaEngine.renderQuestions.bind(ArenaEngine);
+                ArenaEngine.renderQuestions = function() {
+                    origRenderQ();
+                    self.renderSectionJump();
+                };
+
+                var origApplyLayout = ArenaEngine.applyLayout.bind(ArenaEngine);
+                ArenaEngine.applyLayout = function() {
+                    origApplyLayout();
+                    self.renderSectionJump();
+                    if (ArenaEngine.layoutMode === 'single' && ArenaEngine.examData[ArenaEngine.currentIndex]) {
+                        self.highlightMatrixRow(ArenaEngine.examData[ArenaEngine.currentIndex].id);
+                    }
+                };
+
+                var origJump = ArenaEngine.jumpToQuestionFromMatrix.bind(ArenaEngine);
+                ArenaEngine.jumpToQuestionFromMatrix = function(qId, rawIdx) {
+                    origJump(qId, rawIdx);
+                    self.highlightMatrixRow(qId);
+                };
+
+                // Phím tắt làm bài tốc độ (A/B/C/D, 1-4, ←/→, F) khi ở chế độ Từng Câu
+                document.addEventListener('keydown', function(e) {
+                    var examScr = document.getElementById('exam-screen');
+                    if (!examScr || examScr.style.display === 'none' || ArenaEngine.isSubmitted) return;
+                    var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+                    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+                    if (ArenaEngine.layoutMode !== 'single') return;
+
+                    var curQ = ArenaEngine.examData[ArenaEngine.currentIndex];
+                    if (!curQ) return;
+
+                    if (e.key === 'ArrowRight') { e.preventDefault(); ArenaEngine.nextQuestion(); }
+                    else if (e.key === 'ArrowLeft') { e.preventDefault(); ArenaEngine.prevQuestion(); }
+                    else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); ArenaEngine.toggleFlag(curQ.id); }
+                    else if (curQ.type === 'single') {
+                        var map = { 'a': 0, '1': 0, 'b': 1, '2': 1, 'c': 2, '3': 2, 'd': 3, '4': 3 };
+                        var k = String(e.key || '').toLowerCase();
+                        if (map[k] !== undefined && curQ.a && map[k] < curQ.a.length) {
+                            e.preventDefault();
+                            ArenaEngine.selectSingle(curQ.id, map[k]);
+                        }
+                    }
+                });
+            }
+        };
+        ArenaProUX.initHooks();
     </script>
 </body>
 </html>
