@@ -199,11 +199,15 @@
             width: 100%;
             max-width: 100%;
         }
-        @media (max-width: 767px) {
+        @media (max-width: 1023px) {
             #tab-users table,
             #tab-grading table,
-            #tab-exam-results table {
-                min-width: 640px !important;
+            #tab-exam-results table,
+            #tab-snote-qa table {
+                min-width: 680px !important;
+            }
+            #tab-rooms table {
+                min-width: 860px !important;
             }
             #tab-users th,
             #tab-users td {
@@ -211,6 +215,24 @@
                 padding-left: 12px !important;
                 padding-right: 12px !important;
             }
+            #tab-rooms th,
+            #tab-rooms td {
+                padding-left: 12px !important;
+                padding-right: 12px !important;
+            }
+        }
+        /* Chế độ thu gọn Sidebar (Icon Rail) cho PC & iPad ngang - Tương thích iOS 12 */
+        @media (min-width: 1024px) {
+            #admin-sidebar.sidebar-collapsed { width: 72px !important; }
+            #admin-sidebar.sidebar-collapsed .nav-label,
+            #admin-sidebar.sidebar-collapsed .nav-group-title,
+            #admin-sidebar.sidebar-collapsed .sidebar-brand-text,
+            #admin-sidebar.sidebar-collapsed .sidebar-footer-text { display: none !important; }
+            #admin-sidebar.sidebar-collapsed .nav-btn { justify-content: center !important; padding-left: 0 !important; padding-right: 0 !important; }
+            #admin-sidebar.sidebar-collapsed .nav-badge { position: absolute; top: 4px; right: 6px; padding: 1px 5px; font-size: 9px; margin-left: 0 !important; }
+            #admin-sidebar.sidebar-collapsed .sidebar-header-box { justify-content: center !important; padding-left: 8px !important; padding-right: 8px !important; }
+            #admin-sidebar.sidebar-collapsed .sidebar-brand-logo { display: none !important; }
+            #admin-sidebar.sidebar-collapsed .sidebar-footer-btn { justify-content: center !important; padding-left: 0 !important; padding-right: 0 !important; }
         }
     </style>
 </head>
@@ -246,65 +268,73 @@
     <div id="admin-sidebar-overlay" onclick="AdminEngine.toggleSidebar(false)" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-40 hidden lg:hidden transition-opacity"></div>
 
     <!-- SIDEBAR -->
-    <aside id="admin-sidebar" class="fixed lg:relative top-0 bottom-0 left-0 z-50 w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 border-r border-slate-800 shadow-2xl lg:shadow-xl transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out h-full">
-        <div class="h-14 md:h-16 flex items-center justify-between px-5 border-b border-slate-800 shrink-0">
-            <div class="flex items-center space-x-2">
-                <span class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white text-base font-black shadow-md">⚡</span>
-                <div>
-                    <h1 class="text-white font-black text-sm tracking-wider uppercase leading-none">EduMaster</h1>
+    <aside id="admin-sidebar" class="fixed lg:relative top-0 bottom-0 left-0 z-50 w-64 bg-slate-900 text-slate-300 flex flex-col shrink-0 border-r border-slate-800 shadow-2xl lg:shadow-xl transform -translate-x-full lg:translate-x-0 transition-all duration-300 ease-in-out h-full">
+        <div class="sidebar-header-box h-14 md:h-16 flex items-center justify-between px-4 border-b border-slate-800 shrink-0">
+            <div class="flex items-center space-x-2.5 min-w-0">
+                <span class="sidebar-brand-logo w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white text-base font-black shadow-md shrink-0">⚡</span>
+                <div class="sidebar-brand-text min-w-0">
+                    <h1 class="text-white font-black text-sm tracking-wider uppercase leading-none truncate">EduMaster</h1>
                     <span class="text-[10px] text-blue-400 font-bold uppercase tracking-widest">Admin Control</span>
                 </div>
             </div>
-            <button type="button" onclick="AdminEngine.toggleSidebar(false)" class="lg:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center font-black text-sm">✕</button>
+            <button type="button" id="btn-collapse-sidebar" onclick="AdminEngine.toggleSidebarCollapse()" class="hidden lg:flex w-7 h-7 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white items-center justify-center font-black text-xs transition shrink-0" title="Thu gọn / Mở rộng Menu">«</button>
+            <button type="button" onclick="AdminEngine.toggleSidebar(false)" class="lg:hidden w-8 h-8 rounded-lg bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center font-black text-sm shrink-0">✕</button>
         </div>
 
-        <nav class="flex-1 p-4 space-y-1.5 overflow-y-auto custom-scrollbar">
-            <button onclick="AdminEngine.switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition bg-blue-600 text-white shadow-md">
-                <span>📊</span> Tổng Quan Hệ Thống
+        <nav class="flex-1 p-3 space-y-1 overflow-y-auto custom-scrollbar">
+            <p class="nav-group-title px-3 pt-1 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-500">Tổng quan & Khảo thí</p>
+            <button type="button" onclick="AdminEngine.switchTab('dashboard')" id="nav-dashboard" title="Tổng Quan Hệ Thống" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition bg-blue-600 text-white shadow-md">
+                <span class="text-sm shrink-0">📊</span>
+                <span class="nav-label ml-2.5 truncate">Tổng Quan</span>
             </button>
-            
-            <button onclick="AdminEngine.switchTab('users')" id="nav-users" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white">
-                <span>👥</span> Quản Lý Tài Khoản
-                <span class="ml-auto bg-blue-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black" id="badge-users">0</span>
+            <button type="button" onclick="AdminEngine.switchTab('rooms')" id="nav-rooms" title="Quản Lý Kho Đề Thi" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
+                <span class="text-sm shrink-0">🏫</span>
+                <span class="nav-label ml-2.5 truncate">Kho Đề Thi</span>
+            </button>
+            <button type="button" onclick="AdminEngine.switchTab('builder')" id="nav-builder" title="Tạo Đề & Xuất File" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
+                <span class="text-sm shrink-0">✍️</span>
+                <span class="nav-label ml-2.5 truncate">Soạn & Xuất Đề</span>
             </button>
 
-            <button onclick="AdminEngine.switchTab('rooms')" id="nav-rooms" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white">
-                <span>🏫</span> Quản Lý Kho Đề Thi
+            <p class="nav-group-title px-3 pt-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-500">Chấm bài & Học sinh</p>
+            <button type="button" onclick="AdminEngine.switchTab('grading')" id="nav-grading" title="Chấm Bài & Phúc Khảo" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
+                <span class="text-sm shrink-0">📝</span>
+                <span class="nav-label ml-2.5 truncate">Chấm & Phúc Khảo</span>
+                <span class="nav-badge ml-auto bg-amber-500 text-slate-900 text-[10px] px-2 py-0.5 rounded-full font-black shrink-0" id="badge-pending">0</span>
             </button>
-            <button onclick="AdminEngine.switchTab('builder')" id="nav-builder" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white">
-                <span>✍️</span> Tạo Đề & Xuất File
+            <button type="button" onclick="AdminEngine.switchTab('proctor')" id="nav-proctor" title="Giám Sát & Vi Phạm" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
+                <span class="text-sm shrink-0">🔴</span>
+                <span class="nav-label ml-2.5 truncate">Giám Sát Vi Phạm</span>
+                <span class="nav-badge ml-auto bg-rose-500/20 border border-rose-500/40 text-rose-400 text-[10px] px-2 py-0.5 rounded-full font-black shrink-0" id="badge-cheat">0</span>
             </button>
-            <button onclick="AdminEngine.switchTab('proctor')" id="nav-proctor" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white">
-                <span>🔴</span> Giám Sát & Vi Phạm
-                <span class="ml-auto bg-rose-500/20 border border-rose-500/40 text-rose-400 text-[10px] px-2 py-0.5 rounded-full font-black" id="badge-cheat">0</span>
+            <button type="button" onclick="AdminEngine.switchTab('users')" id="nav-users" title="Quản Lý Tài Khoản" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
+                <span class="text-sm shrink-0">👥</span>
+                <span class="nav-label ml-2.5 truncate">Tài Khoản HS</span>
+                <span class="nav-badge ml-auto bg-blue-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0" id="badge-users">0</span>
             </button>
-            <button onclick="AdminEngine.switchTab('grading')" id="nav-grading" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white">
-                <span>📝</span> Chấm Bài & Phúc Khảo
-                <span class="ml-auto bg-amber-500 text-slate-900 text-[10px] px-2 py-0.5 rounded-full font-black" id="badge-pending">0</span>
+
+            <p class="nav-group-title px-3 pt-3 pb-1 text-[9px] font-black uppercase tracking-widest text-slate-500">Hệ sinh thái</p>
+            <button type="button" onclick="AdminEngine.switchTab('exam-results')" id="nav-exam-results" title="Kết Quả EduMaster" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
+                <span class="text-sm shrink-0">🎮</span>
+                <span class="nav-label ml-2.5 truncate">KQ EduMaster</span>
+                <span class="nav-badge ml-auto bg-indigo-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0" id="badge-exam-results">0</span>
             </button>
-            <button onclick="AdminEngine.switchTab('exam-results')" id="nav-exam-results" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white">
-                <span>🎮</span> Kết Quả EduMaster
-                <span class="ml-auto bg-indigo-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black" id="badge-exam-results">0</span>
-            </button>
-            <button onclick="AdminEngine.switchTab('snote-qa')" id="nav-snote-qa" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white">
-                <span>🛡️</span> S-Note QA & Lỗ Hổng
-                <span class="ml-auto bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black" id="badge-snote-qa">0</span>
+            <button type="button" onclick="AdminEngine.switchTab('snote-qa')" id="nav-snote-qa" title="S-Note QA & Lỗ Hổng" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
+                <span class="text-sm shrink-0">🛡️</span>
+                <span class="nav-label ml-2.5 truncate">S-Note QA</span>
+                <span class="nav-badge ml-auto bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0" id="badge-snote-qa">0</span>
             </button>
         </nav>
 
-        <div class="p-4 border-t border-slate-800 bg-slate-950/40 flex flex-col space-y-2">
-            <div class="flex items-center space-x-3">
-                <div class="w-9 h-9 bg-blue-600/30 border border-blue-400/40 rounded-xl flex items-center justify-center text-blue-300 font-black text-xs">GV</div>
-                <div class="truncate">
-                    <p class="text-xs font-bold text-white truncate">Hội Đồng Khảo Thí</p>
-                    <p class="text-[10px] text-emerald-400 font-semibold flex items-center space-x-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Arena Connected</p>
-                </div>
-            </div>
-            <a href="arena.html" target="_blank" class="w-full text-center py-2 bg-slate-800 hover:bg-slate-700 text-blue-400 hover:text-blue-300 font-bold text-[11px] rounded-lg transition mt-1 border border-slate-700 flex items-center justify-center space-x-1.5">
-                <span>🚀</span> Mở Live Arena Thí Sinh
+        <div class="p-3 border-t border-slate-800 bg-slate-950/40 flex flex-col space-y-1.5 shrink-0">
+            <a href="arena.html" target="_blank" title="Mở Live Arena Thí Sinh" class="sidebar-footer-btn w-full py-2 px-3 bg-slate-800 hover:bg-slate-700 text-blue-400 hover:text-blue-300 font-bold text-[11px] rounded-lg transition border border-slate-700 flex items-center justify-center">
+                <span>🚀</span><span class="sidebar-footer-text ml-1.5 truncate">Mở Live Arena</span>
             </a>
-            <button onclick="AdminEngine.logout()" class="w-full text-center py-2 bg-rose-900/50 hover:bg-rose-800 text-rose-300 hover:text-rose-100 font-bold text-[11px] rounded-lg transition mt-1 border border-rose-800/50">
-                Đăng Xuất
+            <button type="button" onclick="AdminEngine.clearAllSubmissions()" title="Dọn dẹp dữ liệu bài thi" class="sidebar-footer-btn w-full py-2 px-3 bg-slate-800/80 hover:bg-rose-900/60 text-slate-400 hover:text-rose-300 font-bold text-[11px] rounded-lg transition border border-slate-700/80 flex items-center justify-center">
+                <span>🗑️</span><span class="sidebar-footer-text ml-1.5 truncate">Xóa Dữ Liệu Thi</span>
+            </button>
+            <button type="button" onclick="AdminEngine.logout()" title="Đăng Xuất" class="sidebar-footer-btn w-full py-2 px-3 bg-rose-900/50 hover:bg-rose-800 text-rose-300 hover:text-rose-100 font-bold text-[11px] rounded-lg transition border border-rose-800/50 flex items-center justify-center">
+                <span>🚪</span><span class="sidebar-footer-text ml-1.5 truncate">Đăng Xuất</span>
             </button>
         </div>
     </aside>
@@ -314,20 +344,16 @@
         <header class="h-14 md:h-16 bg-white border-b border-slate-200 flex items-center justify-between px-3 sm:px-5 lg:px-8 shrink-0 shadow-sm">
             <div class="flex items-center space-x-2 sm:space-x-3 min-w-0">
                 <button type="button" onclick="AdminEngine.toggleSidebar()" class="lg:hidden w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center font-black text-lg shrink-0" title="Mở Menu">☰</button>
-                <h2 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wider sm:tracking-widest truncate" id="header-title">Bảng Tổng Quan Hệ thống</h2>
+                <h2 class="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wider sm:tracking-widest truncate" id="header-title">Bảng Tổng Quan Hệ Thống</h2>
                 <button type="button" onclick="AdminEngine.refreshAllData()" class="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-slate-100 transition shrink-0" title="Làm mới dữ liệu từ Arena">🔄</button>
             </div>
-            <div class="flex items-center space-x-2 sm:space-x-3 lg:space-x-5 shrink-0 ml-2">
-                <div class="hidden sm:flex text-xs font-bold text-slate-500 items-center space-x-1.5">
+            <div class="flex items-center space-x-2 sm:space-x-4 shrink-0 ml-2">
+                <div class="hidden sm:flex text-xs font-bold text-slate-500 items-center space-x-1.5 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                    <span class="hidden xl:inline">Đồng hồ khảo thí:</span>
                     <span id="server-time" class="text-blue-700 font-mono font-black">00:00:00</span>
                 </div>
-                <button type="button" onclick="AdminEngine.sendBroadcast()" class="text-[11px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2.5 sm:px-3 py-1.5 rounded-lg border border-blue-200 transition flex items-center space-x-1 shrink-0" title="Phát Thông Báo">
+                <button type="button" onclick="AdminEngine.sendBroadcast()" class="text-[11px] font-black text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg shadow-sm transition flex items-center space-x-1.5 shrink-0" title="Phát Thông Báo Tới Học Sinh">
                     <span>📢</span><span class="hidden md:inline">Phát Thông Báo</span>
-                </button>
-                <button type="button" onclick="AdminEngine.clearAllSubmissions()" class="text-[11px] font-bold text-rose-500 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg border border-rose-200 transition flex items-center space-x-1 shrink-0" title="Xóa Dữ Liệu Bài Thi">
-                    <span>🗑️</span><span class="hidden md:inline">Xóa Bài Thi</span>
                 </button>
             </div>
         </header>
@@ -335,93 +361,87 @@
         <div class="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-8 custom-scrollbar">
             
             <!-- 1. DASHBOARD OVERVIEW -->
-            <div id="tab-dashboard" class="tab-content active space-y-6">
+            <div id="tab-dashboard" class="tab-content active space-y-5">
                 <!-- THANH LỌC PHÒNG THI / LỚP & XUẤT EXCEL -->
-                <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between space-y-3 md:space-y-0">
+                <div class="bg-white px-4 py-3 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between space-y-2.5 md:space-y-0">
                     <div class="flex flex-wrap items-center">
-                        <span class="text-[11px] font-black uppercase tracking-wider text-slate-500 mr-3 mb-2 md:mb-0">🎯 Bộ lọc thống kê:</span>
-                        <select id="dash-filter-room" onchange="AdminEngine.onDashboardFilterChange()" class="mr-2 mb-2 md:mb-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-blue-500 max-w-[220px]">
+                        <span class="text-[11px] font-black uppercase tracking-wider text-slate-500 mr-2.5 mb-1.5 md:mb-0">🎯 Lọc:</span>
+                        <select id="dash-filter-room" onchange="AdminEngine.onDashboardFilterChange()" class="mr-2 mb-1.5 md:mb-0 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-blue-500 max-w-[220px]">
                             <option value="all">Tất cả Phòng thi</option>
                         </select>
-                        <select id="dash-filter-class" onchange="AdminEngine.onDashboardFilterChange()" class="mr-2 mb-2 md:mb-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
+                        <select id="dash-filter-class" onchange="AdminEngine.onDashboardFilterChange()" class="mr-2 mb-1.5 md:mb-0 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
                             <option value="all">Tất cả Lớp</option>
                         </select>
                     </div>
-                    <button type="button" onclick="AdminEngine.exportSubmissionsCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2 px-4 rounded-xl text-xs uppercase tracking-wider transition shadow-md flex items-center justify-center space-x-1.5 shrink-0">
+                    <button type="button" onclick="AdminEngine.exportSubmissionsCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2 px-4 rounded-xl text-xs uppercase tracking-wider transition shadow-sm flex items-center justify-center space-x-1.5 shrink-0">
                         <span>📥</span> <span>Xuất Bảng Điểm (.CSV)</span>
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                        <span class="text-[11px] font-black uppercase tracking-wider text-slate-400">Kho Đề Thi (data_arena)</span>
+                <!-- 4 THẺ KPI BẤM CHUYỂN NHANH (2x2 TRÊN IPAD DỌC/MOBILE, 4 CỘT TRÊN PC) -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <button type="button" onclick="AdminEngine.jumpFromKPI('rooms')" class="text-left bg-white hover:bg-blue-50/40 p-4 sm:p-5 rounded-2xl border border-slate-200/80 border-l-4 border-l-blue-600 shadow-sm transition flex flex-col justify-between">
+                        <span class="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400">🏫 Kho Đề Thi</span>
                         <div class="flex items-baseline justify-between mt-2">
-                            <span class="text-3xl font-black text-slate-800" id="stat-exams">0</span>
-                            <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">Đề thực tế</span>
+                            <span class="text-2xl sm:text-3xl font-black text-slate-800" id="stat-exams">0</span>
+                            <span class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">Xem kho →</span>
                         </div>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                        <span class="text-[11px] font-black uppercase tracking-wider text-slate-400">Tổng Lượt Bài Nộp</span>
+                    </button>
+                    <button type="button" onclick="AdminEngine.jumpFromKPI('recent')" class="text-left bg-white hover:bg-emerald-50/40 p-4 sm:p-5 rounded-2xl border border-slate-200/80 border-l-4 border-l-emerald-500 shadow-sm transition flex flex-col justify-between">
+                        <span class="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400">📥 Lượt Bài Nộp</span>
                         <div class="flex items-baseline justify-between mt-2">
-                            <span class="text-3xl font-black text-emerald-600" id="stat-submissions">0</span>
-                            <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Theo bộ lọc</span>
+                            <span class="text-2xl sm:text-3xl font-black text-emerald-600" id="stat-submissions">0</span>
+                            <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">Chi tiết ↓</span>
                         </div>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                        <span class="text-[11px] font-black uppercase tracking-wider text-slate-400">Cần Duyệt / Phúc Khảo</span>
+                    </button>
+                    <button type="button" onclick="AdminEngine.jumpFromKPI('pending')" class="text-left bg-white hover:bg-amber-50/50 p-4 sm:p-5 rounded-2xl border border-slate-200/80 border-l-4 border-l-amber-500 shadow-sm transition flex flex-col justify-between">
+                        <span class="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400">📝 Cần Duyệt</span>
                         <div class="flex items-baseline justify-between mt-2">
-                            <span class="text-3xl font-black text-amber-500" id="stat-pending">0</span>
-                            <span class="text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Chờ duyệt</span>
+                            <span class="text-2xl sm:text-3xl font-black text-amber-500" id="stat-pending">0</span>
+                            <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Chấm ngay →</span>
                         </div>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                        <span class="text-[11px] font-black uppercase tracking-wider text-slate-400">Cảnh Báo Gian Lận</span>
+                    </button>
+                    <button type="button" onclick="AdminEngine.jumpFromKPI('cheats')" class="text-left bg-white hover:bg-rose-50/50 p-4 sm:p-5 rounded-2xl border border-slate-200/80 border-l-4 border-l-rose-500 shadow-sm transition flex flex-col justify-between">
+                        <span class="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400">⚠️ Gian Lận</span>
                         <div class="flex items-baseline justify-between mt-2">
-                            <span class="text-3xl font-black text-rose-600" id="stat-cheats">0</span>
-                            <span class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">Chuyển tab</span>
+                            <span class="text-2xl sm:text-3xl font-black text-rose-600" id="stat-cheats">0</span>
+                            <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">Kiểm tra →</span>
                         </div>
-                    </div>
+                    </button>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                        <div class="flex justify-between items-center mb-4">
-                            <div>
-                                <h3 class="text-xs font-black uppercase tracking-widest text-slate-700">Phổ Điểm Thí Sinh Đã Nộp</h3>
-                                <p class="text-[11px] font-medium text-slate-400">Phân bổ điểm số theo thang điểm 10 (tự động cập nhật theo bộ lọc)</p>
-                            </div>
+                <!-- BIỂU ĐỒ -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="mb-3">
+                            <h3 class="text-xs font-black uppercase tracking-widest text-slate-700">Phổ Điểm Thí Sinh Đã Nộp</h3>
+                            <p class="text-[11px] font-medium text-slate-400">Phân bổ điểm số theo thang điểm 10 (tự động cập nhật theo bộ lọc)</p>
                         </div>
-                        <div class="h-64 relative">
+                        <div class="h-56 md:h-64 relative">
                             <canvas id="scoreChart"></canvas>
                         </div>
                     </div>
 
-                    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
-                        <h3 class="text-xs font-black uppercase tracking-widest text-slate-700 mb-2">Tỉ Lệ Hoàn Thành & Duyệt Bài</h3>
-                        <p class="text-[11px] font-medium text-slate-400 mb-4">Tiến độ công bố điểm cho học sinh</p>
-                        <div class="h-64 relative flex items-center justify-center">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+                        <h3 class="text-xs font-black uppercase tracking-widest text-slate-700 mb-1">Tỉ Lệ Hoàn Thành & Duyệt Bài</h3>
+                        <p class="text-[11px] font-medium text-slate-400 mb-3">Tiến độ công bố điểm cho học sinh</p>
+                        <div class="h-56 md:h-64 relative flex items-center justify-center">
                             <canvas id="statusChart"></canvas>
                         </div>
                     </div>
                 </div>
 
-                <!-- PHÂN TÍCH CÂU HỎI SAI NHIỀU NHẤT (ITEM ANALYSIS) -->
-                <div id="item-analysis-panel" class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4">
-                        <div>
-                            <h3 class="text-xs font-black uppercase tracking-widest text-slate-700">🔍 Top 5 Câu Hỏi Học Sinh Sai Nhiều Nhất</h3>
-                            <p class="text-[11px] font-medium text-slate-400">Thống kê tự động giúp giáo viên chữa bài trọng tâm trên lớp</p>
+                <!-- KHỐI 2 TAB GỌN GÀNG: LỊCH SỬ NỘP BÀI & TOP 5 CÂU SAI -->
+                <div id="dash-bottom-card" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <button type="button" id="dash-subtab-recent" onclick="AdminEngine.switchDashBottomTab('recent')" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white shadow-sm transition">🕒 Lịch Sử Nộp Bài</button>
+                            <button type="button" id="dash-subtab-analysis" onclick="AdminEngine.switchDashBottomTab('analysis')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition">🔍 Top 5 Câu Sai Nhiều</button>
                         </div>
-                        <span id="item-analysis-badge" class="mt-2 sm:mt-0 text-[10px] font-black uppercase px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 self-start sm:self-auto">0 câu phân tích</span>
+                        <span id="item-analysis-badge" class="hidden sm:inline-block text-[10px] font-black uppercase px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200">0 câu phân tích</span>
                     </div>
-                    <div id="item-analysis-body" class="space-y-3">
-                        <div class="py-6 text-center text-xs text-slate-400 font-semibold">Chưa đủ dữ liệu bài nộp để phân tích.</div>
-                    </div>
-                </div>
 
-                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                    <h3 class="text-xs font-black uppercase tracking-widest text-slate-700 mb-4">Lịch Sử Nộp Bài Gần Nhất (Thời gian thực)</h3>
-                    <div class="overflow-x-auto">
+                    <div id="dash-panel-recent" class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="bg-slate-50 border-b border-slate-100 text-[10px] font-black uppercase tracking-wider text-slate-400">
                                 <tr>
@@ -438,6 +458,12 @@
                                 <tr><td colspan="7" class="py-6 text-center text-slate-400">Chưa có bài thi nào được nộp từ Arena.</td></tr>
                             </tbody>
                         </table>
+                    </div>
+
+                    <div id="dash-panel-analysis" class="hidden p-5 space-y-3">
+                        <div id="item-analysis-body" class="space-y-3">
+                            <div class="py-6 text-center text-xs text-slate-400 font-semibold">Chưa đủ dữ liệu bài nộp để phân tích.</div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1518,13 +1544,62 @@
                 }
             },
 
+            toggleSidebarCollapse() {
+                const sidebar = document.getElementById('admin-sidebar');
+                const btn = document.getElementById('btn-collapse-sidebar');
+                if (!sidebar) return;
+                const isCollapsed = sidebar.classList.toggle('sidebar-collapsed');
+                if (btn) btn.innerText = isCollapsed ? '»' : '«';
+                setTimeout(() => {
+                    if (document.getElementById('tab-dashboard').classList.contains('active')) {
+                        this.renderCharts();
+                    }
+                }, 320);
+            },
+
+            switchDashBottomTab(mode) {
+                const isRecent = (mode === 'recent');
+                const pRecent = document.getElementById('dash-panel-recent');
+                const pAnalysis = document.getElementById('dash-panel-analysis');
+                const bRecent = document.getElementById('dash-subtab-recent');
+                const bAnalysis = document.getElementById('dash-subtab-analysis');
+                if (pRecent) pRecent.classList.toggle('hidden', !isRecent);
+                if (pAnalysis) pAnalysis.classList.toggle('hidden', isRecent);
+                if (bRecent) {
+                    bRecent.className = isRecent
+                        ? 'px-3.5 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white shadow-sm transition'
+                        : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+                }
+                if (bAnalysis) {
+                    bAnalysis.className = !isRecent
+                        ? 'px-3.5 py-1.5 rounded-xl text-xs font-black bg-rose-600 text-white shadow-sm transition'
+                        : 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+                }
+            },
+
+            jumpFromKPI(target) {
+                if (target === 'rooms') {
+                    this.switchTab('rooms');
+                } else if (target === 'pending') {
+                    this.gradingTabFilter = 'pending';
+                    this.switchTab('grading');
+                    this.renderGradingTab();
+                } else if (target === 'cheats') {
+                    this.switchTab('proctor');
+                } else if (target === 'recent') {
+                    this.switchDashBottomTab('recent');
+                    const card = document.getElementById('dash-bottom-card');
+                    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            },
+
             switchTab(tabId) {
                 document.querySelectorAll('aside nav button').forEach(b => {
-                    b.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition hover:bg-slate-800 text-slate-400 hover:text-white";
+                    b.className = "nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white";
                 });
                 const activeBtn = document.getElementById(`nav-${tabId}`);
                 if (activeBtn) {
-                    activeBtn.className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl font-bold text-xs uppercase tracking-wider transition bg-blue-600 text-white shadow-md";
+                    activeBtn.className = "nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition bg-blue-600 text-white shadow-md";
                 }
 
                 const titles = {
@@ -2735,6 +2810,19 @@
                     if (t === 'single' || t === 'tf' || t === 'short') return t;
                     return 'essay';
                 };
+                const extractEssayMaxPoints = function(q) {
+                    if (q && q.weight !== undefined && q.weight !== null && !isNaN(parseFloat(q.weight)) && parseFloat(q.weight) > 0) {
+                        return parseFloat(q.weight);
+                    }
+                    const qTxt = String((q && q.q) || '');
+                    const m = qTxt.match(/[\(\[]\s*(\d+(?:[.,]\d+)?)\s*(?:điểm|diem|đ|pts?|points?)\s*[\)\]]/i);
+                    if (m && m[1]) {
+                        const v = parseFloat(m[1].replace(',', '.'));
+                        if (!isNaN(v) && v > 0) return v;
+                    }
+                    return 10;
+                };
+
                 const reviewQuestions = rawQs.filter(function(q) {
                     if (!q || isSpeakingQ(q)) return false;
                     const t = getQTypeNorm(q);
@@ -2753,14 +2841,17 @@
                 }
 
                 // Hàm dự phòng cục bộ khi mất mạng / hết quota AI
-                const evaluateEssayFallback = function(studentRaw, rubricRaw) {
+                const evaluateEssayFallback = function(studentRaw, rubricRaw, maxPts) {
                     const cleanAns = String(studentRaw || "").trim();
                     if (!cleanAns) return { score: 0.0, analysis: "Thí sinh bỏ trống hoàn toàn phần tự luận này.", feedback: "Cần cố gắng làm bài đầy đủ hơn." };
                     const cleanRubric = String(rubricRaw || "").replace(/<[^>]+>/g, " ").replace(/\$+/g, " ").trim();
                     if (!cleanRubric) {
-                        return cleanAns.length >= 50
-                            ? { score: 6.5, analysis: "Chưa có Barem mẫu (chế độ dự phòng). Bài làm có trình bày lập luận, Giáo viên vui lòng kiểm tra kết quả.", feedback: "Có ý thức trình bày bài làm." }
-                            : { score: 2.5, analysis: "Chưa có Barem mẫu (chế độ dự phòng). Bài làm còn rất ngắn.", feedback: "Cần trình bày chi tiết các bước giải hơn." };
+                        const r = cleanAns.length >= 50 ? 0.65 : 0.25;
+                        return {
+                            score: Math.round((r * maxPts) * 4) / 4,
+                            analysis: "Chưa có Barem mẫu (chế độ dự phòng). Giáo viên vui lòng kiểm tra lại.",
+                            feedback: cleanAns.length >= 50 ? "Có ý thức trình bày bài làm." : "Cần trình bày chi tiết các bước giải hơn."
+                        };
                     }
                     const rNums = (cleanRubric.match(/\d+(?:,\d+)?/g) || []).map(function(n) { return n.replace(',', '.'); });
                     const sNums = new Set((cleanAns.match(/\d+(?:,\d+)?/g) || []).map(function(n) { return n.replace(',', '.'); }));
@@ -2768,18 +2859,18 @@
                     rNums.forEach(function(n) { if (uniqueR.indexOf(n) === -1) uniqueR.push(n); });
                     const matched = uniqueR.filter(function(n) { return sNums.has(n); });
                     const ratio = uniqueR.length > 0 ? (matched.length / uniqueR.length) : (cleanAns.length > 30 ? 0.5 : 0.2);
-                    const sc = Math.round((ratio * 10) * 4) / 4;
+                    const sc = Math.round((ratio * maxPts) * 4) / 4;
                     return {
                         score: sc,
                         analysis: "Chế độ dự phòng cục bộ: Khớp " + matched.length + "/" + uniqueR.length + " số liệu trong Barem.",
-                        feedback: sc >= 7 ? "Làm bài khá tốt, nắm được hướng giải." : "Cần đối chiếu lại các bước tính toán với lời giải chuẩn."
+                        feedback: ratio >= 0.7 ? "Làm bài khá tốt, nắm được hướng giải." : "Cần đối chiếu lại các bước tính toán với lời giải chuẩn."
                     };
                 };
 
                 const essayQs = reviewQuestions.filter(function(q) { return getQTypeNorm(q) === 'essay'; });
                 const shortQs = reviewQuestions.filter(function(q) { return getQTypeNorm(q) === 'short'; });
 
-                // 1. Xử lý tư vấn phúc khảo câu Trả lời ngắn (chạy tức thì, không tốn lượt AI)
+                // 1. Tư vấn phúc khảo câu Trả lời ngắn
                 const self = this;
                 shortQs.forEach(function(q) {
                     const ans = sub.answers ? (sub.answers[q.id] || "") : "";
@@ -2800,14 +2891,19 @@
                     }
                 });
 
-                // 2. Xử lý chấm Tự luận bằng AI Ngữ Nghĩa Thực (Gom 1 lượt gọi cho tất cả câu có làm bài)
+                // 2. Chấm Tự luận bằng AI theo đúng maxPoints của từng câu
                 const nonEmptyEssays = [];
                 const essayResultMap = {};
+                const essayMaxMap = {};
 
                 essayQs.forEach(function(q) {
+                    const qKey = String(q.id);
+                    const maxPts = extractEssayMaxPoints(q);
+                    essayMaxMap[qKey] = maxPts;
+
                     const rawAns = sub.answers ? String(sub.answers[q.id] || "").trim() : "";
                     if (!rawAns) {
-                        essayResultMap[String(q.id)] = {
+                        essayResultMap[qKey] = {
                             score: 0.0,
                             analysis: "Thí sinh bỏ trống hoàn toàn câu tự luận này.",
                             feedback: "Không có bài làm.",
@@ -2815,9 +2911,10 @@
                         };
                     } else {
                         nonEmptyEssays.push({
-                            id: String(q.id),
+                            id: qKey,
+                            maxPoints: maxPts,
                             question: String(q.q || "").replace(/<[^>]+>/g, " ").trim(),
-                            rubric: String(q.explain || "Chưa có Barem mẫu — hãy tự giải độc lập rồi chấm công tâm theo thang 10.").replace(/<[^>]+>/g, " ").trim(),
+                            rubric: String(q.explain || "Chưa có Barem mẫu — hãy tự giải độc lập rồi chấm công tâm theo đúng maxPoints.").replace(/<[^>]+>/g, " ").trim(),
                             studentAnswer: rawAns
                         });
                     }
@@ -2829,12 +2926,12 @@
                 if (nonEmptyEssays.length > 0 && typeof SnoteAdminQA !== 'undefined' && typeof SnoteAdminQA.callAdminAI === 'function') {
                     const sysPrompt =
                         'Bạn là Giáo viên chấm thi khảo thí chuẩn GDPT 2018 Việt Nam. ' +
-                        'Chấm điểm từng câu tự luận theo thang điểm 10 (làm tròn 0.25đ). ' +
+                        'Chấm điểm từng câu tự luận theo ĐÚNG thang điểm tối đa `maxPoints` của câu đó (từ 0 đến maxPoints, làm tròn 0.25đ). ' +
                         'Bỏ trống ý nào trừ trọn điểm ý đó; đúng bước biến đổi nhưng sai kết quả cuối chỉ cho 1 phần điểm; công nhận đủ điểm nếu giải đúng bằng cách khác Barem.\n' +
                         'BẮT BUỘC trả về đúng cấu trúc thẻ sau cho từng câu (KHÔNG dùng JSON):\n' +
                         '[CHAM]\n' +
                         'ID: giữ_nguyên_id_gốc\n' +
-                        'SCORE: số_điểm_thang_10\n' +
+                        'SCORE: số_điểm_đạt_được_theo_maxPoints\n' +
                         'ANALYSIS: Phân tích chi tiết ý đúng, ý sai hoặc bước bị thiếu.\n' +
                         'FEEDBACK: Lời nhận xét sư phạm ngắn gọn cho học sinh.\n' +
                         '[/CHAM]';
@@ -2855,16 +2952,17 @@
                             const anM = blk.match(/ANALYSIS\s*:\s*([\s\S]*?)(?=\n\s*FEEDBACK\s*:|$)/i);
                             const fbM = blk.match(/FEEDBACK\s*:\s*([\s\S]*?)$/i);
 
-                            let sc = scM ? parseFloat(scM[1].replace(',', '.')) : 0;
-                            if (isNaN(sc)) sc = 0;
-                            sc = Math.max(0, Math.min(10, Math.round(sc * 4) / 4));
-
                             const rawId = idM ? idM[1].trim() : "";
                             const targetId = (rawId && nonEmptyEssays.some(function(e) { return e.id === rawId; }))
                                 ? rawId
                                 : (nonEmptyEssays[blockIdx] ? nonEmptyEssays[blockIdx].id : "");
 
                             if (targetId) {
+                                const maxPts = essayMaxMap[targetId] || 10;
+                                let sc = scM ? parseFloat(scM[1].replace(',', '.')) : 0;
+                                if (isNaN(sc)) sc = 0;
+                                sc = Math.max(0, Math.min(maxPts, Math.round(sc * 4) / 4));
+
                                 essayResultMap[targetId] = {
                                     score: sc,
                                     analysis: anM ? anM[1].trim() : "Đã đối chiếu với Barem.",
@@ -2887,28 +2985,34 @@
                     aiFailReason = 'Chưa tìm thấy hàm SnoteAdminQA.callAdminAI';
                 }
 
-                // Hiển thị kết quả chấm từng câu Tự luận & tính điểm trung bình
-                let suggestedEssayTotal = 0;
+                // 3. Hiển thị điểm từng câu theo đúng maxPoints & cộng dồn tổng Tự luận quy đổi thang 10
+                let totalEarnedEssay = 0;
+                let totalMaxEssay = 0;
                 const updatedContainers = [];
 
                 essayQs.forEach(function(q) {
                     const qKey = String(q.id);
+                    const maxPts = essayMaxMap[qKey] || 10;
                     const rawAns = sub.answers ? String(sub.answers[q.id] || "").trim() : "";
-                    const res = essayResultMap[qKey] || evaluateEssayFallback(rawAns, q.explain);
-                    suggestedEssayTotal += res.score;
+                    const res = essayResultMap[qKey] || evaluateEssayFallback(rawAns, q.explain, maxPts);
+
+                    totalEarnedEssay += res.score;
+                    totalMaxEssay += maxPts;
 
                     const container = document.getElementById('ai-feedback-' + q.id);
                     if (container) {
                         container.classList.remove('hidden');
                         const scoreStr = res.score.toFixed(2).replace(/\.00$/, '.0');
-                        const badgeCls = res.score >= 8 ? 'text-emerald-700' : (res.score >= 5 ? 'text-purple-800' : 'text-rose-700');
+                        const maxStr = maxPts.toFixed(2).replace(/\.00$/, '.0');
+                        const pct = maxPts > 0 ? (res.score / maxPts) : 0;
+                        const badgeCls = pct >= 0.8 ? 'text-emerald-700' : (pct >= 0.5 ? 'text-purple-800' : 'text-rose-700');
                         const modeTag = res.isAI
                             ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase">Gemini AI</span>'
                             : '<span class="ml-1.5 px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[9px] font-bold uppercase">Cục bộ</span>';
 
                         container.innerHTML =
                             '<div class="flex flex-wrap items-center justify-between mb-1.5">' +
-                                '<p class="font-black ' + badgeCls + '">🤖 GỢI Ý ĐIỂM: ' + scoreStr + ' / 10đ' + modeTag + '</p>' +
+                                '<p class="font-black ' + badgeCls + '">🤖 GỢI Ý ĐIỂM: ' + scoreStr + ' / ' + maxStr + 'đ' + modeTag + '</p>' +
                             '</div>' +
                             '<p class="text-slate-800 leading-relaxed mb-1"><b>Phân tích:</b> ' + Utils.escapeHTML(res.analysis) + '</p>' +
                             (res.feedback ? '<p class="text-indigo-700 italic"><b>Nhận xét cho HS:</b> "' + Utils.escapeHTML(res.feedback) + '"</p>' : '') +
@@ -2917,10 +3021,11 @@
                     }
                 });
 
-                if (essayQs.length > 0) {
-                    const avg = Math.round((suggestedEssayTotal / essayQs.length) * 4) / 4;
+                let essayScore10 = 0;
+                if (essayQs.length > 0 && totalMaxEssay > 0) {
+                    essayScore10 = Math.round(((totalEarnedEssay / totalMaxEssay) * 10) * 4) / 4;
                     const inputEl = document.getElementById('grad-input-score');
-                    if (inputEl) inputEl.value = avg;
+                    if (inputEl) inputEl.value = essayScore10;
                 }
 
                 if (updatedContainers.length > 0 && window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
@@ -2933,10 +3038,11 @@
                 }
 
                 if (essayQs.length > 0) {
+                    const earnedTxt = Number(totalEarnedEssay.toFixed(2));
+                    const maxTxt = Number(totalMaxEssay.toFixed(2));
                     Utils.toast(
-                        usedRealAI
-                            ? '✨ Gemini AI đã đọc hiểu và chấm xong bài tự luận!'
-                            : 'Đã hoàn tất đối chiếu Barem (chế độ dự phòng cục bộ)!',
+                        (usedRealAI ? '✨ Gemini AI chấm xong: ' : 'Dự phòng cục bộ: ') +
+                        'Tổng TL ' + earnedTxt + '/' + maxTxt + 'đ → Quy đổi thang 10: ' + essayScore10 + 'đ!',
                         usedRealAI ? 'success' : 'info'
                     );
                 } else {
