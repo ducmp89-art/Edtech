@@ -26,6 +26,50 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
+    <!-- Polyfill ResizeObserver giúp Chart.js 3.x hiển thị ổn định trên iOS 12 -->
+    <script>
+        if (typeof window.ResizeObserver === 'undefined') {
+            window.ResizeObserver = function(callback) {
+                this._callback = callback;
+                this._targets = [];
+                var self = this;
+                this._onResize = function() {
+                    if (!self._targets.length) return;
+                    var entries = self._targets.map(function(el) {
+                        return { target: el, contentRect: el.getBoundingClientRect() };
+                    });
+                    try { self._callback(entries, self); } catch (e) {}
+                };
+                window.addEventListener('resize', this._onResize);
+            };
+            window.ResizeObserver.prototype.observe = function(el) {
+                if (this._targets.indexOf(el) === -1) {
+                    this._targets.push(el);
+                    var self = this;
+                    setTimeout(function() { self._onResize(); }, 60);
+                }
+            };
+            window.ResizeObserver.prototype.unobserve = function(el) {
+                this._targets = this._targets.filter(function(t) { return t !== el; });
+            };
+            window.ResizeObserver.prototype.disconnect = function() {
+                this._targets = [];
+                window.removeEventListener('resize', this._onResize);
+            };
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+
+    <!-- MATHJAX v3 (Hiển thị công thức Toán/Lý/Hóa) -->
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$']], processEscapes: true, packages: {'[+]': ['mhchem']} },
+            loader: { load: ['[tex]/mhchem'] },
+            svg: { fontCache: 'global', scale: 1, minScale: 0.5 }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
     <!-- FIREBASE v8.10.1 (An toàn iOS 12) -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -38,32 +82,39 @@
 
     <style>
         /* Fallback bảng màu Tailwind v3 cho Safari iOS 12 */
-        .bg-slate-50 { background-color: #f8fafc !important; } .bg-slate-100 { background-color: #f1f5f9 !important; } .bg-slate-200 { background-color: #e2e8f0 !important; } .bg-slate-800 { background-color: #1e293b !important; } .bg-slate-900 { background-color: #0f172a !important; }
-        .text-slate-400 { color: #94a3b8 !important; } .text-slate-500 { color: #64748b !important; } .text-slate-600 { color: #475569 !important; } .text-slate-700 { color: #334155 !important; } .text-slate-800 { color: #1e293b !important; }
-        .border-slate-100 { border-color: #f1f5f9 !important; } .border-slate-200 { border-color: #e2e8f0 !important; }
+        .bg-slate-50 { background-color: #f8fafc !important; } .bg-slate-100 { background-color: #f1f5f9 !important; } .bg-slate-200 { background-color: #e2e8f0 !important; } .bg-slate-700 { background-color: #334155 !important; } .bg-slate-800 { background-color: #1e293b !important; } .bg-slate-900 { background-color: #0f172a !important; }
+        .text-slate-300 { color: #cbd5e1 !important; } .text-slate-400 { color: #94a3b8 !important; } .text-slate-500 { color: #64748b !important; } .text-slate-600 { color: #475569 !important; } .text-slate-700 { color: #334155 !important; } .text-slate-800 { color: #1e293b !important; } .text-slate-900 { color: #0f172a !important; }
+        .border-slate-100 { border-color: #f1f5f9 !important; } .border-slate-200 { border-color: #e2e8f0 !important; } .border-slate-700 { border-color: #334155 !important; }
 
         .bg-emerald-50 { background-color: #ecfdf5 !important; } .bg-emerald-100 { background-color: #d1fae5 !important; } .bg-emerald-500 { background-color: #10b981 !important; } .bg-emerald-600 { background-color: #059669 !important; }
-        .text-emerald-600 { color: #059669 !important; } .text-emerald-700 { color: #047857 !important; } .text-emerald-800 { color: #065f46 !important; }
-        .border-emerald-200 { border-color: #a7f3d0 !important; }
+        .text-emerald-600 { color: #059669 !important; } .text-emerald-700 { color: #047857 !important; } .text-emerald-800 { color: #065f46 !important; } .text-emerald-900 { color: #064e3b !important; }
+        .border-emerald-200 { border-color: #a7f3d0 !important; } .border-emerald-300 { border-color: #6ee7b7 !important; } .border-emerald-500 { border-color: #10b981 !important; }
 
         .bg-rose-50 { background-color: #fff1f2 !important; } .bg-rose-100 { background-color: #ffe4e6 !important; } .bg-rose-500 { background-color: #f43f5e !important; } .bg-rose-600 { background-color: #e11d48 !important; }
-        .text-rose-600 { color: #e11d48 !important; } .text-rose-700 { color: #be123c !important; }
-        .border-rose-200 { border-color: #fecdd3 !important; }
+        .text-rose-600 { color: #e11d48 !important; } .text-rose-700 { color: #be123c !important; } .text-rose-800 { color: #9f1239 !important; } .text-rose-900 { color: #881337 !important; }
+        .border-rose-200 { border-color: #fecdd3 !important; } .border-rose-300 { border-color: #fda4af !important; } .border-rose-500 { border-color: #f43f5e !important; }
 
-        .bg-amber-50 { background-color: #fffbeb !important; } .bg-amber-100 { background-color: #fef3c7 !important; } .bg-amber-500 { background-color: #f59e0b !important; }
+        .bg-amber-50 { background-color: #fffbeb !important; } .bg-amber-100 { background-color: #fef3c7 !important; } .bg-amber-500 { background-color: #f59e0b !important; } .bg-amber-600 { background-color: #d97706 !important; }
         .text-amber-600 { color: #d97706 !important; } .text-amber-700 { color: #b45309 !important; } .text-amber-800 { color: #92400e !important; }
-        .border-amber-200 { border-color: #fde68a !important; }
+        .border-amber-200 { border-color: #fde68a !important; } .border-amber-300 { border-color: #fcd34d !important; }
 
+        .bg-slate-900\/80 { background-color: rgba(15, 23, 42, 0.8) !important; }
+        .max-h-\[90vh\] { max-height: 90vh !important; }
         .shrink-0 { flex-shrink: 0 !important; }
         .text-\[10px\] { font-size: 10px !important; line-height: 14px !important; }
         .text-\[11px\] { font-size: 11px !important; line-height: 16px !important; }
+        .z-\[100\] { z-index: 100 !important; }
 
+        mjx-container[display="true"], mjx-container { display: inline-block !important; margin: 0 3px !important; }
         html, body { height: 100%; height: -webkit-fill-available; }
         * { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; -webkit-font-smoothing: antialiased; box-sizing: border-box; }
         .custom-scrollbar { -webkit-overflow-scrolling: touch; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 fixed top-0 right-0 bottom-0 left-0 flex flex-col overflow-hidden">
+
+    <!-- TOAST THÔNG BÁO -->
+    <div id="rm-toast-container" class="fixed top-5 right-5 z-[100] flex flex-col space-y-2 pointer-events-none"></div>
 
     <!-- THANH THÔNG BÁO TOÀN HỆ THỐNG -->
     <div id="edumaster-broadcast-bar" class="hidden bg-amber-500 text-white px-4 py-2.5 text-xs font-bold flex items-center justify-between shadow-md shrink-0">
@@ -102,57 +153,79 @@
         </div>
 
         <!-- BẢNG ĐIỀU KHIỂN LỘ TRÌNH -->
-        <div id="rm-dashboard" class="hidden max-w-6xl mx-auto space-y-6">
+        <div id="rm-dashboard" class="hidden max-w-6xl mx-auto space-y-5">
 
-            <!-- 1. THẺ PHÂN TẦNG NĂNG LỰC & 4 CHỈ SỐ -->
+            <!-- 1. THẺ PHÂN TẦNG NĂNG LỰC & 4 CHỈ SỐ KPI BẤM CHUYỂN NHANH -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div id="rm-tier-card" class="lg:col-span-6 bg-slate-900 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
                     <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-[10px] font-black uppercase tracking-widest text-blue-300">🎯 Phân Tầng Năng Lực Hiện Tại</span>
-                            <span id="rm-tier-badge" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-black uppercase">Đang phân tích...</span>
+                        <div class="flex flex-wrap items-center justify-between mb-2">
+                            <span class="text-[10px] font-black uppercase tracking-widest text-blue-300 mr-2 mb-1">🎯 Phân Tầng Năng Lực</span>
+                            <div class="flex items-center space-x-1.5 mb-1">
+                                <span id="rm-weekly-badge" class="px-2 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black">🔥 Tuần: 0/7 ngày</span>
+                                <span id="rm-tier-badge" class="px-2.5 py-0.5 rounded-lg bg-blue-600 text-white text-[10px] font-black uppercase">Đang phân tích...</span>
+                            </div>
                         </div>
                         <h2 id="rm-tier-title" class="text-lg font-black mb-1">Đang tổng hợp dữ liệu...</h2>
                         <p id="rm-tier-desc" class="text-xs text-slate-300 leading-relaxed">Hệ thống đang kết hợp kết quả thi Arena và mức độ tự đánh giá S-Note của bạn.</p>
                     </div>
                     <div class="mt-4 pt-3 border-t border-slate-700 flex flex-wrap items-center">
-                        <a href="snote.html" class="mr-2 mb-1 px-3.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-black hover:bg-blue-50 transition">📖 Ôn lỗ hổng S-Note</a>
-                        <a href="arena.html" class="mb-1 px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-black hover:bg-blue-500 transition">🚀 Vào Phòng Thi Arena</a>
+                        <a href="snote.html" class="mr-2 mb-1.5 px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-black hover:bg-blue-50 transition">📖 Ôn S-Note</a>
+                        <a href="arena.html" class="mr-2 mb-1.5 px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-black hover:bg-blue-500 transition">🚀 Thi Arena</a>
+                        <button type="button" onclick="RoadmapEngine.shareWeeklyProgress()" class="mb-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition shadow-sm">📋 Chia sẻ tiến độ</button>
                     </div>
                 </div>
 
                 <div class="lg:col-span-6 grid grid-cols-2 gap-3">
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <button type="button" onclick="RoadmapEngine.jumpFromKPI('red')" class="text-left bg-white hover:bg-rose-50 p-4 rounded-2xl border border-slate-200 border-l-4 border-l-rose-500 shadow-sm transition flex flex-col justify-between">
                         <span class="text-[10px] font-black uppercase tracking-wider text-rose-600">🔴 Chưa nắm được</span>
                         <div class="flex items-baseline justify-between mt-2">
                             <span id="stat-red" class="text-3xl font-black text-rose-600">0</span>
-                            <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">Ưu tiên 1</span>
+                            <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">Xem ngay →</span>
                         </div>
-                    </div>
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    </button>
+                    <button type="button" onclick="RoadmapEngine.jumpFromKPI('yellow')" class="text-left bg-white hover:bg-amber-50 p-4 rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 shadow-sm transition flex flex-col justify-between">
                         <span class="text-[10px] font-black uppercase tracking-wider text-amber-700">🟡 Hay sai / Tạm</span>
                         <div class="flex items-baseline justify-between mt-2">
                             <span id="stat-yellow" class="text-3xl font-black text-amber-600">0</span>
-                            <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Ưu tiên 2</span>
+                            <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Ôn lại →</span>
                         </div>
-                    </div>
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    </button>
+                    <button type="button" onclick="RoadmapEngine.jumpFromKPI('green')" class="text-left bg-white hover:bg-emerald-50 p-4 rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 shadow-sm transition flex flex-col justify-between">
                         <span class="text-[10px] font-black uppercase tracking-wider text-emerald-700">🟢 Đã nắm vững</span>
                         <div class="flex items-baseline justify-between mt-2">
                             <span id="stat-green" class="text-3xl font-black text-emerald-600">0</span>
-                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Hoàn thành</span>
+                            <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Đã xong →</span>
                         </div>
-                    </div>
-                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    </button>
+                    <button type="button" onclick="RoadmapEngine.jumpFromKPI('history')" class="text-left bg-white hover:bg-blue-50 p-4 rounded-2xl border border-slate-200 border-l-4 border-l-blue-600 shadow-sm transition flex flex-col justify-between">
                         <span class="text-[10px] font-black uppercase tracking-wider text-blue-600">🏆 Điểm TB Arena</span>
                         <div class="flex items-baseline justify-between mt-2">
                             <span id="stat-avg-score" class="text-3xl font-black text-slate-800">--</span>
                             <span id="stat-exam-count" class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded">0 bài</span>
                         </div>
-                    </div>
+                    </button>
                 </div>
             </div>
-            <!-- 1.2. CHẨN ĐOÁN NĂNG LỰC & PHÂN TÍCH LỖI SAI (ARENA + EDUMASTER + S-NOTE) -->
+
+            <!-- THANH TAB 1 CHẠM CHUYỂN ĐỔI 4 PHÂN KHU -->
+            <div id="rm-main-tabs" class="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center">
+                <button type="button" id="rm-tab-diagnosis" onclick="RoadmapEngine.switchMainTab('diagnosis')" class="mr-2 mb-1.5 sm:mb-0 px-3.5 py-2 rounded-xl text-xs font-black bg-slate-900 text-white shadow-sm transition">
+                    🩺 Chẩn đoán AI
+                </button>
+                <button type="button" id="rm-tab-plan" onclick="RoadmapEngine.switchMainTab('plan')" class="mr-2 mb-1.5 sm:mb-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                    📅 Lịch 7 ngày <span id="rm-tab-badge-plan" class="ml-1 px-1.5 py-0.5 rounded bg-white text-slate-700 text-[10px] font-black">0/7</span>
+                </button>
+                <button type="button" id="rm-tab-queue" onclick="RoadmapEngine.switchMainTab('queue')" class="mr-2 mb-1.5 sm:mb-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                    🚦 Lỗ hổng S-Note <span id="rm-tab-badge-queue" class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-black">0</span>
+                </button>
+                <button type="button" id="rm-tab-history" onclick="RoadmapEngine.switchMainTab('history')" class="mb-1.5 sm:mb-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                    📈 Biểu đồ & Lịch sử <span id="rm-tab-badge-history" class="ml-1 px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-black">0</span>
+                </button>
+                <span id="rm-cloud-sync-tag" class="ml-auto hidden md:inline-block text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">☁️ Đồng bộ đa thiết bị</span>
+            </div>
+
+            <!-- TAB 1: CHẨN ĐOÁN NĂNG LỰC & PHÂN TÍCH LỖI SAI -->
             <section id="rm-ai-diagnosis-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0 bg-slate-50">
                     <div class="sm:pr-4">
@@ -168,7 +241,6 @@
                 </div>
 
                 <div class="p-4 sm:p-5 space-y-4">
-                    <!-- TỔNG HỢP NHANH 3 NGUỒN DỮ LIỆU -->
                     <div id="rm-diag-quick-stats" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
                             <p class="text-[10px] font-black uppercase text-blue-700">🏛️ Arena (Đề thi)</p>
@@ -184,13 +256,11 @@
                         </div>
                     </div>
 
-                    <!-- TOP CHỦ ĐỀ / ĐỀ THI HAY SAI NHẤT -->
                     <div id="rm-wrong-topics-wrap" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200">
-                        <p class="text-[11px] font-black uppercase text-rose-700 mb-2">📌 Các mảng kiến thức / bài thi bạn hay sai nhất:</p>
+                        <p class="text-[11px] font-black uppercase text-rose-700 mb-2">📌 Các mảng kiến thức / bài thi bạn hay sai nhất (bấm để xem & luyện câu tương tự):</p>
                         <div id="rm-wrong-topics-list" class="flex flex-wrap items-center"></div>
                     </div>
 
-                    <!-- KẾT QUẢ NHẬN XÉT & PHÂN TÍCH TỪ AI -->
                     <div id="rm-ai-diagnosis-box">
                         <div class="py-6 px-4 text-center text-xs text-slate-500 font-semibold bg-slate-50 rounded-xl border border-dashed border-slate-200">
                             Bấm nút <b>🔍 AI Chẩn Đoán Ngay</b> để nhận đánh giá khách quan về điểm mạnh, điểm cần cố gắng và phân tích bản chất các lỗi sai bạn hay gặp.
@@ -198,13 +268,14 @@
                     </div>
                 </div>
             </section>
-            <!-- 1.5. AI LẬP LỊCH ÔN TẬP 7 NGÀY CÁ NHÂN HÓA -->
-            <section id="rm-ai-plan-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+
+            <!-- TAB 2: AI LẬP LỊCH ÔN TẬP 7 NGÀY CÁ NHÂN HÓA -->
+            <section id="rm-ai-plan-section" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="bg-slate-900 text-white px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between space-y-3 lg:space-y-0">
                     <div class="lg:pr-4">
-                        <span class="inline-block px-2 py-0.5 rounded bg-blue-600 text-[10px] font-black uppercase tracking-wider mb-1">GEMINI AI • CÁ NHÂN HÓA</span>
+                        <span class="inline-block px-2 py-0.5 rounded bg-blue-600 text-[10px] font-black uppercase tracking-wider mb-1">GEMINI AI • ĐỒNG BỘ FIREBASE</span>
                         <h3 class="text-sm sm:text-base font-black">📅 Lịch Ôn Tập 7 Ngày Vá Lỗ Hổng</h3>
-                        <p class="text-[11px] text-slate-300 mt-0.5">AI dựa vào đúng các bài 🔴/🟡 trên S-Note và điểm thi Arena của bạn để lập lịch học từng ngày.</p>
+                        <p class="text-[11px] text-slate-300 mt-0.5">AI dựa vào đúng các bài 🔴/🟡 trên S-Note và điểm thi Arena để lập lịch học, tự động lưu trên mọi thiết bị.</p>
                     </div>
                     <div class="flex flex-wrap items-center shrink-0">
                         <select id="rm-goal-select" class="mr-2 mb-1.5 px-2.5 py-2 rounded-xl bg-white text-slate-900 text-xs font-bold outline-none">
@@ -224,9 +295,12 @@
                 </div>
                 <div class="p-4 sm:p-5">
                     <div id="rm-plan-progress-wrap" class="hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between">
-                        <span class="text-xs font-black text-emerald-800">Tiến độ 7 ngày: <span id="rm-plan-progress-text">0/7</span></span>
-                        <div class="w-full sm:w-56 bg-emerald-100 h-2 rounded-full overflow-hidden mt-2 sm:mt-0 border border-emerald-200">
-                            <div id="rm-plan-progress-bar" class="bg-emerald-600 h-full transition-all duration-300" style="width: 0%"></div>
+                        <span class="text-xs font-black text-emerald-800">🔥 Tiến độ tuần: <span id="rm-plan-progress-text">0/7</span></span>
+                        <div class="flex items-center space-x-2 mt-2 sm:mt-0 w-full sm:w-auto">
+                            <div class="flex-1 sm:w-48 bg-emerald-100 h-2 rounded-full overflow-hidden border border-emerald-200">
+                                <div id="rm-plan-progress-bar" class="bg-emerald-600 h-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <button type="button" onclick="RoadmapEngine.shareWeeklyProgress()" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[10px] font-black shrink-0">📋 Copy Zalo</button>
                         </div>
                     </div>
                     <div id="rm-ai-plan-box" class="space-y-2.5">
@@ -237,8 +311,8 @@
                 </div>
             </section>
 
-            <!-- 2. HÀNG ĐỢI ƯU TIÊN VÁ LỖ HỔNG (TỪ S-NOTE) -->
-            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- TAB 3: HÀNG ĐỢI ƯU TIÊN VÁ LỖ HỔNG (TỪ S-NOTE) -->
+            <section id="rm-queue-section" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between space-y-2 sm:space-y-0">
                     <div>
                         <h3 class="text-sm font-black text-slate-800 uppercase tracking-wide">🚦 Hàng Đợi Ưu Tiên Vá Lỗ Hổng</h3>
@@ -247,6 +321,7 @@
                     <div class="flex flex-wrap items-center">
                         <button type="button" id="rm-f-weak" onclick="RoadmapEngine.setFilter('weak')" class="mr-1.5 mb-1 px-3 py-1.5 rounded-xl text-[11px] font-black bg-slate-900 text-white">Cần ôn (🔴+🟡)</button>
                         <button type="button" id="rm-f-red" onclick="RoadmapEngine.setFilter('red')" class="mr-1.5 mb-1 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-rose-600">🔴 Chưa nắm</button>
+                        <button type="button" id="rm-f-yellow" onclick="RoadmapEngine.setFilter('yellow')" class="mr-1.5 mb-1 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-amber-700">🟡 Hay sai</button>
                         <button type="button" id="rm-f-green" onclick="RoadmapEngine.setFilter('green')" class="mb-1 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-emerald-700">🟢 Đã vững</button>
                     </div>
                 </div>
@@ -255,37 +330,58 @@
                 </div>
             </section>
 
-            <!-- 3. LỊCH SỬ BÀI THI ARENA GẦN ĐÂY -->
-            <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-200">
-                    <h3 class="text-sm font-black text-slate-800 uppercase tracking-wide">🏛️ Kết Quả Thi Arena Gần Đây</h3>
-                    <p class="text-xs text-slate-500 font-medium">Dùng làm căn cứ tự động nâng hoặc hạ tầng luyện tập cho bạn.</p>
+            <!-- TAB 4: BIỂU ĐỒ XU HƯỚNG & LỊCH SỬ BÀI THI ARENA -->
+            <section id="rm-history-section" class="hidden space-y-4">
+                <!-- BIỂU ĐỒ XU HƯỚNG ĐIỂM SỐ -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                    <div class="flex flex-wrap items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm font-black text-slate-800 uppercase tracking-wide">📈 Biểu Đồ Xu Hướng Điểm Số Arena</h3>
+                            <p class="text-xs text-slate-500 font-medium">Theo dõi phong độ qua tối đa 10 bài thi gần nhất (thang điểm 10).</p>
+                        </div>
+                        <span id="rm-score-trend-badge" class="mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-black">Chưa đủ dữ liệu</span>
+                    </div>
+                    <div id="rm-chart-empty" class="py-8 text-center text-xs text-slate-400 font-semibold bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                        Hãy hoàn thành ít nhất 1 bài thi trên Arena để hiển thị biểu đồ tiến độ.
+                    </div>
+                    <div id="rm-chart-wrap" class="hidden h-56 sm:h-64 relative">
+                        <canvas id="rm-score-chart"></canvas>
+                    </div>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-400">
-                            <tr>
-                                <th class="px-5 py-3">Đề Thi / Phòng</th>
-                                <th class="px-5 py-3">Điểm Số</th>
-                                <th class="px-5 py-3">Trạng Thái</th>
-                                <th class="px-5 py-3 text-right">Thời Gian Nộp</th>
-                            </tr>
-                        </thead>
-                        <tbody id="rm-history-body" class="divide-y divide-slate-100 font-semibold text-slate-700">
-                            <tr><td colspan="4" class="px-5 py-6 text-center text-slate-400">Chưa có lịch sử thi Arena.</td></tr>
-                        </tbody>
-                    </table>
+
+                <!-- BẢNG LỊCH SỬ -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-200">
+                        <h3 class="text-sm font-black text-slate-800 uppercase tracking-wide">🏛️ Kết Quả Thi Arena Gần Đây</h3>
+                        <p class="text-xs text-slate-500 font-medium">Sắp xếp theo thời gian mới nhất lên đầu.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 border-b border-slate-200 text-[10px] font-black uppercase tracking-wider text-slate-400">
+                                <tr>
+                                    <th class="px-5 py-3">Đề Thi / Phòng</th>
+                                    <th class="px-5 py-3">Điểm Số</th>
+                                    <th class="px-5 py-3">Trạng Thái</th>
+                                    <th class="px-5 py-3 text-right">Thời Gian Nộp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rm-history-body" class="divide-y divide-slate-100 font-semibold text-slate-700">
+                                <tr><td colspan="4" class="px-5 py-6 text-center text-slate-400">Chưa có lịch sử thi Arena.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </section>
 
         </div>
     </main>
-    <!-- MODAL XEM LẠI TRỰC TIẾP CÁC CÂU SAI THEO TỪNG ĐỀ / CHỦ ĐỀ -->
+
+    <!-- MODAL XEM LẠI TRỰC TIẾP CÁC CÂU SAI & LUYỆN CÂU TƯƠNG TỰ -->
     <div id="rm-wrong-review-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-50 hidden items-center justify-center p-3 sm:p-5">
         <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
             <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
                 <div class="min-w-0 pr-3">
-                    <span class="text-[10px] font-black uppercase tracking-wider text-rose-600">🔎 XEM LẠI CÂU LÀM SAI</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-rose-600">🔎 XEM LẠI CÂU LÀM SAI & LUYỆN TƯƠNG TỰ</span>
                     <h3 id="rm-wrm-title" class="text-sm sm:text-base font-black text-slate-800 truncate mt-0.5">...</h3>
                     <p id="rm-wrm-meta" class="text-[11px] font-semibold text-slate-500 mt-0.5">...</p>
                 </div>
@@ -310,14 +406,46 @@
             eduResults: [],
             mistakes: [],
             savedDiagnosis: null,
+            savedPlan: null,
             filterMode: 'weak',
+            activeMainTab: 'diagnosis',
             currentAnnId: '',
+            scoreChartInstance: null,
+            currentWrongModalList: [],
+            similarCache: {},
+            currentTierLabel: 'Đang phân tích',
+            currentAvgScore: null,
+
+            WORKER_URL: 'https://snote-ai.ducmp89.workers.dev/',
+            GAS_URL: 'https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec',
+
+            toast: function(msg, type) {
+                var c = document.getElementById('rm-toast-container');
+                if (!c) return;
+                var t = document.createElement('div');
+                var col = type === 'error' ? 'bg-rose-600' : (type === 'info' ? 'bg-blue-600' : 'bg-slate-900');
+                t.className = col + ' text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold pointer-events-auto';
+                t.innerText = msg;
+                c.appendChild(t);
+                setTimeout(function() { if (t && t.parentNode) t.parentNode.removeChild(t); }, 3000);
+            },
+
+            typesetMath: function(el) {
+                if (!el || !window.MathJax || typeof window.MathJax.typesetPromise !== 'function') return;
+                window.MathJax.typesetPromise([el]).catch(function() {});
+            },
 
             escapeHTML: function(str) {
                 if (str === undefined || str === null) return '';
                 return String(str).replace(/[&<>'"]/g, function(t) {
                     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t];
                 });
+            },
+
+            formatText: function(str) {
+                return this.escapeHTML(str)
+                    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\*(.+?)\*/g, '<em>$1</em>');
             },
 
             init: function() {
@@ -340,9 +468,50 @@
 
                 this.syncPresence();
                 this.listenBroadcast();
-                this.listenUserData();
                 this.loadSavedPlan();
                 this.loadSavedDiagnosis();
+                this.listenUserData();
+                this.switchMainTab('diagnosis');
+            },
+
+            switchMainTab: function(tabName) {
+                this.activeMainTab = tabName;
+                var map = {
+                    diagnosis: 'rm-ai-diagnosis-section',
+                    plan: 'rm-ai-plan-section',
+                    queue: 'rm-queue-section',
+                    history: 'rm-history-section'
+                };
+                var keys = ['diagnosis', 'plan', 'queue', 'history'];
+                for (var i = 0; i < keys.length; i++) {
+                    var k = keys[i];
+                    var sec = document.getElementById(map[k]);
+                    var btn = document.getElementById('rm-tab-' + k);
+                    if (sec) {
+                        if (k === tabName) sec.classList.remove('hidden');
+                        else sec.classList.add('hidden');
+                    }
+                    if (btn) {
+                        if (k === tabName) {
+                            btn.className = 'mr-2 mb-1.5 sm:mb-0 px-3.5 py-2 rounded-xl text-xs font-black bg-slate-900 text-white shadow-sm transition';
+                        } else {
+                            btn.className = 'mr-2 mb-1.5 sm:mb-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+                        }
+                    }
+                }
+                if (tabName === 'history') {
+                    var self = this;
+                    setTimeout(function() { self.renderScoreChart(); }, 60);
+                }
+            },
+
+            jumpFromKPI: function(target) {
+                if (target === 'history') {
+                    this.switchMainTab('history');
+                } else {
+                    this.switchMainTab('queue');
+                    this.setFilter(target);
+                }
             },
 
             _presenceRef: null,
@@ -434,11 +603,15 @@
                     self.renderAll();
                 });
 
-                // 2. Đọc lịch sử thi Arena
+                // 2. Đọc lịch sử thi Arena (Sắp xếp bài mới nhất lên đầu theo SUB_timestamp)
                 firebase.database().ref('users/' + uid + '/history').on('value', function(snap) {
                     var val = snap.val();
                     var arr = Array.isArray(val) ? val : (val ? Object.values(val) : []);
-                    self.history = arr.filter(function(x) { return x && x.id; }).reverse();
+                    self.history = arr.filter(function(x) { return x && x.id; }).sort(function(a, b) {
+                        var tA = parseInt(String(a.id || '').replace(/\D/g, ''), 10) || 0;
+                        var tB = parseInt(String(b.id || '').replace(/\D/g, ''), 10) || 0;
+                        return tB - tA;
+                    });
                     self.renderAll();
                 });
 
@@ -474,11 +647,35 @@
                     self.eduResults = matched.reverse();
                     self.renderDiagnosisSummary();
                 }).catch(function() {});
+
+                // 5. Đồng bộ Lịch 7 ngày & Chẩn đoán AI đa thiết bị từ Firebase (users/{uid}/roadmap)
+                firebase.database().ref('users/' + uid + '/roadmap').on('value', function(snap) {
+                    var rm = snap.val();
+                    if (!rm || typeof rm !== 'object') return;
+                    if (rm.plan && Array.isArray(rm.plan.days) && rm.plan.days.length > 0) {
+                        self.savedPlan = rm.plan;
+                        try { localStorage.setItem('eduMaster_roadmap_plan_' + uid, JSON.stringify(rm.plan)); } catch (e) {}
+                        self.renderPlan();
+                    }
+                    if (rm.diagnosis && typeof rm.diagnosis === 'object') {
+                        self.savedDiagnosis = rm.diagnosis;
+                        try { localStorage.setItem('eduMaster_roadmap_diag_' + uid, JSON.stringify(rm.diagnosis)); } catch (e) {}
+                        self.renderDiagnosisResult();
+                    }
+                });
+            },
+
+            saveRoadmapToCloud: function(subKey, dataObj) {
+                if (!this.user || !this.user.uid || !window.firebase || !firebase.database) return;
+                try {
+                    var cleanData = JSON.parse(JSON.stringify(dataObj));
+                    firebase.database().ref('users/' + this.user.uid + '/roadmap/' + subKey).set(cleanData).catch(function() {});
+                } catch (e) {}
             },
 
             setFilter: function(mode) {
                 this.filterMode = mode;
-                var ids = ['weak', 'red', 'green'];
+                var ids = ['weak', 'red', 'yellow', 'green'];
                 for (var i = 0; i < ids.length; i++) {
                     var k = ids[i];
                     var btn = document.getElementById('rm-f-' + k);
@@ -498,6 +695,7 @@
                     status: 'green',
                     updatedAt: Date.now()
                 });
+                this.toast('✅ Đã đánh dấu nắm vững bài học này!', 'success');
             },
 
             openInSnote: function(lessonId) {
@@ -518,6 +716,11 @@
                 document.getElementById('stat-yellow').innerText = yellowCnt;
                 document.getElementById('stat-green').innerText = greenCnt;
 
+                var qBadge = document.getElementById('rm-tab-badge-queue');
+                if (qBadge) qBadge.innerText = redCnt + yellowCnt;
+                var hBadge = document.getElementById('rm-tab-badge-history');
+                if (hBadge) hBadge.innerText = this.history.length;
+
                 var totalScore = 0, scoredCount = 0;
                 for (var j = 0; j < this.history.length; j++) {
                     var sc = parseFloat(this.history[j].finalScore !== undefined && this.history[j].finalScore !== null ? this.history[j].finalScore : this.history[j].objScore);
@@ -527,27 +730,30 @@
                     }
                 }
                 var avg = scoredCount > 0 ? (totalScore / scoredCount) : null;
+                this.currentAvgScore = avg;
                 document.getElementById('stat-avg-score').innerText = avg !== null ? (avg.toFixed(1) + 'đ') : '--';
                 document.getElementById('stat-exam-count').innerText = this.history.length + ' bài';
 
-                // Phân tầng năng lực 3 mức
                 var badgeEl = document.getElementById('rm-tier-badge');
                 var titleEl = document.getElementById('rm-tier-title');
                 var descEl = document.getElementById('rm-tier-desc');
 
                 if (redCnt >= 3 || (avg !== null && avg < 5.5)) {
-                    badgeEl.className = 'px-2.5 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-black uppercase';
-                    badgeEl.innerText = 'Tầng 1 • Nền tảng';
+                    this.currentTierLabel = 'Tầng 1 • Nền tảng';
+                    badgeEl.className = 'px-2.5 py-0.5 rounded-lg bg-rose-500 text-white text-[10px] font-black uppercase';
+                    badgeEl.innerText = this.currentTierLabel;
                     titleEl.innerText = 'Ưu tiên vá lỗ hổng gốc & củng cố cơ bản';
                     descEl.innerText = 'Hãy xử lý dứt điểm các bài 🔴 trên S-Note (dùng bản Tóm tắt 3 phút + AI Giải đáp ngay) trước khi làm đề Cơ bản trên Arena.';
                 } else if (avg !== null && avg >= 8.0 && redCnt === 0) {
-                    badgeEl.className = 'px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-black uppercase';
-                    badgeEl.innerText = 'Tầng 3 • Bứt phá';
+                    this.currentTierLabel = 'Tầng 3 • Bứt phá';
+                    badgeEl.className = 'px-2.5 py-0.5 rounded-lg bg-emerald-500 text-white text-[10px] font-black uppercase';
+                    badgeEl.innerText = this.currentTierLabel;
                     titleEl.innerText = 'Sẵn sàng chinh phục vận dụng cao';
                     descEl.innerText = 'Nền tảng của bạn rất vững! Hãy khai thác tab Mở rộng nâng cao trên S-Note và thử sức các đề Nâng cao trên Arena.';
                 } else {
-                    badgeEl.className = 'px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[10px] font-black uppercase';
-                    badgeEl.innerText = 'Tầng 2 • Tăng tốc';
+                    this.currentTierLabel = 'Tầng 2 • Tăng tốc';
+                    badgeEl.className = 'px-2.5 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black uppercase';
+                    badgeEl.innerText = this.currentTierLabel;
                     titleEl.innerText = 'Củng cố bài Hay sai & luyện đề chuẩn BGD';
                     descEl.innerText = 'Bạn đã có nền tảng khá ổn. Tập trung gỡ nốt các bài 🟡 Hay sai và luyện thêm đề Vận dụng trên Arena để vượt mốc 8.0+.';
                 }
@@ -555,6 +761,9 @@
                 this.renderQueue();
                 this.renderHistory();
                 this.renderDiagnosisSummary();
+                if (this.activeMainTab === 'history') {
+                    this.renderScoreChart();
+                }
             },
 
             renderQueue: function() {
@@ -565,6 +774,7 @@
                 var list = this.assessments.filter(function(item) {
                     if (self.filterMode === 'weak') return item.status === 'red' || item.status === 'yellow';
                     if (self.filterMode === 'red') return item.status === 'red';
+                    if (self.filterMode === 'yellow') return item.status === 'yellow';
                     if (self.filterMode === 'green') return item.status === 'green';
                     return true;
                 });
@@ -602,15 +812,6 @@
                         '</div>' +
                     '</div>';
                 }).join('');
-            },
-            WORKER_URL: 'https://snote-ai.ducmp89.workers.dev/',
-            GAS_URL: 'https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec',
-            savedPlan: null,
-
-            formatText: function(str) {
-                return this.escapeHTML(str)
-                    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-                    .replace(/\*(.+?)\*/g, '<em>$1</em>');
             },
 
             callAI: async function(prompt, systemInstruction) {
@@ -697,9 +898,11 @@
                     }
                     if (days.length === 0) throw new Error('AI trả về chưa đúng thẻ [NGAY], bạn bấm thử lại nhé!');
 
-                    this.savedPlan = { goal: goal, timePerDay: timePerDay, days: days };
+                    this.savedPlan = { goal: goal, timePerDay: timePerDay, days: days, updatedAt: Date.now() };
                     try { localStorage.setItem('eduMaster_roadmap_plan_' + this.user.uid, JSON.stringify(this.savedPlan)); } catch (e) {}
+                    this.saveRoadmapToCloud('plan', this.savedPlan);
                     this.renderPlan();
+                    this.toast('✨ Đã lập lịch 7 ngày & đồng bộ lên đám mây!', 'success');
                 } catch (err) {
                     box.innerHTML = '<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">⚠️ ' + this.escapeHTML(err.message || 'Lỗi kết nối AI') + '</div>';
                 } finally {
@@ -721,7 +924,9 @@
             toggleDayDone: function(idx) {
                 if (!this.savedPlan || !this.savedPlan.days || !this.savedPlan.days[idx]) return;
                 this.savedPlan.days[idx].done = !this.savedPlan.days[idx].done;
+                this.savedPlan.updatedAt = Date.now();
                 try { localStorage.setItem('eduMaster_roadmap_plan_' + this.user.uid, JSON.stringify(this.savedPlan)); } catch (e) {}
+                this.saveRoadmapToCloud('plan', this.savedPlan);
                 this.renderPlan();
             },
 
@@ -733,6 +938,11 @@
                 var days = this.savedPlan.days;
                 var doneCnt = 0;
                 for (var i = 0; i < days.length; i++) { if (days[i].done) doneCnt++; }
+
+                var tabBadge = document.getElementById('rm-tab-badge-plan');
+                if (tabBadge) tabBadge.innerText = doneCnt + '/' + days.length;
+                var wkBadge = document.getElementById('rm-weekly-badge');
+                if (wkBadge) wkBadge.innerText = '🔥 Tuần: ' + doneCnt + '/' + days.length + ' ngày';
 
                 if (progWrap) {
                     progWrap.classList.remove('hidden');
@@ -756,7 +966,70 @@
                         '</div>' +
                     '</div>';
                 }).join('');
+                this.typesetMath(box);
             },
+
+            shareWeeklyProgress: function() {
+                if (!this.user) return;
+                var uName = this.user.name || 'Học sinh';
+                var uClass = this.user.class || this.user.className || '---';
+                var redCnt = 0, yellowCnt = 0, greenCnt = 0;
+                for (var i = 0; i < this.assessments.length; i++) {
+                    var st = this.assessments[i].status;
+                    if (st === 'red') redCnt++;
+                    else if (st === 'yellow') yellowCnt++;
+                    else if (st === 'green') greenCnt++;
+                }
+
+                var planDone = 0, planTotal = 7;
+                if (this.savedPlan && Array.isArray(this.savedPlan.days) && this.savedPlan.days.length > 0) {
+                    planTotal = this.savedPlan.days.length;
+                    for (var d = 0; d < planTotal; d++) { if (this.savedPlan.days[d].done) planDone++; }
+                }
+
+                var lines = [
+                    '🧭 BÁO CÁO TIẾN ĐỘ TỰ HỌC TUẦN (EDUMASTER 2026)',
+                    '👤 Học sinh: ' + uName + ' (Lớp ' + uClass + ')',
+                    '📅 Ngày cập nhật: ' + new Date().toLocaleDateString('vi-VN'),
+                    '--------------------------------',
+                    '🎯 Phân tầng năng lực: ' + this.currentTierLabel,
+                    '🔥 Mục tiêu lịch 7 ngày: Hoàn thành ' + planDone + '/' + planTotal + ' ngày',
+                    '🏛️ Kết quả Arena: ' + this.history.length + ' bài thi | Điểm TB: ' + (this.currentAvgScore !== null ? (this.currentAvgScore.toFixed(1) + '/10') : 'Chưa có'),
+                    '📘 Tiến độ S-Note: 🟢 ' + greenCnt + ' đã vững | 🟡 ' + yellowCnt + ' hay sai | 🔴 ' + redCnt + ' cần ôn lại',
+                    '--------------------------------',
+                    'Em gửi báo cáo tiến độ tuần để Thầy/Cô và Gia đình theo dõi ạ!'
+                ];
+                var text = lines.join('\n');
+
+                var self = this;
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(function() {
+                        self.toast('📋 Đã copy báo cáo tuần! Dán vào Zalo để gửi ngay.', 'success');
+                    }).catch(function() {
+                        self.fallbackCopy(text);
+                    });
+                } else {
+                    this.fallbackCopy(text);
+                }
+            },
+
+            fallbackCopy: function(txt) {
+                var ta = document.createElement('textarea');
+                ta.value = txt;
+                ta.style.position = 'fixed';
+                ta.style.left = '-999999px';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                try {
+                    document.execCommand('copy');
+                    this.toast('📋 Đã copy báo cáo tuần! Dán vào Zalo để gửi ngay.', 'success');
+                } catch (e) {
+                    this.toast('Trình duyệt chặn copy tự động.', 'error');
+                }
+                ta.parentNode.removeChild(ta);
+            },
+
             wrongTopicDetails: {},
 
             collectWrongPatterns: function() {
@@ -797,7 +1070,6 @@
 
                 var labels = ['A', 'B', 'C', 'D', 'E', 'F'];
 
-                // 1. Lấy câu sai từ Sổ tay câu sai (EduMaster + Arena đồng bộ)
                 for (var i = 0; i < this.mistakes.length; i++) {
                     var m = this.mistakes[i];
                     var corText = m.targetText || '';
@@ -811,7 +1083,6 @@
                     });
                 }
 
-                // 2. Bóc tách câu làm sai trực tiếp từ các bài thi Arena gần đây
                 for (var j = 0; j < Math.min(this.history.length, 8); j++) {
                     var sub = this.history[j];
                     var qs = Array.isArray(sub.examQuestions) ? sub.examQuestions : [];
@@ -894,7 +1165,6 @@
                 var topicsList = document.getElementById('rm-wrong-topics-list');
                 if (!arenaEl) return;
 
-                // Arena stats
                 var sumA = 0, cntA = 0, maxA = 0;
                 for (var i = 0; i < this.history.length; i++) {
                     var sc = parseFloat(this.history[i].finalScore !== undefined && this.history[i].finalScore !== null ? this.history[i].finalScore : this.history[i].objScore);
@@ -907,7 +1177,6 @@
                     ? (this.history.length + ' bài • TB ' + (sumA / cntA).toFixed(1) + 'đ (Cao nhất ' + maxA.toFixed(1) + 'đ)')
                     : 'Chưa có bài thi Arena';
 
-                // EduMaster stats
                 var eduCnt = this.eduResults.length;
                 if (eduCnt > 0) {
                     var sumE = 0;
@@ -917,7 +1186,6 @@
                     eduEl.innerText = 'Chưa có lượt luyện EduMaster';
                 }
 
-                // Wrong patterns
                 var pat = this.collectWrongPatterns();
                 wrongEl.innerText = pat.totalWrong + ' lượt sai trên ' + pat.topTopics.length + ' chủ đề/đề';
 
@@ -936,8 +1204,12 @@
                     }
                 }
             },
+
             openWrongTopicModal: function(topicName) {
                 var list = (this.wrongTopicDetails && this.wrongTopicDetails[topicName]) ? this.wrongTopicDetails[topicName] : [];
+                this.currentWrongModalList = list;
+                this.similarCache = {};
+
                 var modal = document.getElementById('rm-wrong-review-modal');
                 var titleEl = document.getElementById('rm-wrm-title');
                 var metaEl = document.getElementById('rm-wrm-meta');
@@ -954,9 +1226,12 @@
                     bodyEl.innerHTML = list.map(function(item, idx) {
                         var expClean = String(item.explain || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
                         return '<div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">' +
-                            '<div class="flex items-center justify-between">' +
-                                '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black uppercase">Câu sai #' + (idx + 1) + '</span>' +
-                                '<span class="text-[10px] font-bold text-slate-400 uppercase">' + self.escapeHTML(item.source) + '</span>' +
+                            '<div class="flex flex-wrap items-center justify-between">' +
+                                '<div class="flex items-center space-x-2">' +
+                                    '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black uppercase">Câu sai #' + (idx + 1) + '</span>' +
+                                    '<span class="text-[10px] font-bold text-slate-400 uppercase">' + self.escapeHTML(item.source) + '</span>' +
+                                '</div>' +
+                                '<button type="button" onclick="RoadmapEngine.generateSimilarQuestion(' + idx + ')" class="mt-1 sm:mt-0 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black shadow-sm transition">🔄 Luyện câu tương tự</button>' +
                             '</div>' +
                             '<p class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">' + self.escapeHTML(item.q) + '</p>' +
                             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">' +
@@ -964,12 +1239,129 @@
                                 '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs"><span class="font-black text-emerald-700">✅ Đáp án đúng:</span> <span class="text-slate-800 font-semibold">' + self.escapeHTML(item.correctAns || 'Xem trong đề gốc') + '</span></div>' +
                             '</div>' +
                             (expClean ? '<div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-slate-700 leading-relaxed"><span class="font-black text-blue-700">💡 Giải thích:</span> ' + self.escapeHTML(expClean) + '</div>' : '') +
+                            '<div id="rm-sim-box-' + idx + '" class="hidden pt-1"></div>' +
                         '</div>';
                     }).join('');
                 }
 
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
+                this.typesetMath(bodyEl);
+            },
+
+            generateSimilarQuestion: async function(idx) {
+                var item = this.currentWrongModalList[idx];
+                var box = document.getElementById('rm-sim-box-' + idx);
+                if (!item || !box) return;
+
+                box.classList.remove('hidden');
+                box.innerHTML = '<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">⏳ Gemini AI đang tạo 1 câu tương tự (đổi số liệu/ngữ cảnh) cho bạn luyện ngay...</div>';
+
+                var sysPrompt =
+                    'Bạn là Giáo viên giỏi chuyên ra đề ôn luyện chuẩn GDPT 2018 Việt Nam.\n' +
+                    'Nhiệm vụ: Dựa vào câu hỏi gốc mà học sinh làm sai, hãy tạo ĐÚNG 1 câu trắc nghiệm 4 lựa chọn (A, B, C, D) CÙNG DẠNG, CÙNG MỨC ĐỘ nhưng ĐỔI SỐ LIỆU hoặc NGỮ CẢNH.\n' +
+                    'QUY TẮC BẮT BUỘC:\n' +
+                    '1. Công thức Toán/Lý/Hóa bọc gọn trong $...$.\n' +
+                    '2. Chỉ có DUY NHẤT 1 đáp án đúng.\n' +
+                    '3. Trả về đúng cấu trúc thẻ sau:\n' +
+                    '[CAUHOI]\n' +
+                    'Q: Nội dung câu hỏi mới\n' +
+                    'A: Phương án A\n' +
+                    'B: Phương án B\n' +
+                    'C: Phương án C\n' +
+                    'D: Phương án D\n' +
+                    'ANS: A hoặc B hoặc C hoặc D\n' +
+                    'EXPLAIN: Giải thích ngắn gọn 2-3 dòng.\n' +
+                    '[/CAUHOI]';
+
+                var userPrompt = 'Câu hỏi gốc:\n' + item.q + (item.explain ? ('\n\nLời giải gốc:\n' + item.explain) : '');
+
+                try {
+                    var raw = await this.callAI(userPrompt, sysPrompt);
+                    var m = String(raw || '').match(/\[CAUHOI\]([\s\S]*?)\[\/CAUHOI\]/i);
+                    var blk = m ? m[1] : String(raw || '');
+
+                    var qM = blk.match(/Q\s*:\s*([\s\S]*?)(?=\n\s*A\s*:)/i);
+                    var aM = blk.match(/\n\s*A\s*:\s*([\s\S]*?)(?=\n\s*B\s*:)/i);
+                    var bM = blk.match(/\n\s*B\s*:\s*([\s\S]*?)(?=\n\s*C\s*:)/i);
+                    var cM = blk.match(/\n\s*C\s*:\s*([\s\S]*?)(?=\n\s*D\s*:)/i);
+                    var dM = blk.match(/\n\s*D\s*:\s*([\s\S]*?)(?=\n\s*ANS\s*:)/i);
+                    var ansM = blk.match(/ANS\s*:\s*([A-D])/i);
+                    var expM = blk.match(/EXPLAIN\s*:\s*([\s\S]*?)$/i);
+
+                    if (!qM || !aM || !bM || !cM || !dM || !ansM) {
+                        throw new Error('AI trả về chưa đúng định dạng câu hỏi, bấm thử lại nhé!');
+                    }
+
+                    this.similarCache[idx] = {
+                        q: qM[1].trim(),
+                        options: [aM[1].trim(), bM[1].trim(), cM[1].trim(), dM[1].trim()],
+                        correctIdx: ['A', 'B', 'C', 'D'].indexOf(ansM[1].toUpperCase()),
+                        explain: expM ? expM[1].trim() : 'Hãy kiểm tra lại công thức và các bước biến đổi.',
+                        answered: false
+                    };
+                    this.renderSimilarBox(idx);
+                } catch (err) {
+                    box.innerHTML = '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-between"><span>⚠️ ' + this.escapeHTML(err.message || 'Lỗi kết nối AI') + '</span><button type="button" onclick="RoadmapEngine.generateSimilarQuestion(' + idx + ')" class="ml-2 px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[10px] font-black">Thử lại</button></div>';
+                }
+            },
+
+            renderSimilarBox: function(idx) {
+                var st = this.similarCache[idx];
+                var box = document.getElementById('rm-sim-box-' + idx);
+                if (!st || !box) return;
+
+                var labels = ['A', 'B', 'C', 'D'];
+                var optHtml = '';
+                for (var i = 0; i < 4; i++) {
+                    optHtml += '<button type="button" id="rm-sim-opt-' + idx + '-' + i + '" onclick="RoadmapEngine.chooseSimilarOption(' + idx + ',' + i + ')" class="w-full text-left p-2.5 mb-1.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50 text-xs text-slate-800 font-medium transition flex items-start">' +
+                        '<span class="w-5 h-5 rounded-full bg-slate-100 text-slate-700 font-black text-[11px] flex items-center justify-center mr-2 shrink-0">' + labels[i] + '</span>' +
+                        '<span class="flex-1 leading-relaxed">' + this.formatText(st.options[i]) + '</span>' +
+                    '</button>';
+                }
+
+                box.innerHTML =
+                    '<div class="p-3.5 rounded-2xl bg-indigo-50 border-2 border-indigo-200 mt-1">' +
+                        '<div class="flex items-center justify-between mb-2">' +
+                            '<span class="text-[10px] font-black uppercase tracking-wider text-indigo-700">🎯 Câu luyện tương tự (Gemini AI)</span>' +
+                            '<button type="button" onclick="RoadmapEngine.generateSimilarQuestion(' + idx + ')" class="px-2 py-0.5 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded text-[10px] font-bold transition">🔄 Đổi câu khác</button>' +
+                        '</div>' +
+                        '<div class="text-xs font-bold text-slate-900 leading-relaxed mb-2.5">' + this.formatText(st.q) + '</div>' +
+                        '<div>' + optHtml + '</div>' +
+                        '<div id="rm-sim-res-' + idx + '" class="hidden mt-2 p-2.5 rounded-xl text-xs leading-relaxed"></div>' +
+                    '</div>';
+                this.typesetMath(box);
+            },
+
+            chooseSimilarOption: function(idx, chosenIdx) {
+                var st = this.similarCache[idx];
+                if (!st || st.answered) return;
+                st.answered = true;
+                var isOk = (chosenIdx === st.correctIdx);
+                var labels = ['A', 'B', 'C', 'D'];
+
+                for (var i = 0; i < 4; i++) {
+                    var btn = document.getElementById('rm-sim-opt-' + idx + '-' + i);
+                    if (!btn) continue;
+                    btn.disabled = true;
+                    btn.className = 'w-full text-left p-2.5 mb-1.5 rounded-xl border-2 text-xs font-medium flex items-start ';
+                    if (i === st.correctIdx) btn.className += 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
+                    else if (i === chosenIdx && !isOk) btn.className += 'border-rose-500 bg-rose-50 text-rose-900';
+                    else btn.className += 'border-slate-200 bg-white text-slate-400';
+                }
+
+                var resEl = document.getElementById('rm-sim-res-' + idx);
+                if (resEl) {
+                    resEl.classList.remove('hidden');
+                    if (isOk) {
+                        resEl.className = 'mt-2 p-2.5 rounded-xl text-xs leading-relaxed bg-emerald-100 border border-emerald-300 text-emerald-900';
+                        resEl.innerHTML = '<p class="font-black mb-1">✅ Chính xác! Bạn đã vá được dạng bài này!</p><p><b>Giải thích:</b> ' + this.formatText(st.explain) + '</p>';
+                    } else {
+                        resEl.className = 'mt-2 p-2.5 rounded-xl text-xs leading-relaxed bg-rose-100 border border-rose-300 text-rose-900';
+                        resEl.innerHTML = '<p class="font-black mb-1">❌ Chưa đúng (Đáp án chuẩn là ' + labels[st.correctIdx] + ').</p><p><b>Giải thích:</b> ' + this.formatText(st.explain) + '</p>';
+                    }
+                    this.typesetMath(resEl);
+                }
             },
 
             closeWrongTopicModal: function() {
@@ -1045,10 +1437,12 @@
                         diemManh: dmM ? dmM[1].trim() : 'Chưa có đủ dữ liệu để đánh giá điểm mạnh.',
                         canCoGang: ccM ? ccM[1].trim() : 'Cần bổ sung thêm dữ liệu luyện tập.',
                         loiSai: lsM ? lsM[1].trim() : 'Chưa ghi nhận mẫu câu sai cụ thể.',
-                        hanhDong: hdM ? hdM[1].trim() : 'Hoàn thành đều đặn lộ trình 7 ngày bên dưới.'
+                        hanhDong: hdM ? hdM[1].trim() : 'Hoàn thành đều đặn lộ trình 7 ngày.'
                     };
                     try { localStorage.setItem('eduMaster_roadmap_diag_' + this.user.uid, JSON.stringify(this.savedDiagnosis)); } catch (e) {}
+                    this.saveRoadmapToCloud('diagnosis', this.savedDiagnosis);
                     this.renderDiagnosisResult();
+                    this.toast('🩺 Đã cập nhật chẩn đoán AI & đồng bộ đám mây!', 'success');
                 } catch (err) {
                     box.innerHTML = '<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">⚠️ ' + this.escapeHTML(err.message || 'Lỗi kết nối AI') + '</div>';
                 } finally {
@@ -1093,6 +1487,117 @@
                         '</div>' +
                     '</div>' +
                     '<p class="text-[10px] text-slate-400 font-semibold text-right mt-2">Cập nhật lần cuối: ' + this.escapeHTML(d.updatedAt || '') + '</p>';
+                this.typesetMath(box);
+            },
+
+            renderScoreChart: function() {
+                var emptyEl = document.getElementById('rm-chart-empty');
+                var wrapEl = document.getElementById('rm-chart-wrap');
+                var canvasEl = document.getElementById('rm-score-chart');
+                var trendBadge = document.getElementById('rm-score-trend-badge');
+                if (!canvasEl || !wrapEl || !emptyEl) return;
+
+                var scored = [];
+                for (var i = 0; i < this.history.length; i++) {
+                    var h = this.history[i];
+                    var sc = parseFloat(h.finalScore !== undefined && h.finalScore !== null ? h.finalScore : h.objScore);
+                    if (!isNaN(sc)) {
+                        scored.push({
+                            label: (h.roomName || h.roomId || 'Bài thi'),
+                            score: Number(sc.toFixed(2)),
+                            date: h.submittedAt || ''
+                        });
+                    }
+                    if (scored.length >= 10) break;
+                }
+
+                if (scored.length === 0) {
+                    emptyEl.classList.remove('hidden');
+                    wrapEl.classList.add('hidden');
+                    if (trendBadge) trendBadge.innerText = 'Chưa có bài thi';
+                    return;
+                }
+
+                // Đảo ngược để hiển thị theo trình tự thời gian từ trái sang phải
+                scored.reverse();
+                emptyEl.classList.add('hidden');
+                wrapEl.classList.remove('hidden');
+
+                if (trendBadge) {
+                    if (scored.length >= 2) {
+                        var diff = scored[scored.length - 1].score - scored[0].score;
+                        if (diff > 0.2) {
+                            trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-[11px] font-black';
+                            trendBadge.innerText = '📈 Tiến bộ (+' + diff.toFixed(1) + 'đ)';
+                        } else if (diff < -0.2) {
+                            trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-black';
+                            trendBadge.innerText = '📉 Giảm (' + diff.toFixed(1) + 'đ)';
+                        } else {
+                            trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-700 text-[11px] font-black';
+                            trendBadge.innerText = '➡️ Phong độ ổn định';
+                        }
+                    } else {
+                        trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-700 text-[11px] font-black';
+                        trendBadge.innerText = 'Bài gần nhất: ' + scored[0].score + 'đ';
+                    }
+                }
+
+                if (typeof window.Chart === 'undefined') return;
+                if (this.scoreChartInstance) {
+                    try { this.scoreChartInstance.destroy(); } catch (e) {}
+                }
+
+                var labels = scored.map(function(item, idx) {
+                    return 'Bài ' + (idx + 1);
+                });
+                var values = scored.map(function(item) { return item.score; });
+
+                this.scoreChartInstance = new Chart(canvasEl, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Điểm Arena',
+                            data: values,
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#2563eb',
+                            pointBorderWidth: 2.5,
+                            pointRadius: 5,
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    title: function(items) {
+                                        var idx = items && items[0] ? items[0].dataIndex : 0;
+                                        return scored[idx] ? scored[idx].label : '';
+                                    },
+                                    label: function(ctx) {
+                                        var idx = ctx.dataIndex;
+                                        var dt = scored[idx] && scored[idx].date ? (' (' + scored[idx].date + ')') : '';
+                                        return 'Điểm: ' + ctx.parsed.y + ' / 10' + dt;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                min: 0,
+                                max: 10,
+                                ticks: { stepSize: 2 }
+                            }
+                        }
+                    }
+                });
             },
 
             renderHistory: function() {
@@ -1103,7 +1608,7 @@
                     return;
                 }
                 var self = this;
-                tbody.innerHTML = this.history.slice(0, 10).map(function(h) {
+                tbody.innerHTML = this.history.slice(0, 15).map(function(h) {
                     var score = (h.finalScore !== undefined && h.finalScore !== null) ? h.finalScore : (h.objScore || 0);
                     var st = h.status === 'PUBLISHED'
                         ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black">Đã công bố</span>'
