@@ -8,12 +8,12 @@
     <meta name="apple-mobile-web-app-title" content="EduMaster">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#0f172a">
-    <title>EduMaster | Cổng Đăng Nhập Tập Trung</title>
-    
+    <meta name="theme-color" content="#020617">
+    <title>EduMaster 2026 | Hệ Sinh Thái Khảo Thí & Học Tập Thông Minh</title>
+
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
-    
-    <!-- FIX RỦI RO 1: Đưa Script fallback từ Arena sang Index -->
+
+    <!-- Script Fallback tương thích tuyệt đối iOS 12 / Safari 12 -->
     <script>
         (function() {
             var isOldIOS = /iP(ad|hone|od).+(OS 1[0-2]_|Version\/1[0-2])/i.test(navigator.userAgent);
@@ -34,157 +34,565 @@
     </script>
 
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    
+
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
-    
+
     <style>
+        /* Khai báo bù bảng màu Tailwind v3 & kích thước cho Safari 12 / Tailwind v2 */
+        .bg-slate-950 { background-color: #020617 !important; }
         .bg-slate-900 { background-color: #0f172a !important; }
         .bg-slate-800 { background-color: #1e293b !important; }
-        .bg-slate-950\/90, .bg-\[\#020617\]\/90 { background-color: rgba(2, 6, 23, 0.9) !important; }
+        .bg-slate-950\/90, .bg-\[\#020617\]\/90 { background-color: rgba(2, 6, 23, 0.92) !important; }
+        .bg-slate-900\/80 { background-color: rgba(15, 23, 42, 0.85) !important; }
+        .bg-emerald-500 { background-color: #10b981 !important; }
+        .bg-emerald-600 { background-color: #059669 !important; }
+        .bg-emerald-500\/10 { background-color: rgba(16, 185, 129, 0.12) !important; }
+        .bg-amber-500\/10 { background-color: rgba(245, 158, 11, 0.12) !important; }
+        .bg-blue-500\/10 { background-color: rgba(59, 130, 246, 0.12) !important; }
+        .bg-indigo-500\/10 { background-color: rgba(99, 102, 241, 0.12) !important; }
+        .bg-rose-500\/10 { background-color: rgba(244, 63, 94, 0.12) !important; }
+
+        .border-slate-800 { border-color: #1e293b !important; }
         .border-slate-700 { border-color: #334155 !important; }
-        .border-slate-700\/50 { border-color: rgba(51, 65, 85, 0.5) !important; }
+        .border-slate-700\/60 { border-color: rgba(51, 65, 85, 0.6) !important; }
+        .border-emerald-500\/30 { border-color: rgba(16, 185, 129, 0.35) !important; }
+        .border-amber-500\/30 { border-color: rgba(245, 158, 11, 0.35) !important; }
+        .border-blue-500\/30 { border-color: rgba(59, 130, 246, 0.35) !important; }
+        .border-indigo-500\/30 { border-color: rgba(99, 102, 241, 0.35) !important; }
+        .border-rose-500\/30 { border-color: rgba(244, 63, 94, 0.35) !important; }
+
+        .text-slate-200 { color: #e2e8f0 !important; }
+        .text-slate-300 { color: #cbd5e1 !important; }
         .text-slate-400 { color: #94a3b8 !important; }
         .text-slate-500 { color: #64748b !important; }
+        .text-emerald-400 { color: #34d399 !important; }
+        .text-amber-300 { color: #fcd34d !important; }
+        .text-amber-400 { color: #fbbf24 !important; }
+        .text-blue-400 { color: #60a5fa !important; }
+        .text-indigo-400 { color: #818cf8 !important; }
+        .text-rose-400 { color: #fb7185 !important; }
         .text-\[11px\] { font-size: 11px !important; line-height: 16px !important; }
+        .shrink-0 { flex-shrink: 0 !important; }
 
         * { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-sizing: border-box; }
-        html, body { min-height: 100%; height: -webkit-fill-available; background-color: #0f172a; color: #f8fafc; }
-        body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-        
+        html, body { min-height: 100%; height: -webkit-fill-available; background-color: #020617; color: #f8fafc; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            transition: opacity 0.35s ease;
+        }
+
         .hidden { display: none !important; }
-        .glass-card { 
-            background: rgba(30, 41, 59, 0.7); 
-            -webkit-backdrop-filter: blur(20px); 
-            backdrop-filter: blur(20px); 
-            border: 1px solid rgba(255, 255, 255, 0.1); 
+
+        /* Nền lưới công nghệ Deep Obsidian */
+        .bg-grid-obsidian {
+            background-size: 44px 44px;
+            background-image:
+                linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+            -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 50%, transparent 100%);
+            mask-image: radial-gradient(ellipse 80% 70% at 50% 25%, #000 50%, transparent 100%);
         }
-        .glass-card:hover { 
-            background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); -webkit-transform: translateY(-5px); transform: translateY(-5px); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5); 
+        .ios12-fallback .bg-grid-obsidian {
+            -webkit-mask-image: none;
+            mask-image: none;
+            opacity: 0.45;
         }
-        
-        .backdrop-blur-sm { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-        .bg-grid { background-size: 40px 40px; background-image: linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px); }
-        .gradient-title { background: linear-gradient(to right, #ffffff, #94a3b8); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-        
+
+        /* Kính mờ cao cấp */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.78);
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+        }
+        .ios12-fallback .glass-panel {
+            background: #0f172a;
+        }
+
+        .bento-card {
+            background: rgba(15, 23, 42, 0.62);
+            -webkit-backdrop-filter: blur(12px);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(148, 163, 184, 0.13);
+            transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .bento-card:hover {
+            background: rgba(30, 41, 59, 0.72);
+            border-color: rgba(148, 163, 184, 0.3);
+            -webkit-transform: translateY(-3px);
+            transform: translateY(-3px);
+            box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.55);
+        }
+
+        .nav-glass {
+            background: rgba(2, 6, 23, 0.78);
+            -webkit-backdrop-filter: blur(16px);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+        }
+
+        .gradient-hero-text {
+            background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 55%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .gradient-accent-text {
+            background: linear-gradient(90deg, #34d399 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-emerald {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            box-shadow: 0 10px 25px -6px rgba(16, 185, 129, 0.45);
+        }
+        .btn-emerald:hover {
+            background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+        }
+        .btn-blue {
+            background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            box-shadow: 0 10px 25px -6px rgba(59, 130, 246, 0.45);
+        }
+        .btn-blue:hover {
+            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+        }
+
+        .tab-btn { border-bottom: 2px solid transparent; color: #64748b; }
+        .tab-btn.active { border-bottom-color: #10b981; color: #34d399; font-weight: 800; }
+
         input { -webkit-appearance: none; appearance: none; font-size: 16px !important; }
-        .modal-enter { -webkit-animation: modalIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; animation: modalIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .backdrop-blur-sm { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
+        .modal-enter { -webkit-animation: modalIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; animation: modalIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         @-webkit-keyframes modalIn { from { opacity: 0; -webkit-transform: scale(0.95) translateY(10px); } to { opacity: 1; -webkit-transform: scale(1) translateY(0); } }
         @keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-        
-        .tab-btn { border-bottom: 2px solid transparent; color: #64748b; }
-        .tab-btn.active { border-bottom-color: #22c55e; color: #22c55e; font-weight: 800; }
+
+        @-webkit-keyframes pulseDot { 0%, 100% { opacity: 1; -webkit-transform: scale(1); } 50% { opacity: 0.45; -webkit-transform: scale(0.85); } }
+        @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+        .dot-live { -webkit-animation: pulseDot 2s infinite; animation: pulseDot 2s infinite; }
+
+        /* Grid fallback an toàn cho Safari 12 */
+        .bento-grid-wrap { display: flex; flex-wrap: wrap; margin: -6px; }
+        .bento-grid-item { width: 50%; padding: 6px; }
+        @media (max-width: 520px) {
+            .bento-grid-item { width: 100%; }
+        }
+        .shortcut-grid-wrap { display: flex; flex-wrap: wrap; margin: -5px; }
+        .shortcut-grid-item { width: 33.3333%; padding: 5px; }
     </style>
 </head>
-<body class="relative">
+<body class="relative bg-slate-950 text-white">
 
-    <div class="fixed inset-0 bg-grid pointer-events-none"></div>
-    <div class="fixed top-1/4 left-1/4 w-96 h-96 bg-blue-600 opacity-20 rounded-full filter blur-3xl pointer-events-none"></div>
-    <div class="fixed bottom-1/4 right-1/4 w-96 h-96 bg-indigo-600 opacity-20 rounded-full filter blur-3xl pointer-events-none"></div>
+    <!-- HIỆU ỨNG NỀN SÂU OBSIDIAN -->
+    <div class="fixed top-0 right-0 bottom-0 left-0 bg-grid-obsidian pointer-events-none"></div>
+    <div class="fixed top-0 left-1/4 w-96 h-96 bg-blue-600 opacity-10 rounded-full filter blur-3xl pointer-events-none"></div>
+    <div class="fixed bottom-0 right-1/4 w-96 h-96 bg-emerald-500 opacity-10 rounded-full filter blur-3xl pointer-events-none"></div>
 
-    <div id="toast-container" class="fixed top-6 right-6 z-50 flex flex-col space-y-3 pointer-events-none"></div>
+    <!-- TOAST THÔNG BÁO -->
+    <div id="toast-container" class="fixed top-20 right-4 sm:right-6 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
-    <!-- KHUNG CHỨA TRUNG TÂM -->
-    <div class="relative z-10 w-full max-w-4xl p-4 sm:p-6 my-auto pt-8 pb-16 md:py-12">
-        <div class="text-center mb-8 md:mb-12">
-            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white text-3xl font-black shadow-lg mb-4">⚡</div>
-            <h1 class="text-3xl md:text-4xl font-black uppercase tracking-widest gradient-title">EduMaster 2026</h1>
-            <p class="text-slate-400 mt-2 font-medium tracking-wide text-xs sm:text-sm">HỆ THỐNG ĐỊNH DANH HỌC SINH ĐÁM MÂY</p>
+    <!-- ========================================================= -->
+    <!-- TẦNG 1: TOP TELEMETRY NAVBAR                              -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-30 w-full nav-glass">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <!-- Trái: Thương hiệu & Chuẩn học thuật -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center shadow-lg shrink-0">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="font-black text-base sm:text-lg tracking-wider uppercase text-white">EduMaster</span>
+                        <span class="hidden sm:inline-block text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30">2026</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 font-semibold tracking-wide hidden sm:block">Chuẩn Khảo Thí GDPT 2018 • BGD 2025+</p>
+                </div>
+            </div>
+
+            <!-- Giữa: Telemetry Trạng thái trực tuyến (ẩn trên màn siêu nhỏ, hiện từ md) -->
+            <div class="hidden md:flex items-center space-x-4 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold">
+                <div class="flex items-center space-x-2">
+                    <span id="telemetry-dot" class="w-2 h-2 rounded-full bg-amber-400 dot-live"></span>
+                    <span id="telemetry-status" class="text-slate-300">Đang kết nối Cloud...</span>
+                </div>
+                <span class="text-slate-700">|</span>
+                <div class="flex items-center space-x-1.5 text-slate-300">
+                    <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span><strong id="telemetry-online-count" class="text-white">--</strong> trực tuyến</span>
+                </div>
+            </div>
+
+            <!-- Phải: Nút PWA + Cổng Quản trị (Hội đồng Khảo thí) -->
+            <div class="flex items-center space-x-2">
+                <button id="btn-install-pwa" onclick="Portal.triggerInstallPWA()" class="hidden items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold transition">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Cài App</span>
+                </button>
+
+                <button onclick="Portal.showAdminModal()" class="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-blue-500/30 text-slate-200 hover:text-white text-xs font-bold transition">
+                    <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                    <span>Giáo Viên</span>
+                </button>
+            </div>
         </div>
+    </header>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
-            <!-- Nút Mở Form Học Sinh -->
-            <button onclick="Portal.showStudentModal()" class="glass-card rounded-3xl p-6 sm:p-8 text-left transition-all duration-300 group relative overflow-hidden focus:outline-none">
-                <div class="w-14 h-14 bg-green-500 bg-opacity-20 text-green-400 rounded-2xl flex items-center justify-center text-3xl mb-6 border border-green-500 border-opacity-30">🎓</div>
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-2 uppercase tracking-wide">Dành cho Học Sinh</h2>
-                <p class="text-slate-400 text-xs sm:text-sm leading-relaxed mb-6 font-medium">Đăng ký hoặc Đăng nhập để lưu trữ Vàng, vật phẩm và lịch sử làm bài.</p>
-                <div class="flex items-center text-green-400 text-sm font-bold uppercase tracking-wider transition-all">Vào Cổng Đăng Nhập <span class="ml-1 text-lg transition-transform duration-300 transform group-hover:translate-x-2">→</span></div>
-            </button>
-
-            <!-- Nút Mở Form Quản Trị -->
-            <button onclick="Portal.showAdminModal()" class="glass-card rounded-3xl p-6 sm:p-8 text-left transition-all duration-300 group relative overflow-hidden focus:outline-none">
-                <div class="w-14 h-14 bg-blue-500 bg-opacity-20 text-blue-400 rounded-2xl flex items-center justify-center text-3xl mb-6 border border-blue-500 border-opacity-30">👨‍🏫</div>
-                <h2 class="text-xl sm:text-2xl font-black text-white mb-2 uppercase tracking-wide">Dành cho Giáo Viên</h2>
-                <p class="text-slate-400 text-xs sm:text-sm leading-relaxed mb-6 font-medium">Truy cập Trung tâm Quản trị, cấu hình ca thi, chấm bài và phê duyệt học sinh.</p>
-                <div class="flex items-center text-blue-400 text-sm font-bold uppercase tracking-wider transition-all">Vào Quản Trị <span class="ml-1 text-lg transition-transform duration-300 transform group-hover:translate-x-2">→</span></div>
-            </button>
+    <!-- ========================================================= -->
+    <!-- TẦNG 2: LIVE BROADCAST BANNER (ĐỒNG BỘ ADMIN)             -->
+    <!-- ========================================================= -->
+    <div id="edumaster-broadcast-bar" class="hidden relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-4">
+        <div class="rounded-2xl bg-amber-500/10 border border-amber-500/30 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-start sm:items-center space-x-3 pr-3">
+                <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0 mt-0.5 sm:mt-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-[11px] font-black uppercase tracking-wider text-amber-400">Thông báo Hội đồng</span>
+                        <span id="broadcast-time" class="text-[11px] text-slate-400 font-medium"></span>
+                    </div>
+                    <p id="broadcast-message" class="text-xs sm:text-sm font-semibold text-amber-300 mt-0.5 leading-snug"></p>
+                </div>
+            </div>
+            <button onclick="Portal.dismissBroadcast()" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-amber-500/30 text-amber-300 text-xs font-bold transition">Đã đọc ✓</button>
         </div>
     </div>
 
-    <!-- MODAL 1: HỌC SINH (AUTH) -->
-    <div id="modal-student" style="display: none;" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 items-center justify-center p-4 opacity-0 transition-opacity duration-300">
-        <div class="bg-slate-900 border border-slate-700/50 rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl relative overflow-hidden">
-            <button onclick="Portal.closeModals()" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 transition z-20">✕</button>
-            
-            <div class="flex mb-6 border-b border-slate-700">
-                <button onclick="Portal.switchAuthTab('login')" id="tab-login" class="flex-1 pb-3 text-sm font-bold uppercase tracking-widest tab-btn active transition">Đăng Nhập</button>
-                <button onclick="Portal.switchAuthTab('register')" id="tab-register" class="flex-1 pb-3 text-sm font-bold uppercase tracking-widest tab-btn transition">Đăng Ký</button>
+    <!-- ========================================================= -->
+    <!-- TẦNG 3: HERO SPLIT-VIEW (BENTO TRÁI + SMART AUTH PHẢI)    -->
+    <!-- ========================================================= -->
+    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex items-center">
+        <div class="w-full flex flex-col lg:flex-row items-stretch lg:items-center">
+
+            <!-- CỘT PHẢI (TRÊN MOBILE ĐẨY LÊN ĐẦU): SMART AUTH CARD -->
+            <div class="w-full lg:w-5/12 order-1 lg:order-2 lg:pl-8 mb-8 lg:mb-0">
+                <div class="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden">
+                    <!-- Viền sáng đỉnh thẻ -->
+                    <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-blue-500 to-indigo-500"></div>
+
+                    <!-- TRẠNG THÁI 1: CHÀO MỪNG HỌC SINH QUAY LẠI (RETURNING) -->
+                    <div id="view-returning" class="hidden">
+                        <div class="flex items-center justify-between mb-5">
+                            <span class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-extrabold uppercase tracking-wider">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                <span>Phiên đăng nhập đã lưu</span>
+                            </span>
+                            <button onclick="Portal.switchToAuthForm()" class="text-xs font-bold text-slate-400 hover:text-white underline transition">Đổi tài khoản</button>
+                        </div>
+
+                        <div class="flex items-center space-x-4 p-4 rounded-2xl bg-slate-900/80 border border-slate-800 mb-5">
+                            <div id="ret-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center text-white text-xl font-black shadow-lg shrink-0">HS</div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Chào mừng trở lại</p>
+                                <h2 id="ret-name" class="text-lg font-black text-white truncate">Học Sinh</h2>
+                                <div class="flex items-center space-x-2 mt-1">
+                                    <span id="ret-class" class="px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[11px] font-bold">Lớp --</span>
+                                    <span id="ret-coins" class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-bold">0 Vàng</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nút chính vào Live Arena -->
+                        <button onclick="Portal.quickEnter('arena.html')" class="w-full btn-emerald text-white font-black py-3.5 px-4 rounded-xl transition uppercase tracking-wider text-sm flex items-center justify-center space-x-2 mb-4">
+                            <span>Vào Phòng Thi Live Arena</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                            </svg>
+                        </button>
+
+                        <!-- 3 Lối tắt phân hệ -->
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-slate-500 mb-2.5">Truy cập nhanh phân hệ</p>
+                        <div class="shortcut-grid-wrap">
+                            <div class="shortcut-grid-item">
+                                <button onclick="Portal.quickEnter('snote.html')" class="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-indigo-500/30 text-center transition">
+                                    <div class="w-8 h-8 mx-auto mb-1.5 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                                    </div>
+                                    <span class="block text-xs font-bold text-slate-200">S-Note AI</span>
+                                </button>
+                            </div>
+                            <div class="shortcut-grid-item">
+                                <button onclick="Portal.quickEnter('exam.html')" class="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-amber-500/30 text-center transition">
+                                    <div class="w-8 h-8 mx-auto mb-1.5 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+                                    </div>
+                                    <span class="block text-xs font-bold text-slate-200">Luyện PvP</span>
+                                </button>
+                            </div>
+                            <div class="shortcut-grid-item">
+                                <button onclick="Portal.quickEnter('roadmap.html')" class="w-full p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-rose-500/30 text-center transition">
+                                    <div class="w-8 h-8 mx-auto mb-1.5 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                                    </div>
+                                    <span class="block text-xs font-bold text-slate-200">Lộ Trình</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TRẠNG THÁI 2: HỒ SƠ ĐANG CHỜ PHÊ DUYỆT (PENDING) -->
+                    <div id="view-pending" class="hidden text-center py-2">
+                        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <span class="inline-block px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-extrabold uppercase tracking-wider mb-2">Đang chờ phê duyệt</span>
+                        <h3 class="text-lg font-black text-white mb-1">Hồ sơ đã được tiếp nhận</h3>
+                        <p class="text-xs text-slate-400 leading-relaxed mb-5">Tài khoản của bạn đang chờ Giáo viên / Hội đồng khảo thí kích hoạt. Bạn có thể bấm kiểm tra lại sau ít phút.</p>
+
+                        <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-left space-y-1.5 mb-5 text-xs">
+                            <div class="flex justify-between"><span class="text-slate-500 font-semibold">Họ và tên:</span><strong id="pend-name" class="text-white">--</strong></div>
+                            <div class="flex justify-between"><span class="text-slate-500 font-semibold">Lớp:</span><strong id="pend-class" class="text-blue-400">--</strong></div>
+                            <div class="flex justify-between"><span class="text-slate-500 font-semibold">Tài khoản:</span><strong id="pend-username" class="text-emerald-400">--</strong></div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <button id="btn-recheck-pending" onclick="AuthEngine.recheckPendingStatus()" class="w-full btn-emerald text-white font-black py-3 rounded-xl transition uppercase tracking-wider text-xs">Kiểm Tra Trạng Thái Duyệt</button>
+                            <button onclick="Portal.switchToAuthForm('login')" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold transition">Đăng nhập tài khoản khác</button>
+                        </div>
+                    </div>
+
+                    <!-- TRẠNG THÁI 3: FORM ĐĂNG NHẬP / ĐĂNG KÝ NHÚNG THẲNG -->
+                    <div id="view-auth">
+                        <div class="flex items-center justify-between mb-5">
+                            <div>
+                                <h2 class="text-lg font-black text-white tracking-wide uppercase">Cổng Học Sinh</h2>
+                                <p class="text-xs text-slate-400 mt-0.5">Định danh đám mây đồng bộ toàn hệ sinh thái</p>
+                            </div>
+                            <button id="btn-back-returning" onclick="Portal.restoreReturningView()" class="hidden text-xs font-bold text-emerald-400 hover:text-white transition">← Quay lại</button>
+                        </div>
+
+                        <!-- Tabs Đăng Nhập / Đăng Ký -->
+                        <div class="flex mb-5 border-b border-slate-800">
+                            <button onclick="Portal.switchAuthTab('login')" id="tab-login" class="flex-1 pb-3 text-xs sm:text-sm font-bold uppercase tracking-widest tab-btn active transition focus:outline-none">Đăng Nhập</button>
+                            <button onclick="Portal.switchAuthTab('register')" id="tab-register" class="flex-1 pb-3 text-xs sm:text-sm font-bold uppercase tracking-widest tab-btn transition focus:outline-none">Đăng Ký Mới</button>
+                        </div>
+
+                        <!-- FORM ĐĂNG NHẬP -->
+                        <div id="form-login" class="space-y-4">
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Tài Khoản (SĐT / Mã HS)</label>
+                                <input type="text" id="log-username" autocomplete="username" placeholder="Ví dụ: 0987654321" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-4 py-3 outline-none focus:border-emerald-500 transition font-semibold" onkeypress="if(event.key === 'Enter') document.getElementById('log-password').focus()">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Mật khẩu</label>
+                                <div class="relative">
+                                    <input type="password" id="log-password" autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl pl-4 pr-11 py-3 outline-none focus:border-emerald-500 transition font-semibold" onkeypress="if(event.key === 'Enter') AuthEngine.login()">
+                                    <button type="button" onclick="Portal.togglePassword('log-password', this)" aria-label="Hiện mật khẩu" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-white p-1 focus:outline-none">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button onclick="AuthEngine.login()" id="btn-login" class="w-full btn-emerald text-white font-black py-3.5 rounded-xl transition uppercase tracking-widest text-sm mt-2 flex items-center justify-center space-x-2">
+                                <span>Vào Hệ Thống</span>
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                            </button>
+                        </div>
+
+                        <!-- FORM ĐĂNG KÝ -->
+                        <div id="form-register" class="space-y-3 hidden">
+                            <div class="flex space-x-3">
+                                <div class="w-3/5">
+                                    <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 ml-1">Họ và Tên</label>
+                                    <input type="text" id="reg-name" placeholder="Nguyễn Văn A" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 outline-none focus:border-emerald-500 transition font-semibold">
+                                </div>
+                                <div class="w-2/5">
+                                    <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 ml-1">Lớp</label>
+                                    <input type="text" id="reg-class" oninput="Portal.autoDetectGrade(this.value)" placeholder="12A1" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 outline-none focus:border-emerald-500 transition font-semibold uppercase">
+                                </div>
+                            </div>
+                            <div class="flex space-x-3">
+                                <div class="w-1/3">
+                                    <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 ml-1">Khối (số)</label>
+                                    <input type="text" id="reg-grade" inputmode="numeric" placeholder="12" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 outline-none focus:border-emerald-500 transition font-semibold">
+                                </div>
+                                <div class="w-2/3">
+                                    <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 ml-1">Tài Khoản (không dấu)</label>
+                                    <input type="text" id="reg-username" placeholder="anhnguyen123" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3.5 py-2.5 outline-none focus:border-emerald-500 transition font-semibold lowercase">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1 ml-1">Mật khẩu (tối thiểu 6 ký tự)</label>
+                                <div class="relative">
+                                    <input type="password" id="reg-password" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl pl-3.5 pr-11 py-2.5 outline-none focus:border-emerald-500 transition font-semibold" onkeypress="if(event.key === 'Enter') AuthEngine.register()">
+                                    <button type="button" onclick="Portal.togglePassword('reg-password', this)" aria-label="Hiện mật khẩu" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-white p-1 focus:outline-none">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button onclick="AuthEngine.register()" id="btn-register" class="w-full btn-blue text-white font-black py-3.5 rounded-xl transition uppercase tracking-widest text-sm mt-2 flex items-center justify-center space-x-2">
+                                <span>Tạo Hồ Sơ Học Sinh</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- FORM ĐĂNG NHẬP -->
-            <div id="form-login" class="space-y-4 mb-6">
-                <div>
-                    <label class="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Tài Khoản (SĐT / Mã HS)</label>
-                    <input type="text" id="log-username" placeholder="Ví dụ: 0987654321" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 outline-none focus:border-green-500 transition font-bold" onkeypress="if(event.key === 'Enter') document.getElementById('log-password').focus()">
+            <!-- CỘT TRÁI (TRÊN MOBILE XẾP DƯỚI): ĐỊNH VỊ & BENTO 4 PHÂN HỆ -->
+            <div class="w-full lg:w-7/12 order-2 lg:order-1 lg:pr-6">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[11px] font-extrabold uppercase tracking-wider mb-4">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                    <span>Hệ sinh thái khảo thí đám mây • Khối 6 – 12</span>
                 </div>
-                <div>
-                    <label class="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Mật khẩu</label>
-                    <input type="password" id="log-password" placeholder="••••••••" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 outline-none focus:border-green-500 transition font-bold" onkeypress="if(event.key === 'Enter') AuthEngine.login()">
-                </div>
-                <button onclick="AuthEngine.login()" id="btn-login" class="w-full bg-green-600 hover:bg-green-500 text-white font-black py-3.5 rounded-xl transition uppercase tracking-widest shadow-lg mt-2 flex items-center justify-center space-x-2"><span>🚀</span> <span>Vào Hệ Thống</span></button>
-            </div>
 
-            <!-- FORM ĐĂNG KÝ (ẨN MẶC ĐỊNH) -->
-            <div id="form-register" class="space-y-3 mb-6 hidden">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Họ Tên</label>
-                        <input type="text" id="reg-name" placeholder="Nguyễn Văn A" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 outline-none focus:border-green-500 transition font-bold">
+                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black leading-tight tracking-tight mb-4">
+                    <span class="gradient-hero-text">Khảo Thí Chuẩn Mực.</span><br>
+                    <span class="gradient-accent-text">Bứt Phá Năng Lực AI.</span>
+                </h1>
+
+                <p class="text-slate-400 text-sm sm:text-base leading-relaxed max-w-xl mb-6 font-medium">
+                    Nền tảng thi trực tuyến chuẩn cấu trúc Bộ GD&amp;ĐT 2025+, tích hợp Sổ tay lý thuyết S-Note AI, luyện tập đối kháng và chẩn đoán lỗ hổng kiến thức theo thời gian thực.
+                </p>
+
+                <!-- Lưới 4 thẻ Bento (2x2) -->
+                <div class="bento-grid-wrap">
+                    <!-- Bento 1: Live Arena -->
+                    <div class="bento-grid-item">
+                        <div onclick="Portal.handleBentoClick('arena.html')" class="bento-card rounded-2xl p-4 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                                </div>
+                                <span class="text-[11px] font-bold text-emerald-400 uppercase">BGD 2025+</span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-white mb-1">Phòng Thi Live Arena</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">4 dạng câu hỏi, Phòng Nghe – Nói, phiếu tô thông minh và chấm điểm tự động.</p>
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Lớp</label>
-                        <input type="text" id="reg-class" placeholder="12A1" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 outline-none focus:border-green-500 transition font-bold uppercase">
+
+                    <!-- Bento 2: S-Note AI -->
+                    <div class="bento-grid-item">
+                        <div onclick="Portal.handleBentoClick('snote.html')" class="bento-card rounded-2xl p-4 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                                </div>
+                                <span class="text-[11px] font-bold text-indigo-400 uppercase">12 Môn SGK</span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-white mb-1">Sổ Tay S-Note AI</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">Bí kíp, bài tập mẫu chuẩn Kết nối tri thức và Gia sư AI giải đáp tại chỗ.</p>
+                        </div>
+                    </div>
+
+                    <!-- Bento 3: Luyện tập PvP -->
+                    <div class="bento-grid-item">
+                        <div onclick="Portal.handleBentoClick('exam.html')" class="bento-card rounded-2xl p-4 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                </div>
+                                <span class="text-[11px] font-bold text-amber-400 uppercase">Gamification</span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-white mb-1">Đấu Trường PvP &amp; Top</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">Thách đấu 1vs1, chế độ Sinh tồn, Flashcard 3D và tích lũy Vàng đổi khung.</p>
+                        </div>
+                    </div>
+
+                    <!-- Bento 4: Lộ trình cá nhân hóa -->
+                    <div class="bento-grid-item">
+                        <div onclick="Portal.handleBentoClick('roadmap.html')" class="bento-card rounded-2xl p-4 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <div class="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                                </div>
+                                <span class="text-[11px] font-bold text-rose-400 uppercase">AI Chẩn Đoán</span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-white mb-1">Lộ Trình Cá Nhân Hóa</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">Phân tích điểm yếu NB/TH/VD, xem lại câu sai và tự động lập lịch ôn 7 ngày.</p>
+                        </div>
                     </div>
                 </div>
-                <div>
-                    <label class="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Khối (chỉ ghi số)</label>
-                    <input type="text" id="reg-grade" placeholder="12" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 outline-none focus:border-green-500 transition font-bold">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Tài Khoản (Viết liền không dấu)</label>
-                    <input type="text" id="reg-username" placeholder="anhnguyen123" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 outline-none focus:border-green-500 transition font-bold lowercase">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Mật khẩu (Tối thiểu 6 ký tự)</label>
-                    <input type="password" id="reg-password" placeholder="••••••••" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 outline-none focus:border-green-500 transition font-bold">
-                </div>
-                <button onclick="AuthEngine.register()" id="btn-register" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-3.5 rounded-xl transition uppercase tracking-widest shadow-lg mt-2 flex items-center justify-center space-x-2"><span>📝</span> <span>Tạo Tài Khoản</span></button>
             </div>
         </div>
-    </div>
+    </main>
 
-    <!-- MODAL 2: QUẢN TRỊ -->
-    <div id="modal-admin" style="display: none;" class="fixed inset-0 bg-[#020617]/90 backdrop-blur-sm z-50 items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+    <!-- ========================================================= -->
+    <!-- TẦNG 4: MINIMAL ACADEMIC FOOTER                           -->
+    <!-- ========================================================= -->
+    <footer class="relative z-10 w-full border-t border-slate-800 py-4 px-4 sm:px-6 mt-auto">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-500 font-semibold space-y-1 sm:space-y-0">
+            <div>EduMaster 2026 • Hệ Sinh Thái Khảo Thí &amp; Học Tập Thông Minh</div>
+            <div class="flex items-center space-x-3">
+                <span>Chuẩn GDPT 2018</span>
+                <span>•</span>
+                <span>Đồng bộ Cloud thời gian thực</span>
+                <span>•</span>
+                <span>Tương thích PWA</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODAL QUẢN TRỊ (GIÁO VIÊN / HỘI ĐỒNG KHẢO THÍ)            -->
+    <!-- ========================================================= -->
+    <div id="modal-admin" style="display: none;" class="fixed top-0 right-0 bottom-0 left-0 bg-[#020617]/90 backdrop-blur-sm z-50 items-center justify-center p-4 opacity-0 transition-opacity duration-300">
         <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 sm:p-8 w-full max-w-md shadow-2xl relative">
             <button onclick="Portal.closeModals()" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 transition">✕</button>
             <div class="text-center mb-6">
-                <div class="w-16 h-16 bg-blue-500 bg-opacity-20 text-blue-400 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 border border-blue-500 border-opacity-30">🔒</div>
-                <h3 class="text-xl font-black text-white uppercase tracking-wider">Xác thực Quản trị</h3>
-                <p class="text-xs text-slate-400 mt-2 font-medium">Chỉ dành cho Giáo viên / Hội đồng khảo thí.</p>
+                <div class="w-16 h-16 bg-blue-500/10 text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-blue-500/30">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-black text-white uppercase tracking-wider">Xác Thực Quản Trị</h3>
+                <p class="text-xs text-slate-400 mt-1.5 font-medium">Khu vực dành riêng cho Giáo viên &amp; Hội đồng khảo thí.</p>
             </div>
-            <div class="space-y-4 mb-8">
+            <div class="space-y-4 mb-6">
                 <div>
-                    <label class="block text-xs font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Mật khẩu truy cập</label>
+                    <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Mật khẩu truy cập</label>
                     <input type="password" id="adm-pass" placeholder="••••••••" class="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3.5 outline-none focus:border-blue-500 transition placeholder-slate-600 font-bold tracking-widest text-center text-base" onkeypress="if(event.key === 'Enter') Portal.enterAdmin()">
                 </div>
             </div>
-            <button onclick="Portal.enterAdmin()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-4 rounded-xl transition uppercase tracking-widest shadow-lg active:scale-95">Đăng Nhập Hệ Thống</button>
+            <button onclick="Portal.enterAdmin()" class="w-full btn-blue text-white font-black py-3.5 rounded-xl transition uppercase tracking-widest text-sm">Đăng Nhập Trung Tâm Quản Trị</button>
         </div>
     </div>
 
-    <!-- LOGIC ỨNG DỤNG & FIREBASE DATABASE AUTH -->
+    <!-- ========================================================= -->
+    <!-- MODAL HƯỚNG DẪN CÀI ĐẶT PWA TRÊN IOS / SAFARI             -->
+    <!-- ========================================================= -->
+    <div id="modal-pwa" style="display: none;" class="fixed top-0 right-0 bottom-0 left-0 bg-[#020617]/90 backdrop-blur-sm z-50 items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-sm shadow-2xl relative text-center">
+            <button onclick="Portal.closeModals()" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full bg-slate-800 text-slate-400 hover:text-white transition">✕</button>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+            </div>
+            <h3 class="text-base font-black text-white uppercase mb-2">Cài Đặt Ứng Dụng EduMaster</h3>
+            <p class="text-xs text-slate-400 leading-relaxed mb-4">Để mở toàn màn hình mượt mà như ứng dụng gốc trên iPhone / iPad:</p>
+            <div class="text-left text-xs text-slate-300 space-y-2.5 bg-slate-950 p-4 rounded-2xl border border-slate-800 mb-5">
+                <p><strong>Bước 1:</strong> Chạm biểu tượng <strong>Chia sẻ</strong> (ô vuông có mũi tên lên) trên thanh Safari.</p>
+                <p><strong>Bước 2:</strong> Cuộn xuống và chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong>.</p>
+                <p><strong>Bước 3:</strong> Bấm <strong>Thêm</strong> ở góc trên bên phải.</p>
+            </div>
+            <button onclick="Portal.closeModals()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold uppercase tracking-wider transition">Đã Hiểu</button>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- LOGIC ỨNG DỤNG, TELEMETRY & FIREBASE DATABASE AUTH        -->
+    <!-- ========================================================= -->
     <script>
-        const firebaseConfig = {
+        var firebaseConfig = {
             apiKey: "AIzaSyCHLTyguPN_0SooiyTzU_D6ZaGYXLi2nBE",
             databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app",
             projectId: "edumaster-quiz"
@@ -192,42 +600,258 @@
         if (!firebase.apps.length) {
             firebase.initializeApp(firebaseConfig);
         }
-        const db = firebase.database();
+        var db = firebase.database();
 
-        const Utils = {
-            toast: (msg, type = 'info') => {
-                const c = document.getElementById('toast-container');
-                const t = document.createElement('div');
-                const col = type === 'error' ? 'bg-red-600 border-red-500' : (type === 'info' ? 'bg-blue-600 border-blue-500' : 'bg-green-600 border-green-500');
-                t.className = `flex items-center space-x-2 ${col} text-white px-5 py-3.5 rounded-2xl shadow-2xl border text-sm font-bold transition-all transform opacity-100`;
-                t.innerHTML = `<span>${type === 'error' ? '⚠️' : (type === 'info' ? 'ℹ️' : '✅')}</span><span>${msg}</span>`;
+        var Utils = {
+            toast: function(msg, type) {
+                type = type || 'info';
+                var c = document.getElementById('toast-container');
+                if (!c) return;
+                var t = document.createElement('div');
+                var col = type === 'error' ? 'bg-red-600 border-red-500' : (type === 'info' ? 'bg-blue-600 border-blue-500' : 'bg-emerald-600 border-emerald-500');
+                t.className = 'flex items-center space-x-2 ' + col + ' text-white px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-bold transition-all transform opacity-100';
+                t.innerHTML = '<span>' + (type === 'error' ? '⚠️' : (type === 'info' ? 'ℹ️' : '✅')) + '</span><span>' + msg + '</span>';
                 c.appendChild(t);
-                
+
                 if (typeof t.animate === 'function') {
-                    t.animate([{ transform: 'translateY(-20px) scale(0.9)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 300 });
-                    setTimeout(() => { 
+                    t.animate([{ transform: 'translateY(-16px) scale(0.95)', opacity: 0 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 260 });
+                    setTimeout(function() {
                         try {
-                            const a = t.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(20px)' }], { duration: 300, fill: 'forwards' }); 
-                            a.onfinish = () => t.remove(); 
-                        } catch(e) { t.remove(); }
-                    }, 3000);
-                } else { setTimeout(() => { t.remove(); }, 3000); }
+                            var a = t.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(20px)' }], { duration: 260, fill: 'forwards' });
+                            a.onfinish = function() { if (t.parentNode) t.parentNode.removeChild(t); };
+                        } catch(e) { if (t.parentNode) t.parentNode.removeChild(t); }
+                    }, 3200);
+                } else {
+                    setTimeout(function() { if (t.parentNode) t.parentNode.removeChild(t); }, 3200);
+                }
             }
         };
 
-        const StorageUtil = {
-            get(key) { try { return JSON.parse(localStorage.getItem(key)); } catch(e) { return null; } },
-            set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {} }
+        var StorageUtil = {
+            get: function(key) { try { return JSON.parse(localStorage.getItem(key)); } catch(e) { return null; } },
+            set: function(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {} },
+            getRaw: function(key) { try { return localStorage.getItem(key); } catch(e) { return null; } },
+            setRaw: function(key, val) { try { localStorage.setItem(key, String(val)); } catch(e) {} }
         };
 
-        const Portal = {
-            switchAuthTab(tab) {
+        var Portal = {
+            deferredPrompt: null,
+            currentBroadcastId: null,
+            pendingContext: null,
+            hasSavedUser: false,
+
+            init: function() {
+                this.initReturningState();
+                this.initTelemetry();
+                this.initBroadcastListener();
+                this.initPWA();
+            },
+
+            initReturningState: function() {
+                var lastUser = StorageUtil.get('eduMasterLastUser');
+                if (lastUser && lastUser.uid && lastUser.name) {
+                    this.hasSavedUser = true;
+                    var profiles = StorageUtil.get('eduMasterProfiles') || {};
+                    var prof = profiles[lastUser.uid] || {};
+                    var coins = typeof prof.coins === 'number' ? prof.coins : 0;
+
+                    var nameParts = String(lastUser.name).trim().split(/\s+/);
+                    var initials = nameParts.length >= 2
+                        ? (nameParts[nameParts.length - 2].charAt(0) + nameParts[nameParts.length - 1].charAt(0)).toUpperCase()
+                        : String(lastUser.name).substring(0, 2).toUpperCase();
+
+                    document.getElementById('ret-avatar').innerText = initials;
+                    document.getElementById('ret-name').innerText = lastUser.name;
+                    document.getElementById('ret-class').innerText = 'Lớp ' + (lastUser.class || '--');
+                    document.getElementById('ret-coins').innerText = coins + ' Vàng';
+
+                    document.getElementById('view-returning').classList.remove('hidden');
+                    document.getElementById('view-auth').classList.add('hidden');
+                    document.getElementById('view-pending').classList.add('hidden');
+                    document.getElementById('btn-back-returning').classList.remove('hidden');
+                } else {
+                    this.hasSavedUser = false;
+                    document.getElementById('view-returning').classList.add('hidden');
+                    document.getElementById('view-pending').classList.add('hidden');
+                    document.getElementById('view-auth').classList.remove('hidden');
+                }
+            },
+
+            restoreReturningView: function() {
+                if (!this.hasSavedUser) return;
+                document.getElementById('view-auth').classList.add('hidden');
+                document.getElementById('view-pending').classList.add('hidden');
+                document.getElementById('view-returning').classList.remove('hidden');
+            },
+
+            switchToAuthForm: function(tab) {
+                document.getElementById('view-returning').classList.add('hidden');
+                document.getElementById('view-pending').classList.add('hidden');
+                document.getElementById('view-auth').classList.remove('hidden');
+                if (tab) this.switchAuthTab(tab);
+                var inp = document.getElementById(tab === 'register' ? 'reg-name' : 'log-username');
+                if (inp) inp.focus();
+            },
+
+            showPendingView: function(info) {
+                this.pendingContext = info || null;
+                document.getElementById('pend-name').innerText = (info && info.name) ? info.name : '--';
+                document.getElementById('pend-class').innerText = (info && info.class) ? info.class : '--';
+                document.getElementById('pend-username').innerText = (info && info.username) ? info.username : '--';
+
+                document.getElementById('view-returning').classList.add('hidden');
+                document.getElementById('view-auth').classList.add('hidden');
+                document.getElementById('view-pending').classList.remove('hidden');
+            },
+
+            quickEnter: function(targetPage) {
+                document.body.style.opacity = '0';
+                setTimeout(function() { window.location.href = targetPage; }, 280);
+            },
+
+            handleBentoClick: function(targetPage) {
+                if (this.hasSavedUser) {
+                    this.quickEnter(targetPage);
+                } else {
+                    Utils.toast('Vui lòng đăng nhập để mở phân hệ này!', 'info');
+                    this.switchToAuthForm('login');
+                }
+            },
+
+            initTelemetry: function() {
+                var dot = document.getElementById('telemetry-dot');
+                var statusEl = document.getElementById('telemetry-status');
+                var countEl = document.getElementById('telemetry-online-count');
+
+                try {
+                    db.ref('.info/connected').on('value', function(snap) {
+                        var isConn = snap.val() === true;
+                        if (dot && statusEl) {
+                            if (isConn) {
+                                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 dot-live';
+                                statusEl.innerText = 'Hệ thống trực tuyến';
+                                statusEl.className = 'text-emerald-400';
+                            } else {
+                                dot.className = 'w-2 h-2 rounded-full bg-amber-400 dot-live';
+                                statusEl.innerText = 'Đang kết nối lại...';
+                                statusEl.className = 'text-amber-400';
+                            }
+                        }
+                    });
+
+                    db.ref('online_users').on('value', function(snap) {
+                        var total = 0;
+                        if (snap && snap.exists()) {
+                            total = snap.numChildren();
+                        }
+                        if (countEl) countEl.innerText = total;
+                    }, function() {
+                        if (countEl) countEl.innerText = '0';
+                    });
+                } catch(e) {}
+            },
+
+            initBroadcastListener: function() {
+                var self = this;
+                try {
+                    db.ref('system_announcement').on('value', function(snap) {
+                        var bar = document.getElementById('edumaster-broadcast-bar');
+                        if (!bar) return;
+                        var data = snap.val();
+                        if (!data || !data.message || !data.id) {
+                            bar.classList.add('hidden');
+                            return;
+                        }
+                        var dismissedId = StorageUtil.getRaw('eduMaster_dismissedAnnId');
+                        if (dismissedId && String(dismissedId) === String(data.id)) {
+                            bar.classList.add('hidden');
+                            return;
+                        }
+                        self.currentBroadcastId = data.id;
+                        document.getElementById('broadcast-message').innerText = data.message;
+                        document.getElementById('broadcast-time').innerText = data.sentAt ? ('• ' + data.sentAt) : '';
+                        bar.classList.remove('hidden');
+                    });
+                } catch(e) {}
+            },
+
+            dismissBroadcast: function() {
+                if (this.currentBroadcastId) {
+                    StorageUtil.setRaw('eduMaster_dismissedAnnId', this.currentBroadcastId);
+                }
+                var bar = document.getElementById('edumaster-broadcast-bar');
+                if (bar) bar.classList.add('hidden');
+            },
+
+            initPWA: function() {
+                var self = this;
+                var btn = document.getElementById('btn-install-pwa');
+                var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+                if (isStandalone || !btn) return;
+
+                var isIOS = /iP(ad|hone|od)/i.test(navigator.userAgent);
+                if (isIOS) {
+                    btn.classList.remove('hidden');
+                    btn.classList.add('flex');
+                }
+
+                window.addEventListener('beforeinstallprompt', function(e) {
+                    e.preventDefault();
+                    self.deferredPrompt = e;
+                    btn.classList.remove('hidden');
+                    btn.classList.add('flex');
+                });
+            },
+
+            triggerInstallPWA: function() {
+                var self = this;
+                if (this.deferredPrompt) {
+                    this.deferredPrompt.prompt();
+                    this.deferredPrompt.userChoice.then(function() {
+                        self.deferredPrompt = null;
+                    });
+                } else {
+                    var m = document.getElementById('modal-pwa');
+                    if (!m) return;
+                    m.style.display = 'flex';
+                    setTimeout(function() {
+                        m.classList.remove('opacity-0');
+                        if (m.firstElementChild) m.firstElementChild.classList.add('modal-enter');
+                    }, 20);
+                }
+            },
+
+            autoDetectGrade: function(clsVal) {
+                var gradeInput = document.getElementById('reg-grade');
+                if (!gradeInput) return;
+                var match = String(clsVal || '').trim().match(/^(\d{1,2})/);
+                if (match && match[1]) {
+                    var g = parseInt(match[1], 10);
+                    if (g >= 6 && g <= 12) {
+                        gradeInput.value = String(g);
+                    }
+                }
+            },
+
+            togglePassword: function(inputId, btn) {
+                var inp = document.getElementById(inputId);
+                if (!inp) return;
+                if (inp.type === 'password') {
+                    inp.type = 'text';
+                    if (btn) btn.classList.add('text-emerald-400');
+                } else {
+                    inp.type = 'password';
+                    if (btn) btn.classList.remove('text-emerald-400');
+                }
+            },
+
+            switchAuthTab: function(tab) {
                 document.getElementById('tab-login').classList.remove('active');
                 document.getElementById('tab-register').classList.remove('active');
                 document.getElementById('form-login').classList.add('hidden');
                 document.getElementById('form-register').classList.add('hidden');
 
-                if(tab === 'login') {
+                if (tab === 'login') {
                     document.getElementById('tab-login').classList.add('active');
                     document.getElementById('form-login').classList.remove('hidden');
                 } else {
@@ -235,266 +859,312 @@
                     document.getElementById('form-register').classList.remove('hidden');
                 }
             },
-            showStudentModal() {
-                const m = document.getElementById('modal-student');
-                m.style.display = 'flex'; m.classList.remove('hidden');
-                document.getElementById('log-username').focus();
-                setTimeout(() => { m.classList.remove('opacity-0'); m.firstElementChild.classList.add('modal-enter'); }, 20);
+
+            showAdminModal: function() {
+                var m = document.getElementById('modal-admin');
+                if (!m) return;
+                m.style.display = 'flex';
+                var passEl = document.getElementById('adm-pass');
+                if (passEl) passEl.focus();
+                setTimeout(function() {
+                    m.classList.remove('opacity-0');
+                    if (m.firstElementChild) m.firstElementChild.classList.add('modal-enter');
+                }, 20);
             },
-            showAdminModal() {
-                const m = document.getElementById('modal-admin');
-                m.style.display = 'flex'; m.classList.remove('hidden');
-                document.getElementById('adm-pass').focus();
-                setTimeout(() => { m.classList.remove('opacity-0'); m.firstElementChild.classList.add('modal-enter'); }, 20);
-            },
-            closeModals() {
-                if(document.activeElement) document.activeElement.blur();
-                ['modal-student', 'modal-admin'].forEach(id => {
-                    const m = document.getElementById(id);
+
+            closeModals: function() {
+                if (document.activeElement) document.activeElement.blur();
+                ['modal-admin', 'modal-pwa'].forEach(function(id) {
+                    var m = document.getElementById(id);
                     if (!m) return;
                     m.classList.add('opacity-0');
                     if (m.firstElementChild) m.firstElementChild.classList.remove('modal-enter');
-                    setTimeout(() => { m.classList.add('hidden'); m.style.display = 'none'; }, 300);
+                    setTimeout(function() { m.style.display = 'none'; }, 280);
                 });
             },
-            async enterAdmin() {
-                const passInput = document.getElementById('adm-pass');
-                const pass = passInput ? passInput.value.trim() : '';
-                if (!pass) return Utils.toast("Vui lòng nhập mật khẩu quản trị!", "error");
 
-                const btn = document.querySelector('#modal-admin button[onclick*="enterAdmin"]');
-                const origText = btn ? btn.innerText : 'Đăng Nhập Hệ Thống';
+            enterAdmin: function() {
+                var passInput = document.getElementById('adm-pass');
+                var pass = passInput ? passInput.value.trim() : '';
+                if (!pass) return Utils.toast('Vui lòng nhập mật khẩu quản trị!', 'error');
+
+                var btn = document.querySelector('#modal-admin button[onclick*="enterAdmin"]');
+                var origText = btn ? btn.innerText : 'Đăng Nhập Trung Tâm Quản Trị';
                 if (btn) { btn.innerText = '⏳ Đang xác thực...'; btn.disabled = true; }
 
-                try {
-                    const res = await fetch('https://snote-ai.ducmp89.workers.dev', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'verifyAdmin', password: pass })
-                    });
-                    const data = await res.json();
-
+                fetch('https://snote-ai.ducmp89.workers.dev', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'verifyAdmin', password: pass })
+                })
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
                     if (data && data.ok === true) {
-                        try { sessionStorage.setItem('edumaster_admin_auth', 'true'); } catch(e){}
+                        try { sessionStorage.setItem('edumaster_admin_auth', 'true'); } catch(e) {}
                         document.body.style.opacity = '0';
-                        setTimeout(() => { window.location.href = 'admin.html'; }, 400);
+                        setTimeout(function() { window.location.href = 'admin.html'; }, 350);
                     } else {
-                        Utils.toast((data && data.error) ? data.error : "Sai mật khẩu quản trị!", "error");
+                        Utils.toast((data && data.error) ? data.error : 'Sai mật khẩu quản trị!', 'error');
                         if (passInput) passInput.value = '';
                         if (btn) { btn.innerText = origText; btn.disabled = false; }
                     }
-                } catch (err) {
-                    Utils.toast("Lỗi kết nối máy chủ xác thực!", "error");
+                })
+                .catch(function() {
+                    Utils.toast('Lỗi kết nối máy chủ xác thực!', 'error');
                     if (btn) { btn.innerText = origText; btn.disabled = false; }
-                }
+                });
             }
         };
 
-        const AuthEngine = {
-            safeKey(str) {
+        var AuthEngine = {
+            safeKey: function(str) {
                 return String(str || '').trim().toLowerCase().replace(/\s+/g, '').replace(/[.#$\[\]\/]/g, '_');
             },
 
-            async register() {
-                const name = document.getElementById('reg-name').value.trim();
-                const rawCls = document.getElementById('reg-class').value.trim().toUpperCase();
-                const rawGrade = document.getElementById('reg-grade').value.trim();
-                const username = document.getElementById('reg-username').value.trim().toLowerCase().replace(/\s+/g, '');
-                const pass = document.getElementById('reg-password').value;
-                const btn = document.getElementById('btn-register');
+            register: function() {
+                var self = this;
+                var name = document.getElementById('reg-name').value.trim();
+                var rawCls = document.getElementById('reg-class').value.trim().toUpperCase();
+                var rawGrade = document.getElementById('reg-grade').value.trim();
+                var username = document.getElementById('reg-username').value.trim().toLowerCase().replace(/\s+/g, '');
+                var pass = document.getElementById('reg-password').value;
+                var btn = document.getElementById('btn-register');
 
-                if (!name || !rawCls || !rawGrade || !username || !pass) return Utils.toast("Vui lòng điền đủ thông tin!", "error");
-                if (pass.length < 6) return Utils.toast("Mật khẩu phải từ 6 ký tự!", "error");
+                if (!name || !rawCls || !rawGrade || !username || !pass) return Utils.toast('Vui lòng điền đủ thông tin!', 'error');
+                if (pass.length < 6) return Utils.toast('Mật khẩu phải từ 6 ký tự!', 'error');
 
-                const gradeStr = rawGrade.replace(/\D/g, '');
-                if (!gradeStr) return Utils.toast("Ô Khối vui lòng ghi số (ví dụ: 8, 10, 12)!", "error");
+                var gradeStr = rawGrade.replace(/\D/g, '');
+                if (!gradeStr) return Utils.toast('Ô Khối vui lòng ghi số (ví dụ: 8, 10, 12)!', 'error');
 
-                let cls = rawCls.replace(/^LỚP\s*/i, '').replace(/\s+/g, '');
+                var cls = rawCls.replace(/^LỚP\s*/i, '').replace(/\s+/g, '');
                 if (!/^\d/.test(cls)) {
                     cls = gradeStr + cls;
                 }
 
-                const safeUserKey = this.safeKey(username);
-                const normalizedUid = this.safeKey(name + "_" + cls);
-                if (!safeUserKey || !normalizedUid) return Utils.toast("Tên tài khoản hoặc họ tên chứa ký tự không hợp lệ!", "error");
+                var safeUserKey = this.safeKey(username);
+                var normalizedUid = this.safeKey(name + '_' + cls);
+                if (!safeUserKey || !normalizedUid) return Utils.toast('Tên tài khoản hoặc họ tên chứa ký tự không hợp lệ!', 'error');
 
-                btn.innerHTML = `<span>⏳</span> <span>Đang xử lý...</span>`; btn.disabled = true;
+                btn.innerHTML = '<span>⏳ Đang tạo hồ sơ...</span>';
+                btn.disabled = true;
 
-                try {
-                    // Kiểm tra song song: trùng Tên đăng nhập HOẶC trùng Hồ sơ (Tên + Lớp)
-                    const [unameSnap, userSnap] = await Promise.all([
-                        db.ref('usernames/' + safeUserKey).once('value'),
-                        db.ref('users/' + normalizedUid).once('value')
-                    ]);
+                Promise.all([
+                    db.ref('usernames/' + safeUserKey).once('value'),
+                    db.ref('users/' + normalizedUid).once('value')
+                ]).then(function(snaps) {
+                    var unameSnap = snaps[0];
+                    var userSnap = snaps[1];
 
                     if (unameSnap.exists()) {
-                        Utils.toast("Tên tài khoản '" + username + "' đã có người dùng. Hãy chọn tên khác!", "error");
-                        btn.innerHTML = `<span>📝</span> <span>Tạo Tài Khoản</span>`; btn.disabled = false;
+                        Utils.toast("Tên tài khoản '" + username + "' đã có người dùng. Hãy chọn tên khác!", 'error');
+                        btn.innerHTML = '<span>Tạo Hồ Sơ Học Sinh</span>';
+                        btn.disabled = false;
                         return;
                     }
 
                     if (userSnap.exists()) {
-                        Utils.toast("Hồ sơ (Tên + Lớp " + cls + ") này đã tồn tại trên hệ thống!", "error");
-                        btn.innerHTML = `<span>📝</span> <span>Tạo Tài Khoản</span>`; btn.disabled = false;
+                        Utils.toast('Hồ sơ (Tên + Lớp ' + cls + ') này đã tồn tại trên hệ thống!', 'error');
+                        btn.innerHTML = '<span>Tạo Hồ Sơ Học Sinh</span>';
+                        btn.disabled = false;
                         return;
                     }
 
-                    const newProfile = {
+                    var newProfile = {
                         uid: normalizedUid,
                         name: name,
                         class: cls,
                         grade: gradeStr,
-                        username: username, 
+                        username: username,
                         password: btoa(pass),
-                        approvalStatus: 'pending', 
+                        approvalStatus: 'pending',
                         coins: 0,
-                        frame: "frame-default",
-                        unlockedFrames: ["frame-default"],
+                        frame: 'frame-default',
+                        unlockedFrames: ['frame-default'],
                         createdAt: firebase.database.ServerValue.TIMESTAMP
                     };
 
-                    await db.ref('users/' + normalizedUid).set(newProfile);
-                    // Ghi chỉ mục tra cứu siêu tốc cho các lần đăng nhập sau
-                    await db.ref('usernames/' + safeUserKey).set(normalizedUid).catch(function() {});
+                    return db.ref('users/' + normalizedUid).set(newProfile).then(function() {
+                        return db.ref('usernames/' + safeUserKey).set(normalizedUid).catch(function() {});
+                    }).then(function() {
+                        Utils.toast('Đăng ký thành công (Lớp ' + cls + ')! Đang chờ Giáo viên phê duyệt.', 'success');
 
-                    Utils.toast("Đăng ký thành công (Lớp " + cls + ")! Vui lòng chờ Giáo viên phê duyệt.", "success");
-                    
-                    document.getElementById('reg-name').value = '';
-                    document.getElementById('reg-class').value = '';
-                    document.getElementById('reg-grade').value = '';
-                    document.getElementById('reg-username').value = '';
-                    document.getElementById('reg-password').value = '';
-                    
-                    btn.innerHTML = `<span>📝</span> <span>Tạo Tài Khoản</span>`; btn.disabled = false;
-                    setTimeout(() => Portal.switchAuthTab('login'), 1500);
+                        document.getElementById('reg-name').value = '';
+                        document.getElementById('reg-class').value = '';
+                        document.getElementById('reg-grade').value = '';
+                        document.getElementById('reg-username').value = '';
+                        document.getElementById('reg-password').value = '';
 
-                } catch(error) {
+                        btn.innerHTML = '<span>Tạo Hồ Sơ Học Sinh</span>';
+                        btn.disabled = false;
+
+                        Portal.showPendingView({
+                            uid: normalizedUid,
+                            name: name,
+                            class: cls,
+                            username: username
+                        });
+                    });
+                }).catch(function(error) {
                     console.error(error);
-                    Utils.toast("Lỗi kết nối cơ sở dữ liệu!", "error");
-                    btn.innerHTML = `<span>📝</span> <span>Tạo Tài Khoản</span>`; btn.disabled = false;
-                }
+                    Utils.toast('Lỗi kết nối cơ sở dữ liệu!', 'error');
+                    btn.innerHTML = '<span>Tạo Hồ Sơ Học Sinh</span>';
+                    btn.disabled = false;
+                });
             },
 
-            async login() {
-                const username = document.getElementById('log-username').value.trim().toLowerCase().replace(/\s+/g, '');
-                const pass = document.getElementById('log-password').value;
-                const btn = document.getElementById('btn-login');
+            login: function() {
+                var self = this;
+                var username = document.getElementById('log-username').value.trim().toLowerCase().replace(/\s+/g, '');
+                var pass = document.getElementById('log-password').value;
+                var btn = document.getElementById('btn-login');
 
-                if (!username || !pass) return Utils.toast("Nhập đủ tài khoản & mật khẩu!", "error");
+                if (!username || !pass) return Utils.toast('Nhập đủ tài khoản & mật khẩu!', 'error');
 
-                btn.innerHTML = `<span>⏳</span> <span>Đang xác thực...</span>`; btn.disabled = true;
+                btn.innerHTML = '<span>⏳ Đang xác thực...</span>';
+                btn.disabled = true;
 
-                try {
-                    const safeUserKey = this.safeKey(username);
-                    let foundProfile = null;
-                    let foundUid = null;
+                var safeUserKey = this.safeKey(username);
+                var foundProfile = null;
+                var foundUid = null;
 
-                    // TẦNG 1 (Siêu tốc ~100 bytes): Tra cứu trực tiếp trong bảng chỉ mục usernames/
-                    try {
-                        const mapSnap = await db.ref('usernames/' + safeUserKey).once('value');
-                        if (mapSnap.exists()) {
-                            const mappedUid = mapSnap.val();
-                            const profileSnap = await db.ref('users/' + mappedUid).once('value');
-                            if (profileSnap.exists()) {
+                var resetBtn = function() {
+                    btn.innerHTML = '<span>Vào Hệ Thống</span><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>';
+                    btn.disabled = false;
+                };
+
+                // TẦNG 1: Tra cứu trực tiếp usernames/
+                db.ref('usernames/' + safeUserKey).once('value').then(function(mapSnap) {
+                    if (mapSnap && mapSnap.exists()) {
+                        var mappedUid = mapSnap.val();
+                        return db.ref('users/' + mappedUid).once('value').then(function(profileSnap) {
+                            if (profileSnap && profileSnap.exists()) {
                                 foundProfile = profileSnap.val();
                                 foundUid = mappedUid;
                             }
-                        }
-                    } catch (e1) {}
-
-                    // TẦNG 2 (Tài khoản cũ lưu key = username): Đọc thẳng users/{safeUserKey}
-                    if (!foundProfile) {
-                        try {
-                            const directSnap = await db.ref('users/' + safeUserKey).once('value');
-                            if (directSnap.exists()) {
-                                foundProfile = directSnap.val();
-                                foundUid = safeUserKey;
-                                db.ref('usernames/' + safeUserKey).set(foundUid).catch(function() {});
-                            }
-                        } catch (e2) {}
+                        });
                     }
-
-                    // TẦNG 3 (Tự động di trú 1 lần cho tài khoản cũ chưa có trong usernames/)
-                    if (!foundProfile) {
-                        let querySnap = null;
-                        try {
-                            querySnap = await db.ref('users').orderByChild('username').equalTo(username).once('value');
-                        } catch (idxErr) {
-                            // Dự phòng nếu Firebase Rules chưa khai báo .indexOn: ["username"]
-                            querySnap = await db.ref('users').once('value');
+                }).catch(function() {}).then(function() {
+                    // TẦNG 2: Tài khoản cũ lưu key = username
+                    if (foundProfile) return;
+                    return db.ref('users/' + safeUserKey).once('value').then(function(directSnap) {
+                        if (directSnap && directSnap.exists()) {
+                            foundProfile = directSnap.val();
+                            foundUid = safeUserKey;
+                            db.ref('usernames/' + safeUserKey).set(foundUid).catch(function() {});
                         }
-
+                    }).catch(function() {});
+                }).then(function() {
+                    // TẦNG 3: Tự động di trú 1 lần cho tài khoản cũ chưa có trong usernames/
+                    if (foundProfile) return;
+                    return db.ref('users').orderByChild('username').equalTo(username).once('value').catch(function() {
+                        return db.ref('users').once('value');
+                    }).then(function(querySnap) {
                         if (querySnap && querySnap.exists()) {
                             querySnap.forEach(function(child) {
                                 if (foundProfile) return;
-                                const profile = child.val();
+                                var profile = child.val();
                                 if (profile && (profile.username === username || child.key === username)) {
                                     foundProfile = profile;
                                     foundUid = child.key;
                                 }
                             });
-                            // Ghi bù chỉ mục để từ lần đăng nhập thứ 2 trở đi chạy Tầng 1 siêu tốc
                             if (foundProfile && foundUid) {
                                 db.ref('usernames/' + safeUserKey).set(foundUid).catch(function() {});
                             }
                         }
-                    }
-
+                    });
+                }).then(function() {
                     if (foundProfile) {
                         if (foundProfile.password === btoa(pass)) {
                             if (foundProfile.approvalStatus === 'pending') {
-                                Utils.toast("Tài khoản đang chờ Hội đồng duyệt. Vui lòng quay lại sau!", "info");
-                                btn.innerHTML = `<span>🚀</span> <span>Vào Hệ Thống</span>`; btn.disabled = false;
-                                return;
-                            } 
-                            if (foundProfile.approvalStatus === 'rejected') {
-                                Utils.toast("Tài khoản của bạn đã bị từ chối truy cập.", "error");
-                                btn.innerHTML = `<span>🚀</span> <span>Vào Hệ Thống</span>`; btn.disabled = false;
+                                resetBtn();
+                                Portal.showPendingView({
+                                    uid: foundUid,
+                                    name: foundProfile.name,
+                                    class: foundProfile.class || foundProfile.className,
+                                    username: foundProfile.username || username
+                                });
                                 return;
                             }
-
-                            Utils.toast("Đăng nhập thành công!", "success");
-                            this.syncAndRedirect(foundUid, foundProfile.name, foundProfile.class || foundProfile.className, foundProfile);
+                            if (foundProfile.approvalStatus === 'rejected') {
+                                Utils.toast('Tài khoản của bạn đã bị từ chối truy cập.', 'error');
+                                resetBtn();
+                                return;
+                            }
+                            Utils.toast('Đăng nhập thành công!', 'success');
+                            self.syncAndRedirect(foundUid, foundProfile.name, foundProfile.class || foundProfile.className, foundProfile);
                         } else {
-                            Utils.toast("Sai mật khẩu!", "error");
-                            btn.innerHTML = `<span>🚀</span> <span>Vào Hệ Thống</span>`; btn.disabled = false;
+                            Utils.toast('Sai mật khẩu!', 'error');
+                            resetBtn();
                         }
                     } else {
-                        Utils.toast("Tài khoản không tồn tại!", "error");
-                        btn.innerHTML = `<span>🚀</span> <span>Vào Hệ Thống</span>`; btn.disabled = false;
+                        Utils.toast('Tài khoản không tồn tại!', 'error');
+                        resetBtn();
                     }
-                } catch(error) {
+                }).catch(function(error) {
                     console.error(error);
-                    Utils.toast("Lỗi kết nối cơ sở dữ liệu!", "error");
-                    btn.innerHTML = `<span>🚀</span> <span>Vào Hệ Thống</span>`; btn.disabled = false;
-                }
+                    Utils.toast('Lỗi kết nối cơ sở dữ liệu!', 'error');
+                    resetBtn();
+                });
             },
 
-            syncAndRedirect(uid, name, cls, cloudProfile = null) {
+            recheckPendingStatus: function() {
+                var self = this;
+                var ctx = Portal.pendingContext;
+                if (!ctx || !ctx.uid) return Portal.switchToAuthForm('login');
+
+                var btn = document.getElementById('btn-recheck-pending');
+                if (btn) { btn.innerText = '⏳ Đang kiểm tra...'; btn.disabled = true; }
+
+                db.ref('users/' + ctx.uid).once('value').then(function(snap) {
+                    var profile = snap.val();
+                    if (!profile) {
+                        Utils.toast('Không tìm thấy hồ sơ trên hệ thống.', 'error');
+                    } else if (profile.approvalStatus === 'approved') {
+                        Utils.toast('Hồ sơ đã được duyệt! Đang vào hệ thống...', 'success');
+                        self.syncAndRedirect(ctx.uid, profile.name, profile.class || profile.className, profile);
+                        return;
+                    } else if (profile.approvalStatus === 'rejected') {
+                        Utils.toast('Tài khoản đã bị từ chối. Vui lòng liên hệ Giáo viên.', 'error');
+                        Portal.switchToAuthForm('login');
+                    } else {
+                        Utils.toast('Hồ sơ vẫn đang chờ Giáo viên duyệt. Vui lòng thử lại sau!', 'info');
+                    }
+                    if (btn) { btn.innerText = 'Kiểm Tra Trạng Thái Duyệt'; btn.disabled = false; }
+                }).catch(function() {
+                    Utils.toast('Lỗi kết nối khi kiểm tra trạng thái!', 'error');
+                    if (btn) { btn.innerText = 'Kiểm Tra Trạng Thái Duyệt'; btn.disabled = false; }
+                });
+            },
+
+            syncAndRedirect: function(uid, name, cls, cloudProfile) {
                 StorageUtil.set('eduMasterLastUser', {
                     name: name,
                     class: cls,
-                    grade: (cloudProfile && cloudProfile.grade) ? cloudProfile.grade : "",
+                    grade: (cloudProfile && cloudProfile.grade) ? cloudProfile.grade : '',
                     uid: uid
                 });
-                
-                if(cloudProfile) {
-                    const pid = uid;
-                    const allProfiles = StorageUtil.get('eduMasterProfiles') || {};
+
+                if (cloudProfile) {
+                    var pid = uid;
+                    var allProfiles = StorageUtil.get('eduMasterProfiles') || {};
                     allProfiles[pid] = {
                         coins: cloudProfile.coins || 0,
-                        frame: cloudProfile.frame || "frame-default",
-                        unlockedFrames: cloudProfile.unlockedFrames || ["frame-default"]
+                        frame: cloudProfile.frame || 'frame-default',
+                        unlockedFrames: cloudProfile.unlockedFrames || ['frame-default']
                     };
                     StorageUtil.set('eduMasterProfiles', allProfiles);
                 }
 
-                if(document.activeElement) document.activeElement.blur();
+                if (document.activeElement) document.activeElement.blur();
                 document.body.style.opacity = '0';
-                
-                setTimeout(() => { window.location.href = 'arena.html'; }, 400);
+                setTimeout(function() { window.location.href = 'arena.html'; }, 350);
             }
         };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            Portal.init();
+        });
     </script>
 </body>
 </html>
