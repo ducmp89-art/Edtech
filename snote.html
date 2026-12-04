@@ -119,6 +119,20 @@
         @-webkit-keyframes slideUp { from { -webkit-transform: translateY(100%); opacity: 0; } to { -webkit-transform: translateY(0); opacity: 1; } }
         @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         .toast-enter { -webkit-animation: slideUp 0.3s ease-out forwards; animation: slideUp 0.3s ease-out forwards; }
+
+        /* Nâng cấp UX Đọc bài & Thu gọn Sidebar PC/iPad ngang (Tương thích iOS 12) */
+        @media (min-width: 1024px) {
+            #sidebar.desktop-collapsed { display: none !important; }
+        }
+        body.eye-care-mode main,
+        body.eye-care-mode #main-scroll-area { background-color: #f4ecd8 !important; }
+        body.eye-care-mode .selectable-pane,
+        body.eye-care-mode #pane-exam .exam-card,
+        body.eye-care-mode #self-assessment-bar { background-color: #fdf8ec !important; border-color: #e6d8b8 !important; }
+        #main-scroll-area.font-scale-sm .markdown-body { font-size: 13.5px !important; }
+        #main-scroll-area.font-scale-lg .markdown-body { font-size: 18px !important; line-height: 1.75 !important; }
+        #main-scroll-area.font-scale-xl .markdown-body { font-size: 20px !important; line-height: 1.8 !important; }
+        @media print { #lesson-prev-next-nav, #desktop-sidebar-btn, #snote-reader-tools { display: none !important; } }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 h-full flex flex-col lg:flex-row overflow-hidden relative">
@@ -185,9 +199,15 @@
         <header class="px-4 py-3 md:px-6 border-b border-slate-200 flex justify-between items-center bg-white shadow-xs shrink-0 w-full">
             <div class="flex items-center space-x-3 overflow-hidden">
                 <button id="mobile-menu-btn" onclick="toggleSidebar()" class="lg:hidden text-slate-600 hover:text-blue-600 text-xl p-1 shrink-0"><i class="fa-solid fa-bars"></i></button>
+                <button type="button" id="desktop-sidebar-btn" onclick="SnoteReaderUX.toggleDesktopSidebar()" class="hidden lg:flex w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 items-center justify-center font-black text-sm transition shrink-0" title="Thu gọn / Mở rộng Danh sách bài học">«</button>
                 <div class="text-xs text-slate-500 truncate" id="lesson-breadcrumbs"><span>Chọn bài học</span></div>
             </div>
             <div class="flex items-center space-x-2 shrink-0">
+                <div id="snote-reader-tools" class="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 space-x-0.5">
+                    <button type="button" onclick="SnoteReaderUX.changeFont(-1)" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 hover:text-blue-600 text-[11px] font-black transition" title="Thu nhỏ cỡ chữ">A-</button>
+                    <button type="button" onclick="SnoteReaderUX.changeFont(1)" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 hover:text-blue-600 text-xs font-black transition" title="Phóng to cỡ chữ">A+</button>
+                    <button type="button" id="btn-snote-eyecare" onclick="SnoteReaderUX.toggleEyeCare()" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition" title="Bật/Tắt chế độ giấy vàng bảo vệ mắt">👁️</button>
+                </div>
                 <button type="button" onclick="SnoteAIEngine.openFreeChat()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition flex items-center space-x-1.5">
                     <i class="fa-solid fa-robot"></i> <span class="hidden sm:inline">Gia sư AI</span>
                 </button>
@@ -263,6 +283,23 @@
             <div id="pane-tips" class="markdown-body bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 md:p-8 shadow-xs hidden selectable-pane"></div>
             <div id="pane-practice" class="markdown-body bg-slate-50 border border-slate-200 rounded-2xl p-4 md:p-8 shadow-xs hidden selectable-pane"></div>
             <div id="pane-exam" class="hidden space-y-6"></div>
+            <!-- THANH CHUYỂN NHANH BÀI TRƯỚC / BÀI TIẾP -->
+            <div id="lesson-prev-next-nav" class="hidden mt-6 pt-4 border-t border-slate-200 flex items-center justify-between space-x-3">
+                <button type="button" id="btn-prev-lesson" onclick="SnoteReaderUX.goAdjacent(-1)" class="flex-1 max-w-[48%] px-3.5 py-2.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-left transition flex items-center space-x-2 shadow-2xs">
+                    <span class="text-slate-400 font-black shrink-0">←</span>
+                    <div class="min-w-0">
+                        <p class="text-[9px] font-bold uppercase text-slate-400">Bài trước</p>
+                        <p id="lbl-prev-lesson" class="text-xs font-bold text-slate-700 truncate">---</p>
+                    </div>
+                </button>
+                <button type="button" id="btn-next-lesson" onclick="SnoteReaderUX.goAdjacent(1)" class="flex-1 max-w-[48%] px-3.5 py-2.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-right transition flex items-center justify-end space-x-2 shadow-2xs">
+                    <div class="min-w-0">
+                        <p class="text-[9px] font-bold uppercase text-slate-400">Bài tiếp theo</p>
+                        <p id="lbl-next-lesson" class="text-xs font-bold text-slate-700 truncate">---</p>
+                    </div>
+                    <span class="text-blue-600 font-black shrink-0">→</span>
+                </button>
+            </div>
             <div class="h-12 w-full"></div> 
         </div>
     </main>
@@ -1492,10 +1529,11 @@
                 ]);
             },
 
-            callHybridGateway: async function(prompt, systemInstruction) {
+            callHybridGateway: async function(prompt, systemInstruction, opts) {
                 this.lastPromptSent = prompt;
+                var bypass = Boolean(opts && opts.bypassLimit);
                 var usage = this.getUsageInfo();
-                if (usage.count >= SNOTE_AI_CONFIG.DAILY_LIMIT) {
+                if (!bypass && usage.count >= SNOTE_AI_CONFIG.DAILY_LIMIT) {
                     var limErr = new Error('Bạn đã dùng hết ' + SNOTE_AI_CONFIG.DAILY_LIMIT + ' lượt gọi AI trực tiếp hôm nay.');
                     limErr.isFallback = true;
                     throw limErr;
@@ -1522,7 +1560,7 @@
                         }, SNOTE_AI_CONFIG.TIMEOUT_MS);
                         var dataW = await resW.json();
                         if (dataW && dataW.status === 'success' && dataW.text) {
-                            this.incrementUsage();
+                            if (!bypass) this.incrementUsage();
                             return { text: dataW.text, channel: 'Cloudflare Worker' };
                         }
                         errDetails.push('Worker: ' + ((dataW && dataW.error) ? dataW.error : ('HTTP ' + resW.status)));
@@ -1540,7 +1578,7 @@
                         }, SNOTE_AI_CONFIG.TIMEOUT_MS);
                         var dataG = await resG.json();
                         if (dataG && dataG.status === 'success' && dataG.text) {
-                            this.incrementUsage();
+                            if (!bypass) this.incrementUsage();
                             return { text: dataG.text, channel: 'Google Apps Script' };
                         }
                         errDetails.push('GAS: ' + ((dataG && dataG.error) ? dataG.error : ('HTTP ' + resG.status)));
@@ -2327,8 +2365,10 @@
             });
 
             var html = '';
+            window.SNOTE_ORDERED_LESSONS = [];
             Object.keys(chapters).forEach(function(chapTitle) {
                 var lessons = chapters[chapTitle];
+                lessons.forEach(function(entry) { window.SNOTE_ORDERED_LESSONS.push(entry[0]); });
                 html += '<div class="border border-slate-200 rounded-xl bg-slate-50/60 overflow-hidden shadow-2xs mb-3"><div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-between"><span class="truncate pr-1"><i class="fa-solid fa-folder-open text-blue-500 mr-1.5"></i> ' + escapeHTMLSafe(chapTitle) + '</span><span class="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 shrink-0">' + lessons.length + ' bài</span></div><div class="p-1 space-y-0.5">';
                 html += lessons.map(function(entry) {
                     var id = entry[0];
@@ -2346,6 +2386,7 @@
 
             container.innerHTML = html || emptyMsg;
             document.getElementById('data-count').innerText = matchedLessons.length + ' bài giảng khả dụng';
+            if (typeof SnoteReaderUX !== 'undefined') SnoteReaderUX.updatePrevNextNav();
         }
 
         function renderLocalTabContent(tab) {
@@ -2483,6 +2524,9 @@
 
             switchTab(activeTab);
             applyFilter(true);
+            var scrollBox = document.getElementById('main-scroll-area');
+            if (scrollBox) scrollBox.scrollTop = 0;
+            if (typeof SnoteReaderUX !== 'undefined') SnoteReaderUX.updatePrevNextNav();
         }
 
         function switchTab(tab) {
@@ -2668,7 +2712,122 @@
             }
         };
 
-        window.addEventListener('load', bootSystem);
+        
+        // --- 9. TIỆN ÍCH ĐỌC BÀI, THU GỌN SIDEBAR & CHUYỂN BÀI LIỀN MẠCH (iOS 12 SAFE) ---
+        var SnoteReaderUX = {
+            fontLevel: 0, // -1: nhỏ, 0: chuẩn, 1: lớn, 2: rất lớn
+
+            init: function() {
+                try {
+                    var savedFont = parseInt(localStorage.getItem('snote_font_level') || '0', 10);
+                    if (!isNaN(savedFont)) {
+                        this.fontLevel = Math.max(-1, Math.min(2, savedFont));
+                        this.applyFontClass();
+                    }
+                    if (localStorage.getItem('snote_eye_care') === '1') {
+                        document.body.classList.add('eye-care-mode');
+                        this.updateEyeCareBtn(true);
+                    }
+                } catch (e) {}
+            },
+
+            toggleDesktopSidebar: function() {
+                var sb = document.getElementById('sidebar');
+                var btn = document.getElementById('desktop-sidebar-btn');
+                if (!sb) return;
+                var collapsed = sb.classList.toggle('desktop-collapsed');
+                if (btn) {
+                    btn.innerText = collapsed ? '»' : '«';
+                    btn.title = collapsed ? 'Mở lại Danh sách bài học' : 'Thu gọn Danh sách bài học';
+                }
+            },
+
+            applyFontClass: function() {
+                var area = document.getElementById('main-scroll-area');
+                if (!area) return;
+                area.classList.remove('font-scale-sm', 'font-scale-lg', 'font-scale-xl');
+                if (this.fontLevel === -1) area.classList.add('font-scale-sm');
+                else if (this.fontLevel === 1) area.classList.add('font-scale-lg');
+                else if (this.fontLevel === 2) area.classList.add('font-scale-xl');
+            },
+
+            changeFont: function(delta) {
+                this.fontLevel = Math.max(-1, Math.min(2, this.fontLevel + delta));
+                this.applyFontClass();
+                try { localStorage.setItem('snote_font_level', String(this.fontLevel)); } catch (e) {}
+                var labels = { '-1': 'Nhỏ', '0': 'Chuẩn', '1': 'Lớn', '2': 'Rất lớn' };
+                showToast('Cỡ chữ bài đọc: ' + (labels[String(this.fontLevel)] || 'Chuẩn'), 'info');
+            },
+
+            updateEyeCareBtn: function(isOn) {
+                var btn = document.getElementById('btn-snote-eyecare');
+                if (!btn) return;
+                btn.className = isOn
+                    ? 'w-7 h-7 rounded-md bg-amber-400 text-slate-900 text-xs font-bold shadow-xs transition'
+                    : 'w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition';
+            },
+
+            toggleEyeCare: function() {
+                var isOn = document.body.classList.toggle('eye-care-mode');
+                this.updateEyeCareBtn(isOn);
+                try { localStorage.setItem('snote_eye_care', isOn ? '1' : '0'); } catch (e) {}
+                showToast(isOn ? '👁️ Đã bật nền giấy vàng bảo vệ mắt' : 'Đã tắt chế độ bảo vệ mắt', 'info');
+            },
+
+            updatePrevNextNav: function() {
+                var nav = document.getElementById('lesson-prev-next-nav');
+                var btnPrev = document.getElementById('btn-prev-lesson');
+                var btnNext = document.getElementById('btn-next-lesson');
+                var lblPrev = document.getElementById('lbl-prev-lesson');
+                var lblNext = document.getElementById('lbl-next-lesson');
+                if (!nav || !btnPrev || !btnNext) return;
+
+                var list = window.SNOTE_ORDERED_LESSONS || [];
+                var idx = currentLessonId ? list.indexOf(currentLessonId) : -1;
+                if (idx === -1 || list.length <= 1) {
+                    nav.classList.add('hidden');
+                    return;
+                }
+
+                nav.classList.remove('hidden');
+                if (idx > 0) {
+                    var prevData = window.MASTER_DB_GLOBAL[list[idx - 1]] || {};
+                    btnPrev.disabled = false;
+                    btnPrev.classList.remove('opacity-40', 'cursor-not-allowed');
+                    if (lblPrev) lblPrev.innerText = prevData.title || 'Bài trước';
+                } else {
+                    btnPrev.disabled = true;
+                    btnPrev.classList.add('opacity-40', 'cursor-not-allowed');
+                    if (lblPrev) lblPrev.innerText = 'Đầu danh sách';
+                }
+
+                if (idx < list.length - 1) {
+                    var nextData = window.MASTER_DB_GLOBAL[list[idx + 1]] || {};
+                    btnNext.disabled = false;
+                    btnNext.classList.remove('opacity-40', 'cursor-not-allowed');
+                    if (lblNext) lblNext.innerText = nextData.title || 'Bài tiếp theo';
+                } else {
+                    btnNext.disabled = true;
+                    btnNext.classList.add('opacity-40', 'cursor-not-allowed');
+                    if (lblNext) lblNext.innerText = 'Cuối danh sách';
+                }
+            },
+
+            goAdjacent: function(step) {
+                var list = window.SNOTE_ORDERED_LESSONS || [];
+                var idx = currentLessonId ? list.indexOf(currentLessonId) : -1;
+                if (idx === -1) return;
+                var nextIdx = idx + step;
+                if (nextIdx >= 0 && nextIdx < list.length) {
+                    selectLesson(list[nextIdx]);
+                }
+            }
+        };
+
+        window.addEventListener('load', function() {
+            SnoteReaderUX.init();
+            bootSystem();
+        });
     </script>
     <script>
         if ('serviceWorker' in navigator) {
@@ -2679,7 +2838,7 @@
     </script>
 
     <!-- GIAO DIỆN THI TRẮC NGHIỆM TĨNH BÊN TRONG S-NOTE -->
-    <div id="snote-exam-overlay" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-50/95 backdrop-blur-md z-[100] hidden flex-col h-screen overflow-hidden">
+    <div id="snote-exam-overlay" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-50/95 backdrop-blur-md z-[100] hidden flex-col h-full overflow-hidden">
         <header class="bg-white border-b border-slate-200 px-6 py-3 flex justify-between items-center shadow-sm shrink-0">
             <div>
                 <h3 class="font-black text-slate-800 text-lg uppercase tracking-wide" id="se-title">Bài Thi Giữa Kỳ</h3>
