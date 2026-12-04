@@ -19,7 +19,7 @@ const EXAM_MANIFEST = [
     "lop_6/toan_6/toan6_kntt_gk1_de14_local.js",
     "lop_6/toan_6/toan6-gk1-de15-kntt-local.js",
     "lop_6/toan_6/de-cuong-on-tap-hk1-toan-6.js",
-    "lop_6/de-thi-giua-ki-1-tieng-anh-6-global-success-de-so-9-sheets.js",
+    "lop_6/toan_6/de-thi-giua-ki-1-tieng-anh-6-global-success-de-so-9-sheets.js",
     "lop_6/de-thi-giua-ki-1-tieng-anh-6-global-success-de-so-9-sheets.js"
     // Thêm tên file mới vào đây...
 ];
