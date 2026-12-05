@@ -44,6 +44,9 @@
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <link rel="stylesheet" href="assets/ios12-fallback.css">
+    <script src="assets/core-firebase.js"></script>
+    <script src="assets/core-ai.js"></script>
     <script>
         const firebaseConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
         if (!firebase.apps.length) {
@@ -908,6 +911,37 @@
                 const uid = lastUser.uid || ((this.student.name || '') + '_' + (this.student.class || '')).replace(/\s+/g, '');
                 return `ARENA_DRAFT_${uid}_${roomId}`;
             },
+            queuePendingSubmission(record) {
+                try {
+                    const q = JSON.parse(localStorage.getItem('ARENA_PENDING_SYNC') || '[]');
+                    const list = Array.isArray(q) ? q : [];
+                    if (!list.some(x => x && x.id === record.id)) {
+                        list.push(JSON.parse(JSON.stringify(record)));
+                        localStorage.setItem('ARENA_PENDING_SYNC', JSON.stringify(list));
+                    }
+                } catch (e) {}
+            },
+
+            flushPendingSubmissions() {
+                if (!window.firebase || !firebase.database) return;
+                let list = [];
+                try { list = JSON.parse(localStorage.getItem('ARENA_PENDING_SYNC') || '[]'); } catch (e) { list = []; }
+                if (!Array.isArray(list) || list.length === 0) return;
+
+                const self = this;
+                list.forEach(function(rec) {
+                    if (!rec || !rec.id) return;
+                    const safeRec = JSON.parse(JSON.stringify(rec));
+                    firebase.database().ref('arena_submissions/' + safeRec.id).set(safeRec).then(function() {
+                        try {
+                            const cur = JSON.parse(localStorage.getItem('ARENA_PENDING_SYNC') || '[]');
+                            const next = (Array.isArray(cur) ? cur : []).filter(function(x) { return x && x.id !== safeRec.id; });
+                            localStorage.setItem('ARENA_PENDING_SYNC', JSON.stringify(next));
+                        } catch (e) {}
+                        Utils.toast("☁️ Đã đồng bộ bài nộp lên máy chủ!", "success");
+                    }).catch(function() {});
+                });
+            },
             saveDraft() {
                 if (this.isSubmitted || !this.roomData || !this.roomData.roomId) return;
                 try {
@@ -917,6 +951,7 @@
                         endTime: this.roomData.endTime,
                         examData: this.examData,
                         examVariantCode: this.examVariantCode || "",
+                        isServerGraded: Boolean(this.roomData && this.roomData._isServerGraded),
                         savedAt: Date.now()
                     };
                     localStorage.setItem(this.getDraftKey(this.roomData.roomId), JSON.stringify(payload));
@@ -931,7 +966,7 @@
                 if (q.type === 'single') return this.answers[q.id] !== undefined;
                 if (q.type === 'short') return !!this.answers[q.id] && String(this.answers[q.id]).trim().length > 0;
                 if (q.type === 'tf') return !!this.answers[q.id] && Object.keys(this.answers[q.id]).length === (q.statements || []).length;
-                if (q.type === 'essay') return !!this.answers[q.id] && String(this.answers[q.id]).trim().length > 5;
+                if (q.type === 'essay') return (!!this.answers[q.id] && String(this.answers[q.id]).trim().length > 5) || Boolean(this.answers['__img_' + q.id]);
                 if ((q.skill && q.skill.trim().toLowerCase() === 'noi') || (q.q && (q.q.toLowerCase().indexOf('[nói]') !== -1 || q.q.toLowerCase().indexOf('[noi]') !== -1))) {
                     return !!this.answers[q.id] && String(this.answers[q.id]).trim().length > 0;
                 }
@@ -1060,19 +1095,103 @@
                 };
             },
 
+            cloudAttemptsMap: {},
+
+            watchStudentAttempts() {
+                if (!window.firebase || !firebase.database || this._watchingAttempts) return;
+                const lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
+                if (!lastUser || !lastUser.uid) return;
+                this._watchingAttempts = true;
+                firebase.database().ref('users/' + lastUser.uid + '/attempts').on('value', (snap) => {
+                    this.cloudAttemptsMap = snap.val() || {};
+                    const lobbyEl = document.getElementById('lobby-screen');
+                    if (lobbyEl && lobbyEl.style.display !== 'none') {
+                        this.applyFilters();
+                    }
+                });
+            },
+
             getStudentRoomAttemptCount(roomId) {
+                const safeKey = this.safeRoomKey(roomId);
+                const cloudCount = (this.cloudAttemptsMap && Number(this.cloudAttemptsMap[safeKey])) ? Number(this.cloudAttemptsMap[safeKey]) : 0;
+
                 let allSubs = [];
                 try { allSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]'); } catch(e) { allSubs = []; }
-                if (!Array.isArray(allSubs)) return 0;
-                const myName = String(this.student.name || "").trim().toLowerCase();
-                const myCls = String(this.student.class || "").trim().toLowerCase();
-                const targetId = String(roomId || "").trim();
-                return allSubs.filter(function(s) {
-                    if (!s) return false;
-                    return String(s.roomId || "").trim() === targetId &&
-                           String(s.studentName || "").trim().toLowerCase() === myName &&
-                           String(s.className || "").trim().toLowerCase() === myCls;
-                }).length;
+                let localCount = 0;
+                if (Array.isArray(allSubs)) {
+                    const myName = String(this.student.name || "").trim().toLowerCase();
+                    const myCls = String(this.student.class || "").trim().toLowerCase();
+                    const targetId = String(roomId || "").trim();
+                    localCount = allSubs.filter(function(s) {
+                        if (!s) return false;
+                        return String(s.roomId || "").trim() === targetId &&
+                               String(s.studentName || "").trim().toLowerCase() === myName &&
+                               String(s.className || "").trim().toLowerCase() === myCls;
+                    }).length;
+                }
+                return Math.max(cloudCount, localCount);
+            },
+            watchDynamicBlueprints() {
+                if (!window.firebase || !firebase.database || this._watchingDynamic) return;
+                this._watchingDynamic = true;
+                firebase.database().ref('dynamic_blueprints').on('value', (snap) => {
+                    const val = snap.val() || {};
+                    const dynList = Object.keys(val).map(k => val[k]).filter(b => b && b.roomId);
+                    // Xóa các phòng động cũ trước khi ghép bản mới nhất
+                    this.database = (this.database || []).filter(ex => ex && !ex.isDynamic);
+                    dynList.forEach(bp => {
+                        this.database.unshift({
+                            roomId: bp.roomId,
+                            roomName: bp.roomName,
+                            subject: this.cleanSubjectLabel(bp.subject),
+                            grade: this.cleanGradeLabel(bp.grade),
+                            durationMinutes: Number(bp.durationMinutes) || 45,
+                            type: 'exam',
+                            isDynamic: true,
+                            blueprint: bp.blueprint || {},
+                            questions: []
+                        });
+                    });
+                    const lobbyEl = document.getElementById('lobby-screen');
+                    if (lobbyEl && lobbyEl.style.display !== 'none') {
+                        this.applyFilters();
+                    }
+                });
+            },
+
+            generateDynamicQuestions(bpRoom) {
+                const bp = bpRoom.blueprint || {};
+                const targetGrade = this.cleanGradeLabel(bpRoom.grade);
+                const targetSubj = this.cleanSubjectLabel(bpRoom.subject);
+                const pools = { single: [], tf: [], short: [], essay: [] };
+                const seen = {};
+
+                (this.database || []).forEach(ex => {
+                    if (!ex || ex.isDynamic) return;
+                    if (this.cleanGradeLabel(ex.grade) !== targetGrade) return;
+                    if (this.cleanSubjectLabel(ex.subject) !== targetSubj) return;
+                    (ex.questions || []).forEach(q => {
+                        if (!q || !q.q) return;
+                        if ((q.passage && String(q.passage).trim().length > 20) || q.audio || /\[AUDIO:/i.test(String(q.q))) return;
+                        const k = String(q.q).trim().toLowerCase().slice(0, 80);
+                        if (seen[k]) return;
+                        seen[k] = true;
+                        if (pools[q.type]) pools[q.type].push(JSON.parse(JSON.stringify(q)));
+                    });
+                });
+
+                const picked = [];
+                ['single', 'tf', 'short', 'essay'].forEach(t => {
+                    const need = Number(bp[t]) || 0;
+                    if (need > 0 && pools[t].length > 0) {
+                        const shuffled = this.shuffleArray(pools[t]);
+                        shuffled.slice(0, need).forEach((q, idx) => {
+                            q.id = 'DYN_' + t.toUpperCase() + '_' + (idx + 1);
+                            picked.push(q);
+                        });
+                    }
+                });
+                return this.buildShuffledExamData(picked, bpRoom);
             },
 
             watchRoomSettings() {
@@ -1104,7 +1223,10 @@
             },
 
             init() {
-                this.buildDatabase(); this.watchLiveGrading(); this.watchRoomSettings();
+                this.buildDatabase(); this.watchLiveGrading(); this.watchRoomSettings(); this.watchStudentAttempts();
+                this.flushPendingSubmissions();
+                window.addEventListener('online', () => this.flushPendingSubmissions());
+                this.watchDynamicBlueprints();
                 const lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser'));
                 if (lastUser && lastUser.name && lastUser.class) { this.setupStudent(lastUser.name, lastUser.class); } 
                 else {
@@ -1123,7 +1245,12 @@
                     });
                     if (changed && document.getElementById('lobby-screen').style.display !== 'none') this.applyFilters();
                 }, 15000);
-                document.addEventListener("visibilitychange", this.handleAntiCheat.bind(this));
+                this._boundAntiCheat = this.handleAntiCheat.bind(this);
+                this._boundBlurCheat = this.handleWindowBlur.bind(this);
+                this._boundFocusReturn = this.handleReturnToExam.bind(this);
+                document.addEventListener("visibilitychange", this._boundAntiCheat);
+                window.addEventListener("blur", this._boundBlurCheat);
+                window.addEventListener("focus", this._boundFocusReturn);
             },
 
             refreshExams: async function() {
@@ -1587,6 +1714,7 @@
 
                     const diffInfo = this.getExamDifficulty(r);
                     let badgesHTML = `<span class="text-[9px] px-1.5 py-0.5 rounded font-black border uppercase ${diffInfo.cls}">${diffInfo.label}</span>`;
+                    if (r.isDynamic) badgesHTML = `<span class="text-[9px] bg-purple-600 text-white px-1.5 py-0.5 rounded font-black uppercase">🎲 Đề động</span>` + badgesHTML;
                     if (cfg.isLocked) badgesHTML += `<span class="text-[9px] bg-rose-600 text-white px-1.5 py-0.5 rounded font-black uppercase">🔒 Đang khóa</span>`;
                     if (cfg.maxAttempts === 1) badgesHTML += `<span class="text-[9px] bg-amber-500/30 text-amber-200 px-1.5 py-0.5 rounded font-black border border-amber-400/50 uppercase">1️⃣ 1 Lượt</span>`;
                     if (cfg.hideAnswers) badgesHTML += `<span class="text-[9px] bg-indigo-500/30 text-indigo-200 px-1.5 py-0.5 rounded font-black border border-indigo-400/40 uppercase">🙈 Ẩn ĐA</span>`;
@@ -1703,7 +1831,9 @@
                 return result.length === cloned.length ? result : cloned;
             },
 
-            joinRoom(roomId, isRetry) {
+            WORKER_V3_URL: "https://snote-ai.ducmp89.workers.dev",
+
+            async joinRoom(roomId, isRetry) {
                 const room = this.database.find(r => r.roomId === roomId);
                 if (!room) return Utils.toast("Mã phòng không tồn tại hoặc đã bị khóa!", "error");
 
@@ -1733,30 +1863,62 @@
                 }
 
                 this.isSubmitted = false; this.currentIndex = 0;
+                this.cheatCount = 0; this.cheatLogs = []; this._leaveStartedAt = 0;
                 this.matrixFilter = 'all'; this.warned5Min = false;
                 if (typeof this.unpinPassage === 'function') this.unpinPassage();
 
+                // Nạp đề sạch (không có đáp án) từ Cloudflare Worker V3 nếu đề có trên Cloud
+                let activeRoom = room;
+                let isServerGraded = false;
+                if (room.isDynamic && !restored) {
+                    const generatedQs = this.generateDynamicQuestions(room);
+                    if (!generatedQs || generatedQs.length === 0) {
+                        return Utils.toast("Ngân hàng câu hỏi cho môn/khối này chưa đủ câu để sinh đề động!", "error");
+                    }
+                    activeRoom = { ...room, questions: generatedQs };
+                    this.examVariantCode = String(Math.floor(100 + Math.random() * 900));
+                }
+                if (!restored) {
+                    try {
+                        const wRes = await fetch(this.WORKER_V3_URL, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ action: "getExamForStudent", roomId: roomId })
+                        });
+                        const wData = await wRes.json();
+                        if (wData && wData.status === "success" && wData.data && Array.isArray(wData.data.questions)) {
+                            activeRoom = wData.data;
+                            isServerGraded = true;
+                        }
+                    } catch (e) {
+                        // Đề cục bộ hoặc mất mạng: dùng bản local dự phòng
+                    }
+                } else if (draftObj && draftObj.isServerGraded) {
+                    isServerGraded = true;
+                }
+
                 if (restored && draftObj) {
-                    this.roomData = { ...room, startTime: now, endTime: draftObj.endTime };
-                    this.examData = (Array.isArray(draftObj.examData) && draftObj.examData.length > 0) ? draftObj.examData : JSON.parse(JSON.stringify(room.questions || []));
+                    this.roomData = { ...activeRoom, startTime: now, endTime: draftObj.endTime, _isServerGraded: isServerGraded };
+                    this.examData = (Array.isArray(draftObj.examData) && draftObj.examData.length > 0) ? draftObj.examData : JSON.parse(JSON.stringify(activeRoom.questions || []));
                     this.examVariantCode = draftObj.examVariantCode || "";
                     this.answers = draftObj.answers || {};
                     this.flags = draftObj.flags || {};
                 } else {
                     const modeInfo = this.getSelectedExamMode();
-                    const rawTotal = (room.questions || []).length;
-                    const extractedQuestions = this.extractQuestionsByMode(room.questions, modeInfo.key);
-                    let adjustedDuration = Number(room.durationMinutes) || 45;
+                    const rawTotal = (activeRoom.questions || []).length;
+                    const extractedQuestions = this.extractQuestionsByMode(activeRoom.questions, modeInfo.key);
+                    let adjustedDuration = Number(activeRoom.durationMinutes) || 45;
                     if (modeInfo.key !== 'all' && rawTotal > 0 && extractedQuestions.length < rawTotal) {
                         adjustedDuration = Math.max(5, Math.round(adjustedDuration * (extractedQuestions.length / rawTotal)));
                     }
 
                     const roomWithMode = {
-                        ...room,
-                        roomName: room.roomName + modeInfo.tag,
+                        ...activeRoom,
+                        roomName: activeRoom.roomName + modeInfo.tag,
                         durationMinutes: adjustedDuration,
                         startTime: now + 5000,
-                        endTime: now + 5000 + (adjustedDuration * 60 * 1000)
+                        endTime: now + 5000 + (adjustedDuration * 60 * 1000),
+                        _isServerGraded: isServerGraded
                     };
                     this.roomData = roomWithMode;
 
@@ -2223,7 +2385,19 @@
                         const voiceBtnHtml = (!this.isSubmitted && hasVoiceApi)
                             ? `<button type="button" id="essay-mic-${q.id}" onclick="ArenaEngine.toggleEssayVoice('${q.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-[10px] md:text-[11px] font-black transition">🎙️ Đọc lời giải</button>`
                             : '';
-                        html += `<div class="bg-blue-50/80 border border-blue-200 p-4 md:p-5 rounded-xl shadow-sm relative z-10"><div class="flex items-center justify-between mb-2"><label class="block text-[10px] md:text-[11px] font-black text-blue-700 uppercase tracking-widest">✍️ Bài làm tự luận</label>${voiceBtnHtml}</div>${!this.isSubmitted ? stemToolbarHTML(q.id, 'essay') : ''}<textarea ${disableAttr} onfocus="var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.remove('hidden');" onblur="setTimeout(() => { var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.add('hidden'); }, 150);" oninput="ArenaEngine.inputEssay('${q.id}', this.value)" id="in-essay-${q.id}" rows="4" class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg outline-none focus:border-blue-500 font-medium text-slate-800 shadow-inner resize-none leading-relaxed block text-base transition-all bg-white" placeholder="Gõ hoặc bấm 🎙️ đọc bài làm tự luận của bạn vào đây..."></textarea></div>`;
+                        const savedImg = this.answers['__img_' + q.id] || '';
+                        const safeQIdJs = String(q.id).replace(/'/g, "\\'");
+                        const imgUploadBtn = !this.isSubmitted
+                            ? `<label onclick="ArenaEngine.pauseAntiCheatForUpload()" class="cursor-pointer mr-2 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] md:text-[11px] font-black transition inline-flex items-center shrink-0"><span>📷 Chụp / Tải ảnh</span><input type="file" accept="image/*" capture="environment" onchange="ArenaEngine.handleEssayImage('${safeQIdJs}', this)" class="hidden"></label>`
+                            : '';
+                        const imgPreviewHtml = `<div id="essay-img-wrap-${q.id}" class="${savedImg ? '' : 'hidden'} mt-3 p-2.5 bg-white border border-blue-200 rounded-xl relative">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-[10px] font-black text-emerald-700 uppercase">📎 Ảnh bài làm viết tay đã đính kèm</span>
+                                ${!this.isSubmitted ? `<button type="button" onclick="ArenaEngine.removeEssayImage('${safeQIdJs}')" class="text-[10px] font-black text-rose-600 hover:underline">✕ Xóa ảnh</button>` : ''}
+                            </div>
+                            <img id="essay-img-preview-${q.id}" src="${savedImg}" class="max-h-64 mx-auto rounded-lg object-contain border border-slate-200">
+                        </div>`;
+                        html += `<div class="bg-blue-50/80 border border-blue-200 p-4 md:p-5 rounded-xl shadow-sm relative z-10"><div class="flex flex-wrap items-center justify-between mb-2"><label class="block text-[10px] md:text-[11px] font-black text-blue-700 uppercase tracking-widest mb-1">✍️ Bài làm tự luận</label><div class="flex items-center space-x-1.5 mb-1">${imgUploadBtn}${voiceBtnHtml}</div></div>${!this.isSubmitted ? stemToolbarHTML(q.id, 'essay') : ''}<textarea ${disableAttr} onfocus="var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.remove('hidden');" onblur="setTimeout(() => { var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.add('hidden'); }, 150);" oninput="ArenaEngine.inputEssay('${q.id}', this.value)" id="in-essay-${q.id}" rows="4" class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg outline-none focus:border-blue-500 font-medium text-slate-800 shadow-inner resize-none leading-relaxed block text-base transition-all bg-white" placeholder="Gõ, đọc giọng nói hoặc bấm 📷 chụp ảnh bài làm viết tay của bạn..."></textarea>${imgPreviewHtml}</div>`;
                     }
                     if (this.isSubmitted) {
                         const safeQIdJs = String(q.id).replace(/'/g, "\\'");
@@ -2393,9 +2567,10 @@
                     const matSt = document.getElementById(`mat-essay-status-${q.id}`);
                     if (matSt) {
                         const words = String(val).trim() ? String(val).trim().split(/\s+/).length : 0;
-                        if (words > 0) {
+                        const hasImg = Boolean(this.answers['__img_' + q.id]);
+                        if (words > 0 || hasImg) {
                             matSt.className = 'flex-1 text-center text-[9px] lg:text-[10px] text-emerald-700 font-black ml-1.5 bg-emerald-50 rounded px-1 py-0.5';
-                            matSt.innerText = '✓ Đã viết (' + words + ' từ)';
+                            matSt.innerText = hasImg && words > 0 ? ('✓ ' + words + ' từ + 📷') : (hasImg ? '✓ Đã gửi ảnh 📷' : ('✓ Đã viết (' + words + ' từ)'));
                         } else {
                             matSt.className = 'flex-1 text-center text-[9px] lg:text-[10px] text-slate-400 italic font-medium ml-1.5';
                             matSt.innerText = 'Chưa viết';
@@ -2407,10 +2582,128 @@
             selectTF(qId, sIdx, val) { if(this.isSubmitted) return; if(!this.answers[qId]) this.answers[qId] = []; this.answers[qId][sIdx] = val; this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
             inputShort(qId, val) { if(this.isSubmitted) return; this.answers[qId] = val; this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
             inputEssay(qId, val) { if(this.isSubmitted) return; this.answers[qId] = val; this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
+            handleEssayImage(qId, fileInput) {
+                this._isPickingFile = false;
+                this._ignoreCheatUntil = Date.now() + 1500;
+                if (this.isSubmitted || !fileInput || !fileInput.files || !fileInput.files[0]) return;
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+                const self = this;
+                Utils.toast("⏳ Đang nén ảnh bài làm...", "info");
+
+                reader.onload = function(ev) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const maxW = 1000;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxW) {
+                            h = Math.round((h * maxW) / w);
+                            w = maxW;
+                        }
+                        const cv = document.createElement('canvas');
+                        cv.width = w;
+                        cv.height = h;
+                        const c = cv.getContext('2d');
+                        c.fillStyle = '#ffffff';
+                        c.fillRect(0, 0, w, h);
+                        c.drawImage(img, 0, 0, w, h);
+
+                        const compressed = cv.toDataURL('image/jpeg', 0.65);
+                        self.answers['__img_' + qId] = compressed;
+
+                        const wrap = document.getElementById('essay-img-wrap-' + qId);
+                        const prev = document.getElementById('essay-img-preview-' + qId);
+                        if (prev) prev.src = compressed;
+                        if (wrap) wrap.classList.remove('hidden');
+
+                        self.syncUI(qId);
+                        self.saveDraft();
+                        self.updateMatrixProgress();
+                        Utils.toast("📷 Đã đính kèm ảnh bài làm thành công!", "success");
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+                fileInput.value = '';
+            },
+
+            removeEssayImage(qId) {
+                if (this.isSubmitted) return;
+                delete this.answers['__img_' + qId];
+                const wrap = document.getElementById('essay-img-wrap-' + qId);
+                const prev = document.getElementById('essay-img-preview-' + qId);
+                if (prev) prev.src = '';
+                if (wrap) wrap.classList.add('hidden');
+                this.syncUI(qId);
+                this.saveDraft();
+                this.updateMatrixProgress();
+            },
+            _lastCheatTs: 0,
+            _leaveStartedAt: 0,
+            _isPickingFile: false,
+            _ignoreCheatUntil: 0,
+            cheatLogs: [],
+
+            pauseAntiCheatForUpload() {
+                this._isPickingFile = true;
+                this._ignoreCheatUntil = Date.now() + 60000; // Miễn cảnh báo tối đa 60 giây để chụp/chọn ảnh
+            },
+
+            triggerCheatViolation(reasonText) {
+                const now = Date.now();
+                if (this._isPickingFile || now < this._ignoreCheatUntil) return;
+                if (now - this._lastCheatTs < 2500) return;
+                this._lastCheatTs = now;
+                this._leaveStartedAt = now;
+
+                this.cheatCount++;
+                const timeStr = new Date(now).toLocaleTimeString('vi-VN');
+                this.cheatLogs.push({
+                    at: timeStr,
+                    reason: reasonText,
+                    durationSec: 0
+                });
+
+                document.body.classList.add('cheat-warning');
+                setTimeout(() => document.body.classList.remove('cheat-warning'), 3000);
+                if (this.cheatCount >= 3) {
+                    Utils.toast("🚨 Đình chỉ thi do vi phạm quy chế!", "error");
+                    this.forceSubmit();
+                } else {
+                    Utils.toast(`⚠️ CẢNH BÁO (${this.cheatCount}/3): ${reasonText}`, "error");
+                }
+            },
+
+            handleReturnToExam() {
+                if (this._isPickingFile) {
+                    // Đợi 1.5s sau khi quay lại màn hình rồi tự bật lại chống gian lận (kể cả khi HS bấm Hủy)
+                    setTimeout(() => {
+                        this._isPickingFile = false;
+                        this._ignoreCheatUntil = 0;
+                    }, 1500);
+                    return;
+                }
+                if (!this._leaveStartedAt || this.isSubmitted) return;
+                const durSec = Math.max(1, Math.round((Date.now() - this._leaveStartedAt) / 1000));
+                this._leaveStartedAt = 0;
+                if (this.cheatLogs.length > 0) {
+                    this.cheatLogs[this.cheatLogs.length - 1].durationSec = durSec;
+                }
+            },
+
             handleAntiCheat() {
-                if(document.hidden && document.getElementById('exam-screen').style.display !== 'none' && !this.isSubmitted) {
-                    this.cheatCount++; document.body.classList.add('cheat-warning'); setTimeout(() => document.body.classList.remove('cheat-warning'), 3000);
-                    if(this.cheatCount >= 3) { Utils.toast("🚨 Đình chỉ thi do vi phạm quy chế!", "error"); this.forceSubmit(); } else { Utils.toast(`⚠️ CẢNH BÁO (${this.cheatCount}/3): Tránh thoát khỏi màn hình làm bài!`, "error"); }
+                if (document.getElementById('exam-screen').style.display === 'none' || this.isSubmitted) return;
+                if (document.hidden) {
+                    this.triggerCheatViolation("Chuyển tab hoặc ẩn trình duyệt");
+                } else {
+                    this.handleReturnToExam();
+                }
+            },
+
+            handleWindowBlur() {
+                if (document.getElementById('exam-screen').style.display !== 'none' && !this.isSubmitted) {
+                    this.triggerCheatViolation("Rời cửa sổ thi (chia đôi màn hình / ứng dụng khác)");
                 }
             },
             getScoringProfile() {
@@ -2555,12 +2848,47 @@
                 }
             },
 
-            forceSubmit() {
+            async forceSubmit() {
                 try {
-                    clearInterval(this.examInterval); this.clearDraft(); document.removeEventListener("visibilitychange", this.handleAntiCheat);
+                    clearInterval(this.examInterval); this.clearDraft();
+                    if (this._boundAntiCheat) document.removeEventListener("visibilitychange", this._boundAntiCheat);
+                    if (this._boundBlurCheat) window.removeEventListener("blur", this._boundBlurCheat);
+                    if (this._boundFocusReturn) window.removeEventListener("focus", this._boundFocusReturn);
+                    this.handleReturnToExam();
                     try { if(document.fullscreenElement) document.exitFullscreen(); } catch(e){}
 
                     const scoringProfile = this.getScoringProfile();
+                    // Nếu là đề chấm phía máy chủ -> Gửi bài lên Worker V3 chấm & nhận lại đáp án (nếu không bị ẩn)
+                    let serverResult = null;
+                    if (this.roomData && this.roomData._isServerGraded && this.roomData.roomId) {
+                        try {
+                            Utils.toast("⏳ Đang gửi bài lên máy chủ chấm điểm...", "info");
+                            const sRes = await fetch(this.WORKER_V3_URL, {
+                                method: "POST",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    action: "submitExam",
+                                    roomId: this.roomData.roomId,
+                                    answers: this.answers
+                                })
+                            });
+                            const sData = await sRes.json();
+                            if (sData && sData.status === "success") {
+                                serverResult = sData;
+                                // Gắn lại đáp án & lời giải từ máy chủ nếu phòng không bật ẩn đáp án
+                                if (sData.answerKey && typeof sData.answerKey === "object") {
+                                    (this.examData || []).forEach(function(q) {
+                                        if (q && sData.answerKey[q.id]) {
+                                            q.correct = sData.answerKey[q.id].correct;
+                                            q.explain = sData.answerKey[q.id].explain || "";
+                                        }
+                                    });
+                                }
+                            }
+                        } catch (srvErr) {
+                            console.warn("Lỗi chấm phía máy chủ, chuyển sang dự phòng:", srvErr);
+                        }
+                    }
                     let objTotal = 0, objCorrect = 0, essayTotal = 0;
                     let totalWeight = 0, earnedWeight = 0;
                     const partStats = {
@@ -2640,9 +2968,38 @@
                     } else {
                         computedObjScore = objTotal > 0 ? Number(((objCorrect / objTotal) * 10).toFixed(2)) : 0;
                     }
+                    if (serverResult) {
+                        computedObjScore = serverResult.objScore;
+                        objCorrect = serverResult.objCorrect;
+                        objTotal = serverResult.objTotal;
+                        essayTotal = serverResult.essayTotal;
+                        if (serverResult.partStats) Object.assign(partStats, serverResult.partStats);
+                        if (serverResult.scoringProfile) Object.assign(scoringProfile, serverResult.scoringProfile);
+                    }
 
+                    const lastUserForSub = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
                     const submissionRecord = {
-                        id: "SUB_" + Date.now(), roomId: this.roomData ? this.roomData.roomId : "FREE_PRACTICE", roomName: this.roomData ? this.roomData.roomName : "Đề tự luyện", studentName: this.student.name || "Thí sinh tự do", className: this.student.class || "Chưa rõ", submittedAt: new Date().toLocaleString('vi-VN'), objCorrect: Number(objCorrect.toFixed(2)), objTotal: objTotal, objScore: computedObjScore, scoringMode: scoringProfile.mode, scoringLabel: scoringProfile.label, partStats: partStats, essayTotal: essayTotal, essayScore: null, finalScore: null, cheatCount: this.cheatCount, answers: this.answers, examQuestions: this.examData
+                        id: "SUB_" + Date.now(),
+                        _ownerUid: (lastUserForSub && lastUserForSub.uid) ? lastUserForSub.uid : "",
+                        roomId: this.roomData ? this.roomData.roomId : "FREE_PRACTICE",
+                        roomName: this.roomData ? this.roomData.roomName : "Đề tự luyện",
+                        studentName: this.student.name || "Thí sinh tự do",
+                        className: this.student.class || "Chưa rõ",
+                        submittedAt: new Date().toLocaleString('vi-VN'),
+                        objCorrect: Number(objCorrect.toFixed(2)),
+                        objTotal: objTotal,
+                        objScore: computedObjScore,
+                        scoringMode: scoringProfile.mode,
+                        scoringLabel: scoringProfile.label,
+                        partStats: partStats,
+                        essayTotal: essayTotal,
+                        essayScore: null,
+                        finalScore: null,
+                        status: essayTotal > 0 ? "PENDING" : "COMPLETED",
+                        cheatCount: this.cheatCount,
+                        cheatLogs: this.cheatLogs || [],
+                        answers: JSON.parse(JSON.stringify(this.answers || {})),
+                        examQuestions: JSON.parse(JSON.stringify(this.examData || []))
                     };
                     this.currentSubmissionId = submissionRecord.id;
                     try {
@@ -2653,9 +3010,31 @@
                             ArenaLeaderboard.submitRecord(this.roomData.roomId, computedObjScore, elapsedSec);
                         }
                     } catch (lbErr) {}
-                    const existingSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
-                    existingSubs.unshift(submissionRecord);
-                    localStorage.setItem('ARENA_SUBMISSIONS', JSON.stringify(existingSubs));
+                    try {
+                        const existingSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                        existingSubs.unshift(submissionRecord);
+                        localStorage.setItem('ARENA_SUBMISSIONS', JSON.stringify(existingSubs.slice(0, 20)));
+                    } catch (lsErr) {
+                        console.warn("Bộ nhớ cục bộ đầy, ưu tiên đồng bộ qua Firebase:", lsErr);
+                    }
+
+                    // Đẩy trực tiếp lên nhánh arena_submissions để Admin & Roadmap nhận ngay (kèm ảnh viết tay)
+                    if (window.firebase && firebase.database) {
+                        const safeDirectSub = JSON.parse(JSON.stringify(submissionRecord));
+                        this.queuePendingSubmission(safeDirectSub);
+                        firebase.database().ref('arena_submissions/' + safeDirectSub.id).set(safeDirectSub)
+                            .then(() => {
+                                try {
+                                    const cur = JSON.parse(localStorage.getItem('ARENA_PENDING_SYNC') || '[]');
+                                    const next = (Array.isArray(cur) ? cur : []).filter(function(x) { return x && x.id !== safeDirectSub.id; });
+                                    localStorage.setItem('ARENA_PENDING_SYNC', JSON.stringify(next));
+                                } catch (e) {}
+                                Utils.toast("☁️ Đã đồng bộ bài làm & ảnh lên máy chủ!", "success");
+                            })
+                            .catch(() => {
+                                Utils.toast("⚠️ Mất mạng tạm thời — hệ thống sẽ tự gửi lại khi có mạng!", "info");
+                            });
+                    }
 
                     this._notifiedPublished = false;
                     try {
@@ -2663,8 +3042,8 @@
                         if (lastUser && lastUser.uid && firebase.apps.length > 0) {
                             const userRef = firebase.database().ref('users/' + lastUser.uid);
                             userRef.once('value').then(snapshot => {
-                                if (snapshot.exists()) {
-                                    let userData = snapshot.val();
+                                {
+                                    let userData = snapshot.exists() ? snapshot.val() : {};
                                     let stats = userData.stats || { totalExams: 0, totalScore: 0, highestScore: 0 };
                                     let currentScore = parseFloat(submissionRecord.objScore) || 0;
                                     stats.totalExams += 1; stats.totalScore += currentScore;
@@ -2682,6 +3061,11 @@
                                     const historyArray = Array.from(safeMap.values());
 
                                     userRef.update({ stats: stats, coins: newCoins, history: historyArray });
+                                    if (this.roomData && this.roomData.roomId) {
+                                        const safeAttKey = this.safeRoomKey(this.roomData.roomId);
+                                        const curAtt = (userData.attempts && Number(userData.attempts[safeAttKey])) ? Number(userData.attempts[safeAttKey]) : 0;
+                                        firebase.database().ref('users/' + lastUser.uid + '/attempts/' + safeAttKey).set(curAtt + 1).catch(function() {});
+                                    }
                                     const arenaCfg = this.roomData ? this.getRoomSetting(this.roomData.roomId) : { hideAnswers: false };
                                     if (!arenaCfg.hideAnswers) {
                                         try {
@@ -2742,7 +3126,6 @@
 
                     document.getElementById('res-name').innerText = this.student.name || "Thí sinh";
                     document.getElementById('res-obj').innerText = `${computedObjScore}đ (${Number(objCorrect.toFixed(2))} / ${objTotal})`;
-                    if (typeof ArenaCompetency !== 'undefined') { ArenaCompetency.render(this.examData, this.answers, this.roomData); }
                     this.renderResultBreakdown(partStats, scoringProfile);
                     if (typeof ArenaCompetency !== 'undefined') { ArenaCompetency.render(this.examData, this.answers, this.roomData); }
                     document.getElementById('res-essay').innerText = essayTotal > 0 ? `${essayTotal} câu (Chờ duyệt)` : 'Không có';
