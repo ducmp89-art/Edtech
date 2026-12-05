@@ -71,6 +71,9 @@
     <!-- FIREBASE 8.10.1 (CHUẨN TƯƠNG THÍCH IOS 12) -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <link rel="stylesheet" href="assets/ios12-fallback.css">
+    <script src="assets/core-firebase.js"></script>
+    <script src="assets/core-ai.js"></script>
     
     <!-- FONTS & MATHJAX -->
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -1750,6 +1753,12 @@
                     this.renderSubjectScreen();
                     this.renderHistory();
                     this.updateMistakeBadge();
+                    try {
+                        if (localStorage.getItem('eduMaster_autoStartMistakes') === '1') {
+                            localStorage.removeItem('eduMaster_autoStartMistakes');
+                            setTimeout(() => { QuizEngine.startMistakeExam(); }, 250);
+                        }
+                    } catch (e) {}
 
                     // Đồng bộ Khối, Vàng và Khung Avatar mới nhất từ Firebase
                     try {
@@ -2144,18 +2153,20 @@
 
             updateMistakeBadge() {
                 try {
-                    const pid = this.getProfileId(this.studentInfo.name, this.studentInfo.class);
+                    const pid = AppCore.getProfileId(this.studentInfo.name, this.studentInfo.class);
                     const mistakes = JSON.parse(localStorage.getItem(`eduMasterMistakes_${pid}`) || "[]");
                     const box = document.getElementById('mistake-notebook-box');
                     const badge = document.getElementById('mistake-count-badge');
                     if (mistakes.length > 0) {
-                        badge.innerText = `${mistakes.length} câu`;
+                        const now = Date.now();
+                        const dueCount = mistakes.filter(m => m && (!m.nextReviewAt || Number(m.nextReviewAt) <= now)).length;
+                        badge.innerText = dueCount > 0 ? `${dueCount} cần ôn / ${mistakes.length} câu` : `${mistakes.length} câu (đã ôn)`;
                         box.classList.remove('hidden');
                     } else {
                         box.classList.add('hidden');
                     }
                 } catch(e) {
-                    const pid = this.getProfileId(this.studentInfo.name, this.studentInfo.class);
+                    const pid = AppCore.getProfileId(this.studentInfo.name, this.studentInfo.class);
                     localStorage.removeItem(`eduMasterMistakes_${pid}`);
                 }
             },
@@ -2706,7 +2717,15 @@
 
                 this.isMistakeMode = true;
                 this.isSurvival = false;
-                this.quizData = Utils.shuffle(mistakes);
+                const now = Date.now();
+                const dueMistakes = mistakes.filter(m => m && (!m.nextReviewAt || Number(m.nextReviewAt) <= now));
+                const activePool = dueMistakes.length > 0 ? dueMistakes : mistakes;
+                if (dueMistakes.length > 0) {
+                    Utils.toast(`🧠 SRS: Có ${dueMistakes.length} câu đến hạn ôn hôm nay!`, "info");
+                } else {
+                    Utils.toast("✨ Bạn đã ôn hết câu đến hạn hôm nay! Đang mở ôn tập trước toàn bộ sổ tay.", "info");
+                }
+                this.quizData = Utils.shuffle(activePool);
                 this.currentIdx = 0;
                 this.timeUsed = 0;
                 this.streakCount = 0;
@@ -3246,12 +3265,29 @@
                     const pid = AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
                     let mistakes = JSON.parse(localStorage.getItem(`eduMasterMistakes_${pid}`) || "[]");
                     if (!Array.isArray(mistakes)) mistakes = [];
-                    if (!mistakes.some(m => m && m.q === q.q)) {
-                        mistakes.unshift({ ...q, status: 'unanswered', userSelected: null, spokenText: "", writtenText: "" });
+                    const now = Date.now();
+                    const idx = mistakes.findIndex(m => m && m.q === q.q);
+
+                    if (idx !== -1) {
+                        // Làm sai lại -> Đặt lại chuỗi SRS về 0 và yêu cầu ôn lại ngay
+                        mistakes[idx].srsStreak = 0;
+                        mistakes[idx].nextReviewAt = now;
+                        mistakes[idx].status = 'unanswered';
+                        mistakes[idx].userSelected = null;
+                    } else {
+                        mistakes.unshift({
+                            ...q,
+                            status: 'unanswered',
+                            userSelected: null,
+                            spokenText: "",
+                            writtenText: "",
+                            srsStreak: 0,
+                            nextReviewAt: now
+                        });
                         if (mistakes.length > 50) mistakes = mistakes.slice(0, 50);
-                        localStorage.setItem(`eduMasterMistakes_${pid}`, JSON.stringify(mistakes));
-                        this.syncMistakesToCloud(mistakes);
                     }
+                    localStorage.setItem(`eduMasterMistakes_${pid}`, JSON.stringify(mistakes));
+                    this.syncMistakesToCloud(mistakes);
                 } catch (e) {}
             },
 
@@ -3260,12 +3296,28 @@
                     const pid = AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
                     let mistakes = JSON.parse(localStorage.getItem(`eduMasterMistakes_${pid}`) || "[]");
                     if (!Array.isArray(mistakes)) mistakes = [];
-                    const beforeLen = mistakes.length;
-                    mistakes = mistakes.filter(m => m && m.q !== q.q);
-                    if (mistakes.length !== beforeLen) {
-                        localStorage.setItem(`eduMasterMistakes_${pid}`, JSON.stringify(mistakes));
-                        this.syncMistakesToCloud(mistakes);
+                    const idx = mistakes.findIndex(m => m && m.q === q.q);
+                    if (idx === -1) return;
+
+                    const curStreak = Number(mistakes[idx].srsStreak) || 0;
+                    const nextStreak = curStreak + 1;
+                    const dayMs = 24 * 60 * 60 * 1000;
+
+                    if (nextStreak >= 3) {
+                        // Đúng 3 lần liên tiếp -> Đã nắm vững hoàn toàn, xóa khỏi sổ lỗi
+                        mistakes.splice(idx, 1);
+                        Utils.toast("🎓 Đã thuộc vững (3/3 lần đúng)! Đã gỡ câu này khỏi Sổ tay lỗi.", "success");
+                    } else {
+                        const waitDays = nextStreak === 1 ? 1 : 3;
+                        mistakes[idx].srsStreak = nextStreak;
+                        mistakes[idx].nextReviewAt = Date.now() + (waitDays * dayMs);
+                        mistakes[idx].status = 'unanswered';
+                        mistakes[idx].userSelected = null;
+                        Utils.toast(`🧠 Tốt lắm (${nextStreak}/3)! Sẽ nhắc ôn lại sau ${waitDays} ngày.`, "info");
                     }
+
+                    localStorage.setItem(`eduMasterMistakes_${pid}`, JSON.stringify(mistakes));
+                    this.syncMistakesToCloud(mistakes);
                 } catch (e) {}
             },
 
