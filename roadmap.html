@@ -73,6 +73,9 @@
     <!-- FIREBASE v8.10.1 (An toàn iOS 12) -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <link rel="stylesheet" href="assets/ios12-fallback.css">
+    <script src="assets/core-firebase.js"></script>
+    <script src="assets/core-ai.js"></script>
     <script>
         var firebaseConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
         if (!firebase.apps.length) {
@@ -224,13 +227,21 @@
                 </button>
                 <span id="rm-cloud-sync-tag" class="ml-auto hidden md:inline-block text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">☁️ Đồng bộ đa thiết bị</span>
             </div>
-
-            <!-- TAB 1: CHẨN ĐOÁN NĂNG LỰC & PHÂN TÍCH LỖI SAI -->
             <section id="rm-ai-diagnosis-section" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0 bg-slate-50">
                     <div class="sm:pr-4">
                         <div class="flex items-center space-x-2">
                             <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">ĐA PHÂN HỆ</span>
+                            <!-- NHIỆM VỤ PHỤ ĐẠO GIÁO VIÊN GIAO -->
+
+            <!-- TAB 1: CHẨN ĐOÁN NĂNG LỰC & PHÂN TÍCH LỖI SAI -->
+        <div id="teacher-remedial-box" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="font-black text-amber-900 text-xs sm:text-sm uppercase tracking-wider">📌 Bài Phụ Đạo Giáo Viên Giao Riêng Cho Bạn</h3>
+                <span id="teacher-remedial-count" class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">0</span>
+            </div>
+            <div id="teacher-remedial-list" class="space-y-2"></div>
+        </div>
                             <h3 class="text-sm sm:text-base font-black text-slate-800 uppercase tracking-wide">🩺 Đánh Giá Khách Quan & Phân Tích Lỗi Sai</h3>
                         </div>
                         <p class="text-xs text-slate-500 font-medium mt-1">Tổng hợp điểm số từ <b>Arena</b>, <b>EduMaster</b>, <b>S-Note</b> và bóc tách các câu sai thường gặp của bạn.</p>
@@ -253,6 +264,9 @@
                         <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
                             <p class="text-[10px] font-black uppercase text-rose-700">❌ Câu sai phát hiện</p>
                             <p id="diag-wrong-stat" class="text-xs font-bold text-slate-700 mt-1">0 câu sai</p>
+                            <button type="button" id="btn-srs-jump" onclick="RoadmapEngine.jumpToSRSReview()" class="hidden mt-2 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black uppercase tracking-wider shadow-sm transition">
+                                🧠 Ôn ngay câu đến hạn →
+                            </button>
                         </div>
                     </div>
 
@@ -603,17 +617,49 @@
                     self.renderAll();
                 });
 
-                // 2. Đọc lịch sử thi Arena (Sắp xếp bài mới nhất lên đầu theo SUB_timestamp)
-                firebase.database().ref('users/' + uid + '/history').on('value', function(snap) {
-                    var val = snap.val();
-                    var arr = Array.isArray(val) ? val : (val ? Object.values(val) : []);
-                    self.history = arr.filter(function(x) { return x && x.id; }).sort(function(a, b) {
+                // 2. Đọc & gộp lịch sử thi Arena (users/{uid}/history + arena_submissions)
+                var mergeAndRenderHistory = function() {
+                    var mapById = {};
+                    var listA = self._userHistoryRaw || [];
+                    var listB = self._directHistoryRaw || [];
+                    listA.forEach(function(item) { if (item && item.id) mapById[item.id] = item; });
+                    listB.forEach(function(item) {
+                        if (item && item.id) {
+                            mapById[item.id] = Object.assign({}, mapById[item.id] || {}, item);
+                        }
+                    });
+                    self.history = Object.keys(mapById).map(function(k) { return mapById[k]; }).sort(function(a, b) {
                         var tA = parseInt(String(a.id || '').replace(/\D/g, ''), 10) || 0;
                         var tB = parseInt(String(b.id || '').replace(/\D/g, ''), 10) || 0;
                         return tB - tA;
                     });
                     self.renderAll();
+                };
+
+                firebase.database().ref('users/' + uid + '/history').on('value', function(snap) {
+                    var val = snap.val();
+                    var arr = Array.isArray(val) ? val : (val ? Object.values(val) : []);
+                    self._userHistoryRaw = arr.filter(function(x) { return x && x.id; });
+                    mergeAndRenderHistory();
                 });
+
+                firebase.database().ref('arena_submissions').limitToLast(150).on('value', function(snap) {
+                    var val = snap.val() || {};
+                    var myName = String(self.user.name || '').trim().toLowerCase();
+                    var matched = [];
+                    Object.keys(val).forEach(function(k) {
+                        var s = val[k];
+                        if (!s || !s.id) return;
+                        var matchUid = s._ownerUid && s._ownerUid === uid;
+                        var matchName = myName && String(s.studentName || '').trim().toLowerCase() === myName;
+                        if (matchUid || matchName) matched.push(s);
+                    });
+                    self._directHistoryRaw = matched;
+                    mergeAndRenderHistory();
+                });
+
+                // Lắng nghe bài phụ đạo giáo viên giao (chỉ đăng ký 1 lần)
+                this.watchRemedialTasks();
 
                 // 3. Đọc Sổ tay câu sai (Firebase + LocalStorage)
                 firebase.database().ref('users/' + uid + '/mistakes').on('value', function(snap) {
@@ -702,6 +748,76 @@
                 try { localStorage.setItem('snote_jump_lesson', lessonId); } catch (e) {}
                 window.location.href = 'snote.html';
             },
+            watchRemedialTasks: function() {
+                if (!window.firebase || !firebase.database || !this.user) return;
+                const safeKey = String((this.user.name || '') + '_' + (this.user.class || '')).trim().toLowerCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+                const targetKey = this.user.uid || safeKey;
+                if (!targetKey) return;
+
+                const self = this;
+                firebase.database().ref('remedial_tasks/' + targetKey).on('value', function(snap) {
+                    const val = snap.val() || {};
+                    const pending = Object.keys(val).map(function(k) { return val[k]; })
+                        .filter(function(t) { return t && t.status !== 'done'; })
+                        .sort(function(a, b) { return (b.assignedAt || 0) - (a.assignedAt || 0); });
+
+                    const box = document.getElementById('teacher-remedial-box');
+                    const cnt = document.getElementById('teacher-remedial-count');
+                    const list = document.getElementById('teacher-remedial-list');
+                    if (!box || !list) return;
+
+                    if (pending.length === 0) {
+                        box.classList.add('hidden');
+                        return;
+                    }
+
+                    box.classList.remove('hidden');
+                    if (cnt) cnt.innerText = pending.length + ' nhiệm vụ';
+                    list.innerHTML = pending.map(function(t) {
+                        const safeId = String(t.id).replace(/'/g, "\\'");
+                        return `
+                            <div class="p-3 rounded-xl bg-white border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <p class="font-black text-slate-800 text-xs">🎯 ${String(t.topic || '').replace(/</g, '&lt;')}</p>
+                                    <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${String(t.note || '').replace(/</g, '&lt;')}</p>
+                                </div>
+                                <div class="flex items-center space-x-2 shrink-0">
+                                    <a href="arena.html" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase transition">Làm lại ngay →</a>
+                                    <button type="button" onclick="RoadmapEngine.markRemedialDone('${safeId}', '${targetKey}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-black transition">✓ Đã xong</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                });
+            },
+
+            markRemedialDone: function(taskId, targetKey) {
+                if (!window.firebase || !firebase.database) return;
+                firebase.database().ref('remedial_tasks/' + targetKey + '/' + taskId + '/status').set('done');
+            },
+            jumpToSRSReview: function() {
+                if (this.user && this.user.uid && Array.isArray(this.mistakes) && this.mistakes.length > 0) {
+                    try {
+                        localStorage.setItem('eduMasterMistakes_' + this.user.uid, JSON.stringify(this.mistakes));
+                    } catch (e) {}
+                }
+                try { localStorage.setItem('eduMaster_autoStartMistakes', '1'); } catch (e) {}
+                window.location.href = 'exam.html';
+            },
+            extractScore: function(h) {
+                if (!h) return null;
+                var candidates = [h.finalScore, h.totalScore, h.score, h.objScore, h.autoScore];
+                for (var i = 0; i < candidates.length; i++) {
+                    var v = candidates[i];
+                    if (v !== undefined && v !== null && String(v).trim() !== '') {
+                        var num = parseFloat(String(v).replace(',', '.').replace(/[^0-9.-]/g, ''));
+                        if (!isNaN(num)) return Math.max(0, Math.min(10, Number(num.toFixed(2))));
+                    }
+                }
+                return null;
+            },
 
             renderAll: function() {
                 var redCnt = 0, yellowCnt = 0, greenCnt = 0;
@@ -723,8 +839,8 @@
 
                 var totalScore = 0, scoredCount = 0;
                 for (var j = 0; j < this.history.length; j++) {
-                    var sc = parseFloat(this.history[j].finalScore !== undefined && this.history[j].finalScore !== null ? this.history[j].finalScore : this.history[j].objScore);
-                    if (!isNaN(sc)) {
+                    var sc = this.extractScore(this.history[j]);
+                    if (sc !== null) {
                         totalScore += sc;
                         scoredCount++;
                     }
@@ -1187,7 +1303,21 @@
                 }
 
                 var pat = this.collectWrongPatterns();
-                wrongEl.innerText = pat.totalWrong + ' lượt sai trên ' + pat.topTopics.length + ' chủ đề/đề';
+                var nowMs = Date.now();
+                var dueSrsCnt = (this.mistakes || []).filter(function(m) {
+                    return m && (!m.nextReviewAt || Number(m.nextReviewAt) <= nowMs);
+                }).length;
+                var srsSuffix = dueSrsCnt > 0 ? (' • ⏰ ' + dueSrsCnt + ' câu đến hạn ôn hôm nay') : '';
+                wrongEl.innerText = pat.totalWrong + ' lượt sai trên ' + pat.topTopics.length + ' chủ đề/đề' + srsSuffix;
+                var srsBtn = document.getElementById('btn-srs-jump');
+                if (srsBtn) {
+                    if (dueSrsCnt > 0) {
+                        srsBtn.innerText = '🧠 Ôn ngay (' + dueSrsCnt + ' câu đến hạn) →';
+                        srsBtn.classList.remove('hidden');
+                    } else {
+                        srsBtn.classList.add('hidden');
+                    }
+                }
 
                 var self = this;
                 if (topicsWrap && topicsList) {
@@ -1500,8 +1630,8 @@
                 var scored = [];
                 for (var i = 0; i < this.history.length; i++) {
                     var h = this.history[i];
-                    var sc = parseFloat(h.finalScore !== undefined && h.finalScore !== null ? h.finalScore : h.objScore);
-                    if (!isNaN(sc)) {
+                    var sc = this.extractScore(h);
+                    if (sc !== null) {
                         scored.push({
                             label: (h.roomName || h.roomId || 'Bài thi'),
                             score: Number(sc.toFixed(2)),
@@ -1524,6 +1654,10 @@
                 wrapEl.classList.remove('hidden');
 
                 if (trendBadge) {
+                    var sumRecent = 0;
+                    for (var r = 0; r < scored.length; r++) sumRecent += scored[r].score;
+                    var avgRecent = sumRecent / scored.length;
+
                     if (scored.length >= 2) {
                         var diff = scored[scored.length - 1].score - scored[0].score;
                         if (diff > 0.2) {
@@ -1531,14 +1665,25 @@
                             trendBadge.innerText = '📈 Tiến bộ (+' + diff.toFixed(1) + 'đ)';
                         } else if (diff < -0.2) {
                             trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-black';
-                            trendBadge.innerText = '📉 Giảm (' + diff.toFixed(1) + 'đ)';
+                            trendBadge.innerText = '📉 Sa sút (' + diff.toFixed(1) + 'đ)';
+                        } else if (avgRecent < 2.0) {
+                            trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-black';
+                            trendBadge.innerText = '🚨 Báo động • Điểm rất thấp (TB ' + avgRecent.toFixed(1) + 'đ)';
+                        } else if (avgRecent < 5.0) {
+                            trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-black';
+                            trendBadge.innerText = '⚠️ Phong độ thấp • Cần cải thiện (TB ' + avgRecent.toFixed(1) + 'đ)';
+                        } else if (avgRecent >= 8.0) {
+                            trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-[11px] font-black';
+                            trendBadge.innerText = '🏆 Ổn định ở mức cao (TB ' + avgRecent.toFixed(1) + 'đ)';
                         } else {
                             trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-700 text-[11px] font-black';
-                            trendBadge.innerText = '➡️ Phong độ ổn định';
+                            trendBadge.innerText = '➡️ Phong độ ổn định (TB ' + avgRecent.toFixed(1) + 'đ)';
                         }
                     } else {
-                        trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-blue-100 text-blue-700 text-[11px] font-black';
-                        trendBadge.innerText = 'Bài gần nhất: ' + scored[0].score + 'đ';
+                        var s0 = scored[0].score;
+                        trendBadge.className = 'mt-2 sm:mt-0 px-2.5 py-1 rounded-lg text-[11px] font-black ' +
+                            (s0 < 5 ? 'bg-rose-100 text-rose-700' : (s0 >= 8 ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'));
+                        trendBadge.innerText = 'Bài gần nhất: ' + s0 + 'đ';
                     }
                 }
 
@@ -1609,7 +1754,8 @@
                 }
                 var self = this;
                 tbody.innerHTML = this.history.slice(0, 15).map(function(h) {
-                    var score = (h.finalScore !== undefined && h.finalScore !== null) ? h.finalScore : (h.objScore || 0);
+                    var scVal = self.extractScore(h);
+                    var score = scVal !== null ? scVal.toFixed(2) : '0.00';
                     var st = h.status === 'PUBLISHED'
                         ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black">Đã công bố</span>'
                         : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black">Chờ duyệt / TN</span>';
