@@ -1,23 +1,24 @@
-const CACHE_NAME = 'edumaster-cache-v5.85';
+const CACHE_NAME = 'edumaster-cache-v5.4';
 
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './arena.html',
     './exam.html',
-    './admin.html',
     './snote.html',
     './roadmap.html',
     './manifest.json',
     './icon-192.png',
-    './icon-512.png'
+    './icon-512.png',
+    './assets/ios12-fallback.css',
+    './assets/core-firebase.js',
+    './assets/core-ai.js'
 ];
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            console.log('[Service Worker] Đang nạp cache phiên bản mới:', CACHE_NAME);
             return cache.addAll(ASSETS_TO_CACHE);
         })
     );
@@ -30,7 +31,6 @@ self.addEventListener('activate', (event) => {
             return Promise.all(
                 cacheNames.map((cacheName) => {
                     if (cacheName !== CACHE_NAME) {
-                        console.log('[Service Worker] Đã dọn dẹp cache phiên bản cũ:', cacheName);
                         return caches.delete(cacheName);
                     }
                 })
@@ -41,6 +41,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
     if (
+        event.request.url.includes('admin.html') ||
         event.request.url.includes('firestore') ||
         event.request.url.includes('firebaseio') ||
         event.request.url.includes('script.google.com') ||
