@@ -20,20 +20,26 @@ window.SNOTE_CATALOG = {
             { chapter: "Chương IX: Dữ liệu và xác suất thực nghiệm", lessons: ["Bài 38: Dữ liệu và thu thập dữ liệu", "Bài 39: Bảng thống kê và biểu đồ tranh", "Bài 40: Biểu đồ cột và biểu đồ cột kép", "Bài 41: Mô hình xác suất trong một số trò chơi và thí nghiệm đơn giản", "Bài 42: Xác suất thực nghiệm"] }
         ],
         "ENG": [
-            { chapter: "Unit 1 - 3: My New School, My House & My Friends", lessons: ["Unit 1: My New School (Present Simple & Adverbs of frequency)", "Unit 2: My House (Possessive case & Prepositions of place)", "Unit 3: My Friends (Present Continuous & Describing appearance/personality)"] },
-            { chapter: "Unit 4 - 6: Neighbourhood, Natural Wonders & Our Tet Holiday", lessons: ["Unit 4: My Neighbourhood (Comparative adjectives)", "Unit 5: Natural Wonders of Viet Nam (Countable/Uncountable nouns & must/mustn't)", "Unit 6: Our Tet Holiday (Should/shouldn't & Some/any)"] },
-            { chapter: "Unit 7 - 9: Television, Sports and Games & Cities of the World", lessons: ["Unit 7: Television (Wh-questions & Conjunctions: and, but, so)", "Unit 8: Sports and Games (Past Simple & Imperatives)", "Unit 9: Cities of the World (Possessive adjectives & Possessive pronouns)"] },
-            { chapter: "Unit 10 - 12: Future Houses, Greener World & Robots", lessons: ["Unit 10: Our Houses in the Future (Future Simple will & might)", "Unit 11: Our Greener World (Articles a/an/the & First Conditional)", "Unit 12: Robots (Superlative adjectives - short adjectives)"] }
+            { chapter: "Global Success 6 - Units 1 to 3 & Review 1 (Giữa HK1)", lessons: ["Unit 1: My New School (Present Simple & Adverbs of frequency)", "Unit 2: My House (Possessive case & Prepositions of place)", "Unit 3: My Friends (Present Continuous & Describing appearance/personality)", "Review 1 (Units 1 - 2 - 3)"] },
+            { chapter: "Global Success 6 - Units 4 to 6 & Review 2 (Cuối HK1)", lessons: ["Unit 4: My Neighbourhood (Comparative adjectives)", "Unit 5: Natural Wonders of Viet Nam (Countable/Uncountable nouns & must/mustn't)", "Unit 6: Our Tet Holiday (Should/shouldn't & Some/any)", "Review 2 (Units 4 - 5 - 6)"] },
+            { chapter: "Global Success 6 - Units 7 to 9 & Review 3 (Giữa HK2)", lessons: ["Unit 7: Television (Wh-questions & Conjunctions: and, but, so)", "Unit 8: Sports and Games (Past Simple & Imperatives)", "Unit 9: Cities of the World (Possessive adjectives & Possessive pronouns)", "Review 3 (Units 7 - 8 - 9)"] },
+            { chapter: "Global Success 6 - Units 10 to 12 & Review 4 (Cuối HK2)", lessons: ["Unit 10: Our Houses in the Future (Future Simple will & might)", "Unit 11: Our Greener World (Articles a/an/the & First Conditional)", "Unit 12: Robots (Superlative adjectives - short adjectives)", "Review 4 (Units 10 - 11 - 12)"] }
         ],
         "LIT": [
-            { chapter: "Học kỳ I: Truyện đồng thoại, Thơ, Kí & Truyền thuyết", lessons: ["Bài 1: Tôi và các bạn (Truyện đồng thoại - Từ đơn, từ phức, biện pháp so sánh)", "Bài 2: Gõ cửa trái tim (Thơ - Ẩn dụ, điệp ngữ, viết đoạn văn cảm nhận thơ)", "Bài 3: Yêu thương và chia sẻ (Truyện ngắn - Cụm danh từ, kể lại trải nghiệm)", "Bài 4: Quê hương yêu dấu (Thơ lục bát - Từ đồng âm, từ đa nghĩa)", "Bài 5: Những nẻo đường xứ sở (Kí và Du kí - Hoán dụ, viết bài văn tả cảnh sinh hoạt)"] },
-            { chapter: "Học kỳ II: Cổ tích, Nghị luận & Văn bản thông tin", lessons: ["Bài 6: Chuyện kể về những người anh hùng (Truyền thuyết - Cụm động từ, cụm tính từ)", "Bài 7: Thế giới cổ tích (Truyện cổ tích - Thành ngữ, đóng vai kể lại truyện)", "Bài 8: Khác biệt và gần gũi (Văn bản nghị luận - Trình bày ý kiến về một hiện tượng)", "Bài 9: Trái Đất - Ngôi nhà chung (Văn bản thông tin - Từ mượn, tóm tắt văn bản bằng sơ đồ)"] }
+            { chapter: "Học kỳ I: Truyện đồng thoại, Thơ, Truyện ngắn, Thơ lục bát & Kí", lessons: ["Bài 1: Tôi và các bạn (Truyện đồng thoại - Từ đơn, từ phức, biện pháp so sánh)", "Bài 2: Gõ cửa trái tim (Thơ - Ẩn dụ, điệp ngữ, viết đoạn văn cảm nhận thơ)", "Bài 3: Yêu thương và chia sẻ (Truyện ngắn - Cụm danh từ, kể lại trải nghiệm)", "Bài 4: Quê hương yêu dấu (Thơ lục bát - Từ đồng âm, từ đa nghĩa)", "Bài 5: Những nẻo đường xứ sở (Kí và Du kí - Hoán dụ, viết bài văn tả cảnh sinh hoạt)"] },
+            { chapter: "Học kỳ II: Truyền thuyết, Cổ tích, Nghị luận, Văn bản thông tin & Đọc sách", lessons: ["Bài 6: Chuyện kể về những người anh hùng (Truyền thuyết - Cụm động từ, cụm tính từ)", "Bài 7: Thế giới cổ tích (Truyện cổ tích - Thành ngữ, đóng vai kể lại truyện)", "Bài 8: Khác biệt và gần gũi (Văn bản nghị luận - Trình bày ý kiến về một hiện tượng)", "Bài 9: Trái Đất - Ngôi nhà chung (Văn bản thông tin - Từ mượn, tóm tắt văn bản bằng sơ đồ)", "Bài 10: Cuốn sách tôi yêu (Giới thiệu sách, nuôi dưỡng văn hóa đọc)"] }
         ],
         "SCI": [
-            { chapter: "Chương I - III: Mở đầu, Chất quanh ta & Oxygen - Không khí", lessons: ["Bài 1: Giới thiệu về Khoa học tự nhiên & An toàn phòng thực hành", "Bài 2: Đo chiều dài, khối lượng, thời gian và nhiệt độ", "Bài 3: Sự đa dạng của chất & Các thể của chất, sự chuyển thể", "Bài 4: Oxygen và Không khí"] },
-            { chapter: "Chương IV - V: Vật liệu, Nhiên liệu & Hỗn hợp", lessons: ["Bài 5: Một số vật liệu, nhiên liệu, nguyên liệu, lương thực - thực phẩm thông dụng", "Bài 6: Hỗn hợp, chất tinh khiết, dung dịch & Tách chất khỏi hỗn hợp"] },
-            { chapter: "Chương VI - VIII: Tế bào, Đa dạng thế giới sống", lessons: ["Bài 7: Tế bào - Đơn vị cơ sở của sự sống", "Bài 8: Từ tế bào đến cơ thể", "Bài 9: Phân loại thế giới sống: Virus, Vi khuẩn, Nguyên sinh vật, Nấm", "Bài 10: Thực vật, Động vật & Đa dạng sinh học"] },
-            { chapter: "Chương IX - X: Lực, Năng lượng & Trái Đất - Bầu trời", lessons: ["Bài 11: Lực và tác dụng của lực - Lực tiếp xúc và không tiếp xúc", "Bài 12: Biến dạng của lò xo, Trọng lượng và Lực ma sát", "Bài 13: Năng lượng và sự truyền năng lượng - Định luật bảo toàn năng lượng", "Bài 14: Chuyển động nhìn thấy của Mặt Trời, Mặt Trăng, Hệ Mặt Trời & Ngân Hà"] }
+            { chapter: "Chương I: Mở đầu về Khoa học tự nhiên", lessons: ["Bài 1: Giới thiệu về Khoa học tự nhiên", "Bài 2: An toàn trong phòng thực hành", "Bài 3: Sử dụng kính lúp", "Bài 4: Sử dụng kính hiển vi quang học", "Bài 5: Đo chiều dài", "Bài 6: Đo khối lượng", "Bài 7: Đo thời gian", "Bài 8: Đo nhiệt độ"] },
+            { chapter: "Chương II: Chất quanh ta", lessons: ["Bài 9: Sự đa dạng của chất", "Bài 10: Các thể của chất và sự chuyển thể", "Bài 11: Oxygen. Không khí"] },
+            { chapter: "Chương III: Một số vật liệu, nhiên liệu, nguyên liệu, lương thực - thực phẩm thông dụng", lessons: ["Bài 12: Một số vật liệu", "Bài 13: Một số nguyên liệu", "Bài 14: Một số nhiên liệu", "Bài 15: Một số lương thực - thực phẩm"] },
+            { chapter: "Chương IV: Hỗn hợp. Tách chất ra khỏi hỗn hợp", lessons: ["Bài 16: Hỗn hợp các chất", "Bài 17: Tách chất khỏi hỗn hợp"] },
+            { chapter: "Chương V: Tế bào", lessons: ["Bài 18: Tế bào - Đơn vị cơ bản của sự sống", "Bài 19: Cấu tạo và chức năng các thành phần của tế bào", "Bài 20: Sự lớn lên và sinh sản của tế bào", "Bài 21: Thực hành: Quan sát và phân biệt một số loại tế bào"] },
+            { chapter: "Chương VI: Từ tế bào đến cơ thể", lessons: ["Bài 22: Cơ thể sinh vật", "Bài 23: Tổ chức cơ thể đa bào", "Bài 24: Thực hành: Quan sát và mô tả cơ thể đơn bào, cơ thể đa bào"] },
+            { chapter: "Chương VII: Đa dạng thế giới sống", lessons: ["Bài 25: Hệ thống phân loại sinh vật", "Bài 26: Khóa lưỡng phân", "Bài 27: Vi khuẩn", "Bài 28: Thực hành: Làm sữa chua và quan sát vi khuẩn", "Bài 29: Virus", "Bài 30: Nguyên sinh vật", "Bài 31: Thực hành: Quan sát nguyên sinh vật", "Bài 32: Nấm", "Bài 33: Thực hành: Quan sát các loại nấm", "Bài 34: Thực vật", "Bài 35: Thực hành: Quan sát và phân biệt một số nhóm thực vật", "Bài 36: Động vật", "Bài 37: Thực hành: Quan sát và nhận biết một số nhóm động vật ngoài thiên nhiên", "Bài 38: Đa dạng sinh học", "Bài 39: Tìm hiểu sinh vật ngoài thiên nhiên"] },
+            { chapter: "Chương VIII: Lực trong đời sống", lessons: ["Bài 40: Lực là gì?", "Bài 41: Biểu diễn lực", "Bài 42: Biến dạng của lò xo", "Bài 43: Trọng lượng, lực hấp dẫn", "Bài 44: Lực ma sát", "Bài 45: Lực cản của nước"] },
+            { chapter: "Chương IX: Năng lượng", lessons: ["Bài 46: Năng lượng và sự truyền năng lượng", "Bài 47: Một số dạng năng lượng", "Bài 48: Sự chuyển hóa năng lượng", "Bài 49: Năng lượng hao phí", "Bài 50: Năng lượng tái tạo", "Bài 51: Tiết kiệm năng lượng"] },
+            { chapter: "Chương X: Trái Đất và bầu trời", lessons: ["Bài 52: Chuyển động nhìn thấy của Mặt Trời. Thiên thể", "Bài 53: Mặt Trăng", "Bài 54: Hệ Mặt Trời", "Bài 55: Ngân Hà", "Bài 56: Thực hành: Quan sát bầu trời đêm"] }
         ]
     },
 
@@ -74,32 +80,43 @@ window.SNOTE_CATALOG = {
     "8": {
         "MATH": [
             { chapter: "Chương I: Đa thức", lessons: ["Bài 1: Đơn thức", "Bài 2: Đa thức", "Bài 3: Phép cộng và phép trừ đa thức", "Bài 4: Phép nhân đa thức", "Bài 5: Phép chia đa thức cho đơn thức"] },
-            { chapter: "Chương II: Hằng đẳng thức đáng nhớ và ứng dụng", lessons: ["Bài 6: Hiệu hai bình phương. Bình phương của một tổng hay một hiệu", "Bài 7: Lập phương của một tổng. Lập phương của một hiệu", "Bài 8: Tổng và hiệu hai lập phương", "Bài 9: Phân tích đa thức thành nhân tử"] },
-            { chapter: "Chương III: Tứ giác", lessons: ["Bài 10: Tứ giác", "Bài 11: Hình thang cân", "Bài 12: Hình bình hành", "Bài 13: Hình chữ nhật", "Bài 14: Hình thoi và hình vuông"] },
-            { chapter: "Chương IV: Định lí Thalès", lessons: ["Bài 15: Định lí Thalès trong tam giác", "Bài 16: Đường trung bình của tam giác", "Bài 17: Tính chất đường phân giác của tam giác"] },
+            { chapter: "⭐ Chương II: Hằng đẳng thức đáng nhớ và ứng dụng (Trọng điểm)", lessons: ["⭐ Bài 6: Hiệu hai bình phương. Bình phương của một tổng hay một hiệu", "⭐ Bài 7: Lập phương của một tổng. Lập phương của một hiệu", "⭐ Bài 8: Tổng và hiệu hai lập phương", "⭐ Bài 9: Phân tích đa thức thành nhân tử"] },
+            { chapter: "⭐ Chương III: Tứ giác (Trọng điểm)", lessons: ["Bài 10: Tứ giác", "⭐ Bài 11: Hình thang cân", "⭐ Bài 12: Hình bình hành", "⭐ Bài 13: Hình chữ nhật", "⭐ Bài 14: Hình thoi và hình vuông"] },
+            { chapter: "⭐ Chương IV: Định lí Thalès (Trọng điểm)", lessons: ["⭐ Bài 15: Định lí Thalès trong tam giác", "⭐ Bài 16: Đường trung bình của tam giác", "⭐ Bài 17: Tính chất đường phân giác của tam giác"] },
             { chapter: "Chương V: Dữ liệu và biểu đồ", lessons: ["Bài 18: Thu thập và phân loại dữ liệu", "Bài 19: Biểu diễn dữ liệu bằng bảng, biểu đồ", "Bài 20: Phân tích số liệu thống kê dựa vào biểu đồ"] },
-            { chapter: "Chương VI: Phân thức đại số", lessons: ["Bài 21: Phân thức đại số", "Bài 22: Tính chất cơ bản của phân thức đại số", "Bài 23: Phép cộng và phép trừ phân thức đại số", "Bài 24: Phép nhân và phép chia phân thức đại số"] },
-            { chapter: "Chương VII: Phương trình bậc nhất và hàm số bậc nhất", lessons: ["Bài 25: Phương trình bậc nhất một ẩn", "Bài 26: Giải bài toán bằng cách lập phương trình", "Bài 27: Khái niệm hàm số và đồ thị của hàm số", "Bài 28: Hàm số bậc nhất và đồ thị của hàm số bậc nhất", "Bài 29: Hệ số góc của đường thẳng"] },
+            { chapter: "⭐ Chương VI: Phân thức đại số (Trọng điểm)", lessons: ["⭐ Bài 21: Phân thức đại số", "⭐ Bài 22: Tính chất cơ bản của phân thức đại số", "⭐ Bài 23: Phép cộng và phép trừ phân thức đại số", "⭐ Bài 24: Phép nhân và phép chia phân thức đại số"] },
+            { chapter: "⭐ Chương VII: Phương trình bậc nhất và hàm số bậc nhất (Trọng điểm)", lessons: ["⭐ Bài 25: Phương trình bậc nhất một ẩn", "⭐ Bài 26: Giải bài toán bằng cách lập phương trình", "Bài 27: Khái niệm hàm số và đồ thị của hàm số", "⭐ Bài 28: Hàm số bậc nhất và đồ thị của hàm số bậc nhất", "⭐ Bài 29: Hệ số góc của đường thẳng"] },
             { chapter: "Chương VIII: Mở đầu về tính xác suất của biến cố", lessons: ["Bài 30: Kết quả có thể và kết quả thuận lợi", "Bài 31: Cách tính xác suất của biến cố bằng tỉ số", "Bài 32: Mối liên hệ giữa xác suất thực nghiệm với xác suất và ứng dụng"] },
-            { chapter: "Chương IX: Tam giác đồng dạng", lessons: ["Bài 33: Hai tam giác đồng dạng", "Bài 34: Ba trường hợp đồng dạng của hai tam giác", "Bài 35: Định lí Pythagore và ứng dụng", "Bài 36: Các trường hợp đồng dạng của hai tam giác vuông", "Bài 37: Hình đồng dạng"] },
+            { chapter: "⭐ Chương IX: Tam giác đồng dạng (Trọng điểm)", lessons: ["⭐ Bài 33: Hai tam giác đồng dạng", "⭐ Bài 34: Ba trường hợp đồng dạng của hai tam giác", "⭐ Bài 35: Định lí Pythagore và ứng dụng", "⭐ Bài 36: Các trường hợp đồng dạng của hai tam giác vuông", "Bài 37: Hình đồng dạng"] },
             { chapter: "Chương X: Một số hình khối trong thực tiễn", lessons: ["Bài 38: Hình chóp tam giác đều", "Bài 39: Hình chóp tứ giác đều"] }
         ],
         "LIT": [
-            { chapter: "Bài 1 - 2 (HK1): Truyện lịch sử & Thơ Đường luật", lessons: ["Bài 1: Câu chuyện của lịch sử (Truyện lịch sử - Biệt ngữ xã hội, từ ngữ địa phương)", "Bài 2: Vẻ đẹp cổ điển (Thơ Đường luật thất ngôn bát cú, tứ tuyệt - Từ tượng hình, từ tượng thanh, đảo ngữ)"] },
-            { chapter: "Bài 3 - 5 (HK1): Nghị luận, Thơ trào phúng & Hài kịch", lessons: ["Bài 3: Lời sông núi (Văn bản nghị luận - Đoạn văn diễn dịch, quy nạp, song song, phối hợp)", "Bài 4: Tiếng cười trào phúng trong thơ (Thơ trào phúng - Nghĩa tường minh, hàm ý, sắc thái nghĩa)", "Bài 5: Những câu chuyện hài (Hài kịch & Truyện cười - Trợ từ, thán từ, câu hỏi tu từ)"] },
-            { chapter: "Bài 6 - 7 (HK2): Truyện ngắn hiện đại & Thơ tự do / sáu chữ, bảy chữ", lessons: ["Bài 6: Chân dung cuộc sống (Truyện ngắn - Thành phần biệt lập, viết bài phân tích một tác phẩm truyện)", "Bài 7: Tin yêu và ước vọng (Thơ sáu chữ, bảy chữ, thơ tự do - Phân tích một bài thơ)"] },
-            { chapter: "Bài 8 - 10 (HK2): Nghị luận văn học, Văn bản thông tin & Nghị luận xã hội", lessons: ["Bài 8: Nhà văn và trang viết (Nghị luận văn học - Câu khẳng định, câu phủ định)", "Bài 9: Hôm nay và ngày mai (Văn bản thông tin giải thích hiện tượng tự nhiên - Câu khiến, câu cảm)", "Bài 10: Sách - Người bạn đồng hành & Luyện chuyên sâu NLXH, NLVH"] }
+            { chapter: "Bài 1 - 2 (HK1): Truyện lịch sử & Thơ Đường luật", lessons: ["Bài 1: Câu chuyện của lịch sử (Truyện lịch sử - Biệt ngữ xã hội, từ ngữ địa phương)", "⭐ Bài 2: Vẻ đẹp cổ điển (Thơ Đường luật thất ngôn bát cú, tứ tuyệt - Từ tượng hình, từ tượng thanh, đảo ngữ)"] },
+            { chapter: "⭐ Bài 3 - 5 (HK1): Nghị luận, Thơ trào phúng & Hài kịch", lessons: ["⭐ Bài 3: Lời sông núi (Văn bản nghị luận - Đoạn văn diễn dịch, quy nạp, song song, phối hợp)", "⭐ Bài 4: Tiếng cười trào phúng trong thơ (Thơ trào phúng - Nghĩa tường minh, hàm ý, sắc thái nghĩa)", "Bài 5: Những câu chuyện hài (Hài kịch & Truyện cười - Trợ từ, thán từ, câu hỏi tu từ)"] },
+            { chapter: "⭐ Bài 6 - 7 (HK2): Truyện ngắn hiện đại & Thơ tự do / sáu chữ, bảy chữ (Trọng điểm)", lessons: ["⭐ Bài 6: Chân dung cuộc sống (Truyện ngắn - Thành phần biệt lập, viết bài phân tích một tác phẩm truyện)", "⭐ Bài 7: Tin yêu và ước vọng (Thơ sáu chữ, bảy chữ, thơ tự do - Phân tích một bài thơ)"] },
+            { chapter: "⭐ Bài 8 - 10 (HK2): Nghị luận văn học, Văn bản thông tin & Nghị luận xã hội (Trọng điểm)", lessons: ["⭐ Bài 8: Nhà văn và trang viết (Nghị luận văn học - Câu khẳng định, câu phủ định)", "Bài 9: Hôm nay và ngày mai (Văn bản thông tin giải thích hiện tượng tự nhiên - Câu khiến, câu cảm)", "⭐ Bài 10: Sách - Người bạn đồng hành & Luyện chuyên sâu NLXH, NLVH"] }
         ],
         "ENG": [
-            { chapter: "Global Success 8 - Units 1 to 6 (Học kỳ I)", lessons: ["Unit 1: Leisure Time (Verbs of liking/disliking + gerunds / to-infinitives)", "Unit 2: Life in the Countryside (Comparative forms of adverbs)", "Unit 3: Teenagers (Simple sentences and Compound sentences)", "Unit 4: Ethnic Groups of Viet Nam (Yes/No & Wh-questions, Countable & Uncountable nouns)", "Unit 5: Our Customs and Traditions (Zero article)", "Unit 6: Lifestyles (Future Simple & First Conditional)"] },
-            { chapter: "Global Success 8 - Units 7 to 12 (Học kỳ II)", lessons: ["Unit 7: Environmental Protection (Complex sentences with adverb clauses of time)", "Unit 8: Shopping (Adverbs of frequency & Present Simple for future events)", "Unit 9: Natural Disasters (Past Continuous vs Past Simple)", "Unit 10: Communication in the Future (Prepositions of place and time & Possessive pronouns)", "Unit 11: Science and Technology (Reported speech - Statements)", "Unit 12: Life on Other Planets (Reported speech - Questions)"] }
+            { chapter: "Global Success 8 - Units 1 to 3 & Review 1 (Giữa HK1)", lessons: ["⭐ Unit 1: Leisure Time (Verbs of liking/disliking + gerunds / to-infinitives)", "Unit 2: Life in the Countryside (Comparative forms of adverbs)", "⭐ Unit 3: Teenagers (Simple sentences and Compound sentences)", "Review 1 (Units 1 - 2 - 3)"] },
+            { chapter: "Global Success 8 - Units 4 to 6 & Review 2 (Cuối HK1)", lessons: ["Unit 4: Ethnic Groups of Viet Nam (Yes/No & Wh-questions, Countable & Uncountable nouns)", "Unit 5: Our Customs and Traditions (Zero article)", "⭐ Unit 6: Lifestyles (Future Simple & First Conditional)", "Review 2 (Units 4 - 5 - 6)"] },
+            { chapter: "Global Success 8 - Units 7 to 9 & Review 3 (Giữa HK2)", lessons: ["⭐ Unit 7: Environmental Protection (Complex sentences with adverb clauses of time)", "Unit 8: Shopping (Adverbs of frequency & Present Simple for future events)", "⭐ Unit 9: Natural Disasters (Past Continuous vs Past Simple)", "Review 3 (Units 7 - 8 - 9)"] },
+            { chapter: "⭐ Global Success 8 - Units 10 to 12 & Review 4 (Cuối HK2 - Trọng điểm)", lessons: ["Unit 10: Communication in the Future (Prepositions of place and time & Possessive pronouns)", "⭐ Unit 11: Science and Technology (Reported speech - Statements)", "⭐ Unit 12: Life on Other Planets (Reported speech - Questions)", "Review 4 (Units 10 - 11 - 12)"] }
+        ],
+        "PHY": [
+            { chapter: "⭐ Chương III: Khối lượng riêng và Áp suất (Trọng điểm)", lessons: ["⭐ Bài 13: Khối lượng riêng", "Bài 14: Thực hành xác định khối lượng riêng", "⭐ Bài 15: Áp suất trên một bề mặt", "⭐ Bài 16: Áp suất chất lỏng. Áp suất khí quyển", "⭐ Bài 17: Lực đẩy Archimedes"] },
+            { chapter: "⭐ Chương IV: Tác dụng làm quay của lực (Trọng điểm)", lessons: ["⭐ Bài 18: Tác dụng làm quay của lực. Moment lực", "Bài 19: Đòn bẩy và ứng dụng"] },
+            { chapter: "⭐ Chương V: Điện (Trọng điểm)", lessons: ["Bài 20: Hiện tượng nhiễm điện do cọ xát", "⭐ Bài 21: Dòng điện, nguồn điện", "⭐ Bài 22: Mạch điện đơn giản", "Bài 23: Tác dụng của dòng điện", "⭐ Bài 24: Cường độ dòng điện và hiệu điện thế", "Bài 25: Thực hành đo cường độ dòng điện và hiệu điện thế"] },
+            { chapter: "⭐ Chương VI: Nhiệt (Trọng điểm)", lessons: ["⭐ Bài 26: Năng lượng nhiệt và nội năng", "Bài 27: Thực hành đo năng lượng nhiệt bằng joulemeter", "⭐ Bài 28: Sự truyền nhiệt", "Bài 29: Sự nở vì nhiệt"] }
         ],
         "SCI": [
-            { chapter: "Chương I: Phản ứng hóa học (Hóa học 8)", lessons: ["Bài 1: Biến đổi vật lí và biến đổi hóa học", "Bài 2: Phản ứng hóa học và năng lượng của phản ứng", "Bài 3: Mol và tỉ khối của chất khí", "Bài 4: Dung dịch và nồng độ dung dịch (C% và CM)", "Bài 5: Định luật bảo toàn khối lượng và phương trình hóa học", "Bài 6: Tính theo phương trình hóa học & Tốc độ phản ứng, chất xúc tác"] },
-            { chapter: "Chương II: Một số hợp chất thông dụng (Hóa học 8)", lessons: ["Bài 7: Acid (Axit)", "Bài 8: Base (Bazơ) và Thang pH", "Bài 9: Oxide (Oxit)", "Bài 10: Muối & Phân bón hóa học"] },
-            { chapter: "Chương III: Khối lượng riêng và Áp suất (Vật lí 8)", lessons: ["Bài 11: Khối lượng riêng", "Bài 12: Tác dụng của chất lỏng lên vật đặt trong nó - Lực đẩy Archimedes", "Bài 13: Áp suất trên một bề mặt", "Bài 14: Áp suất chất lỏng và Áp suất khí quyển"] },
-            { chapter: "Chương IV - VI: Tác dụng làm quay, Điện & Nhiệt (Vật lí 8)", lessons: ["Bài 15: Tác dụng làm quay của lực (Moment lực) & Đòn bẩy", "Bài 16: Hiện tượng nhiễm điện do cọ xát, Dòng điện và nguồn điện", "Bài 17: Mạch điện đơn giản, Tác dụng của dòng điện, Cường độ dòng điện và hiệu điện thế", "Bài 18: Năng lượng nhiệt, Nội năng, Sự truyền nhiệt và Sự nở vì nhiệt"] },
-            { chapter: "Chương VII - VIII: Sinh học cơ thể người & Sinh thái học (Sinh học 8)", lessons: ["Bài 19: Hệ vận động, Dinh dưỡng & tiêu hóa, Máu & hệ tuần hoàn ở người", "Bài 20: Hệ hô hấp, Hệ bài tiết & Điều hòa môi trường trong cơ thể", "Bài 21: Hệ thần kinh, Giác quan, Hệ nội tiết, Da & Sinh sản ở người", "Bài 22: Môi trường, Quần thể, Quần xã, Hệ sinh thái & Cân bằng tự nhiên"] }
+            { chapter: "Chương I: Phản ứng hóa học (Hóa học 8)", lessons: ["Bài 1: Sử dụng một số hóa chất, thiết bị cơ bản trong phòng thí nghiệm", "Bài 2: Phản ứng hóa học", "Bài 3: Mol và tỉ khối chất khí", "Bài 4: Dung dịch và nồng độ", "Bài 5: Định luật bảo toàn khối lượng và phương trình hóa học", "Bài 6: Tính theo phương trình hóa học", "Bài 7: Tốc độ phản ứng và chất xúc tác"] },
+            { chapter: "Chương II: Một số hợp chất thông dụng (Hóa học 8)", lessons: ["Bài 8: Acid", "Bài 9: Base. Thang pH", "Bài 10: Oxide", "Bài 11: Muối", "Bài 12: Phân bón hóa học"] },
+            { chapter: "⭐ Chương III: Khối lượng riêng và Áp suất (Vật lí 8 - Trọng điểm)", lessons: ["⭐ Bài 13: Khối lượng riêng", "Bài 14: Thực hành xác định khối lượng riêng", "⭐ Bài 15: Áp suất trên một bề mặt", "⭐ Bài 16: Áp suất chất lỏng. Áp suất khí quyển", "⭐ Bài 17: Lực đẩy Archimedes"] },
+            { chapter: "⭐ Chương IV: Tác dụng làm quay của lực (Vật lí 8 - Trọng điểm)", lessons: ["⭐ Bài 18: Tác dụng làm quay của lực. Moment lực", "Bài 19: Đòn bẩy và ứng dụng"] },
+            { chapter: "⭐ Chương V: Điện (Vật lí 8 - Trọng điểm)", lessons: ["Bài 20: Hiện tượng nhiễm điện do cọ xát", "⭐ Bài 21: Dòng điện, nguồn điện", "⭐ Bài 22: Mạch điện đơn giản", "Bài 23: Tác dụng của dòng điện", "⭐ Bài 24: Cường độ dòng điện và hiệu điện thế", "Bài 25: Thực hành đo cường độ dòng điện và hiệu điện thế"] },
+            { chapter: "⭐ Chương VI: Nhiệt (Vật lí 8 - Trọng điểm)", lessons: ["⭐ Bài 26: Năng lượng nhiệt và nội năng", "Bài 27: Thực hành đo năng lượng nhiệt bằng joulemeter", "⭐ Bài 28: Sự truyền nhiệt", "Bài 29: Sự nở vì nhiệt"] },
+            { chapter: "Chương VII: Sinh học cơ thể người (Sinh học 8)", lessons: ["Bài 30: Khái quát về cơ thể người", "Bài 31: Hệ vận động ở người", "Bài 32: Dinh dưỡng và tiêu hóa ở người", "Bài 33: Máu và hệ tuần hoàn của cơ thể người", "Bài 34: Hệ hô hấp ở người", "Bài 35: Hệ bài tiết ở người", "Bài 36: Điều hòa môi trường trong của cơ thể người", "Bài 37: Hệ thần kinh và các giác quan ở người", "Bài 38: Hệ nội tiết ở người", "Bài 39: Da và điều hòa thân nhiệt ở người", "Bài 40: Sinh sản ở người"] },
+            { chapter: "Chương VIII: Sinh vật và môi trường (Sinh học 8)", lessons: ["Bài 41: Môi trường và các nhân tố sinh thái", "Bài 42: Quần thể sinh vật", "Bài 43: Quần xã sinh vật", "Bài 44: Hệ sinh thái", "Bài 45: Sinh quyển", "Bài 46: Cân bằng tự nhiên", "Bài 47: Bảo vệ môi trường"] }
         ]
     },
 
@@ -141,39 +158,41 @@ window.SNOTE_CATALOG = {
         "MATH": [
             { chapter: "Chương I: Mệnh đề và tập hợp", lessons: ["Bài 1: Mệnh đề", "Bài 2: Tập hợp và các phép toán trên tập hợp"] },
             { chapter: "Chương II: Bất phương trình và hệ bất phương trình bậc nhất hai ẩn", lessons: ["Bài 3: Bất phương trình bậc nhất hai ẩn", "Bài 4: Hệ bất phương trình bậc nhất hai ẩn"] },
-            { chapter: "Chương III: Hệ thức lượng trong tam giác", lessons: ["Bài 5: Giá trị lượng giác của một góc từ 0° đến 180°", "Bài 6: Hệ thức lượng trong tam giác (Định lí Côsin, Định lí Sin, Công thức diện tích)"] },
-            { chapter: "Chương IV: Vectơ", lessons: ["Bài 7: Các khái niệm mở đầu", "Bài 8: Tổng và hiệu của hai vectơ", "Bài 9: Tích của một vectơ với một số", "Bài 10: Vectơ trong mặt phẳng tọa độ", "Bài 11: Tích vô hướng của hai vectơ"] },
+            { chapter: "⭐ Chương III: Hệ thức lượng trong tam giác (Trọng điểm)", lessons: ["⭐ Bài 5: Giá trị lượng giác của một góc từ 0° đến 180°", "⭐ Bài 6: Hệ thức lượng trong tam giác (Định lí Côsin, Định lí Sin, Công thức diện tích)"] },
+            { chapter: "⭐ Chương IV: Vectơ (Trọng điểm)", lessons: ["⭐ Bài 7: Các khái niệm mở đầu", "⭐ Bài 8: Tổng và hiệu của hai vectơ", "⭐ Bài 9: Tích của một vectơ với một số", "⭐ Bài 10: Vectơ trong mặt phẳng tọa độ", "⭐ Bài 11: Tích vô hướng của hai vectơ"] },
             { chapter: "Chương V: Các số đặc trưng của mẫu số liệu không ghép nhóm", lessons: ["Bài 12: Số gần đúng và sai số", "Bài 13: Các số đặc trưng đo xu thế trung tâm", "Bài 14: Các số đặc trưng đo độ phân tán"] },
-            { chapter: "Chương VI: Hàm số, đồ thị và ứng dụng", lessons: ["Bài 15: Hàm số", "Bài 16: Hàm số bậc hai", "Bài 17: Dấu của tam thức bậc hai", "Bài 18: Phương trình quy về phương trình bậc hai"] },
-            { chapter: "Chương VII: Phương pháp tọa độ trong mặt phẳng", lessons: ["Bài 19: Phương trình đường thẳng", "Bài 20: Vị trí tương đối giữa hai đường thẳng. Góc và khoảng cách", "Bài 21: Đường tròn trong mặt phẳng tọa độ", "Bài 22: Ba đường conic (Elip, Hypebol, Parabol)"] },
-            { chapter: "Chương VIII: Đại số tổ hợp", lessons: ["Bài 23: Quy tắc đếm", "Bài 24: Hoán vị, chỉnh hợp và tổ hợp", "Bài 25: Nhị thức Newton"] },
-            { chapter: "Chương IX: Tính xác suất theo định nghĩa cổ điển", lessons: ["Bài 26: Biến cố và định nghĩa cổ điển của xác suất", "Bài 27: Thực hành tính xác suất theo định nghĩa cổ điển"] }
+            { chapter: "⭐ Chương VI: Hàm số, đồ thị và ứng dụng (Trọng điểm)", lessons: ["⭐ Bài 15: Hàm số", "⭐ Bài 16: Hàm số bậc hai", "⭐ Bài 17: Dấu của tam thức bậc hai", "⭐ Bài 18: Phương trình quy về phương trình bậc hai"] },
+            { chapter: "⭐ Chương VII: Phương pháp tọa độ trong mặt phẳng (Trọng điểm)", lessons: ["⭐ Bài 19: Phương trình đường thẳng", "⭐ Bài 20: Vị trí tương đối giữa hai đường thẳng. Góc và khoảng cách", "⭐ Bài 21: Đường tròn trong mặt phẳng tọa độ", "Bài 22: Ba đường conic (Elip, Hypebol, Parabol)"] },
+            { chapter: "⭐ Chương VIII: Đại số tổ hợp (Trọng điểm)", lessons: ["⭐ Bài 23: Quy tắc đếm", "⭐ Bài 24: Hoán vị, chỉnh hợp và tổ hợp", "Bài 25: Nhị thức Newton"] },
+            { chapter: "⭐ Chương IX: Tính xác suất theo định nghĩa cổ điển (Trọng điểm)", lessons: ["⭐ Bài 26: Biến cố và định nghĩa cổ điển của xác suất", "⭐ Bài 27: Thực hành tính xác suất theo định nghĩa cổ điển"] }
         ],
         "PHY": [
-            { chapter: "Chương I: Mở đầu", lessons: ["Bài 1: Làm quen với Vật lí & Quy tắc an toàn", "Bài 2: Sai số trong phép đo các đại lượng vật lí"] },
-            { chapter: "Chương II: Động học", lessons: ["Bài 3: Độ dịch chuyển và quãng đường đi được", "Bài 4: Tốc độ và vận tốc - Đồ thị độ dịch chuyển - thời gian", "Bài 5: Chuyển động tổng hợp", "Bài 6: Gia tốc và Chuyển động thẳng biến đổi đều", "Bài 7: Sự rơi tự do & Chuyển động ném (ném ngang, ném xiên)"] },
-            { chapter: "Chương III: Động lực học", lessons: ["Bài 8: Tổng hợp và phân tích lực. Cân bằng lực", "Bài 9: Ba định luật Newton về chuyển động", "Bài 10: Trọng lực, lực căng, lực ma sát và lực cản của chất lưu", "Bài 11: Moment lực. Cân bằng của vật rắn"] },
-            { chapter: "Chương IV: Năng lượng, Công, Công suất", lessons: ["Bài 12: Công và Công suất", "Bài 13: Động năng, Thế năng & Định luật bảo toàn cơ năng", "Bài 14: Hiệu suất"] },
-            { chapter: "Chương V: Động lượng", lessons: ["Bài 15: Động lượng và Định luật bảo toàn động lượng", "Bài 16: Các loại va chạm (đàn hồi và mềm)"] },
-            { chapter: "Chương VI: Chuyển động tròn", lessons: ["Bài 17: Động học của chuyển động tròn đều", "Bài 18: Lực hướng tâm và gia tốc hướng tâm"] },
-            { chapter: "Chương VII: Biến dạng của vật rắn. Áp suất chất lỏng", lessons: ["Bài 19: Biến dạng của vật rắn. Đặc tính của lò xo & Định luật Hooke", "Bài 20: Khối lượng riêng và Áp suất chất lỏng"] }
+            { chapter: "Chương I: Mở đầu", lessons: ["Bài 1: Làm quen với Vật lí", "Bài 2: Các quy tắc an toàn trong phòng thực hành Vật lí", "Bài 3: Thực hành tính sai số trong phép đo. Ghi kết quả đo"] },
+            { chapter: "Chương II: Động học", lessons: ["Bài 4: Độ dịch chuyển và quãng đường đi được", "Bài 5: Tốc độ và vận tốc", "Bài 6: Thực hành: Đo tốc độ của vật chuyển động", "Bài 7: Đồ thị độ dịch chuyển - thời gian", "Bài 8: Chuyển động biến đổi. Gia tốc", "Bài 9: Chuyển động thẳng biến đổi đều", "Bài 10: Sự rơi tự do", "Bài 11: Thực hành: Đo gia tốc rơi tự do", "Bài 12: Chuyển động ném"] },
+            { chapter: "Chương III: Động lực học", lessons: ["Bài 13: Tổng hợp và phân tích lực. Cân bằng lực", "Bài 14: Định luật 1 Newton", "Bài 15: Định luật 2 Newton", "Bài 16: Định luật 3 Newton", "Bài 17: Trọng lực và lực căng", "Bài 18: Lực ma sát", "Bài 19: Lực cản và lực nâng", "Bài 20: Một số ví dụ về cách giải các bài toán thuộc phần động lực học", "Bài 21: Moment lực. Cân bằng của vật rắn", "Bài 22: Thực hành: Tổng hợp lực"] },
+            { chapter: "Chương IV: Năng lượng, Công, Công suất", lessons: ["Bài 23: Năng lượng. Công cơ học", "Bài 24: Công suất", "Bài 25: Động năng, thế năng", "Bài 26: Cơ năng và định luật bảo toàn cơ năng", "Bài 27: Hiệu suất"] },
+            { chapter: "Chương V: Động lượng", lessons: ["Bài 28: Động lượng", "Bài 29: Định luật bảo toàn động lượng", "Bài 30: Thực hành: Xác định động lượng của vật trước và sau va chạm"] },
+            { chapter: "Chương VI: Chuyển động tròn", lessons: ["Bài 31: Động học của chuyển động tròn đều", "Bài 32: Lực hướng tâm và gia tốc hướng tâm"] },
+            { chapter: "Chương VII: Biến dạng của vật rắn. Áp suất chất lỏng", lessons: ["Bài 33: Biến dạng của vật rắn", "Bài 34: Khối lượng riêng. Áp suất chất lỏng"] }
         ],
         "CHEM": [
-            { chapter: "Chương I: Cấu tạo nguyên tử", lessons: ["Bài 1: Thành phần của nguyên tử", "Bài 2: Nguyên tố hóa học và Đồng vị", "Bài 3: Cấu trúc lớp vỏ electron nguyên tử & Cấu hình electron"] },
-            { chapter: "Chương II: Bảng tuần hoàn các nguyên tố hóa học", lessons: ["Bài 4: Cấu tạo của bảng tuần hoàn các nguyên tố hóa học", "Bài 5: Xu hướng biến đổi một số tính chất của nguyên tử và hợp chất - Định luật tuần hoàn"] },
-            { chapter: "Chương III: Liên kết hóa học", lessons: ["Bài 6: Quy tắc Octet", "Bài 7: Liên kết ion", "Bài 8: Liên kết cộng hóa trị", "Bài 9: Liên kết hydrogen và tương tác van der Waals"] },
-            { chapter: "Chương IV: Phản ứng oxi hóa - khử", lessons: ["Bài 10: Số oxi hóa", "Bài 11: Phản ứng oxi hóa - khử và Cân bằng theo phương pháp thăng bằng electron"] },
-            { chapter: "Chương V: Năng lượng hóa học", lessons: ["Bài 12: Phản ứng tỏa nhiệt, thu nhiệt & Biến thiên enthalpy chuẩn", "Bài 13: Tính biến thiên enthalpy của phản ứng hóa học"] },
-            { chapter: "Chương VI: Tốc độ phản ứng hóa học", lessons: ["Bài 14: Phương trình tốc độ phản ứng và hằng số tốc độ", "Bài 15: Các yếu tố ảnh hưởng đến tốc độ phản ứng"] },
-            { chapter: "Chương VII: Nguyên tố nhóm VIIA - Halogen", lessons: ["Bài 16: Tính chất vật lí và hóa học các đơn chất nhóm VIIA", "Bài 17: Hydrogen halide và một số phản ứng của ion halide"] }
+            { chapter: "Chương I: Cấu tạo nguyên tử", lessons: ["Bài 1: Thành phần của nguyên tử", "Bài 2: Nguyên tố hóa học", "Bài 3: Cấu trúc lớp vỏ electron nguyên tử", "Bài 4: Ôn tập chương 1"] },
+            { chapter: "Chương II: Bảng tuần hoàn các nguyên tố hóa học và định luật tuần hoàn", lessons: ["Bài 5: Cấu tạo của bảng tuần hoàn các nguyên tố hóa học", "Bài 6: Xu hướng biến đổi một số tính chất của nguyên tử các nguyên tố trong một chu kì và trong một nhóm", "Bài 7: Xu hướng biến đổi thành phần và một số tính chất của hợp chất trong một chu kì", "Bài 8: Định luật tuần hoàn. Ý nghĩa của bảng tuần hoàn các nguyên tố hóa học", "Bài 9: Ôn tập chương 2"] },
+            { chapter: "Chương III: Liên kết hóa học", lessons: ["Bài 10: Quy tắc octet", "Bài 11: Liên kết ion", "Bài 12: Liên kết cộng hóa trị", "Bài 13: Liên kết hydrogen và tương tác van der Waals", "Bài 14: Ôn tập chương 3"] },
+            { chapter: "Chương IV: Phản ứng oxi hóa - khử", lessons: ["Bài 15: Phản ứng oxi hóa - khử", "Bài 16: Ôn tập chương 4"] },
+            { chapter: "Chương V: Năng lượng hóa học", lessons: ["Bài 17: Biến thiên enthalpy trong các phản ứng hóa học", "Bài 18: Ôn tập chương 5"] },
+            { chapter: "Chương VI: Tốc độ phản ứng hóa học", lessons: ["Bài 19: Tốc độ phản ứng hóa học", "Bài 20: Ôn tập chương 6"] },
+            { chapter: "Chương VII: Nguyên tố nhóm VIIA (Halogen)", lessons: ["Bài 21: Nhóm halogen", "Bài 22: Hydrogen halide. Muối halide"] }
         ],
         "ENG": [
-            { chapter: "Global Success 10 - Units 1 to 5 (Học kỳ I)", lessons: ["Unit 1: Family Life (Present Simple vs Present Continuous)", "Unit 2: Humans and the Environment (Will vs Be going to & Passive Voice)", "Unit 3: Music (Compound sentences & To-infinitives / bare infinitives)", "Unit 4: For a Better Community (Past Simple vs Past Continuous with when/while)", "Unit 5: Inventions (Present Perfect, Gerunds and To-infinitives)"] },
-            { chapter: "Global Success 10 - Units 6 to 10 (Học kỳ II)", lessons: ["Unit 6: Gender Equality (Passive Voice with modals)", "Unit 7: Viet Nam and International Organisations (Comparative and Superlative adjectives)", "Unit 8: New Ways to Learn (Defining and Non-defining relative clauses)", "Unit 9: Protecting the Environment (Reported speech)", "Unit 10: Ecotourism (Conditional sentences Type 1 and Type 2)"] }
+            { chapter: "Global Success 10 - Units 1 to 3 & Review 1 (Giữa HK1)", lessons: ["Unit 1: Family Life (Present Simple vs Present Continuous)", "⭐ Unit 2: Humans and the Environment (Will vs Be going to & Passive Voice)", "Unit 3: Music (Compound sentences & To-infinitives / bare infinitives)", "Review 1 (Units 1 - 2 - 3)"] },
+            { chapter: "⭐ Global Success 10 - Units 4 to 5 & Review 2 (Cuối HK1 - Trọng điểm)", lessons: ["⭐ Unit 4: For a Better Community (Past Simple vs Past Continuous with when/while)", "⭐ Unit 5: Inventions (Present Perfect, Gerunds and To-infinitives)", "Review 2 (Units 4 - 5)"] },
+            { chapter: "⭐ Global Success 10 - Units 6 to 8 & Review 3 (Giữa HK2 - Trọng điểm)", lessons: ["⭐ Unit 6: Gender Equality (Passive Voice with modals)", "Unit 7: Viet Nam and International Organisations (Comparative and Superlative adjectives)", "⭐ Unit 8: New Ways to Learn (Defining and Non-defining relative clauses)", "Review 3 (Units 6 - 7 - 8)"] },
+            { chapter: "⭐ Global Success 10 - Units 9 to 10 & Review 4 (Cuối HK2 - Trọng điểm)", lessons: ["⭐ Unit 9: Protecting the Environment (Reported speech)", "⭐ Unit 10: Ecotourism (Conditional sentences Type 1 and Type 2)", "Review 4 (Units 9 - 10)"] }
         ],
         "LIT": [
-            { chapter: "Học kỳ I: Thần thoại, Thơ, Nghị luận, Sử thi & Sân khấu dân gian", lessons: ["Bài 1: Sức hấp dẫn của truyện kể (Thần thoại và Truyện ngắn)", "Bài 2: Vẻ đẹp của thơ ca (Thơ Đường luật, Thơ haiku, Thơ tự do)", "Bài 3: Nghệ thuật thuyết phục trong văn nghị luận", "Bài 4: Sức sống của sử thi", "Bài 5: Tích trò sân khấu dân gian (Chèo, Tuồng)"] },
-            { chapter: "Học kỳ II: Nguyễn Trãi, Tiểu thuyết, Văn bản thông tin & Kỹ năng viết", lessons: ["Bài 6: Nguyễn Trãi - 'Dành còn để trợ dân này'", "Bài 7: Quyền năng của người kể chuyện (Truyện ngắn, Tiểu thuyết hiện đại)", "Bài 8: Thế giới đa dạng của thông tin", "Bài 9: Hành trang cuộc sống & Tổng hợp kỹ năng viết NLVH - NLXH"] }
+            { chapter: "⭐ Học kỳ I: Thần thoại, Thơ, Nghị luận, Sử thi & Sân khấu dân gian (Trọng điểm)", lessons: ["⭐ Bài 1: Sức hấp dẫn của truyện kể (Thần thoại và Truyện ngắn)", "⭐ Bài 2: Vẻ đẹp của thơ ca (Thơ Đường luật, Thơ haiku, Thơ tự do)", "⭐ Bài 3: Nghệ thuật thuyết phục trong văn nghị luận", "Bài 4: Sức sống của sử thi", "Bài 5: Tích trò sân khấu dân gian (Chèo, Tuồng)"] },
+            { chapter: "⭐ Học kỳ II: Nguyễn Trãi, Tiểu thuyết, Văn bản thông tin & Kỹ năng viết (Trọng điểm)", lessons: ["Bài 6: Nguyễn Trãi - 'Dành còn để trợ dân này'", "⭐ Bài 7: Quyền năng của người kể chuyện (Truyện ngắn, Tiểu thuyết hiện đại)", "⭐ Bài 8: Thế giới đa dạng của thông tin", "⭐ Bài 9: Hành trang cuộc sống & Tổng hợp kỹ năng viết NLVH - NLXH"] }
         ]
     },
 
@@ -258,10 +277,10 @@ window.SNOTE_CATALOG = {
 // - Môn nào KHÔNG có trong danh sách này sẽ nạp thẳng từ SNOTE_CATALOG trong 0ms.
 // ============================================================================
 window.SNOTE_LOCAL_PACKS = {
-    // Ví dụ (bạn sửa lại đúng theo các thư mục data/lop_* đang có trên máy):
     "8_MATH": true,
     "10_MATH": true,
-    "10_PHY": true
+    "10_PHY": true,
+    "BASE_ENG": [1,2,3,4,5]
 };
 // ============================================================================
 // PHẦN 1: MỤC LỤC CHI TIẾT CẤP THCS (KHỐI 6-9) - CHUẨN SGK KẾT NỐI TRI THỨC
@@ -1041,11 +1060,11 @@ window.SNOTE_LOCAL_PACKS = {
             ],
             "HIST": [
                 {
-                    chapter: "Chuyên đề 1: Lịch sử, Sử học và Di sản",
+                    chapter: "⭐ Chuyên đề 1: Lịch sử, Sử học và Di sản (Trọng điểm)",
                     lessons: [
-                        "Chủ đề 1: Hiện thực lịch sử và nhận thức lịch sử",
+                        "⭐ Chủ đề 1: Hiện thực lịch sử và nhận thức lịch sử",
                         "Chủ đề 2: Vai trò của tri thức lịch sử trong đời sống",
-                        "Chủ đề 3: Sử học với bảo tồn di sản văn hóa và phát triển du lịch"
+                        "⭐ Chủ đề 3: Sử học với bảo tồn di sản văn hóa và phát triển du lịch"
                     ]
                 },
                 {
@@ -1059,20 +1078,20 @@ window.SNOTE_LOCAL_PACKS = {
                     ]
                 },
                 {
-                    chapter: "Chuyên đề 3: Các cuộc Cách mạng công nghiệp",
+                    chapter: "⭐ Chuyên đề 3: Các cuộc Cách mạng công nghiệp (Trọng điểm)",
                     lessons: [
-                        "Chủ đề 9: Cách mạng công nghiệp lần thứ nhất và lần thứ hai",
-                        "Chủ đề 10: Cách mạng công nghiệp lần thứ ba và lần thứ tư (4.0)"
+                        "⭐ Chủ đề 9: Cách mạng công nghiệp lần thứ nhất và lần thứ hai",
+                        "⭐ Chủ đề 10: Cách mạng công nghiệp lần thứ ba và lần thứ tư (4.0)"
                     ]
                 },
                 {
-                    chapter: "Chuyên đề 4: Văn minh Đông Nam Á & Văn minh Việt Nam",
+                    chapter: "⭐ Chuyên đề 4: Văn minh Đông Nam Á & Văn minh Việt Nam (Trọng điểm)",
                     lessons: [
-                        "Chủ đề 11: Cơ sở hình thành và thành tựu văn minh Đông Nam Á cổ - trung đại",
-                        "Chủ đề 12: Văn minh Văn Lang - Âu Lạc",
+                        "⭐ Chủ đề 11: Cơ sở hình thành và thành tựu văn minh Đông Nam Á cổ - trung đại",
+                        "⭐ Chủ đề 12: Văn minh Văn Lang - Âu Lạc",
                         "Chủ đề 13: Văn minh Chăm-pa và Văn minh Phù Nam",
-                        "Chủ đề 14: Cơ sở hình thành và thành tựu của Văn minh Đại Việt",
-                        "Chủ đề 15: Cộng đồng các dân tộc Việt Nam và khối đại đoàn kết"
+                        "⭐ Chủ đề 14: Cơ sở hình thành và thành tựu của Văn minh Đại Việt",
+                        "⭐ Chủ đề 15: Cộng đồng các dân tộc Việt Nam và khối đại đoàn kết"
                     ]
                 }
             ],
@@ -1455,5 +1474,224 @@ window.SNOTE_LOCAL_PACKS = {
                 window.SNOTE_CATALOG[g][subj] = THPT_EXTRA_CATALOG[g][subj];
             }
         });
+    });
+})();
+// ============================================================================
+// ============================================================================
+// PHẦN 3: DANH MỤC CHUYÊN ĐỀ TRỌNG ĐIỂM NỀN TẢNG (PHỤC VỤ LỌC & LỘ TRÌNH)
+// ============================================================================
+window.SNOTE_KEY_TOPICS = {
+    "8": {
+        "MATH": [
+            { match: "Bài 6:", note: "Nền tảng biến đổi đại số từ lớp 8 đến lớp 12" },
+            { match: "Bài 7:", note: "Nền tảng biến đổi đại số từ lớp 8 đến lớp 12" },
+            { match: "Bài 8:", note: "Nền tảng biến đổi đại số từ lớp 8 đến lớp 12" },
+            { match: "Bài 9:", note: "Xương sống rút gọn, giải phương trình lớp 9 & THPT" },
+            { match: "Bài 11:", note: "Nền tảng chứng minh hình học & tứ giác nội tiếp lớp 9" },
+            { match: "Bài 12:", note: "Nền tảng chứng minh hình học & tứ giác nội tiếp lớp 9" },
+            { match: "Bài 13:", note: "Nền tảng chứng minh hình học & tứ giác nội tiếp lớp 9" },
+            { match: "Bài 14:", note: "Nền tảng chứng minh hình học & tứ giác nội tiếp lớp 9" },
+            { match: "Bài 15:", note: "Công cụ tính tỉ số & chứng minh hình học thi vào 10" },
+            { match: "Bài 16:", note: "Công cụ chứng minh song song & trung điểm lớp 9" },
+            { match: "Bài 17:", note: "Công cụ lập tỉ số cạnh trong đề thi vào 10" },
+            { match: "Bài 21:", note: "Trực tiếp phục vụ câu Rút gọn biểu thức thi vào 10" },
+            { match: "Bài 22:", note: "Trực tiếp phục vụ câu Rút gọn biểu thức thi vào 10" },
+            { match: "Bài 23:", note: "Trực tiếp phục vụ câu Rút gọn biểu thức thi vào 10" },
+            { match: "Bài 24:", note: "Trực tiếp phục vụ câu Rút gọn biểu thức thi vào 10" },
+            { match: "Bài 25:", note: "Nền tảng giải hệ phương trình & phương trình bậc hai lớp 9" },
+            { match: "Bài 26:", note: "Dạng bài chiếm 1.5 - 2.0 điểm trong đề thi vào 10" },
+            { match: "Bài 28:", note: "Nền tảng tương giao đường thẳng - Parabol lớp 9 & Hàm số THPT" },
+            { match: "Bài 29:", note: "Nền tảng đường thẳng song song, cắt nhau lớp 9 & 10" },
+            { match: "Bài 33:", note: "Chuyên đề Hình học quan trọng số 1 để thi vào 10" },
+            { match: "Bài 34:", note: "Chuyên đề Hình học quan trọng số 1 để thi vào 10" },
+            { match: "Bài 35:", note: "Công thức cốt lõi dùng xuyên suốt Hình học 9 - 12" },
+            { match: "Bài 36:", note: "Chuyên đề Hình học quan trọng số 1 để thi vào 10" }
+        ],
+        "LIT": [
+            { match: "Bài 2:", note: "Kiến thức Tiếng Việt & biện pháp tu từ hay ra Đọc hiểu" },
+            { match: "Bài 3:", note: "Khung 4 kiểu đoạn văn & tư duy Nghị luận chuẩn thi vào 10" },
+            { match: "Bài 4:", note: "Kỹ năng phân tích hàm ý & sắc thái nghĩa trong Đọc hiểu" },
+            { match: "Bài 6:", note: "Kỹ năng phân tích tác phẩm truyện trọng tâm thi vào 10" },
+            { match: "Bài 7:", note: "Kỹ năng phân tích bài thơ trọng tâm thi vào 10" },
+            { match: "Bài 8:", note: "Nền tảng viết bài Nghị luận văn học lớp 9 & THPT" },
+            { match: "Bài 10:", note: "Tổng ôn kỹ năng viết NLXH - NLVH chuyển tiếp lên lớp 9" }
+        ],
+        "ENG": [
+            { match: "Unit 1:", note: "Nền tảng chuyên đề Verb Patterns (V-ing / to-V) lớp 9 - 12" },
+            { match: "Unit 3:", note: "Nền tảng câu ghép & viết lại câu thi vào 10" },
+            { match: "Unit 6:", note: "Bước đệm trực tiếp lên Câu điều kiện loại 2, 3 ở lớp 9 - 10" },
+            { match: "Unit 7:", note: "Nền tảng câu phức & mệnh đề trạng ngữ thi vào 10" },
+            { match: "Unit 9:", note: "Phối hợp thì Quá khứ (when/while) hay ra thi vào 10 & lớp 10" },
+            { match: "Unit 11:", note: "Câu tường thuật - chuyên đề kinh điển từ lớp 8 đến thi THPT" },
+            { match: "Unit 12:", note: "Câu tường thuật dạng câu hỏi - trọng tâm thi vào 10 & THPT" }
+        ],
+        "PHY": [
+            { match: "Bài 13:", note: "Nền tảng trực tiếp cho Chương VII Vật lí 10" },
+            { match: "Bài 15:", note: "Công thức cốt lõi tính áp suất rắn - lỏng - khí" },
+            { match: "Bài 16:", note: "Nền tảng trực tiếp cho Áp suất chất lỏng Vật lí 10" },
+            { match: "Bài 17:", note: "Dạng bài tính lực đẩy & điều kiện nổi thường ra thi HSG/vào 10" },
+            { match: "Bài 18:", note: "Bước đệm trực tiếp lên Moment lực & Cân bằng vật rắn Lý 10" },
+            { match: "Bài 21:", note: "Nền tảng bản chất dòng điện cho Lý 9 & Lý 11" },
+            { match: "Bài 22:", note: "Kỹ năng đọc và vẽ sơ đồ mạch điện cho Định luật Ohm Lý 9" },
+            { match: "Bài 24:", note: "Đại lượng cốt lõi (I, U) dùng xuyên suốt Điện học Lý 9 & Lý 11" },
+            { match: "Bài 26:", note: "Nền tảng trực tiếp cho Chương I Vật lí nhiệt Lý 12" },
+            { match: "Bài 28:", note: "Kiến thức cốt lõi giải thích hiện tượng nhiệt thực tiễn" }
+        ]
+        
+    },
+    "10": {
+        "MATH": [
+            { match: "Bài 5:", note: "Nền tảng Lượng giác lớp 11 & Hình học không gian" },
+            { match: "Bài 6:", note: "Công thức giải tam giác dùng xuyên suốt Hình học 11 - 12" },
+            { match: "Bài 7:", note: "Nền tảng Hình học tọa độ không gian Oxyz lớp 12" },
+            { match: "Bài 8:", note: "Nền tảng phép toán vectơ trong không gian Oxyz lớp 12" },
+            { match: "Bài 9:", note: "Công cụ chứng minh thẳng hàng & tọa độ Oxyz lớp 12" },
+            { match: "Bài 10:", note: "Bước đệm trực tiếp lên hệ trục tọa độ Oxyz lớp 12" },
+            { match: "Bài 11:", note: "Công thức tính góc & vuông góc trong Oxyz lớp 12" },
+            { match: "Bài 15:", note: "Nền tảng tư duy Hàm số cho Đạo hàm & Khảo sát 11 - 12" },
+            { match: "Bài 16:", note: "Kỹ năng lập bảng biến thiên, tìm GTLN - GTNN" },
+            { match: "Bài 17:", note: "Xương sống xét dấu đạo hàm & giải bất phương trình 11 - 12" },
+            { match: "Bài 18:", note: "Kỹ năng biến đổi phương trình tương đương & đặt điều kiện" },
+            { match: "Bài 19:", note: "Bước đệm trực tiếp cho Phương trình mặt phẳng, đường thẳng 12" },
+            { match: "Bài 20:", note: "Nền tảng tính góc và khoảng cách trong Hình học 12" },
+            { match: "Bài 21:", note: "Bước đệm trực tiếp cho Phương trình mặt cầu lớp 12" },
+            { match: "Bài 23:", note: "Nền tảng đếm số phần tử cho Xác suất thi TN THPT" },
+            { match: "Bài 24:", note: "Công cụ cốt lõi của chuyên đề Xác suất lớp 11 - 12" },
+            { match: "Bài 26:", note: "Nền tảng trực tiếp cho Xác suất có điều kiện & Bayes lớp 12" },
+            { match: "Bài 27:", note: "Rèn bài toán xác suất thực tiễn theo định dạng thi 2025+" }
+        ],
+        "LIT": [
+            { match: "Bài 1:", note: "Nền tảng Đọc hiểu thể loại truyện (cốt truyện, nhân vật)" },
+            { match: "Bài 2:", note: "Kỹ năng phân tích hình ảnh, cảm hứng và tu từ trong thơ" },
+            { match: "Bài 3:", note: "Xương sống lập luận cho bài viết NLXH 600 chữ thi THPT" },
+            { match: "Bài 7:", note: "Trọng tâm điểm nhìn & người kể chuyện (thường ra Đọc hiểu 11 - 12)" },
+            { match: "Bài 8:", note: "Kỹ năng xử lí Văn bản thông tin - dạng đề mới thi 2025+" },
+            { match: "Bài 9:", note: "Chuẩn hóa cấu trúc bài viết NLVH & NLXH cấp THPT" }
+        ],
+        "ENG": [
+            { match: "Unit 2:", note: "Câu bị động - chuyên đề ngữ pháp bắt buộc thi THPT" },
+            { match: "Unit 4:", note: "Phối hợp thì Quá khứ - hay xuất hiện trong bài đọc & ngữ pháp" },
+            { match: "Unit 5:", note: "Thì Hiện tại hoàn thành & V-ing/to-V - tần suất ra đề rất cao" },
+            { match: "Unit 6:", note: "Câu bị động với động từ khuyết thiếu - nền tảng viết lại câu" },
+            { match: "Unit 8:", note: "Mệnh đề quan hệ - 100% xuất hiện trong đề thi TN THPT" },
+            { match: "Unit 9:", note: "Câu tường thuật - trọng tâm ngữ pháp THPT" },
+            { match: "Unit 10:", note: "Câu điều kiện loại 1 & 2 - bước đệm cho loại 3 và hỗn hợp" }
+        ],
+        "HIST": [
+            { match: "Chủ đề 1:", note: "Tư duy phân biệt hiện thực & nhận thức lịch sử chuẩn GDPT 2018" },
+            { match: "Chủ đề 3:", note: "Gắn Sử học với bảo tồn di sản & phát triển kinh tế du lịch" },
+            { match: "Chủ đề 9:", note: "Nền tảng hiểu biến chuyển kinh tế - xã hội thế giới cận đại" },
+            { match: "Chủ đề 10:", note: "Chuyên đề Cách mạng 4.0 hay ra câu hỏi vận dụng thực tiễn" },
+            { match: "Chủ đề 11:", note: "Cơ sở văn hóa khu vực giúp học chắc Sử Đông Nam Á 11 - 12" },
+            { match: "Chủ đề 12:", note: "Cội nguồn văn minh Việt Nam - trục kiến thức cốt lõi" },
+            { match: "Chủ đề 14:", note: "Đỉnh cao Văn minh Đại Việt - nền tảng học Sử Việt Nam 11 - 12" },
+            { match: "Chủ đề 15:", note: "Giá trị khối đại đoàn kết dân tộc xuyên suốt lịch sử hiện đại" }
+        ]
+    }
+};
+
+window.getSnoteKeyTopicInfo = function(grade, subj, title) {
+    var g = String(grade || "");
+    var s = String(subj || "").toUpperCase();
+    var t = String(title || "");
+    if (!window.SNOTE_KEY_TOPICS || !window.SNOTE_KEY_TOPICS[g] || !window.SNOTE_KEY_TOPICS[g][s]) {
+        return null;
+    }
+    var list = window.SNOTE_KEY_TOPICS[g][s];
+    for (var i = 0; i < list.length; i++) {
+        if (t.indexOf(list[i].match) !== -1) {
+            return list[i];
+        }
+    }
+    return null;
+};
+// ============================================================================
+// PHẦN 4: KHỐI LẤY GỐC / TÀI LIỆU THAM KHẢO ("BASE") - TÁCH BIỆT SGK 6-12
+// ============================================================================
+(function() {
+    var BASE_CATALOG = {
+        "ENG": [
+            {
+                chapter: "Chặng 1 (Ngày 1–11): Nền tảng To be, Từ loại & Thì hiện tại",
+                lessons: [
+                    "Unit 1: Thể khẳng định và phủ định với To be",
+                    "Unit 2: Thể nghi vấn với To be",
+                    "Unit 3: Câu hỏi Who và What với động từ To be",
+                    "Unit 4: Câu hỏi Where và When với động từ To be",
+                    "Unit 5: Động từ thường ở hiện tại",
+                    "Unit 6: Thể phủ định của động từ thường ở hiện tại",
+                    "Unit 7: Thể nghi vấn của động từ thường ở hiện tại",
+                    "Unit 8: Thì hiện tại đơn",
+                    "Unit 9: Từ loại (Danh từ, Tính từ, Trạng từ)",
+                    "Unit 10: Thì hiện tại tiếp diễn",
+                    "Unit 11: Phân biệt thì hiện tại đơn và thì hiện tại tiếp diễn"
+                ]
+            },
+            {
+                chapter: "Chặng 2 (Ngày 12–17): Thì Quá khứ, Hiện tại hoàn thành & Tương lai",
+                lessons: [
+                    "Unit 12: Thì quá khứ đơn thể khẳng định",
+                    "Unit 13: Thì quá khứ đơn thể phủ định và nghi vấn",
+                    "Unit 14: Thì quá khứ tiếp diễn",
+                    "Unit 15: Thì hiện tại hoàn thành",
+                    "Unit 16: Thì tương lai đơn",
+                    "Unit 17: Thì tương lai hoàn thành"
+                ]
+            },
+            {
+                chapter: "Chặng 3 (Ngày 18–28): Ngữ âm IPA, Trọng âm, Liên từ & Câu điều kiện",
+                lessons: [
+                    "Unit 18: Ngữ âm (Bảng phiên âm IPA 44 âm)",
+                    "Unit 19: Trọng âm và quy tắc đánh trọng âm cơ bản",
+                    "Unit 20: Các câu hỏi với từ để hỏi khác (How, Why, Which)",
+                    "Unit 21: Luyện nghe số và tên",
+                    "Unit 22: Động từ khuyết thiếu (Modal Verbs)",
+                    "Unit 23: Liên từ and, but, or, so và because",
+                    "Unit 24: Liên từ chỉ thời gian",
+                    "Unit 25: Liên từ chỉ sự đối lập (Although, While, Whereas)",
+                    "Unit 26: Câu điều kiện loại 1",
+                    "Unit 27: Câu điều kiện loại 2",
+                    "Unit 28: Câu điều kiện loại 3"
+                ]
+            },
+            {
+                chapter: "Chặng 4 (Ngày 29–38): Luyện nghe nền tảng, Phản thân & Hòa hợp thì",
+                lessons: [
+                    "Unit 29: Luyện nghe điền từ",
+                    "Unit 30: Luyện nghe chép chính tả",
+                    "Unit 31: Luyện nói và nghe về giờ",
+                    "Unit 32: Luyện nghe ngày tháng",
+                    "Unit 33: Luyện nghe về địa điểm",
+                    "Unit 34: Luyện nghe về tiền bạc",
+                    "Unit 35: Đại từ phản thân",
+                    "Unit 36: Sự hòa hợp về thì",
+                    "Unit 37: Tiếng Anh giao tiếp (Buổi 1: Chào hỏi, Thời tiết, Chỉ đường)",
+                    "Unit 38: Liên từ tương hỗ (Either...or, Neither...nor, Both...and)"
+                ]
+            },
+            {
+                chapter: "Chặng 5 (Ngày 39–48): Luyện nghe chủ đề, Giao tiếp & Kỹ năng học thuật",
+                lessons: [
+                    "Unit 39: Luyện nghe quốc gia và châu lục",
+                    "Unit 40: Luyện nghe về sở thích",
+                    "Unit 41: Luyện nghe về phương tiện giao thông",
+                    "Unit 42: Luyện nghe về thể thao",
+                    "Unit 43: Luyện nghe về nghề nghiệp",
+                    "Unit 44: Luyện nghe về công nghệ",
+                    "Unit 45: Tiếng Anh giao tiếp (Buổi 2: Cảm ơn, Xin lỗi, Lời mời)",
+                    "Unit 46: Kỹ năng Note-taking",
+                    "Unit 47: Kỹ năng Paraphrasing",
+                    "Unit 48: Tự tin giới thiệu bản thân và thuyết trình bằng tiếng Anh"
+                ]
+            }
+        ]
+    };
+
+    window.SNOTE_CATALOG = window.SNOTE_CATALOG || {};
+    if (!window.SNOTE_CATALOG["BASE"]) window.SNOTE_CATALOG["BASE"] = {};
+    Object.keys(BASE_CATALOG).forEach(function(subj) {
+        if (!window.SNOTE_CATALOG["BASE"][subj]) {
+            window.SNOTE_CATALOG["BASE"][subj] = BASE_CATALOG[subj];
+        }
     });
 })();
