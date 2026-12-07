@@ -254,6 +254,8 @@
             </div>
             <!-- KHUNG AI GIẢI ĐÁP RIÊNG THEO LỖ HỔNG CÁ NHÂN (KHÔNG ẢNH HƯỞNG KHO CHUNG) -->
             <div id="sa-ai-fix-box" class="hidden mt-3 p-4 bg-indigo-50/70 border border-indigo-200 rounded-xl text-sm text-slate-800 space-y-3"></div>
+            <!-- BANNER TỰ ĐỘNG YÊU CẦU HỌC LẠI BÀI -->
+            <div id="snote-review-banner" class="hidden mt-3 mb-4 p-3.5 md:p-4 bg-rose-50 border-2 border-rose-200 rounded-2xl shadow-2xs"></div>
 
             <div class="flex border-b border-slate-200 mb-4 space-x-2 overflow-x-auto whitespace-nowrap scrollbar-hide pb-1" id="nav-tabs" style="display: none;">
                 <button onclick="switchTab('theory')" id="tab-theory-btn" class="tab-btn active px-3 md:px-4 py-2.5 text-xs md:text-sm text-slate-600 transition flex items-center space-x-2 shrink-0"><i class="fa-solid fa-book-open"></i> Lý thuyết</button>
@@ -643,6 +645,9 @@
                     opt.classList.add('opacity-50', 'bg-slate-50');
                 }
             });
+            if (typeof SnoteMasteryTracker !== 'undefined') {
+                SnoteMasteryTracker.recordQuizAnswer(selectedLetter === correctLetter);
+            }
         }
 
         function toggleSolution(id) {
@@ -669,18 +674,19 @@
         // --- 3. CẤU HÌNH ĐA KHỐI – ĐA MÔN THÔNG MINH ---
         var SNOTE_CURRICULUM_CONFIG = {
             grades: [
-                { id: '6',  label: 'Lớp 6',  level: 'THCS' },
-                { id: '7',  label: 'Lớp 7',  level: 'THCS' },
-                { id: '8',  label: 'Lớp 8',  level: 'THCS' },
-                { id: '9',  label: 'Lớp 9',  level: 'THCS' },
-                { id: '10', label: 'Lớp 10', level: 'THPT' },
-                { id: '11', label: 'Lớp 11', level: 'THPT' },
-                { id: '12', label: 'Lớp 12', level: 'THPT' }
+                { id: '6',    label: 'Lớp 6',               level: 'THCS' },
+                { id: '7',    label: 'Lớp 7',               level: 'THCS' },
+                { id: '8',    label: 'Lớp 8',               level: 'THCS' },
+                { id: '9',    label: 'Lớp 9',               level: 'THCS' },
+                { id: '10',   label: 'Lớp 10',              level: 'THPT' },
+                { id: '11',   label: 'Lớp 11',              level: 'THPT' },
+                { id: '12',   label: 'Lớp 12',              level: 'THPT' },
+                { id: 'BASE', label: 'Lấy gốc / Tham khảo', level: 'BASE' }
             ],
             subjects: {
-                MATH: { name: 'Toán học',           folder: 'toan', varPrefix: 'TOAN', levels: ['THCS', 'THPT'], maxChapter: 10 },
-                LIT:  { name: 'Ngữ văn',            folder: 'van',  varPrefix: 'VAN',  levels: ['THCS', 'THPT'], maxChapter: 10 },
-                ENG:  { name: 'Tiếng Anh',          folder: 'anh',  varPrefix: 'ANH',  levels: ['THCS', 'THPT'], maxChapter: 12 },
+                MATH: { name: 'Toán học',           folder: 'toan', varPrefix: 'TOAN', levels: ['THCS', 'THPT', 'BASE'], maxChapter: 10 },
+                LIT:  { name: 'Ngữ văn',            folder: 'van',  varPrefix: 'VAN',  levels: ['THCS', 'THPT', 'BASE'], maxChapter: 10 },
+                ENG:  { name: 'Tiếng Anh',          folder: 'anh',  varPrefix: 'ANH',  levels: ['THCS', 'THPT', 'BASE'], maxChapter: 12 },
                 SCI:  { name: 'Khoa học tự nhiên',  folder: 'khtn', varPrefix: 'KHTN', levels: ['THCS'],         maxChapter: 10 },
                 PHY:  { name: 'Vật lí',             folder: 'ly',   varPrefix: 'LY',   levels: ['THCS', 'THPT'], maxChapter: 9  },
                 CHEM: { name: 'Hóa học',            folder: 'hoa',  varPrefix: 'HOA',  levels: ['THPT'],         maxChapter: 9  },
@@ -820,7 +826,10 @@
             getStatusDotHTML: function(lessonId) {
                 var rec = this.getRecord(lessonId);
                 if (!rec || !rec.status) return '';
-                if (rec.status === 'red') return '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0 mr-1.5" title="Chưa nắm được"></span>';
+                if (rec.status === 'red') {
+                    var revTag = rec.mustReview ? '<span class="px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-extrabold mr-1 shrink-0">Học lại</span>' : '';
+                    return '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0 mr-1.5" title="Chưa nắm được"></span>' + revTag;
+                }
                 if (rec.status === 'yellow') return '<span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 mr-1.5" title="Hay sai / Tạm"></span>';
                 if (rec.status === 'green') return '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 mr-1.5" title="Đã nắm vững"></span>';
                 return '';
@@ -865,6 +874,16 @@
                 var curNote = noteEl ? noteEl.value.trim() : (existing.note || '');
                 var nextStatus = (existing.status === status) ? '' : status;
 
+                // Chống tự chấm Xanh ảo khi chưa làm bài hoặc điểm bài tập < 80%
+                if (nextStatus === 'green') {
+                    var hasPassScore = (typeof existing.autoScore === 'number' && existing.autoScore >= 80);
+                    if (!hasPassScore) {
+                        showToast('Cần đạt tối thiểu 80% bài tập của bài này để xác nhận "Đã nắm vững"!', 'info');
+                        switchTab('exam');
+                        return;
+                    }
+                }
+
                 if (!nextStatus && !curNote) {
                     this.persistRecord(currentLessonId, null);
                 } else {
@@ -875,6 +894,10 @@
                         grade: String(lessonData.grade || document.getElementById('filter-grade').value),
                         subject: String(lessonData.subject || document.getElementById('filter-subject').value),
                         status: nextStatus,
+                        source: 'manual',
+                        autoScore: (typeof existing.autoScore === 'number') ? existing.autoScore : null,
+                        mustReview: (nextStatus === 'red'),
+                        lastEvidence: existing.lastEvidence || '',
                         note: curNote,
                         updatedAt: Date.now()
                     };
@@ -884,6 +907,44 @@
                 this.renderForLesson(currentLessonId);
                 this.flashSavedBadge();
                 applyFilter(true);
+            },
+
+            applyAutoAssessment: function(pct, evidenceText) {
+                if (!currentLessonId) return;
+                var scorePct = Math.max(0, Math.min(100, Math.round(pct)));
+                var autoStatus = scorePct >= 80 ? 'green' : (scorePct >= 50 ? 'yellow' : 'red');
+                var lessonData = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                var existing = this.getRecord(currentLessonId) || {};
+                var noteEl = document.getElementById('sa-note-input');
+                var curNote = noteEl ? noteEl.value.trim() : (existing.note || '');
+
+                var rec = {
+                    lessonId: currentLessonId,
+                    title: lessonData.title || '',
+                    chapter: lessonData.chapter || '',
+                    grade: String(lessonData.grade || document.getElementById('filter-grade').value),
+                    subject: String(lessonData.subject || document.getElementById('filter-subject').value),
+                    status: autoStatus,
+                    source: 'auto',
+                    autoScore: scorePct,
+                    mustReview: (autoStatus === 'red'),
+                    lastEvidence: evidenceText || ('Đạt ' + scorePct + '%'),
+                    note: curNote,
+                    updatedAt: Date.now()
+                };
+
+                this.persistRecord(currentLessonId, rec);
+                this.renderForLesson(currentLessonId);
+                this.flashSavedBadge();
+                applyFilter(true);
+
+                if (autoStatus === 'green') {
+                    showToast('🟢 Xuất sắc (' + scorePct + '%)! Hệ thống đã xác nhận Đã nắm vững bài này.', 'success');
+                } else if (autoStatus === 'yellow') {
+                    showToast('🟡 Đạt ' + scorePct + '% — Hệ thống xếp mức Hay sai / Tạm. Hãy xem lại Bí kíp nhé!', 'info');
+                } else {
+                    showToast('🔴 Đạt ' + scorePct + '% (< 50%) — Hệ thống yêu cầu học lại bài này!', 'error');
+                }
             },
 
             saveNote: function(showNotify) {
@@ -955,6 +1016,9 @@
                 if (noteEl && document.activeElement !== noteEl) {
                     noteEl.value = note;
                 }
+                if (typeof SnoteMasteryTracker !== 'undefined') {
+                    SnoteMasteryTracker.renderReviewBanner(lessonId);
+                }
             },
 
             setFilter: function(mode) {
@@ -989,6 +1053,258 @@
                 if (eRed) eRed.innerText = cntRed;
                 if (eYel) eYel.innerText = cntYellow;
                 if (eGrn) eGrn.innerText = cntGreen;
+            }
+        };
+        // --- 4A2. BỘ THEO DÕI BÀI TẬP & TỰ ĐỘNG ĐÁNH GIÁ MỨC ĐỘ HIỂU BÀI (iOS 12 SAFE) ---
+        var SnoteMasteryTracker = {
+            quizSession: { lessonId: '', answered: 0, correct: 0 },
+
+            resetQuizSession: function(lessonId) {
+                this.quizSession = { lessonId: lessonId || '', answered: 0, correct: 0 };
+            },
+
+            recordQuizAnswer: function(isCorrect) {
+                if (!currentLessonId) return;
+                if (this.quizSession.lessonId !== currentLessonId) {
+                    this.resetQuizSession(currentLessonId);
+                }
+                this.quizSession.answered++;
+                if (isCorrect) this.quizSession.correct++;
+
+                var activePane = document.getElementById('pane-' + activeTab);
+                var totalQuizInPane = activePane ? activePane.querySelectorAll('[id^="quiz-auto-quiz-"]').length : 0;
+                var minRequired = totalQuizInPane > 0 ? Math.min(3, totalQuizInPane) : 3;
+
+                if (this.quizSession.answered >= minRequired) {
+                    var pct = (this.quizSession.correct / this.quizSession.answered) * 100;
+                    var ev = 'Trắc nghiệm nhanh: ' + this.quizSession.correct + '/' + this.quizSession.answered + ' câu (' + Math.round(pct) + '%)';
+                    SelfAssessmentEngine.applyAutoAssessment(pct, ev);
+                }
+            },
+
+            recordMockExam: function(score10, correctCount, totalCount) {
+                if (!currentLessonId || !totalCount) return;
+                var pct = (score10 / 10) * 100;
+                var ev = 'Thi thử: ' + score10.toFixed(1) + '/10 (' + correctCount + '/' + totalCount + ' câu)';
+                SelfAssessmentEngine.applyAutoAssessment(pct, ev);
+            },
+
+            recordEssayGrade: function(score10) {
+                if (!currentLessonId || isNaN(score10)) return;
+                var pct = (score10 / 10) * 100;
+                var ev = 'AI chấm tự luận: ' + score10.toFixed(1) + '/10';
+                SelfAssessmentEngine.applyAutoAssessment(pct, ev);
+            },
+
+            renderReviewBanner: function(lessonId) {
+                var box = document.getElementById('snote-review-banner');
+                if (!box) return;
+                var rec = SelfAssessmentEngine.getRecord(lessonId);
+                if (!rec || (!rec.mustReview && rec.status !== 'red')) {
+                    box.classList.add('hidden');
+                    box.innerHTML = '';
+                    return;
+                }
+
+                var evText = rec.lastEvidence
+                    ? ('Kết quả gần nhất: <b>' + escapeHTMLSafe(rec.lastEvidence) + '</b>. ')
+                    : '';
+
+                box.classList.remove('hidden');
+                box.innerHTML =
+                    '<div class="flex flex-col sm:flex-row sm:items-center justify-between">' +
+                        '<div class="mb-2.5 sm:mb-0 sm:mr-3">' +
+                            '<p class="text-xs font-extrabold uppercase tracking-wider text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1.5"></i>Yêu cầu học lại bài này</p>' +
+                            '<p class="text-xs text-slate-700 mt-1 leading-relaxed">' + evText + 'Hãy ôn kỹ lại phần <b>Lý thuyết</b> rồi làm lại bài tập đạt <b>&ge; 80%</b> để gỡ cảnh báo.</p>' +
+                        '</div>' +
+                        '<div class="flex flex-wrap items-center shrink-0">' +
+                            '<button type="button" onclick="SnoteMasteryTracker.goReviewTheory()" class="mr-1.5 mb-1 sm:mb-0 px-3 py-1.5 rounded-xl bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs font-bold transition"><i class="fa-solid fa-book-open mr-1"></i>Ôn Lý thuyết</button>' +
+                            '<button type="button" onclick="SnoteMasteryTracker.goVerifyQuiz()" class="mb-1 sm:mb-0 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition"><i class="fa-solid fa-rotate-right mr-1"></i>Làm lại kiểm chứng</button>' +
+                        '</div>' +
+                    '</div>';
+            },
+
+            goReviewTheory: function() {
+                switchTab('theory');
+                var area = document.getElementById('main-scroll-area');
+                if (area) area.scrollTop = 0;
+            },
+
+            goVerifyQuiz: function() {
+                this.resetQuizSession(currentLessonId);
+                switchTab('exam');
+                if (SnoteAIEngine.activeSlotByTab.exam === 'exam_quiz_ai') {
+                    SnoteAIEngine.selectTabSlot('exam', 'exam_quiz_ai', false);
+                }
+            }
+        };
+        // --- 4A3. ĐỘNG CƠ ĐỀ TỔNG ÔN CHƯƠNG (CHAPTER MASTERY TEST - iOS 12 SAFE) ---
+        var SnoteChapterExam = {
+            chaptersMap: {},
+            isGenerating: false,
+
+            extractQuizBlocks: function(rawText) {
+                var blocks = [];
+                if (!rawText) return blocks;
+                var regex = /\[QUIZ\][\s\S]*?\[\/QUIZ\]/g;
+                var m;
+                while ((m = regex.exec(String(rawText))) !== null) {
+                    blocks.push(m[0]);
+                }
+                return blocks;
+            },
+
+            shuffleArray: function(arr) {
+                var a = arr.slice();
+                for (var i = a.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1));
+                    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+                }
+                return a;
+            },
+
+            startForChapter: async function(chapKey) {
+                if (this.isGenerating) return;
+                var info = this.chaptersMap[chapKey];
+                if (!info || !info.lessonIds || info.lessonIds.length === 0) {
+                    showToast('Không tìm thấy danh sách bài học của chương này!', 'error');
+                    return;
+                }
+
+                this.isGenerating = true;
+                showToast('⏳ Đang gom câu hỏi Tổng ôn cho ' + info.chapTitle + '...', 'info');
+
+                try {
+                    var allBlocks = [];
+                    var seenSig = {};
+                    var self = this;
+
+                    var addBlocks = function(text) {
+                        var found = self.extractQuizBlocks(text);
+                        found.forEach(function(blk) {
+                            var sig = blk.replace(/\s+/g, ' ').trim().slice(0, 90);
+                            if (!seenSig[sig]) {
+                                seenSig[sig] = true;
+                                allBlocks.push(blk);
+                            }
+                        });
+                    };
+
+                    // 1. Quét [QUIZ] từ dữ liệu Local của tất cả bài trong chương
+                    info.lessonIds.forEach(function(lid) {
+                        var item = window.MASTER_DB_GLOBAL[lid];
+                        if (item) {
+                            addBlocks(item.theory);
+                            addBlocks(item.tips);
+                            addBlocks(item.practice);
+                        }
+                    });
+
+                    // 2. Quét [QUIZ] từ kho AI Cache (snote_ai_cache) của từng bài trong chương
+                    if (typeof SnoteAIEngine !== 'undefined') {
+                        var cachePromises = info.lessonIds.map(function(lid) {
+                            return SnoteAIEngine.getCacheFromFirebase(lid, 'exam_quiz_ai');
+                        });
+                        var cachedArr = await Promise.all(cachePromises);
+                        cachedArr.forEach(function(c) {
+                            if (c && c.text) addBlocks(c.text);
+                        });
+                    }
+
+                    // 3. Nếu đã gom được >= 5 câu -> Trộn ngẫu nhiên tối đa 12 câu và mở thi ngay
+                    if (allBlocks.length >= 5) {
+                        var picked = this.shuffleArray(allBlocks).slice(0, 12);
+                        var mins = Math.max(5, Math.min(15, picked.length));
+                        MockExamEngine.currentChapterContext = info;
+                        MockExamEngine.start(mins, 'Tổng ôn: ' + info.chapTitle, picked.join('\n\n'));
+                        return;
+                    }
+
+                    // 4. Nếu chương chưa đủ câu -> Kiểm tra Cache Đề Tổng Ôn Chương chung trên Firebase
+                    var chapCacheId = 'CHAPTER_' + info.grade + '_' + info.subject + '_' + SnoteAIEngine.safeKey(info.chapTitle).slice(0, 45);
+                    var chapCached = await SnoteAIEngine.getCacheFromFirebase(chapCacheId, 'chapter_mastery_quiz');
+                    if (chapCached && chapCached.text) {
+                        addBlocks(chapCached.text);
+                    }
+
+                    if (allBlocks.length >= 5) {
+                        var picked2 = this.shuffleArray(allBlocks).slice(0, 12);
+                        var mins2 = Math.max(5, Math.min(15, picked2.length));
+                        MockExamEngine.currentChapterContext = info;
+                        MockExamEngine.start(mins2, 'Tổng ôn: ' + info.chapTitle, picked2.join('\n\n'));
+                        return;
+                    }
+
+                    // 5. Gọi Hybrid AI sinh trọn bộ 10 câu Tổng ôn Chương chuẩn SGK & lưu vào kho chung
+                    showToast('🤖 Đang nhờ AI biên soạn 10 câu Tổng ôn chuẩn SGK cho chương này...', 'info');
+                    var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[info.subject];
+                    var subjName = subjMeta ? subjMeta.name : info.subject;
+                    var lessonTitles = info.lessonIds.map(function(lid) {
+                        var d = window.MASTER_DB_GLOBAL[lid];
+                        return d ? d.title : lid;
+                    }).slice(0, 10).join('; ');
+
+                    var sysPrompt =
+                        'Bạn là chuyên gia khảo thí chuẩn SGK Kết nối tri thức với cuộc sống (GDPT 2018 - 2026–2027). ' +
+                        'Mọi công thức Toán/Lí/Hóa viết bằng LaTeX ($...$). Danh pháp IUPAC chuẩn mới. ' +
+                        'Mỗi câu BẮT BUỘC bọc trong [QUIZ]...[/QUIZ], đủ 4 dòng [A], [B], [C], [D] và gắn dấu * vào ĐÚNG 1 đáp án đúng (VD: [*B]).';
+
+                    var userPrompt =
+                        'Hãy biên soạn ĐÚNG 10 CÂU TRẮC NGHIỆM TỔNG ÔN CHƯƠNG phủ đều các bài sau:\n' +
+                        '- Môn: ' + subjName + ' Lớp ' + info.grade + '\n' +
+                        '- Chương: ' + info.chapTitle + '\n' +
+                        '- Danh sách bài: ' + lessonTitles + '\n' +
+                        'Mức độ: 4 Nhận biết, 4 Thông hiểu, 2 Vận dụng. Không viết lời chào, chỉ xuất các khối [QUIZ]...[/QUIZ].';
+
+                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt);
+                    var qaRes = SnoteQAValidator.validateContent('exam_quiz_ai', res.text, info.subject);
+                    if (qaRes.passed) {
+                        SnoteAIEngine.saveCacheToFirebase(chapCacheId, 'chapter_mastery_quiz', res.text, res.channel);
+                    }
+                    addBlocks(res.text);
+
+                    if (allBlocks.length === 0) {
+                        showToast('AI chưa tạo được câu hỏi đúng định dạng, bạn bấm thử lại nhé!', 'error');
+                        return;
+                    }
+
+                    var finalPicked = this.shuffleArray(allBlocks).slice(0, 12);
+                    var finalMins = Math.max(5, Math.min(15, finalPicked.length));
+                    MockExamEngine.currentChapterContext = info;
+                    MockExamEngine.start(finalMins, 'Tổng ôn: ' + info.chapTitle, finalPicked.join('\n\n'));
+                } catch (err) {
+                    showToast('Lỗi mở Đề Tổng Ôn Chương: ' + (err && err.message ? err.message : 'Thử lại sau'), 'error');
+                } finally {
+                    this.isGenerating = false;
+                }
+            },
+
+            handleChapterExamResult: function(info, score10, correctCount, totalCount) {
+                var pct = Math.round((score10 / 10) * 100);
+                if (pct >= 80) {
+                    // Đạt >= 80% Tổng ôn Chương -> Gỡ cờ bắt buộc học lại trên các bài Đỏ trong chương
+                    info.lessonIds.forEach(function(lid) {
+                        var rec = SelfAssessmentEngine.getRecord(lid);
+                        if (rec && (rec.status === 'red' || rec.mustReview)) {
+                            var upgraded = Object.assign({}, rec, {
+                                status: 'yellow',
+                                mustReview: false,
+                                source: 'auto',
+                                autoScore: Math.max(rec.autoScore || 0, pct),
+                                lastEvidence: 'Tổng ôn chương: ' + score10.toFixed(1) + '/10 (' + correctCount + '/' + totalCount + ' câu)',
+                                updatedAt: Date.now()
+                            });
+                            SelfAssessmentEngine.persistRecord(lid, upgraded);
+                        }
+                    });
+                    applyFilter(true);
+                    if (currentLessonId) SelfAssessmentEngine.renderForLesson(currentLessonId);
+                    showToast('🏆 Tuyệt vời (' + score10.toFixed(1) + '/10)! Bạn đã vượt qua Đề Tổng Ôn ' + info.chapTitle + ' và gỡ cảnh báo học lại!', 'success');
+                } else if (pct >= 50) {
+                    showToast('🟡 Tổng ôn ' + info.chapTitle + ': ' + score10.toFixed(1) + '/10 (' + pct + '%). Hãy xem lại các câu sai để đạt ≥ 80% nhé!', 'info');
+                } else {
+                    showToast('🔴 Tổng ôn ' + info.chapTitle + ': ' + score10.toFixed(1) + '/10 (< 50%). Bạn cần ôn kỹ lại lý thuyết các bài trong chương này!', 'error');
+                }
             }
         };
         // --- 4B. BỘ KIỂM ĐỊNH CHẤT LƯỢNG HỌC LIỆU TỰ ĐỘNG (QA GATE - CHUẨN KNTT 2026-2027) ---
@@ -1470,6 +1786,9 @@
                         (gyM ? '<div><b class="text-blue-700">💡 Gợi ý trình bày:</b> ' + renderMarkdownSafe(gyM[1].trim()) + '</div>' : '');
 
                     renderKaTeX(fb);
+                    if (!isNaN(scoreNum) && typeof SnoteMasteryTracker !== 'undefined') {
+                        SnoteMasteryTracker.recordEssayGrade(scoreNum);
+                    } 
                 } catch (err) {
                     fb.className = 'mt-2 p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold';
                     fb.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>' + escapeHTMLSafe(err.message || 'Không thể kết nối AI lúc này.');
@@ -1624,6 +1943,54 @@
                 var subjName = data.subjectName || (subjMeta ? subjMeta.name : 'Môn học');
                 var chapter = data.chapter || '';
                 var title = data.title || 'Bài học';
+                // Rẽ nhánh Prompt chuyên biệt cho Khối Lấy gốc / Tài liệu tham khảo (không ảnh hưởng SGK 6-12)
+                if (String(grade) === 'BASE') {
+                    var baseRules =
+                        'QUY TẮC BIÊN SOẠN LẤY GỐC & BỔ TRỢ:\n' +
+                        '1. Trình bày cực kỳ dễ hiểu, trực quan, dành cho học sinh mất gốc hoặc cần củng cố nền tảng từ đầu.\n' +
+                        '2. Với môn Tiếng Anh: BẮT BUỘC có bảng Từ vựng kèm Phiên âm IPA chuẩn Cambridge/Oxford, nghĩa tiếng Việt, công thức ngữ pháp đóng khung và ví dụ song ngữ Anh–Việt.\n' +
+                        '3. Với các môn tự nhiên: Dùng LaTeX ($...$ hoặc $$...$$) chuẩn xác, không lồng dấu $ trong $.\n' +
+                        '4. Đi thẳng vào nội dung, không viết lời chào xã giao.';
+                    var baseHeader = '> 📌 **Chuyên đề Lấy gốc / Tham khảo:** ' + subjName + ' | **' + chapter + ' — ' + title + '**\n\n';
+
+                    if (slot === 'theory_summary') {
+                        return {
+                            sys: baseRules,
+                            prompt: baseHeader + 'Hãy viết bản **TÓM TẮT SIÊU TỐC (3 PHÚT)** cho bài: "' + title + '" (' + subjName + ').\nGồm đúng 3 mục ngắn gọn (~180 chữ):\n1. **Bảng từ khóa / Từ vựng cốt lõi (kèm IPA nếu là Tiếng Anh)**.\n2. **Công thức / Quy tắc ghi nhớ nhanh**.\n3. **2 Ví dụ minh họa song ngữ / áp dụng trực tiếp**.'
+                        };
+                    }
+                    if (slot === 'theory_detail') {
+                        return {
+                            sys: baseRules,
+                            prompt: baseHeader + 'Hãy biên soạn bài học **LẤY GỐC CHI TIẾT** cho bài: "' + title + '" (' + subjName + ').\nCấu trúc bắt buộc:\n1. **Từ vựng & Phát âm** (kẻ bảng: Từ mới | Phiên âm IPA | Nghĩa tiếng Việt — nếu là Tiếng Anh).\n2. **Kiến thức / Ngữ pháp trọng tâm** (giải thích từng bước từ con số 0, cấu trúc rõ ràng, ví dụ song ngữ).\n3. **Bài tập thực hành nhỏ (Quiz 4 câu)** để kiểm tra ngay mức độ hiểu bài (bọc đáp án trong `[GIAI]...[/GIAI]`).'
+                        };
+                    }
+                    if (slot === 'theory_advanced') {
+                        return {
+                            sys: baseRules,
+                            prompt: baseHeader + 'Hãy biên soạn phần **MỞ RỘNG & ỨNG DỤNG THỰC TẾ** cho bài: "' + title + '" (' + subjName + ').\nGồm:\n1. **Các trường hợp đặc biệt / Ngoại lệ hay gặp trong đề thi**.\n2. **Mẫu câu giao tiếp / Ứng dụng thực tế** (kèm dịch nghĩa).\n3. **2 Bài tập vận dụng nâng cấp** (bọc lời giải chi tiết trong `[GIAI]...[/GIAI]`).'
+                        };
+                    }
+                    if (slot === 'tips_ai') {
+                        return {
+                            sys: baseRules,
+                            prompt: baseHeader + 'Hãy tổng hợp **BÍ KÍP & 3 LỖI SAI KINH ĐIỂN** người mất gốc hay mắc ở bài: "' + title + '" (' + subjName + ').\nKẻ bảng đối chiếu *Câu/Cách làm sai hay gặp* vs *Cách sửa chuẩn*, kèm mẹo ghi nhớ nhanh.'
+                        };
+                    }
+                    if (slot === 'practice_ai') {
+                        return {
+                            sys: baseRules,
+                            prompt: baseHeader + 'Hãy tạo **5 BÀI TẬP THỰC HÀNH LẤY GỐC** (từ cơ bản đến thông hiểu: chia động từ, điền từ, viết lại câu hoặc tính toán cơ bản) cho bài: "' + title + '" (' + subjName + ').\nBọc đáp án và giải thích chi tiết từng câu trong cặp thẻ `[GIAI]...[/GIAI]`.'
+                        };
+                    }
+                    if (slot === 'exam_quiz_ai') {
+                        return {
+                            sys: baseRules,
+                            prompt: 'Hãy biên soạn **5 CÂU TRẮC NGHIỆM 4 LỰA CHỌN** kiểm tra nhanh bài lấy gốc: "' + title + '" (' + subjName + ').\nBọc mỗi câu trong `[QUIZ]...[/QUIZ]` (đủ `[A]`, `[B]`, `[C]`, `[D]` và gắn dấu `*` vào ĐÚNG 1 đáp án đúng như `[*B]`), ngay dưới là `[GIAI]...[/GIAI]` giải thích ngắn gọn vì sao chọn đáp án đó.'
+                        };
+                    }
+                    return { sys: baseRules, prompt: baseHeader + 'Giảng giải dễ hiểu cho người mất gốc bài: ' + title };
+                }
 
                 var textbookName = (subjCode === 'ENG')
                     ? 'SGK Tiếng Anh Global Success (NXB Giáo dục Việt Nam - Bộ thống nhất toàn quốc 2026–2027)'
@@ -2064,7 +2431,7 @@
                                     subjectName: subjName,
                                     chapter: chapName,
                                     title: lessonTitle,
-                                    breadcrumbs: ['Lớp ' + gStr, subjName, chapName],
+                                    breadcrumbs: [getGradeMeta(gStr).label, subjName, chapName],
                                     _isCatalogSkeleton: true,
                                     theory: "",
                                     tips: "",
@@ -2089,7 +2456,7 @@
                             subjectName: item.subjectName || item.subject,
                             chapter: item.chapter || "Chuyên đề mở rộng",
                             title: item.title,
-                            breadcrumbs: ['Lớp ' + item.grade, item.subjectName || item.subject, item.chapter || "Chuyên đề mở rộng"],
+                            breadcrumbs: [getGradeMeta(item.grade).label, item.subjectName || item.subject, item.chapter || "Chuyên đề mở rộng"],
                             _isCatalogSkeleton: true,
                             _isCustomTopic: true,
                             theory: "",
@@ -2289,8 +2656,16 @@
                 var targetSubj = '';
                 var saRec = SelfAssessmentEngine.getRecord(jumpId);
                 if (saRec) {
-                    targetGrade = String(saRec.grade || '').replace(/\D/g, '');
+                    var rawG = String(saRec.grade || '').trim().toUpperCase();
+                    targetGrade = (rawG === 'BASE') ? 'BASE' : rawG.replace(/\D/g, '');
                     targetSubj = String(saRec.subject || '').trim().toUpperCase();
+                }
+                if (!targetGrade || !targetSubj) {
+                    var m = String(jumpId).match(/^([A-Z]+?)(BASE|\d+)/i);
+                    if (m) {
+                        if (!targetSubj) targetSubj = m[1].toUpperCase();
+                        if (!targetGrade) targetGrade = m[2].toUpperCase();
+                    }
                 }
                 if (!targetGrade || !targetSubj) {
                     var m = String(jumpId).match(/^([A-Z]+)(\d+)/i);
@@ -2369,10 +2744,70 @@
 
             var html = '';
             window.SNOTE_ORDERED_LESSONS = [];
+            if (typeof SnoteChapterExam !== 'undefined') SnoteChapterExam.chaptersMap = {};
+            var chapIdxCounter = 0;
+
             Object.keys(chapters).forEach(function(chapTitle) {
                 var lessons = chapters[chapTitle];
-                lessons.forEach(function(entry) { window.SNOTE_ORDERED_LESSONS.push(entry[0]); });
-                html += '<div class="border border-slate-200 rounded-xl bg-slate-50/60 overflow-hidden shadow-2xs mb-3"><div class="px-3 py-2 bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-between"><span class="truncate pr-1"><i class="fa-solid fa-folder-open text-blue-500 mr-1.5"></i> ' + escapeHTMLSafe(chapTitle) + '</span><span class="text-[10px] bg-white border border-slate-200 px-1.5 py-0.5 rounded text-slate-500 shrink-0">' + lessons.length + ' bài</span></div><div class="p-1 space-y-0.5">';
+                var redCount = 0;
+                var greenCount = 0;
+                var chapLessonIds = [];
+
+                lessons.forEach(function(entry) {
+                    window.SNOTE_ORDERED_LESSONS.push(entry[0]);
+                    chapLessonIds.push(entry[0]);
+                    var r = SelfAssessmentEngine.getRecord(entry[0]);
+                    if (r && (r.status === 'red' || r.mustReview)) redCount++;
+                    if (r && r.status === 'green') greenCount++;
+                });
+
+                var chapKey = 'CH_' + (chapIdxCounter++);
+                if (typeof SnoteChapterExam !== 'undefined') {
+                    SnoteChapterExam.chaptersMap[chapKey] = {
+                        chapTitle: chapTitle,
+                        grade: gradeFilter,
+                        subject: subjectFilter,
+                        lessonIds: chapLessonIds
+                    };
+                }
+
+                var pctDone = lessons.length > 0 ? Math.round((greenCount / lessons.length) * 100) : 0;
+                var needChapReview = (redCount >= 2 || (lessons.length > 0 && (redCount / lessons.length) >= 0.3));
+
+                var chapBoxCls = needChapReview
+                    ? 'border border-rose-300 rounded-xl bg-rose-50/40 overflow-hidden shadow-2xs mb-3'
+                    : (pctDone === 100 && lessons.length > 0
+                        ? 'border border-emerald-300 rounded-xl bg-emerald-50/30 overflow-hidden shadow-2xs mb-3'
+                        : 'border border-slate-200 rounded-xl bg-slate-50/60 overflow-hidden shadow-2xs mb-3');
+
+                var chapHeadCls = needChapReview
+                    ? 'px-3 py-2 bg-rose-100/80 border-b border-rose-200 text-xs font-bold text-rose-800'
+                    : (pctDone === 100 && lessons.length > 0
+                        ? 'px-3 py-2 bg-emerald-100/70 border-b border-emerald-200 text-xs font-bold text-emerald-800'
+                        : 'px-3 py-2 bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-700');
+
+                var barColor = needChapReview ? 'bg-rose-500' : (pctDone === 100 ? 'bg-emerald-500' : 'bg-blue-600');
+                var reviewBtnCls = needChapReview
+                    ? 'px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[9px] font-extrabold shadow-xs transition shrink-0'
+                    : 'px-2 py-0.5 rounded-md bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 text-[9px] font-extrabold transition shrink-0';
+                var reviewBtnLabel = needChapReview ? '🔥 Ôn lại chương' : '🎯 Tổng ôn';
+
+                html +=
+                    '<div class="' + chapBoxCls + '">' +
+                        '<div class="' + chapHeadCls + '">' +
+                            '<div class="flex items-center justify-between">' +
+                                '<span class="truncate pr-2"><i class="fa-solid fa-folder-open ' + (needChapReview ? 'text-rose-500' : (pctDone === 100 ? 'text-emerald-600' : 'text-blue-500')) + ' mr-1.5"></i> ' + escapeHTMLSafe(chapTitle) + '</span>' +
+                                '<button type="button" onclick="SnoteChapterExam.startForChapter(\'' + chapKey + '\')" class="' + reviewBtnCls + '" title="Làm đề tổng hợp trắc nghiệm của toàn bộ chương này">' + reviewBtnLabel + '</button>' +
+                            '</div>' +
+                            '<div class="mt-1.5 flex items-center space-x-2">' +
+                                '<div class="flex-1 h-1.5 bg-white/90 rounded-full overflow-hidden border border-slate-200/80">' +
+                                    '<div class="' + barColor + ' h-full rounded-full transition-all duration-300" style="width: ' + pctDone + '%"></div>' +
+                                '</div>' +
+                                '<span class="text-[9px] font-extrabold ' + (pctDone === 100 ? 'text-emerald-700' : 'text-slate-500') + ' shrink-0">' + greenCount + '/' + lessons.length + ' 🟢 (' + pctDone + '%)</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="p-1 space-y-0.5">';
+
                 html += lessons.map(function(entry) {
                     var id = entry[0];
                     var item = entry[1];
@@ -2441,11 +2876,18 @@
                 var chapterCode = (!isSkeleton && chapterMatch) ? chapterMatch[0] : null;
                 var hasExercises = false;
                 if (chapterCode && window.MASTER_PRACTICE_GLOBAL) {
+                    var unitPrefix = currentLessonId + '-';
+                    var hasUnitSpecific = Object.keys(window.MASTER_PRACTICE_GLOBAL).some(function(k) {
+                        return k.indexOf(unitPrefix) === 0;
+                    });
                     var index = 1;
                     Object.entries(window.MASTER_PRACTICE_GLOBAL).forEach(function(entry) {
                         var pracId = entry[0];
                         var pracData = entry[1];
-                        if (pracId.indexOf(chapterCode) !== -1 && pracId.indexOf(data.subject) === 0) {
+                        var isMatched = hasUnitSpecific
+                            ? (pracId.indexOf(unitPrefix) === 0)
+                            : (pracId.indexOf(chapterCode) !== -1 && pracId.indexOf(data.subject) === 0);
+                        if (isMatched) {
                             hasExercises = true;
                             examHtml += '<div class="exam-card border border-slate-200 rounded-xl overflow-hidden shadow-2xs mb-6 bg-white"><div class="bg-blue-50/60 border-b border-blue-100 p-4"><div class="flex justify-between items-center mb-2"><span class="text-xs uppercase tracking-widest font-extrabold text-blue-700">Câu ' + index + ': ' + escapeHTMLSafe(pracData.topic) + '</span><span class="text-[9px] md:text-[10px] bg-white px-2 py-0.5 rounded text-blue-700 border border-blue-200 font-bold shadow-xs">' + escapeHTMLSafe(pracData.level) + '</span></div><div class="text-[15px] md:text-base font-medium leading-relaxed markdown-body text-slate-800">' + renderMarkdownSafe(pracData.question) + '</div></div><div class="bg-amber-50/60 border-b border-amber-100 p-3 text-xs md:text-sm text-slate-700 flex space-x-2 items-start"><i class="fa-solid fa-lightbulb text-amber-500 mt-1 shrink-0"></i><div><span class="font-bold text-amber-700">Gợi ý:</span> ' + renderMarkdownSafe(pracData.hint) + '</div></div><div class="p-4 md:p-5 bg-white relative"><div class="flex flex-wrap btn-action"><button onclick="toggleSolution(\'' + pracId + '\')" id="btn-' + pracId + '" class="mr-2 mb-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold shadow-2xs transition flex items-center space-x-2"><i class="fa-solid fa-eye text-emerald-600"></i> Xem lời giải</button><button onclick="askAITutor(this)" class="mr-2 mb-2 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 px-4 py-1.5 rounded-lg text-xs md:text-sm font-semibold shadow-2xs transition flex items-center space-x-2"><i class="fa-solid fa-robot text-indigo-500"></i> Hỏi AI</button></div><div id="sol-' + pracId + '" class="hidden mt-4 pt-4 border-t border-slate-100 markdown-body">' + renderMarkdownSafe(pracData.solution) + '</div></div></div>';
                             index++;
@@ -2515,7 +2957,7 @@
             badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] md:text-xs font-bold mb-2 ' + (data.badgeClass || 'bg-blue-100 text-blue-700');
             var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[data.subject];
             var subjLabel = data.subjectName || (subjMeta ? subjMeta.name : data.subject);
-            badge.innerText = subjLabel + ' - Lớp ' + data.grade;
+            badge.innerText = subjLabel + ' - ' + getGradeMeta(data.grade).label;
 
             document.getElementById('lesson-breadcrumbs').innerHTML = (data.breadcrumbs || [data.chapter, data.title]).join(' <i class="fa-solid fa-chevron-right text-[8px] mx-1 text-slate-300"></i> ');
 
@@ -2559,6 +3001,7 @@
             timeLeft: 0,
             timerInterval: null,
             isSubmitted: false,
+            currentChapterContext: null,
 
             parseQuizzesFromText: function(rawText) {
                 var quizzes = [];
@@ -2674,6 +3117,11 @@
                 });
 
                 var score = (correctCount / this.questions.length) * 10;
+                if (this.currentChapterContext && typeof SnoteChapterExam !== 'undefined') {
+                    SnoteChapterExam.handleChapterExamResult(this.currentChapterContext, score, correctCount, this.questions.length);
+                } else if (typeof SnoteMasteryTracker !== 'undefined') {
+                    SnoteMasteryTracker.recordMockExam(score, correctCount, this.questions.length);
+                }
                 
                 document.getElementById('se-score').innerText = score.toFixed(1);
                 document.getElementById('se-correct-count').innerText = correctCount;
@@ -2710,6 +3158,7 @@
 
             exit: function() {
                 clearInterval(this.timerInterval);
+                this.currentChapterContext = null;
                 document.getElementById('snote-exam-overlay').classList.add('hidden');
                 document.getElementById('snote-exam-overlay').classList.remove('flex');
             }
@@ -2900,6 +3349,12 @@
                             activity: "Đang xem Sổ tay S-Note",
                             score: 0
                         });
+                        if (window._snotePresenceBeat) clearInterval(window._snotePresenceBeat);
+                        window._snotePresenceBeat = setInterval(function() {
+                            if (mySnotePresence) {
+                                try { mySnotePresence.update({ onlineAt: firebase.database.ServerValue.TIMESTAMP }); } catch(e) {}
+                            }
+                        }, 60000);
                     }
                 });
 
