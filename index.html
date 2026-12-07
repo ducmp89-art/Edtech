@@ -89,8 +89,6 @@
             transition: opacity 0.35s ease;
         }
 
-        .hidden { display: none !important; }
-
         /* Nền lưới công nghệ Deep Obsidian */
         .bg-grid-obsidian {
             background-size: 44px 44px;
@@ -190,6 +188,11 @@
         }
         .shortcut-grid-wrap { display: flex; flex-wrap: wrap; margin: -5px; }
         .shortcut-grid-item { width: 33.3333%; padding: 5px; }
+        .honor-grid-wrap { display: flex; flex-wrap: wrap; margin: -4px; }
+        .honor-grid-item { width: 33.3333%; padding: 4px; }
+        @media (max-width: 520px) {
+            .honor-grid-item { width: 100%; }
+        }
     </style>
 </head>
 <body class="relative bg-slate-950 text-white">
@@ -283,7 +286,7 @@
     <!-- ========================================================= -->
     <!-- TẦNG 3: HERO SPLIT-VIEW (BENTO TRÁI + SMART AUTH PHẢI)    -->
     <!-- ========================================================= -->
-    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex items-center">
+    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center">
         <div class="w-full flex flex-col lg:flex-row items-stretch lg:items-center">
 
             <!-- CỘT PHẢI (TRÊN MOBILE ĐẨY LÊN ĐẦU): SMART AUTH CARD -->
@@ -294,23 +297,46 @@
 
                     <!-- TRẠNG THÁI 1: CHÀO MỪNG HỌC SINH QUAY LẠI (RETURNING) -->
                     <div id="view-returning" class="hidden">
-                        <div class="flex items-center justify-between mb-5">
+                        <div class="flex items-center justify-between mb-3.5">
                             <span class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-extrabold uppercase tracking-wider">
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                                <span>Phiên đăng nhập đã lưu</span>
+                                <span>Phiên đã lưu</span>
                             </span>
-                            <button onclick="Portal.switchToAuthForm()" class="text-xs font-bold text-slate-400 hover:text-white underline transition">Đổi tài khoản</button>
+                            <div class="flex items-center space-x-3">
+                                <button type="button" onclick="Portal.switchToAuthForm('login')" class="text-xs font-bold text-slate-400 hover:text-white underline transition">Đổi TK</button>
+                                <button type="button" onclick="Portal.logoutCurrentSession()" class="text-xs font-bold text-rose-400 hover:text-white transition">Đăng xuất</button>
+                            </div>
                         </div>
 
-                        <div class="flex items-center space-x-4 p-4 rounded-2xl bg-slate-900/80 border border-slate-800 mb-5">
+                        <!-- CHUYỂN NHANH TÀI KHOẢN TRÊN MÁY DÙNG CHUNG -->
+                        <div id="recent-accounts-bar" class="hidden mb-3 flex flex-wrap items-center"></div>
+
+                        <div class="flex items-center space-x-4 p-4 rounded-2xl bg-slate-900/80 border border-slate-800 mb-3">
                             <div id="ret-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center text-white text-xl font-black shadow-lg shrink-0">HS</div>
                             <div class="min-w-0 flex-1">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Chào mừng trở lại</p>
+                                <p id="ret-greeting" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Chào mừng trở lại</p>
                                 <h2 id="ret-name" class="text-lg font-black text-white truncate">Học Sinh</h2>
                                 <div class="flex items-center space-x-2 mt-1">
                                     <span id="ret-class" class="px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[11px] font-bold">Lớp --</span>
                                     <span id="ret-coins" class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-400 text-[11px] font-bold">0 Vàng</span>
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- CHÂM NGÔN ĐỘNG LỰC NGẪU NHIÊN -->
+                        <div id="daily-quote-box" class="mb-3 px-3.5 py-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-start justify-between">
+                            <p id="daily-quote-text" class="text-xs text-slate-200 italic leading-relaxed pr-2">✨ "Mỗi ngày tiến bộ 1%, sau một năm bạn sẽ mạnh gấp 37 lần."</p>
+                            <button type="button" onclick="Portal.nextQuote()" title="Xem câu truyền cảm hứng khác" class="shrink-0 w-6 h-6 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-indigo-500/30 text-indigo-400 hover:text-white text-xs font-bold flex items-center justify-center transition">↻</button>
+                        </div>
+
+                        <!-- BẢNG TIN CÁ NHÂN: HÔM NAY CẦN LÀM GÌ? -->
+                        <div id="daily-briefing-box" class="mb-4 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-black uppercase tracking-wider text-slate-300">📋 Hôm nay cần làm gì?</span>
+                                <span id="briefing-sync-tag" class="text-[11px] font-bold text-slate-500">Đang đồng bộ...</span>
+                            </div>
+                            <div id="daily-briefing-list" class="space-y-1.5 text-xs text-slate-400">
+                                <div class="py-1.5 text-[11px] text-slate-500">⏳ Đang kiểm tra nhiệm vụ học tập của bạn...</div>
                             </div>
                         </div>
 
@@ -393,12 +419,16 @@
 
                         <!-- FORM ĐĂNG NHẬP -->
                         <div id="form-login" class="space-y-4">
+                            <div id="login-recent-accounts" class="hidden"></div>
                             <div>
                                 <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Tài Khoản (SĐT / Mã HS)</label>
                                 <input type="text" id="log-username" autocomplete="username" placeholder="Ví dụ: 0987654321" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-4 py-3 outline-none focus:border-emerald-500 transition font-semibold" onkeypress="if(event.key === 'Enter') document.getElementById('log-password').focus()">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest mb-1.5 ml-1">Mật khẩu</label>
+                                <div class="flex items-center justify-between mb-1.5 mx-1">
+                                    <label class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-widest">Mật khẩu</label>
+                                    <button type="button" onclick="Portal.forgotPasswordHelp()" class="text-[11px] font-bold text-blue-400 hover:text-white transition">Quên mật khẩu?</button>
+                                </div>
                                 <div class="relative">
                                     <input type="password" id="log-password" autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl pl-4 pr-11 py-3 outline-none focus:border-emerald-500 transition font-semibold" onkeypress="if(event.key === 'Enter') AuthEngine.login()">
                                     <button type="button" onclick="Portal.togglePassword('log-password', this)" aria-label="Hiện mật khẩu" class="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-white p-1 focus:outline-none">
@@ -453,74 +483,86 @@
 
             <!-- CỘT TRÁI (TRÊN MOBILE XẾP DƯỚI): ĐỊNH VỊ & BENTO 4 PHÂN HỆ -->
             <div class="w-full lg:w-7/12 order-2 lg:order-1 lg:pr-6">
-                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[11px] font-extrabold uppercase tracking-wider mb-4">
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[11px] font-extrabold uppercase tracking-wider mb-3">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
                     <span>Hệ sinh thái khảo thí đám mây • Khối 6 – 12</span>
                 </div>
 
-                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black leading-tight tracking-tight mb-4">
+                <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black leading-tight tracking-tight mb-3">
                     <span class="gradient-hero-text">Khảo Thí Chuẩn Mực.</span><br>
                     <span class="gradient-accent-text">Bứt Phá Năng Lực AI.</span>
                 </h1>
 
-                <p class="text-slate-400 text-sm sm:text-base leading-relaxed max-w-xl mb-6 font-medium">
+                <p class="text-slate-400 text-sm leading-relaxed max-w-xl mb-4 font-medium">
                     Nền tảng thi trực tuyến chuẩn cấu trúc Bộ GD&amp;ĐT 2025+, tích hợp Sổ tay lý thuyết S-Note AI, luyện tập đối kháng và chẩn đoán lỗ hổng kiến thức theo thời gian thực.
                 </p>
+
+                <!-- BẢNG VÀNG THI ĐUA TOP 3 GẦN ĐÂY -->
+                <div id="portal-honor-board" class="hidden mb-4 p-3 rounded-2xl bento-card">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-sm">🏆</span>
+                            <span class="text-xs font-black uppercase tracking-wider text-amber-400">Bảng Vàng Thi Đua Gần Đây</span>
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-400">Top 3 điểm cao nhất</span>
+                    </div>
+                    <div id="portal-honor-list" class="honor-grid-wrap"></div>
+                </div>
 
                 <!-- Lưới 4 thẻ Bento (2x2) -->
                 <div class="bento-grid-wrap">
                     <!-- Bento 1: Live Arena -->
                     <div class="bento-grid-item">
-                        <div onclick="Portal.handleBentoClick('arena.html')" class="bento-card rounded-2xl p-4 cursor-pointer h-full">
-                            <div class="flex items-center justify-between mb-2.5">
-                                <div class="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                        <div onclick="Portal.handleBentoClick('arena.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
                                 </div>
-                                <span class="text-[11px] font-bold text-emerald-400 uppercase">BGD 2025+</span>
+                                <span id="bento-badge-arena" class="text-[11px] font-bold text-emerald-400 uppercase">BGD 2025+</span>
                             </div>
-                            <h3 class="text-sm font-extrabold text-white mb-1">Phòng Thi Live Arena</h3>
+                            <h3 class="text-sm font-extrabold text-white mb-0.5">Phòng Thi Live Arena</h3>
                             <p class="text-xs text-slate-400 leading-relaxed">4 dạng câu hỏi, Phòng Nghe – Nói, phiếu tô thông minh và chấm điểm tự động.</p>
                         </div>
                     </div>
 
                     <!-- Bento 2: S-Note AI -->
                     <div class="bento-grid-item">
-                        <div onclick="Portal.handleBentoClick('snote.html')" class="bento-card rounded-2xl p-4 cursor-pointer h-full">
-                            <div class="flex items-center justify-between mb-2.5">
-                                <div class="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                        <div onclick="Portal.handleBentoClick('snote.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
                                 </div>
-                                <span class="text-[11px] font-bold text-indigo-400 uppercase">12 Môn SGK</span>
+                                <span id="bento-badge-snote" class="text-[11px] font-bold text-indigo-400 uppercase">12 Môn SGK</span>
                             </div>
-                            <h3 class="text-sm font-extrabold text-white mb-1">Sổ Tay S-Note AI</h3>
+                            <h3 class="text-sm font-extrabold text-white mb-0.5">Sổ Tay S-Note AI</h3>
                             <p class="text-xs text-slate-400 leading-relaxed">Bí kíp, bài tập mẫu chuẩn Kết nối tri thức và Gia sư AI giải đáp tại chỗ.</p>
                         </div>
                     </div>
 
                     <!-- Bento 3: Luyện tập PvP -->
                     <div class="bento-grid-item">
-                        <div onclick="Portal.handleBentoClick('exam.html')" class="bento-card rounded-2xl p-4 cursor-pointer h-full">
-                            <div class="flex items-center justify-between mb-2.5">
-                                <div class="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        <div onclick="Portal.handleBentoClick('exam.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
                                 </div>
-                                <span class="text-[11px] font-bold text-amber-400 uppercase">Gamification</span>
+                                <span id="bento-badge-exam" class="text-[11px] font-bold text-amber-400 uppercase">Gamification</span>
                             </div>
-                            <h3 class="text-sm font-extrabold text-white mb-1">Đấu Trường PvP &amp; Top</h3>
+                            <h3 class="text-sm font-extrabold text-white mb-0.5">Đấu Trường PvP &amp; Top</h3>
                             <p class="text-xs text-slate-400 leading-relaxed">Thách đấu 1vs1, chế độ Sinh tồn, Flashcard 3D và tích lũy Vàng đổi khung.</p>
                         </div>
                     </div>
 
                     <!-- Bento 4: Lộ trình cá nhân hóa -->
                     <div class="bento-grid-item">
-                        <div onclick="Portal.handleBentoClick('roadmap.html')" class="bento-card rounded-2xl p-4 cursor-pointer h-full">
-                            <div class="flex items-center justify-between mb-2.5">
-                                <div class="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        <div onclick="Portal.handleBentoClick('roadmap.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
                                 </div>
-                                <span class="text-[11px] font-bold text-rose-400 uppercase">AI Chẩn Đoán</span>
+                                <span id="bento-badge-roadmap" class="text-[11px] font-bold text-rose-400 uppercase">AI Chẩn Đoán</span>
                             </div>
-                            <h3 class="text-sm font-extrabold text-white mb-1">Lộ Trình Cá Nhân Hóa</h3>
+                            <h3 class="text-sm font-extrabold text-white mb-0.5">Lộ Trình Cá Nhân Hóa</h3>
                             <p class="text-xs text-slate-400 leading-relaxed">Phân tích điểm yếu NB/TH/VD, xem lại câu sai và tự động lập lịch ôn 7 ngày.</p>
                         </div>
                     </div>
@@ -644,6 +686,12 @@
 
             init: function() {
                 this.initReturningState();
+                this.renderRecentAccounts();
+                this.initDailyQuote();
+                this.initHonorBoard();
+                if (this.hasSavedUser) {
+                    this.initDailyBriefing();
+                }
                 this.initTelemetry();
                 this.initBroadcastListener();
                 this.initPWA();
@@ -686,11 +734,46 @@
                 document.getElementById('view-returning').classList.remove('hidden');
             },
 
+            _pendingWatcherRef: null,
+
+            stopPendingWatcher: function() {
+                if (this._pendingWatcherRef) {
+                    try { this._pendingWatcherRef.off(); } catch (e) {}
+                    this._pendingWatcherRef = null;
+                }
+            },
+
+            startPendingWatcher: function(uid) {
+                this.stopPendingWatcher();
+                if (!uid || !db) return;
+                var self = this;
+                this._pendingWatcherRef = db.ref('users/' + uid + '/approvalStatus');
+                this._pendingWatcherRef.on('value', function(snap) {
+                    var st = snap ? snap.val() : null;
+                    if (st === 'approved') {
+                        self.stopPendingWatcher();
+                        db.ref('users/' + uid).once('value').then(function(uSnap) {
+                            var prof = uSnap.val();
+                            if (prof) {
+                                Utils.toast('🎉 Giáo viên vừa duyệt tài khoản! Đang vào hệ thống...', 'success');
+                                AuthEngine.syncAndRedirect(uid, prof.name, prof.class || prof.className, prof);
+                            }
+                        }).catch(function() {});
+                    } else if (st === 'rejected') {
+                        self.stopPendingWatcher();
+                        Utils.toast('Tài khoản đã bị từ chối. Vui lòng liên hệ Giáo viên.', 'error');
+                        self.switchToAuthForm('login');
+                    }
+                });
+            },
+
             switchToAuthForm: function(tab) {
+                this.stopPendingWatcher();
                 document.getElementById('view-returning').classList.add('hidden');
                 document.getElementById('view-pending').classList.add('hidden');
                 document.getElementById('view-auth').classList.remove('hidden');
                 if (tab) this.switchAuthTab(tab);
+                this.renderRecentAccounts();
                 var inp = document.getElementById(tab === 'register' ? 'reg-name' : 'log-username');
                 if (inp) inp.focus();
             },
@@ -704,6 +787,92 @@
                 document.getElementById('view-returning').classList.add('hidden');
                 document.getElementById('view-auth').classList.add('hidden');
                 document.getElementById('view-pending').classList.remove('hidden');
+
+                if (info && info.uid) {
+                    this.startPendingWatcher(info.uid);
+                }
+            },
+
+            logoutCurrentSession: function() {
+                try { localStorage.removeItem('eduMasterLastUser'); } catch (e) {}
+                this.hasSavedUser = false;
+                document.getElementById('btn-back-returning').classList.add('hidden');
+                this.switchToAuthForm('login');
+                Utils.toast('Đã đăng xuất khỏi thiết bị này.', 'info');
+            },
+
+            saveRecentAccount: function(acc) {
+                if (!acc || !acc.uid || !acc.name) return;
+                var list = StorageUtil.get('eduMasterRecentAccounts');
+                if (!Array.isArray(list)) list = [];
+                list = list.filter(function(item) { return item && item.uid !== acc.uid; });
+                list.unshift({
+                    uid: acc.uid,
+                    name: acc.name,
+                    class: acc.class || '',
+                    username: acc.username || ''
+                });
+                StorageUtil.set('eduMasterRecentAccounts', list.slice(0, 4));
+            },
+
+            renderRecentAccounts: function() {
+                var list = StorageUtil.get('eduMasterRecentAccounts');
+                if (!Array.isArray(list)) list = [];
+                var lastUser = StorageUtil.get('eduMasterLastUser') || {};
+                var self = this;
+
+                // 1. Trên thẻ view-returning (chỉ hiện các tài khoản KHÁC để bấm chuyển nhanh)
+                var retBar = document.getElementById('recent-accounts-bar');
+                if (retBar) {
+                    var others = list.filter(function(a) { return a && a.uid !== lastUser.uid && a.username; });
+                    if (others.length > 0) {
+                        retBar.innerHTML =
+                            '<span class="text-[11px] font-bold text-slate-500 mr-2 mb-1">Chuyển nhanh:</span>' +
+                            others.map(function(a) {
+                                var safeU = String(a.username).replace(/'/g, "\\'");
+                                return '<button type="button" onclick="Portal.pickRecentAccount(\'' + safeU + '\')" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-300 hover:text-white transition">' +
+                                    self.escapeHTMLSafe(a.name) + (a.class ? (' (' + self.escapeHTMLSafe(a.class) + ')') : '') +
+                                '</button>';
+                            }).join('');
+                        retBar.classList.remove('hidden');
+                    } else {
+                        retBar.classList.add('hidden');
+                    }
+                }
+
+                // 2. Trên form Đăng nhập (hiện tất cả tài khoản đã từng dùng trên máy)
+                var logBar = document.getElementById('login-recent-accounts');
+                if (logBar) {
+                    var withUser = list.filter(function(a) { return a && a.username; });
+                    if (withUser.length > 0) {
+                        logBar.innerHTML =
+                            '<p class="text-[11px] font-bold text-slate-500 mb-1.5 ml-1">Tài khoản gần đây trên máy này:</p>' +
+                            '<div class="flex flex-wrap items-center">' +
+                            withUser.map(function(a) {
+                                var safeU = String(a.username).replace(/'/g, "\\'");
+                                return '<button type="button" onclick="Portal.pickRecentAccount(\'' + safeU + '\')" class="mr-1.5 mb-1.5 px-2.5 py-1 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500/30 text-[11px] font-bold text-slate-200 transition">' +
+                                    '👤 ' + self.escapeHTMLSafe(a.name) +
+                                '</button>';
+                            }).join('') +
+                            '</div>';
+                        logBar.classList.remove('hidden');
+                    } else {
+                        logBar.classList.add('hidden');
+                    }
+                }
+            },
+
+            pickRecentAccount: function(username) {
+                this.switchToAuthForm('login');
+                var uInp = document.getElementById('log-username');
+                var pInp = document.getElementById('log-password');
+                if (uInp) uInp.value = username;
+                if (pInp) { pInp.value = ''; pInp.focus(); }
+                Utils.toast('Đã điền tài khoản "' + username + '". Hãy nhập mật khẩu!', 'info');
+            },
+
+            forgotPasswordHelp: function() {
+                Utils.toast('Liên hệ Giáo viên để đặt lại mật khẩu mới (trong mục Tài Khoản HS → Sửa/MK trên Admin).', 'info');
             },
 
             quickEnter: function(targetPage) {
@@ -742,15 +911,300 @@
                     });
 
                     db.ref('online_users').on('value', function(snap) {
-                        var total = 0;
+                        var activeMap = {};
+                        var arenaMap = {};
+                        var nowMs = Date.now();
+                        var TTL_MS = 20 * 60 * 1000;
                         if (snap && snap.exists()) {
-                            total = snap.numChildren();
+                            snap.forEach(function(child) {
+                                var u = child.val();
+                                if (!u || !u.onlineAt || (nowMs - Number(u.onlineAt)) > TTL_MS) return;
+                                var key = u.uid ? String(u.uid) : (String(u.name || '').trim().toLowerCase() + '_' + String(u.className || '').trim().toLowerCase());
+                                if (key) {
+                                    activeMap[key] = true;
+                                    if (!u.page || u.page === 'arena') arenaMap[key] = true;
+                                }
+                            });
                         }
-                        if (countEl) countEl.innerText = total;
+                        var totalActive = Object.keys(activeMap).length;
+                        var arenaActive = Object.keys(arenaMap).length;
+                        if (countEl) countEl.innerText = totalActive;
+                        var arenaBadge = document.getElementById('bento-badge-arena');
+                        if (arenaBadge) {
+                            arenaBadge.innerText = arenaActive > 0 ? ('🟢 ' + arenaActive + ' đang thi') : 'BGD 2025+';
+                        }
                     }, function() {
                         if (countEl) countEl.innerText = '0';
                     });
                 } catch(e) {}
+            },
+            escapeHTMLSafe: function(str) {
+                if (str === undefined || str === null) return '';
+                return String(str).replace(/[&<>'"]/g, function(t) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t];
+                });
+            },
+
+            dailyQuotes: [
+                'Mỗi ngày tiến bộ 1%, sau một năm bạn sẽ mạnh gấp 37 lần.',
+                'Hiểu bản chất một bài tập tốt hơn học thuộc lòng mười lời giải.',
+                'Sai hôm nay trong lúc ôn luyện để đúng ngày mai trong phòng thi.',
+                'Kỷ luật tạo nên tự do — 30 phút tập trung mỗi ngày đủ tạo kỳ tích.',
+                'Đừng sợ câu khó, hãy tách nó thành những bước nhỏ bạn đã biết.',
+                'Ôn lại câu sai đúng thời điểm giúp trí nhớ bền gấp 3 lần.',
+                'Thành tích cao không đến từ may mắn, mà từ những ngày bạn không bỏ cuộc.',
+                'Một lỗi sai được ghi chú lại là một điểm số được giữ lại ở kỳ thi tới.',
+                'Học chủ động 20 phút hiệu quả hơn đọc lướt bị động 2 giờ.',
+                'Đích đến điểm 9–10 luôn bắt đầu từ việc nắm chắc 100% kiến thức nền.',
+                'Chậm mà chắc khi đọc đề: đọc kỹ yêu cầu giúp tránh mất điểm oan.',
+                'Không có môn học nào quá khó nếu bạn đi từ bài cơ bản nhất.',
+                'Hôm nay nỗ lực thêm một chút, ngày mai bạn sẽ cảm ơn chính mình.',
+                'Chiến thắng lớn nhất là vượt qua phiên bản hôm qua của chính bạn.',
+                'Tự kiểm tra lại bài là bí kíp nhanh nhất để biết mình thực sự hiểu đến đâu.'
+            ],
+            currentQuoteIdx: 0,
+
+            initDailyQuote: function() {
+                var greetEl = document.getElementById('ret-greeting');
+                if (greetEl) {
+                    var hr = new Date().getHours();
+                    var gTxt = 'Chào buổi tối';
+                    if (hr >= 5 && hr < 12) gTxt = '☀️ Chào buổi sáng';
+                    else if (hr >= 12 && hr < 18) gTxt = '🌤️ Chào buổi chiều';
+                    else gTxt = '🌙 Chào buổi tối';
+                    greetEl.innerText = gTxt;
+                }
+                this.currentQuoteIdx = Math.floor(Math.random() * this.dailyQuotes.length);
+                this.renderQuote();
+            },
+
+            nextQuote: function() {
+                this.currentQuoteIdx = (this.currentQuoteIdx + 1) % this.dailyQuotes.length;
+                this.renderQuote();
+            },
+
+            renderQuote: function() {
+                var el = document.getElementById('daily-quote-text');
+                if (el) el.innerText = '✨ "' + this.dailyQuotes[this.currentQuoteIdx] + '"';
+            },
+
+            jumpToSnoteLesson: function(lessonId) {
+                if (lessonId) {
+                    StorageUtil.setRaw('snote_jump_lesson', lessonId);
+                }
+                this.quickEnter('snote.html');
+            },
+
+            jumpToSRSFromHub: function() {
+                StorageUtil.setRaw('eduMaster_autoStartMistakes', '1');
+                this.quickEnter('exam.html');
+            },
+
+            initDailyBriefing: function() {
+                var lastUser = StorageUtil.get('eduMasterLastUser');
+                if (!lastUser || !lastUser.uid) return;
+
+                var uid = String(lastUser.uid);
+                var self = this;
+                var state = { remedial: [], redLessons: [], srsDue: 0, loaded: 0 };
+
+                var renderBriefing = function() {
+                    var listEl = document.getElementById('daily-briefing-list');
+                    var tagEl = document.getElementById('briefing-sync-tag');
+                    if (!listEl) return;
+
+                    var items = [];
+                    if (state.remedial.length > 0) {
+                        var firstRem = state.remedial[0];
+                        var remTarget = firstRem.roomId
+                            ? ('arena.html?room=' + encodeURIComponent(firstRem.roomId))
+                            : 'roadmap.html';
+                        var safeRemUrl = remTarget.replace(/'/g, "\\'");
+                        items.push(
+                            '<button type="button" onclick="Portal.quickEnter(\'' + safeRemUrl + '\')" class="w-full text-left px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-slate-800 border border-amber-500/30 flex items-center justify-between transition">' +
+                                '<span class="text-xs font-bold text-amber-300 truncate pr-2">📌 GV giao: ' + self.escapeHTMLSafe(firstRem.topic) + (state.remedial.length > 1 ? (' (+' + (state.remedial.length - 1) + ')') : '') + '</span>' +
+                                '<span class="shrink-0 text-[11px] font-black text-amber-400">Làm ngay →</span>' +
+                            '</button>'
+                        );
+                    }
+
+                    if (state.redLessons.length > 0) {
+                        var firstRedId = String(state.redLessons[0].lessonId || '').replace(/'/g, "\\'");
+                        items.push(
+                            '<button type="button" onclick="Portal.jumpToSnoteLesson(\'' + firstRedId + '\')" class="w-full text-left px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-slate-800 border border-rose-500/30 flex items-center justify-between transition">' +
+                                '<span class="text-xs font-bold text-rose-400 truncate pr-2">⚠️ ' + state.redLessons.length + ' bài S-Note cần học lại</span>' +
+                                '<span class="shrink-0 text-[11px] font-black text-rose-400">Ôn ngay →</span>' +
+                            '</button>'
+                        );
+                    }
+
+                    if (state.srsDue > 0) {
+                        items.push(
+                            '<button type="button" onclick="Portal.jumpToSRSFromHub()" class="w-full text-left px-3 py-2 rounded-xl bg-blue-500/10 hover:bg-slate-800 border border-blue-500/30 flex items-center justify-between transition">' +
+                                '<span class="text-xs font-bold text-blue-400 truncate pr-2">🧠 ' + state.srsDue + ' câu sai SRS đến hạn hôm nay</span>' +
+                                '<span class="shrink-0 text-[11px] font-black text-blue-400">Trả nợ →</span>' +
+                            '</button>'
+                        );
+                    }
+                    var snoteBadge = document.getElementById('bento-badge-snote');
+                    if (snoteBadge) {
+                        snoteBadge.innerText = state.redLessons.length > 0 ? ('⚠️ ' + state.redLessons.length + ' cần ôn') : '12 Môn SGK';
+                    }
+                    var examBadge = document.getElementById('bento-badge-exam');
+                    if (examBadge) {
+                        examBadge.innerText = state.srsDue > 0 ? ('🧠 ' + state.srsDue + ' SRS') : 'Gamification';
+                    }
+
+                    if (items.length === 0) {
+                        listEl.innerHTML =
+                            '<div class="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-between">' +
+                                '<span>🎉 Hôm nay bạn không có bài nợ nào! Vào đấu PvP hoặc thi Arena kiếm Vàng thôi!</span>' +
+                            '</div>';
+                        if (tagEl) { tagEl.innerText = '✓ Hoàn thành tốt'; tagEl.className = 'text-[11px] font-bold text-emerald-400'; }
+                    } else {
+                        listEl.innerHTML = items.join('');
+                        if (tagEl) { tagEl.innerText = items.length + ' việc ưu tiên'; tagEl.className = 'text-[11px] font-bold text-amber-400'; }
+                    }
+                };
+
+                try {
+                    // 1. Đồng bộ Vàng mới nhất của học sinh
+                    db.ref('users/' + uid + '/coins').once('value').then(function(snap) {
+                        if (snap && snap.exists()) {
+                            var cVal = Number(snap.val()) || 0;
+                            var cEl = document.getElementById('ret-coins');
+                            if (cEl) cEl.innerText = cVal + ' Vàng';
+                            var profs = StorageUtil.get('eduMasterProfiles') || {};
+                            if (!profs[uid]) profs[uid] = { frame: 'frame-default', unlockedFrames: ['frame-default'] };
+                            profs[uid].coins = cVal;
+                            StorageUtil.set('eduMasterProfiles', profs);
+                        }
+                    }).catch(function() {});
+
+                    // 2. Đọc bài S-Note cần học lại (status === 'red' hoặc mustReview)
+                    db.ref('users/' + uid + '/self_assessment').once('value').then(function(snap) {
+                        var val = snap.val() || {};
+                        var reds = [];
+                        Object.keys(val).forEach(function(k) {
+                            var rec = val[k];
+                            if (rec && (rec.status === 'red' || rec.mustReview)) {
+                                reds.push({ lessonId: rec.lessonId || k, title: rec.title || k });
+                            }
+                        });
+                        state.redLessons = reds;
+                        renderBriefing();
+                    }).catch(function() { renderBriefing(); });
+
+                    // 3. Đọc câu sai SRS đến hạn hôm nay
+                    db.ref('users/' + uid + '/mistakes').once('value').then(function(snap) {
+                        var val = snap.val();
+                        var arr = Array.isArray(val) ? val : (val ? Object.values(val) : []);
+                        var nowMs = Date.now();
+                        var due = 0;
+                        for (var i = 0; i < arr.length; i++) {
+                            if (arr[i] && arr[i].q && (!arr[i].nextReviewAt || Number(arr[i].nextReviewAt) <= nowMs)) {
+                                due++;
+                            }
+                        }
+                        if (arr.length > 0) {
+                            StorageUtil.set('eduMasterMistakes_' + uid, arr);
+                        }
+                        state.srsDue = due;
+                        renderBriefing();
+                    }).catch(function() { renderBriefing(); });
+
+                    // 4. Đọc bài phụ đạo Giáo viên giao
+                    db.ref('remedial_tasks/' + uid).once('value').then(function(snap) {
+                        var val = snap.val() || {};
+                        var pending = [];
+                        Object.keys(val).forEach(function(k) {
+                            var t = val[k];
+                            if (t && t.status !== 'done' && t.status !== 'completed') {
+                                pending.push({
+                                    topic: t.topic || 'Bài phụ đạo',
+                                    roomId: t.roomId || '',
+                                    assignedAt: Number(t.assignedAt) || 0
+                                });
+                            }
+                        });
+                        pending.sort(function(a, b) { return b.assignedAt - a.assignedAt; });
+                        state.remedial = pending;
+                        renderBriefing();
+                    }).catch(function() { renderBriefing(); });
+
+                    // 5. Đồng bộ tiến độ Lịch 7 ngày lên huy hiệu thẻ Bento Lộ trình
+                    db.ref('users/' + uid + '/roadmap/plan/days').once('value').then(function(snap) {
+                        var days = snap.val();
+                        var rmBadge = document.getElementById('bento-badge-roadmap');
+                        if (rmBadge && Array.isArray(days) && days.length > 0) {
+                            var doneD = 0;
+                            for (var d = 0; d < days.length; d++) { if (days[d] && days[d].done) doneD++; }
+                            rmBadge.innerText = '🔥 ' + doneD + '/' + days.length + ' ngày';
+                        }
+                    }).catch(function() {});
+                } catch (e) {}
+            },
+
+            initHonorBoard: function() {
+                var board = document.getElementById('portal-honor-board');
+                var listEl = document.getElementById('portal-honor-list');
+                if (!board || !listEl) return;
+                var self = this;
+
+                try {
+                    db.ref('exam_results').limitToLast(40).once('value').then(function(snap) {
+                        if (!snap || !snap.exists()) return;
+                        var bestByStudent = {};
+                        snap.forEach(function(child) {
+                            var r = child.val();
+                            if (!r || !r.name || r.isSurvival) return;
+                            var sc = parseFloat(String(r.score || '').replace(',', '.'));
+                            if (isNaN(sc) || sc <= 0) return;
+                            var key = String(r.name).trim().toLowerCase() + '_' + String(r.className || '').trim().toLowerCase();
+                            if (!bestByStudent[key] || sc > bestByStudent[key].score) {
+                                bestByStudent[key] = {
+                                    name: String(r.name).trim(),
+                                    className: String(r.className || '---').trim(),
+                                    subject: String(r.subject || 'Luyện tập').trim(),
+                                    score: sc
+                                };
+                            }
+                        });
+
+                        var top3 = Object.keys(bestByStudent).map(function(k) { return bestByStudent[k]; })
+                            .sort(function(a, b) { return b.score - a.score; })
+                            .slice(0, 3);
+
+                        if (top3.length === 0) return;
+
+                        var medals = ['🥇', '🥈', '🥉'];
+                        var styles = [
+                            'bg-amber-500/10 border-amber-500/30 text-amber-400',
+                            'bg-slate-900/80 border-slate-700 text-slate-200',
+                            'bg-slate-900/80 border-slate-700 text-slate-300'
+                        ];
+
+                        var curUser = StorageUtil.get('eduMasterLastUser') || {};
+                        var myNameLow = String(curUser.name || '').trim().toLowerCase();
+
+                        listEl.innerHTML = top3.map(function(st, idx) {
+                            var isMe = myNameLow && (st.name.toLowerCase() === myNameLow);
+                            var cardStyle = isMe ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : styles[idx];
+                            var meTag = isMe ? ' <span class="text-[11px] text-emerald-400 font-black">(Bạn)</span>' : '';
+                            return '<div class="honor-grid-item">' +
+                                '<div class="p-2.5 rounded-xl border ' + cardStyle + ' h-full flex items-center space-x-2">' +
+                                    '<span class="text-lg shrink-0">' + medals[idx] + '</span>' +
+                                    '<div class="min-w-0 flex-1">' +
+                                        '<p class="text-xs font-extrabold text-white truncate">' + self.escapeHTMLSafe(st.name) + meTag + '</p>' +
+                                        '<p class="text-[11px] text-slate-400 font-semibold truncate">Lớp ' + self.escapeHTMLSafe(st.className) + ' • <strong class="text-emerald-400">' + st.score.toFixed(1) + 'đ</strong></p>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>';
+                        }).join('');
+
+                        board.classList.remove('hidden');
+                    }).catch(function() {});
+                } catch (e) {}
             },
 
             initBroadcastListener: function() {
@@ -1221,6 +1675,12 @@
                     class: cls,
                     grade: (cloudProfile && cloudProfile.grade) ? cloudProfile.grade : '',
                     uid: uid
+                });
+                Portal.saveRecentAccount({
+                    uid: uid,
+                    name: name,
+                    class: cls,
+                    username: (cloudProfile && cloudProfile.username) ? cloudProfile.username : ''
                 });
 
                 if (cloudProfile) {
