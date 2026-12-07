@@ -69,6 +69,7 @@
             
             connectedRef.on("value", (snap) => {
                 if (snap.val() === true) {
+                    if (window.ArenaEngine && ArenaEngine.myPresenceRef) return;
                     if (window.myEarlyPresenceRef) window.myEarlyPresenceRef.remove();
                     
                     window.myEarlyPresenceRef = onlineUsersRef.push();
@@ -197,7 +198,6 @@
         .cheat-warning { -webkit-animation: flashRed 1s 3; animation: flashRed 1s 3; }
         .glass-panel { background-color: rgba(30, 41, 59, 0.85); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.2); }
         @supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) { .glass-panel { background-color: rgba(255, 255, 255, 0.1); } }
-        .hidden { display: none !important; }
         .tf-btn.active-true { background-color: #10b981; color: white; border-color: #059669; font-weight: bold; } .tf-btn.active-false { background-color: #f43f5e; color: white; border-color: #e11d48; font-weight: bold; }
         .toolkit-btn.active { background-color: #ffffff; color: #2563eb; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
         input, select, textarea { font-size: 16px !important; }
@@ -213,6 +213,13 @@
         /* Nâng cấp UX Phòng thi (Tương thích iOS 12) */
         body.eye-care-mode #exam-scroll-area { background-color: #f4ecd8 !important; }
         body.eye-care-mode .paper-bg { background-color: #fdf8ec !important; background-image: radial-gradient(#dfd3b8 1.2px, transparent 1.2px) !important; border-color: #e6d8b8 !important; }
+        body.eye-care-mode #split-passage-pane { background-color: #fdf8ec !important; border-color: #e6d8b8 !important; }
+        body.split-view-active .inline-passage-box { display: none !important; }
+        body.split-view-active .inline-passage-compact-hint { display: flex !important; }
+        body.eye-care-mode #split-passage-body { background-color: #f4ecd8 !important; color: #1e293b !important; }
+        #split-passage-body.font-scale-sm { font-size: 13px !important; }
+        #split-passage-body.font-scale-lg { font-size: 17px !important; line-height: 1.75 !important; }
+        #split-passage-body.font-scale-xl { font-size: 19px !important; line-height: 1.8 !important; }
         #questions-container.font-scale-sm { font-size: 90%; }
         #questions-container.font-scale-lg .text-\[14px\], #questions-container.font-scale-lg .text-\[15px\] { font-size: 17px !important; line-height: 1.65 !important; }
         #questions-container.font-scale-xl .text-\[14px\], #questions-container.font-scale-xl .text-\[15px\] { font-size: 19px !important; line-height: 1.7 !important; }
@@ -283,6 +290,7 @@
                                 Nhận diện <span id="total-exams-count" class="text-amber-400 font-black">0</span> đề thi
                                 <span id="lobby-online-summary" class="ml-1.5 text-emerald-400 font-black">• 🟢 1 trực tuyến</span>
                             </p>
+                            <div id="lobby-progress-strip" class="hidden mt-1.5 flex flex-wrap items-center text-[10px] font-bold text-slate-200"></div>
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center w-full">
@@ -342,6 +350,7 @@
                 <div class="desktop-toolbar flex flex-wrap items-center bg-slate-100 p-1 rounded-lg border border-slate-200 space-x-1 text-[13px] justify-center mr-3 md:mr-4">
                     <button id="btn-mode-scroll" onclick="ArenaEngine.setLayoutMode('scroll')" class="toolkit-btn active px-2 py-1 rounded text-slate-500 hover:text-indigo-600 transition flex items-center justify-center font-bold text-[10px] whitespace-nowrap" title="Cuộn toàn bài">Cuộn</button>
                     <button id="btn-mode-single" onclick="ArenaEngine.setLayoutMode('single')" class="toolkit-btn px-2 py-1 rounded text-slate-500 hover:text-indigo-600 transition flex items-center justify-center font-bold text-[10px] whitespace-nowrap" title="Hiển thị Từng câu">Từng Câu</button>
+                    <button type="button" id="btn-mode-split" onclick="ArenaEngine.toggleSplitViewFromToolbar()" class="hidden toolkit-btn px-2 py-1 rounded text-slate-500 hover:text-blue-600 transition items-center justify-center font-bold text-[10px] whitespace-nowrap" title="Đọc đề song song 2 cột (Ngữ liệu trái - Câu hỏi phải)">◫ Song song</button>
                 </div>
 
                 <div class="text-center md:border-l border-slate-200 md:pl-3">
@@ -358,7 +367,10 @@
         </div>
 
         <div class="flex-1 flex overflow-hidden w-full relative" id="exam-main-layout">
-            <div class="flex-1 overflow-y-auto p-3 md:p-4 lg:p-8 pb-32 transition-all duration-300 custom-scrollbar relative bg-slate-100/50" id="exam-scroll-area">
+            <!-- CỘT TRÁI: NGỮ LIỆU ĐỌC HIỂU SONG SONG (PC & IPAD NGANG) -->
+            <aside id="split-passage-pane" style="display: none;" class="hidden w-5/12 xl:w-1/2 border-r-2 border-blue-200 bg-white flex-col h-full overflow-hidden shrink-0 z-10 shadow-lg"></aside>
+
+            <div class="flex-1 min-w-0 overflow-y-auto p-3 md:p-4 lg:p-8 pb-32 transition-all duration-300 custom-scrollbar relative bg-slate-100/50" id="exam-scroll-area">
                 
                 <!-- TRẠM MEDIA & BĂNG CHỮ CỐ ĐỊNH TRÊN ĐẦU TỜ ĐỀ -->
                 <div id="media-dock-container" class="hidden max-w-4xl mx-auto mb-6 bg-indigo-950 text-white rounded-2xl border border-indigo-800 p-4 shadow-xl sticky top-0 z-20"></div>
@@ -465,6 +477,7 @@
                 <div class="flex justify-between items-center border-b border-slate-200 pb-2"><span class="font-bold text-slate-400 text-[10px] uppercase">Trắc Nghiệm</span> <span class="font-black text-sm text-emerald-600" id="res-obj"></span></div>
                 <div id="res-breakdown" class="hidden border-b border-slate-200 pb-2 space-y-1 text-[11px] font-bold text-slate-600"></div>
                 <div class="flex justify-between items-center"><span class="font-bold text-slate-400 text-[10px] uppercase">Tự Luận</span> <span class="font-black text-sm text-amber-500 animate-pulse" id="res-essay"></span></div>
+                <div id="res-time-analytics" class="hidden border-t border-slate-200 pt-3 mt-2 space-y-1.5"></div>
                 <div id="res-competency" class="hidden border-t border-slate-200 pt-3 mt-2 space-y-2"></div>
             </div>
             <div class="flex flex-col space-y-3">
@@ -1003,6 +1016,14 @@
                 if (flg) flg.innerText = `🚩 ${flagged}`;
                 if (mobBadge) mobBadge.innerText = ratioStr;
                 if (deskReopen) deskReopen.innerText = ratioStr;
+
+                if (this.myPresenceRef && !this.isSubmitted) {
+                    const nowTs = Date.now();
+                    if (!this._lastPresenceProgTs || (nowTs - this._lastPresenceProgTs) > 3000) {
+                        this._lastPresenceProgTs = nowTs;
+                        try { this.myPresenceRef.update({ progress: ratioStr }); } catch (e) {}
+                    }
+                }
             },
             setMatrixFilter(filter) {
                 this.matrixFilter = filter || 'all';
@@ -1025,14 +1046,102 @@
             },
             pinnedPassageQId: null,
             pinnedPassageCollapsed: false,
+            preferSplitView: true,
 
-            pinPassage(qId) {
+            getUniquePassages() {
+                const list = [];
+                const seen = {};
+                (this.examData || []).forEach(function(q, idx) {
+                    if (!q || !q.passage) return;
+                    const clean = String(q.passage).replace(/\[AUDIO:[^\]]+\]/gi, '').trim();
+                    if (!clean) return;
+                    const sig = clean.slice(0, 120);
+                    if (!seen[sig]) {
+                        seen[sig] = true;
+                        list.push({ qId: String(q.id), rawIdx: idx, passage: clean });
+                    }
+                });
+                return list;
+            },
+
+            syncSplitViewButtonVisibility() {
+                const btn = document.getElementById('btn-mode-split');
+                if (!btn) return;
+                const passages = this.getUniquePassages();
+                if (passages.length > 0) {
+                    btn.classList.remove('hidden');
+                    btn.classList.add('flex');
+                } else {
+                    btn.classList.add('hidden');
+                    btn.classList.remove('flex');
+                }
+                this.updateSplitToolbarState();
+            },
+
+            updateSplitToolbarState() {
+                const btn = document.getElementById('btn-mode-split');
+                if (!btn) return;
+                const isSplitActive = Boolean(this.pinnedPassageQId && this.preferSplitView && window.innerWidth >= 1024);
+                if (isSplitActive) btn.classList.add('active');
+                else btn.classList.remove('active');
+            },
+
+            toggleSplitViewFromToolbar() {
+                if (window.innerWidth < 1024) {
+                    Utils.toast("Chế độ Chia đôi 2 cột tối ưu cho PC hoặc iPad xoay ngang!", "info");
+                    return;
+                }
+                const isSplitActive = Boolean(this.pinnedPassageQId && this.preferSplitView);
+                if (isSplitActive) {
+                    this.unpinPassage();
+                    Utils.toast("Đã tắt chế độ Đọc đề song song.", "info");
+                    return;
+                }
+                this.preferSplitView = true;
+                if (this.pinnedPassageQId) {
+                    this.pinPassage(this.pinnedPassageQId, true);
+                } else {
+                    const curQ = (this.examData || [])[this.currentIndex];
+                    if (curQ && curQ.passage) {
+                        this.pinPassage(curQ.id, false);
+                    } else {
+                        const passages = this.getUniquePassages();
+                        if (passages.length > 0) {
+                            this.pinPassage(passages[0].qId, false);
+                        } else {
+                            Utils.toast("Đề thi này không có đoạn ngữ liệu dài để chia đôi.", "info");
+                        }
+                    }
+                }
+            },
+
+            setSplitViewMode(useSplit) {
+                this.preferSplitView = Boolean(useSplit);
+                if (this.pinnedPassageQId) {
+                    this.pinPassage(this.pinnedPassageQId, true);
+                    Utils.toast(this.preferSplitView ? "◫ Đã chuyển sang Đọc đề song song 2 cột!" : "📌 Đã chuyển ngữ liệu lên thanh ghim trên đầu!", "info");
+                }
+            },
+
+            pinPassage(qId, silent) {
                 const q = (this.examData || []).find(function(x) { return String(x.id) === String(qId); });
                 if (!q || !q.passage) return;
                 this.pinnedPassageQId = String(qId);
                 this.pinnedPassageCollapsed = false;
-                this.renderPinnedPassage(q);
-                Utils.toast("📌 Đã ghim ngữ liệu lên đầu màn hình!", "info");
+
+                const canSplit = (window.innerWidth >= 1024) && this.preferSplitView;
+                if (canSplit) {
+                    this.renderSplitPassage(q);
+                    // Tự thu gọn Phiếu tô nếu màn hình ngang vừa (1024px) để 2 cột rộng thoáng
+                    if (window.innerWidth < 1280 && !this.isDesktopMatrixCollapsed) {
+                        this.toggleDesktopMatrix(true);
+                    }
+                    if (!silent) Utils.toast("◫ Đã mở ngữ liệu song song bên trái!", "info");
+                } else {
+                    this.renderPinnedPassage(q);
+                    if (!silent) Utils.toast("📌 Đã ghim ngữ liệu lên đầu màn hình!", "info");
+                }
+                this.updateSplitToolbarState();
             },
 
             unpinPassage() {
@@ -1044,6 +1153,14 @@
                     dock.classList.add('hidden');
                     dock.innerHTML = '';
                 }
+                const splitPane = document.getElementById('split-passage-pane');
+                if (splitPane) {
+                    splitPane.style.display = 'none';
+                    splitPane.classList.add('hidden');
+                    splitPane.innerHTML = '';
+                }
+                document.body.classList.remove('split-view-active');
+                this.updateSplitToolbarState();
             },
 
             togglePinCollapse() {
@@ -1057,14 +1174,76 @@
                 if (btn) btn.innerText = this.pinnedPassageCollapsed ? 'Mở rộng ▼' : 'Thu gọn ▲';
             },
 
+            renderSplitPassage(q) {
+                const splitPane = document.getElementById('split-passage-pane');
+                const dock = document.getElementById('pinned-passage-dock');
+                if (!splitPane || !q || !q.passage) return;
+
+                if (dock) {
+                    dock.style.display = 'none';
+                    dock.classList.add('hidden');
+                }
+
+                const cleanPassage = String(q.passage).replace(/\[AUDIO:[^\]]+\]/gi, '').trim();
+                const allPassages = this.getUniquePassages();
+                let switcherHtml = '';
+                if (allPassages.length > 1) {
+                    switcherHtml = '<div class="px-4 py-1.5 bg-blue-50 border-b border-blue-200 flex flex-wrap items-center shrink-0">' +
+                        allPassages.map(function(p, i) {
+                            const isCur = (String(p.qId) === String(q.id));
+                            const cls = isCur
+                                ? 'mr-1.5 mb-1 px-2.5 py-0.5 rounded-md bg-blue-700 text-white text-[10px] font-black shadow-sm'
+                                : 'mr-1.5 mb-1 px-2.5 py-0.5 rounded-md bg-white hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-bold transition';
+                            return '<button type="button" onclick="ArenaEngine.pinPassage(\'' + p.qId + '\', true)" class="' + cls + '">Đoạn ' + (i + 1) + '</button>';
+                        }).join('') +
+                    '</div>';
+                }
+
+                let fontScaleCls = '';
+                if (typeof ArenaProUX !== 'undefined') {
+                    if (ArenaProUX.fontLevel === -1) fontScaleCls = 'font-scale-sm';
+                    else if (ArenaProUX.fontLevel === 1) fontScaleCls = 'font-scale-lg';
+                    else if (ArenaProUX.fontLevel === 2) fontScaleCls = 'font-scale-xl';
+                }
+
+                splitPane.innerHTML =
+                    '<div class="bg-blue-700 text-white px-4 py-2.5 flex items-center justify-between shrink-0 shadow-sm">' +
+                        '<span class="text-[11px] font-black uppercase tracking-wider flex items-center space-x-1.5"><span>◫</span><span>Đọc đề song song</span></span>' +
+                        '<div class="flex items-center space-x-1.5">' +
+                            '<button type="button" onclick="ArenaEngine.setSplitViewMode(false)" class="px-2 py-1 bg-white/20 hover:bg-white/30 rounded text-[10px] font-bold transition" title="Chuyển lên thanh ghim phía trên">⬆️ Ghim trên</button>' +
+                            '<button type="button" onclick="ArenaEngine.unpinPassage()" class="px-2 py-1 bg-rose-500 hover:bg-rose-600 rounded text-[10px] font-black transition">Đóng ✕</button>' +
+                        '</div>' +
+                    '</div>' +
+                    switcherHtml +
+                    '<div id="split-passage-body" class="flex-1 overflow-y-auto p-5 lg:p-6 custom-scrollbar text-[14px] md:text-[15px] text-slate-800 leading-relaxed bg-blue-50/30 ' + fontScaleCls + '">' + cleanPassage + '</div>';
+
+                splitPane.style.display = 'flex';
+                splitPane.classList.remove('hidden');
+                document.body.classList.add('split-view-active');
+                try { if (window.MathJax) window.MathJax.typesetPromise([splitPane]).catch(function() {}); } catch (e) {}
+            },
+
             renderPinnedPassage(q) {
                 const dock = document.getElementById('pinned-passage-dock');
+                const splitPane = document.getElementById('split-passage-pane');
                 if (!dock || !q || !q.passage) return;
+
+                if (splitPane) {
+                    splitPane.style.display = 'none';
+                    splitPane.classList.add('hidden');
+                    document.body.classList.remove('split-view-active');
+                }
+
                 const cleanPassage = String(q.passage).replace(/\[AUDIO:[^\]]+\]/gi, '').trim();
+                const splitSwitchBtn = (window.innerWidth >= 1024)
+                    ? '<button type="button" onclick="ArenaEngine.setSplitViewMode(true)" class="px-2.5 py-1 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded text-[10px] font-black transition">◫ Chia 2 cột</button>'
+                    : '';
+
                 dock.innerHTML = `
                     <div class="bg-blue-700 text-white px-4 py-2 flex items-center justify-between">
                         <span class="text-[11px] font-black uppercase tracking-wider flex items-center space-x-1.5"><span>📌</span><span>Ngữ liệu đang ghim</span></span>
                         <div class="flex items-center space-x-2">
+                            ${splitSwitchBtn}
                             <button type="button" id="btn-pin-collapse" onclick="ArenaEngine.togglePinCollapse()" class="px-2.5 py-1 bg-white/20 hover:bg-white/30 rounded text-[10px] font-bold transition">Thu gọn ▲</button>
                             <button type="button" onclick="ArenaEngine.unpinPassage()" class="px-2.5 py-1 bg-red-500 hover:bg-red-600 rounded text-[10px] font-black transition">Bỏ ghim ✕</button>
                         </div>
@@ -1482,6 +1661,16 @@
                 Array.from(this.availableSubjects).sort((a, b) => a.localeCompare(b, 'vi')).forEach(s => {
                     subjSel.innerHTML += `<option value="${s}">Môn ${s}</option>`;
                 });
+                if (!this._autoGradeApplied) {
+                    this._autoGradeApplied = true;
+                    try {
+                        const lu = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
+                        const myG = this.cleanGradeLabel(lu.grade || (lu.class ? String(lu.class).match(/^\d{1,2}/) : ''));
+                        if (myG && this.availableGrades.has(myG)) {
+                            gradeSel.value = myG;
+                        }
+                    } catch (e) {}
+                }
                 this.applyFilters();
             },
 
@@ -1511,6 +1700,7 @@
                 this.initPresence();
                 this.switchLabTab('exam');
                 document.getElementById('lobby-screen').style.display = 'flex'; document.getElementById('lobby-screen').classList.remove('hidden');
+                if (typeof ArenaPowerPack !== 'undefined') ArenaPowerPack.init();
             },
 
             initPresence() {
@@ -1536,6 +1726,12 @@
                             activity: this.roomData && this.roomData.roomName ? ("Đang thi: " + this.roomData.roomName) : "Đang ở Sảnh Arena",
                             score: 0
                         });
+                        if (this._presenceHeartbeat) clearInterval(this._presenceHeartbeat);
+                        this._presenceHeartbeat = setInterval(() => {
+                            if (this.myPresenceRef) {
+                                try { this.myPresenceRef.update({ onlineAt: firebase.database.ServerValue.TIMESTAMP }); } catch(e) {}
+                            }
+                        }, 60000);
                     }
                 });
                 this.watchBroadcast();
@@ -1783,6 +1979,24 @@
                 const allSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
                 const myHistory = allSubs.filter(s => this.isMySubmission(s));
                 const nowMs = Date.now();
+                const stripEl = document.getElementById('lobby-progress-strip');
+                if (stripEl) {
+                    let doneRoomCnt = 0, sumBest = 0, scoredCnt = 0;
+                    rooms.forEach(function(rm) {
+                        const subs = myHistory.filter(function(s) { return s.roomId === rm.roomId; });
+                        if (subs.length > 0) {
+                            doneRoomCnt++;
+                            const best = Math.max.apply(null, subs.map(function(s) { return parseFloat(s.finalScore || s.objScore || 0) || 0; }));
+                            sumBest += best;
+                            scoredCnt++;
+                        }
+                    });
+                    const pct = rooms.length > 0 ? Math.round((doneRoomCnt / rooms.length) * 100) : 0;
+                    const avgTxt = scoredCnt > 0 ? (' • Điểm TB: <b class="text-amber-300">' + (sumBest / scoredCnt).toFixed(1) + 'đ</b>') : '';
+                    stripEl.innerHTML =
+                        '<span class="mr-2 px-2 py-0.5 rounded bg-white/10 border border-white/20">📊 Hoàn thành: <b class="text-emerald-300">' + doneRoomCnt + '/' + rooms.length + '</b> đề (' + pct + '%)' + avgTxt + '</span>';
+                    stripEl.classList.remove('hidden');
+                }
 
                 container.innerHTML = rooms.map(r => {
                     const cfg = this.getRoomSetting(r.roomId);
@@ -1963,7 +2177,7 @@
                     return Utils.toast("⛔ Phòng thi này chỉ cho phép làm 1 lượt duy nhất!", "error");
                 }
 
-                this.isSubmitted = false; this.currentIndex = 0;
+                this.isMiniRetake = false; this.isSubmitted = false; this.currentIndex = 0;
                 this.cheatCount = 0; this.cheatLogs = []; this._leaveStartedAt = 0;
                 this.matrixFilter = 'all'; this.warned5Min = false;
                 if (typeof this.unpinPassage === 'function') this.unpinPassage();
@@ -2071,6 +2285,7 @@
                 
                 LabAudioEngine.initTracks(this.examData, this.roomData);
                 this.renderQuestions(); this.renderPalette(); this.renderMatrixSheet();
+                this.syncSplitViewButtonVisibility();
                 const revBanner = document.getElementById('review-competency-banner');
                 if (revBanner) revBanner.classList.add('hidden'); 
                 this.examData.forEach(q => this.syncUI(q.id)); 
@@ -2079,6 +2294,7 @@
                 this.setMode('matrix'); 
                 this.setLayoutMode('scroll');
                 this.saveDraft();
+                if (typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.start(this.examData[0] ? this.examData[0].id : null);
                 
                 this.examInterval = setInterval(() => {
                     const diff = Math.floor((this.roomData.endTime - Date.now()) / 1000);
@@ -2418,7 +2634,8 @@
                     
                     if (q.passage) {
                         const cleanPassage = String(q.passage).replace(/\[AUDIO:[^\]]+\]/gi, '').trim();
-                        html += `<div class="mb-5 p-3 md:p-4 bg-blue-50/70 border border-blue-200 rounded-xl text-slate-700 text-[13px] md:text-[14px] leading-relaxed max-h-56 overflow-y-auto shadow-inner relative custom-scrollbar z-10"><div class="sticky top-0 bg-blue-50/95 pb-1.5 mb-2 font-black text-blue-800 text-xs uppercase tracking-wider border-b border-blue-200 flex items-center justify-between"><span>📄 Ngữ cảnh / Hướng dẫn phần thi</span><button type="button" onclick="ArenaEngine.pinPassage('${q.id}')" class="px-2.5 py-0.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-black uppercase shadow-sm transition flex-shrink-0">📌 Ghim</button></div>${cleanPassage}</div>`;
+                        html += `<div class="inline-passage-box mb-5 p-3 md:p-4 bg-blue-50/70 border border-blue-200 rounded-xl text-slate-700 text-[13px] md:text-[14px] leading-relaxed max-h-56 overflow-y-auto shadow-inner relative custom-scrollbar z-10"><div class="sticky top-0 bg-blue-50/95 pb-1.5 mb-2 font-black text-blue-800 text-xs uppercase tracking-wider border-b border-blue-200 flex items-center justify-between"><span>📄 Ngữ cảnh / Hướng dẫn phần thi</span><button type="button" onclick="ArenaEngine.pinPassage('${q.id}')" class="px-2.5 py-0.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-black uppercase shadow-sm transition flex-shrink-0">📌 Ghim</button></div>${cleanPassage}</div>` +
+                            `<div class="inline-passage-compact-hint hidden mb-4 px-3 py-2 bg-blue-50 border border-blue-200 rounded-xl text-[11px] font-bold text-blue-700 items-center justify-between relative z-10"><span>◫ Ngữ liệu đang hiển thị song song bên trái</span><button type="button" onclick="ArenaEngine.pinPassage('${q.id}', true)" class="px-2 py-0.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[10px] font-black">Mở đoạn này</button></div>`;
                     }
 
                     let isFlagged = this.flags ? this.flags[q.id] : false;
@@ -2679,10 +2896,10 @@
                     }
                 }
             },
-            selectSingle(qId, aIdx) { if(this.isSubmitted) return; this.answers[qId] = parseInt(aIdx); this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
-            selectTF(qId, sIdx, val) { if(this.isSubmitted) return; if(!this.answers[qId]) this.answers[qId] = []; this.answers[qId][sIdx] = val; this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
-            inputShort(qId, val) { if(this.isSubmitted) return; this.answers[qId] = val; this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
-            inputEssay(qId, val) { if(this.isSubmitted) return; this.answers[qId] = val; this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
+            selectSingle(qId, aIdx) { if(this.isSubmitted) return; if(typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.markFocus(qId); this.answers[qId] = parseInt(aIdx); this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
+            selectTF(qId, sIdx, val) { if(this.isSubmitted) return; if(typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.markFocus(qId); if(!this.answers[qId]) this.answers[qId] = []; this.answers[qId][sIdx] = val; this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
+            inputShort(qId, val) { if(this.isSubmitted) return; if(typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.markFocus(qId); this.answers[qId] = val; this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
+            inputEssay(qId, val) { if(this.isSubmitted) return; if(typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.markFocus(qId); this.answers[qId] = val; this.syncUI(qId); this.saveDraft(); this.updateMatrixProgress(); if (this.matrixFilter === 'unanswered') this.setMatrixFilter('unanswered'); },
             handleEssayImage(qId, fileInput) {
                 this._isPickingFile = false;
                 this._ignoreCheatUntil = Date.now() + 1500;
@@ -3102,6 +3319,7 @@
                         answers: JSON.parse(JSON.stringify(this.answers || {})),
                         examQuestions: JSON.parse(JSON.stringify(this.examData || []))
                     };
+                    if (!this.isMiniRetake) {
                     this.currentSubmissionId = submissionRecord.id;
                     this.watchCurrentDirectSubmission(submissionRecord.id);
                     if (typeof ArenaPowerPack !== 'undefined' && this.roomData && this.roomData.roomId) {
@@ -3287,11 +3505,15 @@
                             });
                         }
                     } catch (fbError) { console.warn("Lỗi đẩy dữ liệu lên Firebase:", fbError); }
+                    } else {
+                        Utils.toast("🔁 Hoàn thành phiên Vá Lỗi Nhanh (" + computedObjScore + "đ) — Không ảnh hưởng điểm chính thức!", "success");
+                    }
 
                     document.getElementById('res-name').innerText = this.student.name || "Thí sinh";
                     document.getElementById('res-obj').innerText = `${computedObjScore}đ (${Number(objCorrect.toFixed(2))} / ${objTotal})`;
                     this.renderResultBreakdown(partStats, scoringProfile);
                     if (typeof ArenaCompetency !== 'undefined') { ArenaCompetency.render(this.examData, this.answers, this.roomData); }
+                    if (typeof ArenaTimeTracker !== 'undefined') { ArenaTimeTracker.renderSummary(this.examData, this.answers); }
                     document.getElementById('res-essay').innerText = essayTotal > 0 ? `${essayTotal} câu (Chờ duyệt)` : 'Không có';
                     document.getElementById('result-modal').classList.remove('hidden');
                     document.getElementById('result-modal').style.display = 'flex';
@@ -3359,6 +3581,65 @@
                     Utils.toast(wrongCount > 0 ? `Đang lọc ${wrongCount} câu làm sai / chưa đạt.` : "🎉 Bạn không có câu trắc nghiệm nào làm sai!", "info");
                 }
             },
+            isMiniRetake: false,
+
+            startWrongRetake() {
+                const wrongQs = (this.examData || []).filter(q => {
+                    if (!q || q.type === 'essay') return false;
+                    if (q.type === 'single') return q.correct !== undefined && String(this.answers[q.id]) !== String(q.correct);
+                    if (q.type === 'short') return !this.checkShortAnswer(this.answers[q.id], q.correct);
+                    if (q.type === 'tf') {
+                        const ans = this.answers[q.id];
+                        if (!ans) return true;
+                        return (q.correct || []).some((c, i) => ans[i] !== c);
+                    }
+                    return false;
+                });
+
+                if (wrongQs.length === 0) {
+                    Utils.toast("🎉 Bạn không có câu sai nào cần làm lại!", "success");
+                    return;
+                }
+
+                this.isMiniRetake = true;
+                this.isSubmitted = false;
+                this.reviewWrongOnly = false;
+                this.currentIndex = 0;
+                this.answers = {};
+                this.flags = {};
+                this.cheatCount = 0;
+                this.cheatLogs = [];
+                this.warned5Min = false;
+                if (typeof this.unpinPassage === 'function') this.unpinPassage();
+
+                const mins = Math.max(3, Math.ceil(wrongQs.length * 1.5));
+                const baseName = String((this.roomData && this.roomData.roomName) || 'Bài thi').replace(/\s*\[Vá lỗi.*?\]/g, '');
+                this.roomData = {
+                    ...(this.roomData || {}),
+                    roomName: baseName + ' [Vá lỗi ' + wrongQs.length + ' câu]',
+                    durationMinutes: mins,
+                    startTime: Date.now(),
+                    endTime: Date.now() + (mins * 60 * 1000),
+                    _isServerGraded: false
+                };
+                this.examData = this.buildShuffledExamData(wrongQs, this.roomData);
+                this.examVariantCode = "";
+
+                const timerLabel = document.getElementById('timer-label');
+                if (timerLabel) timerLabel.innerText = "Thời gian";
+                const examTimer = document.getElementById('exam-timer');
+                if (examTimer) {
+                    examTimer.classList.remove('text-emerald-600', 'text-amber-500');
+                    examTimer.classList.add('text-rose-600');
+                }
+                const headerActions = document.getElementById('header-actions');
+                if (headerActions) {
+                    headerActions.innerHTML = `<button type="button" onclick="ArenaEngine.confirmSubmit()" class="bg-slate-800 hover:bg-black text-white px-3 md:px-4 py-1.5 md:py-2 rounded-lg text-[11px] md:text-xs font-bold shadow-md transition active:scale-95 flex items-center space-x-1.5">📥 <span class="hidden sm:inline">Nộp Bài</span></button>`;
+                }
+
+                Utils.toast('🔁 Bắt đầu Vá Lỗi Nhanh (' + wrongQs.length + ' câu • ' + mins + ' phút)!', 'info');
+                this.startExam();
+            },
             enterReviewMode() { 
                 const revCfg = this.roomData ? this.getRoomSetting(this.roomData.roomId) : { hideAnswers: false };
                     if (revCfg.hideAnswers) {
@@ -3374,11 +3655,26 @@
                         const existingSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]'); const mySub = existingSubs.find(s => s.id === this.currentSubmissionId);
                         if (mySub && mySub.status === 'PUBLISHED') { examTimer.innerText = `${mySub.finalScore} ĐIỂM`; examTimer.classList.remove('text-rose-600', 'text-amber-500'); examTimer.classList.add('text-emerald-600'); } else { examTimer.innerText = "CHỜ DUYỆT"; examTimer.classList.remove('text-rose-600', 'text-emerald-600'); examTimer.classList.add('text-amber-500'); }
                     }
+                    const wrongObjCnt = (this.examData || []).filter(q => {
+                        if (!q || q.type === 'essay') return false;
+                        if (q.type === 'single') return q.correct !== undefined && String(this.answers[q.id]) !== String(q.correct);
+                        if (q.type === 'short') return !this.checkShortAnswer(this.answers[q.id], q.correct);
+                        if (q.type === 'tf') {
+                            const ans = this.answers[q.id];
+                            if (!ans) return true;
+                            return (q.correct || []).some((c, i) => ans[i] !== c);
+                        }
+                        return false;
+                    }).length;
+                    const retakeWrongBtn = wrongObjCnt > 0
+                        ? `<button type="button" onclick="ArenaEngine.startWrongRetake()" class="bg-amber-500 hover:bg-amber-600 text-white px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-black shadow-md transition active:scale-95 flex items-center space-x-1"><span>🔁</span><span class="hidden sm:inline">Thi lại sai (${wrongObjCnt})</span></button>`
+                        : '';
                     const headerActions = document.getElementById('header-actions');
-                    if (headerActions) { headerActions.innerHTML = `<button type="button" id="btn-review-wrong" onclick="ArenaEngine.toggleReviewWrongOnly()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold shadow-sm transition active:scale-95 flex items-center space-x-1"><span>🎯</span><span class="hidden sm:inline">Câu Sai</span></button><button type="button" onclick="ArenaEngine.manualCheckScore()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold shadow-md transition active:scale-95 flex items-center space-x-1"><span>🔄</span><span class="hidden sm:inline">Điểm</span></button><button type="button" onclick="window.location.reload()" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold shadow-md transition active:scale-95 flex items-center space-x-1"><span>⬅️</span><span class="hidden sm:inline">Sảnh</span></button>`; }
+                    if (headerActions) { headerActions.innerHTML = `${retakeWrongBtn}<button type="button" id="btn-review-wrong" onclick="ArenaEngine.toggleReviewWrongOnly()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold shadow-sm transition active:scale-95 flex items-center space-x-1"><span>🎯</span><span class="hidden sm:inline">Câu Sai</span></button><button type="button" onclick="ArenaEngine.manualCheckScore()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold shadow-md transition active:scale-95 flex items-center space-x-1"><span>🔄</span><span class="hidden sm:inline">Điểm</span></button><button type="button" onclick="window.location.reload()" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 md:px-3 py-1.5 md:py-2 rounded-lg text-[10px] md:text-xs font-bold shadow-md transition active:scale-95 flex items-center space-x-1"><span>⬅️</span><span class="hidden sm:inline">Sảnh</span></button>`; }
                     
                     LabAudioEngine.initTracks(this.examData, this.roomData);
                     this.renderQuestions(); this.renderPalette(); this.renderMatrixSheet();
+                    this.syncSplitViewButtonVisibility();
                     if (typeof ArenaCompetency !== 'undefined') { ArenaCompetency.render(this.examData, this.answers, this.roomData); } 
                     this.setMode('matrix'); 
                     this.setLayoutMode('scroll');
@@ -4323,6 +4619,13 @@ var ArenaSimilarDrill = {
                 if (this.fontLevel === -1) box.classList.add('font-scale-sm');
                 else if (this.fontLevel === 1) box.classList.add('font-scale-lg');
                 else if (this.fontLevel === 2) box.classList.add('font-scale-xl');
+                var spBody = document.getElementById('split-passage-body');
+                if (spBody) {
+                    spBody.classList.remove('font-scale-sm', 'font-scale-lg', 'font-scale-xl');
+                    if (this.fontLevel === -1) spBody.classList.add('font-scale-sm');
+                    else if (this.fontLevel === 1) spBody.classList.add('font-scale-lg');
+                    else if (this.fontLevel === 2) spBody.classList.add('font-scale-xl');
+                }
                 var labels = { '-1': 'Nhỏ', '0': 'Chuẩn', '1': 'Lớn', '2': 'Rất lớn' };
                 Utils.toast('Cỡ chữ đề thi: ' + (labels[String(this.fontLevel)] || 'Chuẩn'), 'info');
             },
@@ -4335,13 +4638,24 @@ var ArenaSimilarDrill = {
                     : 'w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm font-serif font-bold transition';
             },
 
+            restoreEyeCare: function() {
+                try {
+                    if (localStorage.getItem('snote_eye_care') === '1') {
+                        document.body.classList.add('eye-care-mode');
+                        var btn = document.getElementById('btn-ux-eyecare');
+                        if (btn) btn.className = 'w-8 h-8 rounded-full bg-amber-500 text-slate-900 flex items-center justify-center text-sm transition';
+                    }
+                } catch (e) {}
+            },
+
             toggleEyeCare: function() {
                 var on = document.body.classList.toggle('eye-care-mode');
+                try { localStorage.setItem('snote_eye_care', on ? '1' : '0'); } catch (e) {}
                 var btn = document.getElementById('btn-ux-eyecare');
                 if (btn) btn.className = on
                     ? 'w-8 h-8 rounded-full bg-amber-500 text-slate-900 flex items-center justify-center text-sm transition'
                     : 'w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm transition';
-                Utils.toast(on ? '👁️ Đã bật nền giấy vàng dịu mắt' : 'Đã tắt chế độ bảo vệ mắt', 'info');
+                Utils.toast(on ? '👁️ Đã bật nền giấy vàng dịu mắt (đồng bộ S-Note)' : 'Đã tắt chế độ bảo vệ mắt', 'info');
             },
 
             updateTimeBar: function(remainSec) {
@@ -4396,12 +4710,24 @@ var ArenaSimilarDrill = {
                     self.renderSectionJump();
                 };
 
+                self.restoreEyeCare();
+
+                var syncSplitForQuestion = function(qObj) {
+                    if (!qObj || !qObj.passage || !document.body.classList.contains('split-view-active')) return;
+                    if (String(ArenaEngine.pinnedPassageQId) !== String(qObj.id)) {
+                        ArenaEngine.pinPassage(qObj.id, true);
+                    }
+                };
+
                 var origApplyLayout = ArenaEngine.applyLayout.bind(ArenaEngine);
                 ArenaEngine.applyLayout = function() {
                     origApplyLayout();
                     self.renderSectionJump();
                     if (ArenaEngine.layoutMode === 'single' && ArenaEngine.examData[ArenaEngine.currentIndex]) {
-                        self.highlightMatrixRow(ArenaEngine.examData[ArenaEngine.currentIndex].id);
+                        var curQ = ArenaEngine.examData[ArenaEngine.currentIndex];
+                        self.highlightMatrixRow(curQ.id);
+                        syncSplitForQuestion(curQ);
+                        if (typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.markFocus(curQ.id);
                     }
                 };
 
@@ -4409,6 +4735,9 @@ var ArenaSimilarDrill = {
                 ArenaEngine.jumpToQuestionFromMatrix = function(qId, rawIdx) {
                     origJump(qId, rawIdx);
                     self.highlightMatrixRow(qId);
+                    var targetQ = (ArenaEngine.examData || [])[rawIdx];
+                    syncSplitForQuestion(targetQ);
+                    if (typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.markFocus(qId);
                 };
 
                 // Phím tắt làm bài tốc độ (A/B/C/D, 1-4, ←/→, F) khi ở chế độ Từng Câu
@@ -4436,7 +4765,89 @@ var ArenaSimilarDrill = {
                 });
             }
         };
+        // ====================================================================
+        // MODULE ĐO THỜI GIAN LÀM TỪNG CÂU & PHÂN TÍCH CHIẾN THUẬT (iOS 12 SAFE)
+        // ====================================================================
+        var ArenaTimeTracker = {
+            startedAt: 0,
+            lastTickAt: 0,
+            activeQId: null,
+            perQuestionSec: {},
+
+            start: function(firstQId) {
+                this.startedAt = Date.now();
+                this.lastTickAt = this.startedAt;
+                this.activeQId = firstQId ? String(firstQId) : null;
+                this.perQuestionSec = {};
+            },
+
+            markFocus: function(qId) {
+                if (!this.startedAt || ArenaEngine.isSubmitted) return;
+                var now = Date.now();
+                var deltaSec = Math.min(600, Math.max(0, Math.round((now - this.lastTickAt) / 1000)));
+                var targetId = this.activeQId || (qId ? String(qId) : null);
+                if (targetId && deltaSec > 0) {
+                    this.perQuestionSec[targetId] = (this.perQuestionSec[targetId] || 0) + deltaSec;
+                }
+                if (qId) this.activeQId = String(qId);
+                this.lastTickAt = now;
+            },
+
+            formatSec: function(sec) {
+                var s = Math.max(0, Math.round(sec || 0));
+                if (s < 60) return s + 's';
+                var m = Math.floor(s / 60);
+                var r = s % 60;
+                return m + 'p ' + (r < 10 ? '0' : '') + r + 's';
+            },
+
+            renderSummary: function(examData, answers) {
+                var box = document.getElementById('res-time-analytics');
+                if (!box || !this.startedAt) return;
+                this.markFocus(this.activeQId);
+
+                var totalElapsed = Math.max(1, Math.round((Date.now() - this.startedAt) / 1000));
+                var list = Array.isArray(examData) ? examData : [];
+                var avgSec = list.length > 0 ? Math.round(totalElapsed / list.length) : 0;
+
+                var ranked = [];
+                var self = this;
+                list.forEach(function(q, idx) {
+                    if (!q) return;
+                    var t = self.perQuestionSec[String(q.id)] || 0;
+                    if (t >= 5) {
+                        var isWrong = false;
+                        if (q.type === 'single') isWrong = (q.correct !== undefined && String(answers[q.id]) !== String(q.correct));
+                        else if (q.type === 'short') isWrong = !ArenaEngine.checkShortAnswer(answers[q.id], q.correct);
+                        ranked.push({ label: 'Câu ' + (idx + 1), sec: t, isWrong: isWrong });
+                    }
+                });
+                ranked.sort(function(a, b) { return b.sec - a.sec; });
+
+                var slowHtml = '';
+                if (ranked.length > 0) {
+                    var top2 = ranked.slice(0, 2).map(function(item) {
+                        var tag = item.isWrong ? '<span class="text-rose-600 font-black"> (Sai)</span>' : '<span class="text-emerald-600 font-bold"> (Đúng)</span>';
+                        return '<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">' +
+                            item.label + ': ' + self.formatSec(item.sec) + tag + '</span>';
+                    }).join('');
+                    slowHtml = '<div class="text-[10px] text-slate-500 font-bold">🐢 Câu tốn thời gian nhất: <div class="mt-1">' + top2 + '</div></div>';
+                }
+
+                box.innerHTML =
+                    '<div class="flex justify-between items-center text-[11px] font-bold">' +
+                        '<span class="text-slate-500 uppercase text-[10px] font-black">⏱️ Tốc độ làm bài</span>' +
+                        '<span class="text-indigo-700 font-black">Tổng ' + this.formatSec(totalElapsed) + ' • TB ' + this.formatSec(avgSec) + '/câu</span>' +
+                    '</div>' + slowHtml;
+                box.classList.remove('hidden');
+            }
+        };
         ArenaProUX.initHooks();
+        window.addEventListener('resize', function() {
+            if (typeof ArenaEngine !== 'undefined' && ArenaEngine.pinnedPassageQId) {
+                ArenaEngine.pinPassage(ArenaEngine.pinnedPassageQId, true);
+            }
+        });
     </script>
     <script>
         // ====================================================================
@@ -4468,9 +4879,11 @@ var ArenaSimilarDrill = {
                 firebase.database().ref('online_users').on('value', function(snap) {
                     var list = [];
                     var seenUid = {};
+                    var nowMs = Date.now();
+                    var TTL_MS = 20 * 60 * 1000;
                     snap.forEach(function(child) {
                         var u = child.val();
-                        if (!u || !u.name) return;
+                        if (!u || !u.name || !u.onlineAt || (nowMs - Number(u.onlineAt)) > TTL_MS) return;
                         var key = u.uid ? String(u.uid) : (String(u.name) + '_' + String(u.className || ''));
                         if (seenUid[key]) return;
                         seenUid[key] = true;
