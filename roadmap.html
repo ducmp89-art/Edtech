@@ -112,6 +112,13 @@
         html, body { height: 100%; height: -webkit-fill-available; }
         * { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; -webkit-font-smoothing: antialiased; box-sizing: border-box; }
         .custom-scrollbar { -webkit-overflow-scrolling: touch; }
+        @media print {
+            body { position: static !important; overflow: visible !important; height: auto !important; background: #ffffff !important; }
+            header, main, #edumaster-broadcast-bar, #rm-toast-container, #rm-wrong-review-modal, #rm-goal-modal, .no-print { display: none !important; }
+            #rm-parent-report-modal { position: static !important; display: block !important; background: #ffffff !important; padding: 0 !important; }
+            #rm-parent-report-card { box-shadow: none !important; border: none !important; max-width: 100% !important; max-height: none !important; overflow: visible !important; border-radius: 0 !important; }
+            #rm-parent-report-body { overflow: visible !important; padding: 0 !important; }
+        }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-800 fixed top-0 right-0 bottom-0 left-0 flex flex-col overflow-hidden">
@@ -211,6 +218,28 @@
                 </div>
             </div>
 
+            <!-- THANH MỤC TIÊU KỲ THI & ĐẾM NGƯỢC CHẠY NƯỚC RÚT -->
+            <div id="rm-goal-bar" class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between space-y-2.5 sm:space-y-0">
+                <div id="rm-goal-display" class="flex items-center space-x-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-lg shrink-0">🏁</div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-black text-slate-800 uppercase tracking-wide">Chưa đặt mục tiêu kỳ thi sắp tới</p>
+                        <p class="text-[11px] font-medium text-slate-500">Đặt ngày thi &amp; điểm mục tiêu để hệ thống đếm ngược và giúp AI lập lịch 7 ngày sát thực tế hơn.</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 shrink-0">
+                    <button type="button" onclick="RoadmapEngine.openGoalModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-blue-600 text-white text-xs font-black transition shadow-sm">⚙️ Đặt mục tiêu</button>
+                </div>
+            </div>
+            <!-- NHIỆM VỤ PHỤ ĐẠO GIÁO VIÊN GIAO (LUÔN HIỂN THỊ TRÊN CÙNG) -->
+<div id="teacher-remedial-box" class="hidden p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm">
+    <div class="flex items-center justify-between mb-2">
+        <h3 class="font-black text-amber-900 text-xs sm:text-sm uppercase tracking-wider">📌 Bài Phụ Đạo Giáo Viên Giao Riêng Cho Bạn</h3>
+        <span id="teacher-remedial-count" class="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">0</span>
+    </div>
+    <div id="teacher-remedial-list" class="space-y-2"></div>
+</div>
+
             <!-- THANH TAB 1 CHẠM CHUYỂN ĐỔI 4 PHÂN KHU -->
             <div id="rm-main-tabs" class="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center">
                 <button type="button" id="rm-tab-diagnosis" onclick="RoadmapEngine.switchMainTab('diagnosis')" class="mr-2 mb-1.5 sm:mb-0 px-3.5 py-2 rounded-xl text-xs font-black bg-slate-900 text-white shadow-sm transition">
@@ -232,16 +261,6 @@
                     <div class="sm:pr-4">
                         <div class="flex items-center space-x-2">
                             <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">ĐA PHÂN HỆ</span>
-                            <!-- NHIỆM VỤ PHỤ ĐẠO GIÁO VIÊN GIAO -->
-
-            <!-- TAB 1: CHẨN ĐOÁN NĂNG LỰC & PHÂN TÍCH LỖI SAI -->
-        <div id="teacher-remedial-box" class="hidden mb-5 p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm">
-            <div class="flex items-center justify-between mb-2">
-                <h3 class="font-black text-amber-900 text-xs sm:text-sm uppercase tracking-wider">📌 Bài Phụ Đạo Giáo Viên Giao Riêng Cho Bạn</h3>
-                <span id="teacher-remedial-count" class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">0</span>
-            </div>
-            <div id="teacher-remedial-list" class="space-y-2"></div>
-        </div>
                             <h3 class="text-sm sm:text-base font-black text-slate-800 uppercase tracking-wide">🩺 Đánh Giá Khách Quan & Phân Tích Lỗi Sai</h3>
                         </div>
                         <p class="text-xs text-slate-500 font-medium mt-1">Tổng hợp điểm số từ <b>Arena</b>, <b>EduMaster</b>, <b>S-Note</b> và bóc tách các câu sai thường gặp của bạn.</p>
@@ -339,27 +358,61 @@
                         <button type="button" id="rm-f-green" onclick="RoadmapEngine.setFilter('green')" class="mb-1 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 text-emerald-700">🟢 Đã vững</button>
                     </div>
                 </div>
+                <div id="rm-subject-filter-bar" class="hidden px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between space-y-2 sm:space-y-0">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-[11px] font-black text-slate-600 uppercase shrink-0">📚 Lọc môn:</span>
+                        <select id="rm-subject-select" onchange="RoadmapEngine.setSubjectFilter(this.value)" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none">
+                            <option value="all">Tất cả môn học</option>
+                        </select>
+                    </div>
+                    <div id="rm-subject-progress-wrap" class="flex items-center space-x-2.5 sm:w-64">
+                        <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="rm-subject-progress-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                        <span id="rm-subject-progress-text" class="text-[11px] font-black text-emerald-700 shrink-0">0/0 🟢 (0%)</span>
+                    </div>
+                </div>
                 <div id="rm-queue-list" class="p-4 sm:p-5 space-y-3">
                     <div class="py-8 text-center text-xs text-slate-400 font-semibold">Đang tải danh sách bài học...</div>
                 </div>
             </section>
 
-            <!-- TAB 4: BIỂU ĐỒ XU HƯỚNG & LỊCH SỬ BÀI THI ARENA -->
+            <!-- TAB 4: BIỂU ĐỒ XU HƯỚNG, RADAR NĂNG LỰC & LỊCH SỬ ARENA -->
             <section id="rm-history-section" class="hidden space-y-4">
-                <!-- BIỂU ĐỒ XU HƯỚNG ĐIỂM SỐ -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                    <div class="flex flex-wrap items-center justify-between mb-3">
-                        <div>
-                            <h3 class="text-sm font-black text-slate-800 uppercase tracking-wide">📈 Biểu Đồ Xu Hướng Điểm Số Arena</h3>
-                            <p class="text-xs text-slate-500 font-medium">Theo dõi phong độ qua tối đa 10 bài thi gần nhất (thang điểm 10).</p>
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <!-- BIỂU ĐỒ XU HƯỚNG ĐIỂM SỐ (TRÁI) -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+                        <div class="flex flex-wrap items-center justify-between mb-3">
+                            <div>
+                                <h3 class="text-sm font-black text-slate-800 uppercase tracking-wide">📈 Xu Hướng Điểm Số Arena</h3>
+                                <p class="text-xs text-slate-500 font-medium">Theo dõi phong độ qua tối đa 10 bài thi gần nhất.</p>
+                            </div>
+                            <span id="rm-score-trend-badge" class="mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-black">Chưa đủ dữ liệu</span>
                         </div>
-                        <span id="rm-score-trend-badge" class="mt-2 sm:mt-0 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-black">Chưa đủ dữ liệu</span>
+                        <div id="rm-chart-empty" class="py-8 text-center text-xs text-slate-400 font-semibold bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                            Hãy hoàn thành ít nhất 1 bài thi trên Arena để hiển thị biểu đồ tiến độ.
+                        </div>
+                        <div id="rm-chart-wrap" class="hidden h-56 sm:h-64 relative">
+                            <canvas id="rm-score-chart"></canvas>
+                        </div>
                     </div>
-                    <div id="rm-chart-empty" class="py-8 text-center text-xs text-slate-400 font-semibold bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                        Hãy hoàn thành ít nhất 1 bài thi trên Arena để hiển thị biểu đồ tiến độ.
-                    </div>
-                    <div id="rm-chart-wrap" class="hidden h-56 sm:h-64 relative">
-                        <canvas id="rm-score-chart"></canvas>
+
+                    <!-- BIỂU ĐỒ RADAR 5 TRỤC NĂNG LỰC (PHẢI) -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-2">
+                            <div>
+                                <h3 class="text-sm font-black text-slate-800 uppercase tracking-wide">🕸️ Radar 5 Trục Năng Lực</h3>
+                                <p class="text-xs text-slate-500 font-medium">Cân bằng NB – TH – VD – S-Note – Kỷ luật.</p>
+                            </div>
+                            <span id="rm-radar-badge" class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">0% TB</span>
+                        </div>
+                        <div id="rm-radar-empty" class="py-8 text-center text-xs text-slate-400 font-semibold bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                            Cần ít nhất 1 bài thi Arena hoặc đánh giá S-Note để vẽ biểu đồ Radar.
+                        </div>
+                        <div id="rm-radar-wrap" class="hidden h-56 sm:h-60 relative">
+                            <canvas id="rm-radar-chart"></canvas>
+                        </div>
+                        <div id="rm-radar-summary" class="hidden mt-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-600 leading-snug"></div>
                     </div>
                 </div>
 
@@ -411,6 +464,56 @@
             </div>
         </div>
     </div>
+    <!-- MODAL CÀI ĐẶT MỤC TIÊU KỲ THI -->
+    <div id="rm-goal-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-blue-600">🏁 ĐÍCH ĐẾN ÔN TẬP</span>
+                    <h3 class="text-sm sm:text-base font-black text-slate-800 mt-0.5">Cài Đặt Mục Tiêu Kỳ Thi</h3>
+                </div>
+                <button type="button" onclick="RoadmapEngine.closeGoalModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white font-black text-xs flex items-center justify-center transition">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-[11px] font-black uppercase text-slate-500 mb-1">Tên kỳ thi sắp tới</label>
+                    <input type="text" id="rm-goal-name-inp" placeholder="VD: Thi Học kì 1, Thi vào lớp 10..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 outline-none focus:border-blue-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-black uppercase text-slate-500 mb-1">Ngày thi</label>
+                        <input type="date" id="rm-goal-date-inp" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-black uppercase text-slate-500 mb-1">Điểm mục tiêu (0–10)</label>
+                        <input type="number" id="rm-goal-score-inp" min="1" max="10" step="0.5" placeholder="8.5" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 outline-none focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="flex items-center justify-between pt-2">
+                    <button type="button" onclick="RoadmapEngine.clearExamGoal()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-black transition">Xóa mục tiêu</button>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" onclick="RoadmapEngine.closeGoalModal()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Hủy</button>
+                        <button type="button" onclick="RoadmapEngine.saveExamGoal()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow transition">💾 Lưu mục tiêu</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PHIẾU BÁO CÁO PHỤ HUYNH (IN / LƯU PDF TRỰC QUAN) -->
+    <div id="rm-parent-report-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-50 hidden items-center justify-center p-3 sm:p-5">
+        <div id="rm-parent-report-card" class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+            <div class="no-print px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
+                <span class="text-xs font-black uppercase tracking-wider text-slate-700">🖨️ Phiếu Báo Cáo Tiến Độ Học Tập</span>
+                <div class="flex items-center space-x-2">
+                    <button type="button" onclick="RoadmapEngine.shareWeeklyProgress()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition">📋 Copy Zalo</button>
+                    <button type="button" onclick="RoadmapEngine.printParentReport()" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow transition">🖨️ In / Lưu PDF</button>
+                    <button type="button" onclick="RoadmapEngine.closeParentReport()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white font-black text-xs flex items-center justify-center transition">✕</button>
+                </div>
+            </div>
+            <div id="rm-parent-report-body" class="flex-1 overflow-y-auto custom-scrollbar p-5 sm:p-7 bg-white space-y-4"></div>
+        </div>
+    </div>
 
     <script>
         var RoadmapEngine = {
@@ -421,9 +524,12 @@
             mistakes: [],
             savedDiagnosis: null,
             savedPlan: null,
+            savedGoal: null,
             filterMode: 'weak',
             activeMainTab: 'diagnosis',
             currentAnnId: '',
+            radarChartInstance: null,
+            subjectFilter: 'all',
             scoreChartInstance: null,
             currentWrongModalList: [],
             similarCache: {},
@@ -484,6 +590,7 @@
                 this.listenBroadcast();
                 this.loadSavedPlan();
                 this.loadSavedDiagnosis();
+                this.loadSavedGoal();
                 this.listenUserData();
                 this.switchMainTab('diagnosis');
             },
@@ -515,7 +622,10 @@
                 }
                 if (tabName === 'history') {
                     var self = this;
-                    setTimeout(function() { self.renderScoreChart(); }, 60);
+                    setTimeout(function() {
+                        self.renderScoreChart();
+                        self.renderRadarChart();
+                    }, 60);
                 }
             },
 
@@ -552,6 +662,12 @@
                             activity: 'Đang xem Lộ trình cá nhân',
                             score: 0
                         });
+                        if (self._presenceBeat) clearInterval(self._presenceBeat);
+                        self._presenceBeat = setInterval(function() {
+                            if (self._presenceRef) {
+                                try { self._presenceRef.update({ onlineAt: firebase.database.ServerValue.TIMESTAMP }); } catch (e) {}
+                            }
+                        }, 60000);
                     }
                 });
             },
@@ -603,6 +719,10 @@
                                 subject: rec.subject || '---',
                                 grade: rec.grade || self.user.grade || '---',
                                 status: rec.status || 'yellow',
+                                source: rec.source || 'manual',
+                                autoScore: (typeof rec.autoScore === 'number') ? rec.autoScore : null,
+                                mustReview: Boolean(rec.mustReview),
+                                lastEvidence: rec.lastEvidence || '',
                                 note: rec.note || '',
                                 updatedAt: Number(rec.updatedAt) || 0
                             });
@@ -622,10 +742,17 @@
                     var mapById = {};
                     var listA = self._userHistoryRaw || [];
                     var listB = self._directHistoryRaw || [];
-                    listA.forEach(function(item) { if (item && item.id) mapById[item.id] = item; });
-                    listB.forEach(function(item) {
+                    listB.forEach(function(item) { if (item && item.id) mapById[item.id] = item; });
+                    listA.forEach(function(item) {
                         if (item && item.id) {
-                            mapById[item.id] = Object.assign({}, mapById[item.id] || {}, item);
+                            var prev = mapById[item.id] || {};
+                            var merged = Object.assign({}, prev, item);
+                            if (prev.status === 'PUBLISHED' && item.status !== 'PUBLISHED') {
+                                merged.status = 'PUBLISHED';
+                                if (prev.finalScore !== undefined && prev.finalScore !== null) merged.finalScore = prev.finalScore;
+                                if (prev.essayScore !== undefined && prev.essayScore !== null) merged.essayScore = prev.essayScore;
+                            }
+                            mapById[item.id] = merged;
                         }
                     });
                     self.history = Object.keys(mapById).map(function(k) { return mapById[k]; }).sort(function(a, b) {
@@ -708,6 +835,11 @@
                         try { localStorage.setItem('eduMaster_roadmap_diag_' + uid, JSON.stringify(rm.diagnosis)); } catch (e) {}
                         self.renderDiagnosisResult();
                     }
+                    if (rm.goal && typeof rm.goal === 'object') {
+                        self.savedGoal = rm.goal;
+                        try { localStorage.setItem('eduMaster_roadmap_goal_' + uid, JSON.stringify(rm.goal)); } catch (e) {}
+                        self.renderExamGoal();
+                    }
                 });
             },
 
@@ -749,23 +881,41 @@
                 window.location.href = 'snote.html';
             },
             watchRemedialTasks: function() {
-                if (!window.firebase || !firebase.database || !this.user) return;
-                const safeKey = String((this.user.name || '') + '_' + (this.user.class || '')).trim().toLowerCase()
+                if (!window.firebase || !firebase.database || !this.user || this._watchingRemedial) return;
+                var uidKey = this.user.uid ? String(this.user.uid) : '';
+                var fallbackKey = String((this.user.name || '') + '_' + (this.user.class || this.user.className || '')).trim().toLowerCase()
                     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
                     .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-                const targetKey = this.user.uid || safeKey;
-                if (!targetKey) return;
+                if (!uidKey && !fallbackKey) return;
 
-                const self = this;
-                firebase.database().ref('remedial_tasks/' + targetKey).on('value', function(snap) {
-                    const val = snap.val() || {};
-                    const pending = Object.keys(val).map(function(k) { return val[k]; })
-                        .filter(function(t) { return t && t.status !== 'done'; })
-                        .sort(function(a, b) { return (b.assignedAt || 0) - (a.assignedAt || 0); });
+                this._watchingRemedial = true;
+                var self = this;
+                var cacheA = {}, cacheB = {};
 
-                    const box = document.getElementById('teacher-remedial-box');
-                    const cnt = document.getElementById('teacher-remedial-count');
-                    const list = document.getElementById('teacher-remedial-list');
+                var renderRemedial = function() {
+                    var pending = [];
+                    var collect = function(obj, pathKey) {
+                        Object.keys(obj || {}).forEach(function(tk) {
+                            var rec = obj[tk];
+                            if (rec && typeof rec === 'object' && rec.status !== 'done' && rec.status !== 'completed') {
+                                pending.push({
+                                    _taskKey: tk,
+                                    _targetKey: pathKey,
+                                    topic: rec.topic || 'Nhiệm vụ phụ đạo',
+                                    roomId: String(rec.roomId || '').trim(),
+                                    note: rec.note || '',
+                                    assignedAt: Number(rec.assignedAt) || 0
+                                });
+                            }
+                        });
+                    };
+                    collect(cacheA, uidKey);
+                    if (fallbackKey && fallbackKey !== uidKey) collect(cacheB, fallbackKey);
+                    pending.sort(function(a, b) { return b.assignedAt - a.assignedAt; });
+
+                    var box = document.getElementById('teacher-remedial-box');
+                    var cnt = document.getElementById('teacher-remedial-count');
+                    var list = document.getElementById('teacher-remedial-list');
                     if (!box || !list) return;
 
                     if (pending.length === 0) {
@@ -776,26 +926,46 @@
                     box.classList.remove('hidden');
                     if (cnt) cnt.innerText = pending.length + ' nhiệm vụ';
                     list.innerHTML = pending.map(function(t) {
-                        const safeId = String(t.id).replace(/'/g, "\\'");
-                        return `
-                            <div class="p-3 rounded-xl bg-white border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div>
-                                    <p class="font-black text-slate-800 text-xs">🎯 ${String(t.topic || '').replace(/</g, '&lt;')}</p>
-                                    <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${String(t.note || '').replace(/</g, '&lt;')}</p>
-                                </div>
-                                <div class="flex items-center space-x-2 shrink-0">
-                                    <a href="arena.html" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase transition">Làm lại ngay →</a>
-                                    <button type="button" onclick="RoadmapEngine.markRemedialDone('${safeId}', '${targetKey}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-black transition">✓ Đã xong</button>
-                                </div>
-                            </div>
-                        `;
+                        var safeTaskJs = String(t._taskKey).replace(/'/g, "\\'");
+                        var safePathJs = String(t._targetKey).replace(/'/g, "\\'");
+                        var targetHref = t.roomId ? ('arena.html?room=' + encodeURIComponent(t.roomId)) : 'arena.html';
+                        var roomTag = t.roomId ? (' <span class="ml-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-black">' + self.escapeHTML(t.roomId) + '</span>') : '';
+                        return '<div class="p-3 rounded-xl bg-white border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between space-y-2 sm:space-y-0 sm:space-x-3">' +
+                            '<div class="min-w-0">' +
+                                '<p class="font-black text-slate-800 text-xs">🎯 ' + self.escapeHTML(t.topic) + roomTag + '</p>' +
+                                (t.note ? '<p class="text-[11px] font-semibold text-slate-600 mt-0.5">💬 ' + self.escapeHTML(t.note) + '</p>' : '') +
+                            '</div>' +
+                            '<div class="flex items-center space-x-2 shrink-0">' +
+                                '<a href="' + targetHref + '" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black uppercase transition">' + (t.roomId ? '⚡ Mở phòng thi →' : 'Làm lại ngay →') + '</a>' +
+                                '<button type="button" onclick="RoadmapEngine.markRemedialDone(\'' + safeTaskJs + '\', \'' + safePathJs + '\')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-black transition">✓ Đã xong</button>' +
+                            '</div>' +
+                        '</div>';
                     }).join('');
-                });
+                };
+
+                if (uidKey) {
+                    firebase.database().ref('remedial_tasks/' + uidKey).on('value', function(snap) {
+                        cacheA = snap.val() || {};
+                        renderRemedial();
+                    });
+                }
+                if (fallbackKey && fallbackKey !== uidKey) {
+                    firebase.database().ref('remedial_tasks/' + fallbackKey).on('value', function(snap) {
+                        cacheB = snap.val() || {};
+                        renderRemedial();
+                    });
+                }
             },
 
             markRemedialDone: function(taskId, targetKey) {
-                if (!window.firebase || !firebase.database) return;
-                firebase.database().ref('remedial_tasks/' + targetKey + '/' + taskId + '/status').set('done');
+                if (!window.firebase || !firebase.database || !taskId || !targetKey) return;
+                var self = this;
+                firebase.database().ref('remedial_tasks/' + targetKey + '/' + taskId).update({
+                    status: 'done',
+                    completedAt: Date.now()
+                }).then(function() {
+                    self.toast('✅ Đã đánh dấu hoàn thành nhiệm vụ phụ đạo!', 'success');
+                }).catch(function() {});
             },
             jumpToSRSReview: function() {
                 if (this.user && this.user.uid && Array.isArray(this.mistakes) && this.mistakes.length > 0) {
@@ -877,17 +1047,72 @@
                 this.renderQueue();
                 this.renderHistory();
                 this.renderDiagnosisSummary();
+                this.renderExamGoal();
                 if (this.activeMainTab === 'history') {
                     this.renderScoreChart();
+                    this.renderRadarChart();
                 }
             },
 
+            setSubjectFilter: function(subj) {
+                this.subjectFilter = subj || 'all';
+                this.renderQueue();
+            },
+
+            syncSubjectFilterBar: function() {
+                var bar = document.getElementById('rm-subject-filter-bar');
+                var sel = document.getElementById('rm-subject-select');
+                var pBar = document.getElementById('rm-subject-progress-bar');
+                var pTxt = document.getElementById('rm-subject-progress-text');
+                if (!bar || !sel) return;
+
+                if (!this.assessments || this.assessments.length === 0) {
+                    bar.classList.add('hidden');
+                    return;
+                }
+                bar.classList.remove('hidden');
+
+                var subjMap = {};
+                for (var i = 0; i < this.assessments.length; i++) {
+                    var s = String(this.assessments[i].subject || 'Khác').trim();
+                    subjMap[s] = (subjMap[s] || 0) + 1;
+                }
+                var subjects = Object.keys(subjMap).sort(function(a, b) { return a.localeCompare(b, 'vi'); });
+                if (this.subjectFilter !== 'all' && !subjMap[this.subjectFilter]) {
+                    this.subjectFilter = 'all';
+                }
+
+                var optHtml = '<option value="all">Tất cả môn (' + this.assessments.length + ' bài)</option>';
+                for (var j = 0; j < subjects.length; j++) {
+                    var nm = subjects[j];
+                    var selectedAttr = (this.subjectFilter === nm) ? ' selected' : '';
+                    optHtml += '<option value="' + this.escapeHTML(nm) + '"' + selectedAttr + '>' + this.escapeHTML(nm) + ' (' + subjMap[nm] + ' bài)</option>';
+                }
+                sel.innerHTML = optHtml;
+
+                var scoped = this.assessments.filter(function(it) {
+                    if (RoadmapEngine.subjectFilter === 'all') return true;
+                    return String(it.subject || 'Khác').trim() === RoadmapEngine.subjectFilter;
+                });
+                var greenCnt = 0;
+                for (var k = 0; k < scoped.length; k++) {
+                    if (scoped[k].status === 'green') greenCnt++;
+                }
+                var pct = scoped.length > 0 ? Math.round((greenCnt / scoped.length) * 100) : 0;
+                if (pBar) pBar.style.width = pct + '%';
+                if (pTxt) pTxt.innerText = greenCnt + '/' + scoped.length + ' 🟢 (' + pct + '%)';
+            },
+
             renderQueue: function() {
+                this.syncSubjectFilterBar();
                 var box = document.getElementById('rm-queue-list');
                 if (!box) return;
                 var self = this;
 
                 var list = this.assessments.filter(function(item) {
+                    if (self.subjectFilter !== 'all' && String(item.subject || 'Khác').trim() !== self.subjectFilter) {
+                        return false;
+                    }
                     if (self.filterMode === 'weak') return item.status === 'red' || item.status === 'yellow';
                     if (self.filterMode === 'red') return item.status === 'red';
                     if (self.filterMode === 'yellow') return item.status === 'yellow';
@@ -913,13 +1138,26 @@
                     var safeKeyJs = String(item.key).replace(/'/g, "\\'");
                     var safeIdJs = String(item.lessonId).replace(/'/g, "\\'");
 
+                    var autoBadge = (item.source === 'auto' && typeof item.autoScore === 'number')
+                        ? '<span class="mr-2 px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-black">🤖 Hệ thống chấm: ' + item.autoScore + '%</span>'
+                        : '<span class="mr-2 px-2 py-0.5 rounded bg-white text-slate-600 border border-slate-200 text-[10px] font-bold">✍️ Tự đánh giá</span>';
+                    var reviewBadge = item.mustReview
+                        ? '<span class="mr-2 px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-300 text-[10px] font-black uppercase">⚠️ Cần học lại</span>'
+                        : '';
+                    var evidenceHtml = item.lastEvidence
+                        ? '<p class="text-[11px] font-bold text-indigo-700 mt-1">📊 ' + self.escapeHTML(item.lastEvidence) + '</p>'
+                        : '';
+
                     return '<div class="p-4 rounded-xl border ' + cardCls + ' flex flex-col sm:flex-row sm:items-center justify-between space-y-3 sm:space-y-0">' +
                         '<div class="min-w-0 pr-3">' +
                             '<div class="flex flex-wrap items-center mb-1">' +
                                 '<span class="mr-2">' + stBadge + '</span>' +
+                                autoBadge +
+                                reviewBadge +
                                 '<span class="text-[11px] font-bold text-slate-500">Khối ' + self.escapeHTML(item.grade) + ' • ' + self.escapeHTML(item.subject) + '</span>' +
                             '</div>' +
                             '<p class="text-sm font-black text-slate-800">' + self.escapeHTML(item.title) + '</p>' +
+                            evidenceHtml +
                             (item.note ? '<p class="text-xs text-slate-700 italic mt-1">Ghi chú lỗi: "' + self.escapeHTML(item.note) + '"</p>' : '') +
                         '</div>' +
                         '<div class="flex items-center space-x-2 shrink-0">' +
@@ -987,11 +1225,21 @@
                     'TASK: 2-3 gạch đầu dòng hành động cụ thể (nêu rõ mở S-Note hay Arena và làm gì).\n' +
                     '[/NGAY]';
 
+                var goalInfo = null;
+                if (this.savedGoal && this.savedGoal.name) {
+                    goalInfo = {
+                        kyThi: this.savedGoal.name,
+                        ngayThi: this.savedGoal.date || '',
+                        soNgayConLai: this.getGoalDaysLeft(this.savedGoal.date),
+                        diemMucTieu: this.savedGoal.targetScore || ''
+                    };
+                }
                 var userPayload = {
                     hocSinh: this.user.name || 'Học sinh',
                     lop: this.user.class || this.user.className || '---',
                     mucTieu: goal,
                     thoiLuong: timePerDay,
+                    kyThiSapToi: goalInfo,
                     baiChuaNamDo: redItems.slice(0, 8),
                     baiHaySaiVang: yellowItems.slice(0, 8),
                     deArenaDiemThap: weakExams.slice(0, 5)
@@ -1744,6 +1992,397 @@
                     }
                 });
             },
+            renderRadarChart: function() {
+                var emptyEl = document.getElementById('rm-radar-empty');
+                var wrapEl = document.getElementById('rm-radar-wrap');
+                var canvasEl = document.getElementById('rm-radar-chart');
+                var badgeEl = document.getElementById('rm-radar-badge');
+                var sumEl = document.getElementById('rm-radar-summary');
+                if (!canvasEl || !wrapEl || !emptyEl) return;
+
+                var hasAnyData = (this.history.length > 0 || this.assessments.length > 0 || (this.savedPlan && Array.isArray(this.savedPlan.days) && this.savedPlan.days.length > 0));
+                if (!hasAnyData) {
+                    emptyEl.classList.remove('hidden');
+                    wrapEl.classList.add('hidden');
+                    if (sumEl) sumEl.classList.add('hidden');
+                    return;
+                }
+
+                // 1. Tính 3 trục Nhận biết / Thông hiểu / Vận dụng từ lịch sử câu hỏi Arena
+                var tiers = {
+                    NB: { earned: 0, total: 0 },
+                    TH: { earned: 0, total: 0 },
+                    VD: { earned: 0, total: 0 }
+                };
+
+                var classifyLv = function(q, idx, total) {
+                    var raw = String((q && q.level) || '').toLowerCase().trim();
+                    if (raw) {
+                        if (raw === 'nb' || raw === 'easy' || raw === 'basic' || raw.indexOf('nhận biết') !== -1 || raw.indexOf('cơ bản') !== -1) return 'NB';
+                        if (raw === 'th' || raw === 'medium' || raw.indexOf('thông hiểu') !== -1) return 'TH';
+                        if (raw === 'vd' || raw === 'vdc' || raw === 'hard' || raw === 'advanced' || raw.indexOf('vận dụng') !== -1 || raw.indexOf('nâng cao') !== -1) return 'VD';
+                    }
+                    if (q.type === 'tf' || q.type === 'short') return 'VD';
+                    return (total > 0 && idx < Math.ceil(total * 0.5)) ? 'NB' : 'TH';
+                };
+
+                for (var hIdx = 0; hIdx < Math.min(this.history.length, 10); hIdx++) {
+                    var sub = this.history[hIdx];
+                    var qs = Array.isArray(sub.examQuestions) ? sub.examQuestions : [];
+                    var ans = sub.answers || {};
+                    var objQs = qs.filter(function(q) { return q && q.type !== 'essay'; });
+                    for (var qIdx = 0; qIdx < objQs.length; qIdx++) {
+                        var q = objQs[qIdx];
+                        var lv = classifyLv(q, qIdx, objQs.length);
+                        var ratio = 0;
+                        if (q.type === 'single') {
+                            ratio = (q.correct !== undefined && ans[q.id] !== undefined && String(ans[q.id]) === String(q.correct)) ? 1 : 0;
+                        } else if (q.type === 'short') {
+                            var sA = String(ans[q.id] || '').trim().toLowerCase();
+                            var cA = Array.isArray(q.correct) ? q.correct.map(function(x) { return String(x).trim().toLowerCase(); }) : String(q.correct || '').toLowerCase().split('|').map(function(x) { return x.trim(); });
+                            ratio = (sA && cA.indexOf(sA) !== -1) ? 1 : 0;
+                        } else if (q.type === 'tf') {
+                            var corArr = q.correct || [];
+                            var stdArr = ans[q.id] || [];
+                            if (corArr.length > 0) {
+                                var hit = 0;
+                                for (var t = 0; t < corArr.length; t++) { if (stdArr[t] === corArr[t]) hit++; }
+                                ratio = hit / corArr.length;
+                            }
+                        }
+                        tiers[lv].total += 1;
+                        tiers[lv].earned += ratio;
+                    }
+                }
+
+                var fallbackPct = this.currentAvgScore !== null ? Math.round(this.currentAvgScore * 10) : 0;
+                var nbPct = tiers.NB.total > 0 ? Math.round((tiers.NB.earned / tiers.NB.total) * 100) : fallbackPct;
+                var thPct = tiers.TH.total > 0 ? Math.round((tiers.TH.earned / tiers.TH.total) * 100) : fallbackPct;
+                var vdPct = tiers.VD.total > 0 ? Math.round((tiers.VD.earned / tiers.VD.total) * 100) : fallbackPct;
+
+                // 2. Trục 4: Độ vững S-Note (% bài xanh)
+                var snoteGreen = 0;
+                for (var aIdx = 0; aIdx < this.assessments.length; aIdx++) {
+                    if (this.assessments[aIdx].status === 'green') snoteGreen++;
+                }
+                var snotePct = this.assessments.length > 0 ? Math.round((snoteGreen / this.assessments.length) * 100) : 0;
+
+                // 3. Trục 5: Kỷ luật tuần (% hoàn thành lịch 7 ngày)
+                var planPct = 0;
+                if (this.savedPlan && Array.isArray(this.savedPlan.days) && this.savedPlan.days.length > 0) {
+                    var doneD = 0;
+                    for (var d = 0; d < this.savedPlan.days.length; d++) { if (this.savedPlan.days[d].done) doneD++; }
+                    planPct = Math.round((doneD / this.savedPlan.days.length) * 100);
+                }
+
+                var axisLabels = ['Nhận biết', 'Thông hiểu', 'Vận dụng', 'Vững S-Note', 'Kỷ luật tuần'];
+                var axisValues = [nbPct, thPct, vdPct, snotePct, planPct];
+                var overallPct = Math.round((nbPct + thPct + vdPct + snotePct + planPct) / 5);
+
+                emptyEl.classList.add('hidden');
+                wrapEl.classList.remove('hidden');
+                if (badgeEl) badgeEl.innerText = overallPct + '% TB';
+
+                // Nhận xét trục mạnh nhất & yếu nhất
+                if (sumEl) {
+                    var maxIdx = 0, minIdx = 0;
+                    for (var m = 1; m < axisValues.length; m++) {
+                        if (axisValues[m] > axisValues[maxIdx]) maxIdx = m;
+                        if (axisValues[m] < axisValues[minIdx]) minIdx = m;
+                    }
+                    sumEl.innerHTML = '💪 Mạnh nhất: <b class="text-emerald-700">' + axisLabels[maxIdx] + ' (' + axisValues[maxIdx] + '%)</b> • 🎯 Cần bù ngay: <b class="text-rose-600">' + axisLabels[minIdx] + ' (' + axisValues[minIdx] + '%)</b>';
+                    sumEl.classList.remove('hidden');
+                }
+
+                if (typeof window.Chart === 'undefined') return;
+                if (this.radarChartInstance) {
+                    try { this.radarChartInstance.destroy(); } catch (e) {}
+                }
+
+                this.radarChartInstance = new Chart(canvasEl, {
+                    type: 'radar',
+                    data: {
+                        labels: axisLabels,
+                        datasets: [{
+                            label: 'Năng lực (%)',
+                            data: axisValues,
+                            backgroundColor: 'rgba(79, 70, 229, 0.18)',
+                            borderColor: '#4f46e5',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#4f46e5',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2,
+                            pointRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            r: {
+                                min: 0,
+                                max: 100,
+                                ticks: {
+                                    stepSize: 25,
+                                    backdropColor: 'transparent',
+                                    font: { size: 9 }
+                                },
+                                pointLabels: {
+                                    font: { size: 11, weight: 'bold' },
+                                    color: '#334155'
+                                }
+                            }
+                        }
+                    }
+                });
+            },
+            getGoalDaysLeft: function(dateStr) {
+                if (!dateStr) return null;
+                var parts = String(dateStr).split('-');
+                if (parts.length !== 3) return null;
+                var target = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                if (isNaN(target.getTime())) return null;
+                var now = new Date();
+                var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                return Math.ceil((target.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
+            },
+
+            loadSavedGoal: function() {
+                if (!this.user || !this.user.uid) return;
+                try {
+                    var raw = localStorage.getItem('eduMaster_roadmap_goal_' + this.user.uid);
+                    if (raw) {
+                        this.savedGoal = JSON.parse(raw);
+                    }
+                } catch (e) {}
+                this.renderExamGoal();
+            },
+
+            openGoalModal: function() {
+                var modal = document.getElementById('rm-goal-modal');
+                if (!modal) return;
+                var g = this.savedGoal || {};
+                document.getElementById('rm-goal-name-inp').value = g.name || '';
+                document.getElementById('rm-goal-date-inp').value = g.date || '';
+                document.getElementById('rm-goal-score-inp').value = g.targetScore || '';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            },
+
+            closeGoalModal: function() {
+                var modal = document.getElementById('rm-goal-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            },
+
+            saveExamGoal: function() {
+                if (!this.user || !this.user.uid) return;
+                var name = String(document.getElementById('rm-goal-name-inp').value || '').trim();
+                var date = String(document.getElementById('rm-goal-date-inp').value || '').trim();
+                var scoreRaw = parseFloat(document.getElementById('rm-goal-score-inp').value);
+
+                if (!name) {
+                    this.toast('Vui lòng nhập tên kỳ thi sắp tới!', 'error');
+                    return;
+                }
+                var targetScore = (!isNaN(scoreRaw) && scoreRaw > 0 && scoreRaw <= 10) ? Number(scoreRaw.toFixed(1)) : null;
+
+                this.savedGoal = {
+                    name: name,
+                    date: date,
+                    targetScore: targetScore,
+                    updatedAt: Date.now()
+                };
+                try { localStorage.setItem('eduMaster_roadmap_goal_' + this.user.uid, JSON.stringify(this.savedGoal)); } catch (e) {}
+                this.saveRoadmapToCloud('goal', this.savedGoal);
+                this.renderExamGoal();
+                this.closeGoalModal();
+                this.toast('🏁 Đã lưu mục tiêu kỳ thi & đồng bộ đám mây!', 'success');
+            },
+
+            clearExamGoal: function() {
+                if (!this.user || !this.user.uid) return;
+                this.savedGoal = null;
+                try { localStorage.removeItem('eduMaster_roadmap_goal_' + this.user.uid); } catch (e) {}
+                if (window.firebase && firebase.database) {
+                    firebase.database().ref('users/' + this.user.uid + '/roadmap/goal').remove().catch(function() {});
+                }
+                this.renderExamGoal();
+                this.closeGoalModal();
+                this.toast('Đã xóa mục tiêu kỳ thi.', 'info');
+            },
+
+            renderExamGoal: function() {
+                var displayEl = document.getElementById('rm-goal-display');
+                if (!displayEl) return;
+
+                if (!this.savedGoal || !this.savedGoal.name) {
+                    displayEl.innerHTML =
+                        '<div class="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-lg shrink-0">🏁</div>' +
+                        '<div class="min-w-0">' +
+                            '<p class="text-xs font-black text-slate-800 uppercase tracking-wide">Chưa đặt mục tiêu kỳ thi sắp tới</p>' +
+                            '<p class="text-[11px] font-medium text-slate-500">Đặt ngày thi &amp; điểm mục tiêu để hệ thống đếm ngược và giúp AI lập lịch 7 ngày sát thực tế hơn.</p>' +
+                        '</div>';
+                    return;
+                }
+
+                var g = this.savedGoal;
+                var daysLeft = this.getGoalDaysLeft(g.date);
+                var dayBadge = '';
+                if (daysLeft !== null) {
+                    if (daysLeft > 7) {
+                        dayBadge = '<span class="mr-1.5 px-2 py-0.5 rounded-lg bg-blue-100 text-blue-700 text-[10px] font-black">⏳ Còn ' + daysLeft + ' ngày</span>';
+                    } else if (daysLeft > 0) {
+                        dayBadge = '<span class="mr-1.5 px-2 py-0.5 rounded-lg bg-rose-600 text-white text-[10px] font-black">🔥 Nước rút: Còn ' + daysLeft + ' ngày</span>';
+                    } else if (daysLeft === 0) {
+                        dayBadge = '<span class="mr-1.5 px-2 py-0.5 rounded-lg bg-amber-500 text-white text-[10px] font-black">⚡ HÔM NAY LÀ NGÀY THI!</span>';
+                    } else {
+                        dayBadge = '<span class="mr-1.5 px-2 py-0.5 rounded-lg bg-slate-200 text-slate-600 text-[10px] font-black">✓ Đã qua ' + Math.abs(daysLeft) + ' ngày</span>';
+                    }
+                }
+
+                var scoreGapHtml = '';
+                if (g.targetScore) {
+                    if (this.currentAvgScore !== null) {
+                        var gap = g.targetScore - this.currentAvgScore;
+                        if (gap <= 0) {
+                            scoreGapHtml = '<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-black">🎉 Đã đạt mục tiêu ' + g.targetScore + 'đ!</span>';
+                        } else {
+                            scoreGapHtml = '<span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-black">🎯 Mục tiêu ' + g.targetScore + 'đ (Cần tăng +' + gap.toFixed(1) + 'đ)</span>';
+                        }
+                    } else {
+                        scoreGapHtml = '<span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 text-[10px] font-black">🎯 Mục tiêu: ' + g.targetScore + 'đ</span>';
+                    }
+                }
+
+                displayEl.innerHTML =
+                    '<div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg font-black shrink-0 shadow-sm">🏁</div>' +
+                    '<div class="min-w-0">' +
+                        '<p class="text-xs sm:text-sm font-black text-slate-800 truncate">' + this.escapeHTML(g.name) + (g.date ? (' <span class="text-[11px] font-bold text-slate-400">(' + this.escapeHTML(g.date.split('-').reverse().join('/')) + ')</span>') : '') + '</p>' +
+                        '<div class="flex flex-wrap items-center mt-1">' + dayBadge + scoreGapHtml + '</div>' +
+                    '</div>';
+            },
+
+            openParentReport: function() {
+                var modal = document.getElementById('rm-parent-report-modal');
+                var body = document.getElementById('rm-parent-report-body');
+                if (!modal || !body || !this.user) return;
+
+                var uName = this.user.name || 'Học sinh';
+                var uClass = this.user.class || this.user.className || '---';
+                var uGrade = this.user.grade || '---';
+                var todayStr = new Date().toLocaleDateString('vi-VN');
+
+                var redCnt = 0, yellowCnt = 0, greenCnt = 0;
+                for (var i = 0; i < this.assessments.length; i++) {
+                    var st = this.assessments[i].status;
+                    if (st === 'red') redCnt++;
+                    else if (st === 'yellow') yellowCnt++;
+                    else if (st === 'green') greenCnt++;
+                }
+
+                var planDone = 0, planTotal = 7;
+                if (this.savedPlan && Array.isArray(this.savedPlan.days) && this.savedPlan.days.length > 0) {
+                    planTotal = this.savedPlan.days.length;
+                    for (var d = 0; d < planTotal; d++) { if (this.savedPlan.days[d].done) planDone++; }
+                }
+
+                var goalRow = '';
+                if (this.savedGoal && this.savedGoal.name) {
+                    var dLeft = this.getGoalDaysLeft(this.savedGoal.date);
+                    var dTxt = dLeft !== null ? (dLeft >= 0 ? ('Còn ' + dLeft + ' ngày') : ('Đã qua ' + Math.abs(dLeft) + ' ngày')) : '';
+                    goalRow = '<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-bold text-indigo-900 flex flex-wrap items-center justify-between">' +
+                        '<span>🏁 Mục tiêu kỳ thi: <b>' + this.escapeHTML(this.savedGoal.name) + '</b></span>' +
+                        '<span>' + (this.savedGoal.targetScore ? ('Đích: ' + this.savedGoal.targetScore + 'đ') : '') + (dTxt ? (' • ' + dTxt) : '') + '</span>' +
+                    '</div>';
+                }
+
+                var self = this;
+                var recentRows = this.history.slice(0, 5).map(function(h) {
+                    var sc = self.extractScore(h);
+                    return '<tr class="border-b border-slate-100">' +
+                        '<td class="py-2 pr-2 font-bold text-slate-800">' + self.escapeHTML(h.roomName || h.roomId || 'Đề thi') + '</td>' +
+                        '<td class="py-2 px-2 font-black text-blue-700 text-right">' + (sc !== null ? (sc.toFixed(2) + 'đ') : '--') + '</td>' +
+                        '<td class="py-2 pl-2 text-right text-slate-500 text-[11px]">' + self.escapeHTML(h.submittedAt || '---') + '</td>' +
+                    '</tr>';
+                }).join('');
+
+                var diagHtml = '';
+                if (this.savedDiagnosis) {
+                    diagHtml =
+                        '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+                            '<div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">' +
+                                '<p class="text-[10px] font-black uppercase text-emerald-700 mb-1">✅ Điểm mạnh &amp; Tiến bộ</p>' +
+                                '<div class="text-xs text-slate-700 leading-relaxed">' + this.formatText(this.savedDiagnosis.diemManh).replace(/\n/g, '<br>') + '</div>' +
+                            '</div>' +
+                            '<div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200">' +
+                                '<p class="text-[10px] font-black uppercase text-blue-700 mb-1">🚀 Kế hoạch khắc phục tuần này</p>' +
+                                '<div class="text-xs text-slate-700 leading-relaxed">' + this.formatText(this.savedDiagnosis.hanhDong).replace(/\n/g, '<br>') + '</div>' +
+                            '</div>' +
+                        '</div>';
+                } else {
+                    diagHtml = '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500 italic">Chưa chạy Chẩn đoán AI. Bấm "🔍 AI Chẩn Đoán Ngay" ở Tab 1 để bổ sung nhận xét chi tiết vào phiếu báo cáo.</div>';
+                }
+
+                body.innerHTML =
+                    '<div class="border-b-2 border-slate-800 pb-3 flex items-start justify-between">' +
+                        '<div>' +
+                            '<p class="text-[10px] font-black uppercase tracking-widest text-blue-600">HỆ SINH THÁI KHẢO THÍ EDUMASTER 2026</p>' +
+                            '<h2 class="text-lg font-black text-slate-900 uppercase mt-0.5">PHIẾU BÁO CÁO TIẾN ĐỘ HỌC TẬP</h2>' +
+                        '</div>' +
+                        '<div class="text-right text-[11px] font-bold text-slate-500">' +
+                            '<p>Ngày lập: ' + todayStr + '</p>' +
+                            '<p class="text-blue-700 font-black">' + this.escapeHTML(this.currentTierLabel) + '</p>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">' +
+                        '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><p class="text-[10px] font-bold text-slate-400 uppercase">Học sinh</p><p class="text-xs font-black text-slate-800 mt-0.5">' + this.escapeHTML(uName) + '</p><p class="text-[10px] font-bold text-slate-500">Lớp ' + this.escapeHTML(uClass) + ' • Khối ' + this.escapeHTML(uGrade) + '</p></div>' +
+                        '<div class="p-3 rounded-xl bg-blue-50 border border-blue-200"><p class="text-[10px] font-bold text-blue-600 uppercase">Điểm TB Arena</p><p class="text-lg font-black text-blue-700">' + (this.currentAvgScore !== null ? (this.currentAvgScore.toFixed(1) + 'đ') : '--') + '</p><p class="text-[10px] font-bold text-blue-600">' + this.history.length + ' bài thi</p></div>' +
+                        '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><p class="text-[10px] font-bold text-emerald-700 uppercase">S-Note Lý thuyết</p><p class="text-xs font-black text-slate-800 mt-1">🟢 ' + greenCnt + ' • 🟡 ' + yellowCnt + ' • 🔴 ' + redCnt + '</p><p class="text-[10px] font-bold text-emerald-700 mt-0.5">Tổng ' + this.assessments.length + ' bài</p></div>' +
+                        '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200"><p class="text-[10px] font-bold text-amber-700 uppercase">Kỷ luật 7 ngày</p><p class="text-lg font-black text-amber-700">' + planDone + '/' + planTotal + '</p><p class="text-[10px] font-bold text-amber-700">ngày hoàn thành</p></div>' +
+                    '</div>' +
+
+                    goalRow +
+
+                    '<div>' +
+                        '<p class="text-xs font-black uppercase text-slate-700 mb-2">🏛️ 5 Bài Thi Arena Gần Nhất</p>' +
+                        (recentRows
+                            ? '<table class="w-full text-left text-xs border-t border-slate-200"><tbody>' + recentRows + '</tbody></table>'
+                            : '<p class="text-xs text-slate-400 italic">Chưa có bài thi Arena nào.</p>') +
+                    '</div>' +
+
+                    '<div>' +
+                        '<p class="text-xs font-black uppercase text-slate-700 mb-2">🩺 Nhận Xét &amp; Định Hướng Từ Cố Vấn AI</p>' +
+                        diagHtml +
+                    '</div>' +
+
+                    '<div class="pt-3 border-t border-slate-200 flex justify-between text-[10px] font-semibold text-slate-400">' +
+                        '<span>Báo cáo tự động trích xuất từ dữ liệu học tập thực tế trên EduMaster 2026.</span>' +
+                        '<span>Chữ ký Phụ huynh / Giáo viên</span>' +
+                    '</div>';
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                this.typesetMath(body);
+            },
+
+            closeParentReport: function() {
+                var modal = document.getElementById('rm-parent-report-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            },
+
+            printParentReport: function() {
+                window.print();
+            },
 
             renderHistory: function() {
                 var tbody = document.getElementById('rm-history-body');
@@ -1756,9 +2395,12 @@
                 tbody.innerHTML = this.history.slice(0, 15).map(function(h) {
                     var scVal = self.extractScore(h);
                     var score = scVal !== null ? scVal.toFixed(2) : '0.00';
-                    var st = h.status === 'PUBLISHED'
-                        ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black">Đã công bố</span>'
-                        : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black">Chờ duyệt / TN</span>';
+                    var isPublished = (h.status === 'PUBLISHED') || (h.status === 'COMPLETED') ||
+                        (h.finalScore !== undefined && h.finalScore !== null && String(h.finalScore).trim() !== '') ||
+                        (Number(h.essayTotal) === 0);
+                    var st = isPublished
+                        ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black">✅ Đã công bố</span>'
+                        : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black">⏳ Chờ chấm TL</span>';
                     return '<tr class="hover:bg-slate-50">' +
                         '<td class="px-5 py-3 font-bold text-slate-800">' + self.escapeHTML(h.roomName || h.roomId || 'Đề thi') + '</td>' +
                         '<td class="px-5 py-3 font-black text-blue-600">' + self.escapeHTML(score) + 'đ</td>' +
