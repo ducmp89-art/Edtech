@@ -142,8 +142,8 @@
 
     <div id="mobile-overlay" onclick="toggleSidebar()" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/50 z-40 hidden lg:hidden transition-opacity"></div>
 
-    <aside id="sidebar" class="fixed lg:relative top-0 bottom-0 left-0 w-[300px] lg:w-[340px] lg:min-w-[340px] lg:max-w-[340px] bg-white border-r border-slate-200 flex flex-col h-full shrink-0 shadow-2xl lg:shadow-sm z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
-        <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+    <aside id="sidebar" class="fixed lg:relative top-0 bottom-0 left-0 w-[300px] lg:w-[340px] lg:min-w-[340px] lg:max-w-[340px] bg-white border-r border-slate-200 flex flex-col h-full min-h-0 shrink-0 shadow-2xl lg:shadow-sm z-50 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out">
+        <div class="p-4 border-b border-slate-100 flex items-center justify-between shrink-0">
             <div class="flex items-center space-x-3">
                 <div class="bg-blue-600 text-white w-9 h-9 rounded-lg flex items-center justify-center font-bold text-lg shadow">S</div>
                 <div>
@@ -155,7 +155,7 @@
             <span class="hidden lg:inline-block bg-purple-50 text-purple-600 text-[10px] px-2 py-1 rounded-full font-bold border border-purple-200"><i class="fa-solid fa-sparkles mr-1"></i>V23 Hybrid AI</span>
         </div>
 
-        <div class="p-3 border-b border-slate-100 bg-slate-50 space-y-2">
+        <div class="p-3 border-b border-slate-100 bg-slate-50 space-y-2 shrink-0">
             <!-- BỘ CHỌN ĐA KHỐI / ĐA MÔN THÔNG MINH -->
             <div class="flex space-x-2">
                 <select id="filter-grade" onchange="onGradeChange()" class="w-5/12 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-base font-semibold text-slate-700 outline-none focus:border-blue-500"></select>
@@ -176,10 +176,11 @@
                     <button type="button" onclick="SnoteCatalogManager.promptAddTopic()" class="mb-1 px-2 py-1 rounded-lg text-[10px] font-bold border transition bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100" title="Thêm bài học hoặc chuyên đề mới vào môn này">➕ Thêm bài</button>
                 </div>
             </div>
+        </div>
 
-        <div class="flex-1 overflow-y-auto p-3 space-y-3" id="lesson-tree"></div>
+        <div class="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 bg-white" id="lesson-tree"></div>
 
-        <div class="p-3 border-t border-slate-100 bg-white text-xs text-slate-400 flex justify-between items-center">
+        <div class="p-3 border-t border-slate-100 bg-white text-xs text-slate-400 flex justify-between items-center shrink-0">
             <span id="data-count">Hệ thống đang quét Data...</span>
             <span id="ai-quota-badge" class="flex items-center space-x-1 text-indigo-600 font-bold"><i class="fa-solid fa-sparkles text-[10px]"></i> AI Sẵn sàng</span>
         </div>
@@ -3399,29 +3400,9 @@
                 }
             });
 
-            if (user && user.uid) {
-                var notifiedKey = 'eduMasterNotifiedSubs_' + user.uid;
-                SNOTE_DB.ref('users/' + user.uid + '/history').on('value', function(snap) {
-                    if (!snap.exists()) return;
-                    var rawVal = snap.val();
-                    var list = Array.isArray(rawVal) ? rawVal : Object.values(rawVal || {});
-                    var seen = [];
-                    try { seen = JSON.parse(localStorage.getItem(notifiedKey) || '[]'); } catch(e) { seen = []; }
-                    var changed = false;
-                    list.forEach(function(sub) {
-                        if (sub && sub.status === 'PUBLISHED' && seen.indexOf(sub.id) === -1) {
-                            seen.push(sub.id);
-                            changed = true;
-                            if (typeof showToast === 'function') {
-                                showToast('🎉 Giáo viên đã duyệt bài "' + sub.roomName + '" — Điểm: ' + sub.finalScore + '/10', 'success');
-                            }
-                        }
-                    });
-                    if (changed) {
-                        try { localStorage.setItem(notifiedKey, JSON.stringify(seen)); } catch(e) {}
-                    }
-                });
-            }
+            if (window.EduCore && typeof EduCore.watchGradingNotif === 'function') {
+             EduCore.watchGradingNotif();
+         }
         })();
     </script>
     <script src="assets/core-navbar.js" data-active="snote"></script>
