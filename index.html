@@ -78,16 +78,22 @@
         .shrink-0 { flex-shrink: 0 !important; }
 
         * { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; box-sizing: border-box; }
-        html, body { min-height: 100%; height: -webkit-fill-available; background-color: #020617; color: #f8fafc; margin: 0; padding: 0; }
+        html { height: auto; min-height: 100%; background-color: #020617; margin: 0; padding: 0; }
         body {
+            height: auto;
             min-height: 100vh;
+            background-color: #020617;
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
             display: flex;
             flex-direction: column;
             overflow-x: hidden;
-            overflow-y: auto;
             -webkit-overflow-scrolling: touch;
             transition: opacity 0.35s ease;
         }
+        /* Tránh ép chiều cao flex-basis: 0% gây đè Footer trên iOS 12 */
+        .main-safe-flex { flex: 1 0 auto; }
 
         /* Nền lưới công nghệ Deep Obsidian */
         .bg-grid-obsidian {
@@ -193,9 +199,27 @@
         @media (max-width: 520px) {
             .honor-grid-item { width: 100%; }
         }
+        @media (min-width: 768px) and (max-width: 1023px) {
+            .honor-grid-item { width: 100%; }
+        }
+        /* Chế độ Cổng Đăng Nhập: ẩn toàn bộ nội dung bên trong khi chưa đăng nhập */
+        body.auth-gate-mode #hub-left-col,
+        body.auth-gate-mode #edumaster-broadcast-bar,
+        body.auth-gate-mode #telemetry-pill {
+            display: none !important;
+        }
+        body.auth-gate-mode #hub-split-wrap {
+            justify-content: center !important;
+        }
+        body.auth-gate-mode #hub-right-col {
+            width: 100% !important;
+            max-width: 440px !important;
+            margin: 0 auto !important;
+            padding-left: 0 !important;
+        }
     </style>
 </head>
-<body class="relative bg-slate-950 text-white">
+<body class="relative bg-slate-950 text-white auth-gate-mode">
 
     <!-- HIỆU ỨNG NỀN SÂU OBSIDIAN -->
     <div class="fixed top-0 right-0 bottom-0 left-0 bg-grid-obsidian pointer-events-none"></div>
@@ -227,7 +251,7 @@
             </div>
 
             <!-- Giữa: Telemetry Trạng thái trực tuyến (ẩn trên màn siêu nhỏ, hiện từ md) -->
-            <div class="hidden md:flex items-center space-x-4 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold">
+            <div id="telemetry-pill" class="hidden md:flex items-center space-x-4 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold">
                 <div class="flex items-center space-x-2">
                     <span id="telemetry-dot" class="w-2 h-2 rounded-full bg-amber-400 dot-live"></span>
                     <span id="telemetry-status" class="text-slate-300">Đang kết nối Cloud...</span>
@@ -286,12 +310,12 @@
     <!-- ========================================================= -->
     <!-- TẦNG 3: HERO SPLIT-VIEW (BENTO TRÁI + SMART AUTH PHẢI)    -->
     <!-- ========================================================= -->
-    <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center">
-        <div class="w-full flex flex-col lg:flex-row items-stretch lg:items-center">
+    <main class="relative z-10 main-safe-flex w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-start md:items-center">
+        <div id="hub-split-wrap" class="w-full flex flex-col md:flex-row items-stretch md:items-start lg:items-center">
 
-            <!-- CỘT PHẢI (TRÊN MOBILE ĐẨY LÊN ĐẦU): SMART AUTH CARD -->
-            <div class="w-full lg:w-5/12 order-1 lg:order-2 lg:pl-8 mb-8 lg:mb-0">
-                <div class="glass-panel rounded-3xl p-6 sm:p-7 relative overflow-hidden">
+    <!-- CỘT PHẢI (TRÊN MOBILE ĐẨY LÊN ĐẦU): SMART AUTH CARD -->
+    <div id="hub-right-col" class="w-full md:w-5/12 order-1 md:order-2 md:pl-5 lg:pl-8 mb-6 md:mb-0">
+                <div class="glass-panel rounded-3xl p-5 sm:p-6 md:p-5 lg:p-7 relative overflow-hidden">
                     <!-- Viền sáng đỉnh thẻ -->
                     <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-blue-500 to-indigo-500"></div>
 
@@ -340,10 +364,10 @@
                             </div>
                         </div>
 
-                        <!-- Nút chính vào Live Arena -->
-                        <button onclick="Portal.quickEnter('arena.html')" class="w-full btn-emerald text-white font-black py-3.5 px-4 rounded-xl transition uppercase tracking-wider text-sm flex items-center justify-center space-x-2 mb-4">
-                            <span>Vào Phòng Thi Live Arena</span>
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <!-- Nút hành động chính thông minh (tự động đổi theo việc ưu tiên hôm nay) -->
+                        <button id="btn-primary-cta" onclick="Portal.quickEnter('arena.html')" class="w-full btn-emerald text-white font-black py-3.5 px-4 rounded-xl transition uppercase tracking-wider text-sm flex items-center justify-center space-x-2 mb-4">
+                            <span id="btn-primary-cta-text">Vào Phòng Thi Live Arena</span>
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
                             </svg>
                         </button>
@@ -482,7 +506,7 @@
             </div>
 
             <!-- CỘT TRÁI (TRÊN MOBILE XẾP DƯỚI): ĐỊNH VỊ & BENTO 4 PHÂN HỆ -->
-            <div class="w-full lg:w-7/12 order-2 lg:order-1 lg:pr-6">
+                <div id="hub-left-col" class="w-full md:w-7/12 order-2 md:order-1 md:pr-4 lg:pr-6">
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[11px] font-extrabold uppercase tracking-wider mb-3">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
                     <span>Hệ sinh thái khảo thí đám mây • Khối 6 – 12</span>
@@ -509,51 +533,9 @@
                     <div id="portal-honor-list" class="honor-grid-wrap"></div>
                 </div>
 
-                <!-- Lưới 4 thẻ Bento (2x2) -->
+                <!-- Lưới 4 thẻ Bento (2x2) theo thứ tự sư phạm: Lộ trình -> S-Note -> Arena -> PvP -->
                 <div class="bento-grid-wrap">
-                    <!-- Bento 1: Live Arena -->
-                    <div class="bento-grid-item">
-                        <div onclick="Portal.handleBentoClick('arena.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
-                                </div>
-                                <span id="bento-badge-arena" class="text-[11px] font-bold text-emerald-400 uppercase">BGD 2025+</span>
-                            </div>
-                            <h3 class="text-sm font-extrabold text-white mb-0.5">Phòng Thi Live Arena</h3>
-                            <p class="text-xs text-slate-400 leading-relaxed">4 dạng câu hỏi, Phòng Nghe – Nói, phiếu tô thông minh và chấm điểm tự động.</p>
-                        </div>
-                    </div>
-
-                    <!-- Bento 2: S-Note AI -->
-                    <div class="bento-grid-item">
-                        <div onclick="Portal.handleBentoClick('snote.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
-                                </div>
-                                <span id="bento-badge-snote" class="text-[11px] font-bold text-indigo-400 uppercase">12 Môn SGK</span>
-                            </div>
-                            <h3 class="text-sm font-extrabold text-white mb-0.5">Sổ Tay S-Note AI</h3>
-                            <p class="text-xs text-slate-400 leading-relaxed">Bí kíp, bài tập mẫu chuẩn Kết nối tri thức và Gia sư AI giải đáp tại chỗ.</p>
-                        </div>
-                    </div>
-
-                    <!-- Bento 3: Luyện tập PvP -->
-                    <div class="bento-grid-item">
-                        <div onclick="Portal.handleBentoClick('exam.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
-                            <div class="flex items-center justify-between mb-2">
-                                <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                                </div>
-                                <span id="bento-badge-exam" class="text-[11px] font-bold text-amber-400 uppercase">Gamification</span>
-                            </div>
-                            <h3 class="text-sm font-extrabold text-white mb-0.5">Đấu Trường PvP &amp; Top</h3>
-                            <p class="text-xs text-slate-400 leading-relaxed">Thách đấu 1vs1, chế độ Sinh tồn, Flashcard 3D và tích lũy Vàng đổi khung.</p>
-                        </div>
-                    </div>
-
-                    <!-- Bento 4: Lộ trình cá nhân hóa -->
+                    <!-- Bước 1: Lộ trình cá nhân hóa -->
                     <div class="bento-grid-item">
                         <div onclick="Portal.handleBentoClick('roadmap.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
                             <div class="flex items-center justify-between mb-2">
@@ -562,8 +544,50 @@
                                 </div>
                                 <span id="bento-badge-roadmap" class="text-[11px] font-bold text-rose-400 uppercase">AI Chẩn Đoán</span>
                             </div>
-                            <h3 class="text-sm font-extrabold text-white mb-0.5">Lộ Trình Cá Nhân Hóa</h3>
+                            <h3 class="text-sm font-extrabold text-white mb-0.5">1. Lộ Trình Cá Nhân Hóa</h3>
                             <p class="text-xs text-slate-400 leading-relaxed">Phân tích điểm yếu NB/TH/VD, xem lại câu sai và tự động lập lịch ôn 7 ngày.</p>
+                        </div>
+                    </div>
+
+                    <!-- Bước 2: S-Note AI -->
+                    <div class="bento-grid-item">
+                        <div onclick="Portal.handleBentoClick('snote.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                                </div>
+                                <span id="bento-badge-snote" class="text-[11px] font-bold text-indigo-400 uppercase">12 Môn SGK</span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-white mb-0.5">2. Sổ Tay S-Note AI</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">Bí kíp, bài tập mẫu chuẩn Kết nối tri thức và Gia sư AI giải đáp tại chỗ.</p>
+                        </div>
+                    </div>
+
+                    <!-- Bước 3: Live Arena -->
+                    <div class="bento-grid-item">
+                        <div onclick="Portal.handleBentoClick('arena.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                                </div>
+                                <span id="bento-badge-arena" class="text-[11px] font-bold text-emerald-400 uppercase">BGD 2025+</span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-white mb-0.5">3. Phòng Thi Live Arena</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">4 dạng câu hỏi, Phòng Nghe – Nói, phiếu tô thông minh và chấm điểm tự động.</p>
+                        </div>
+                    </div>
+
+                    <!-- Bước 4: Luyện tập PvP & SRS -->
+                    <div class="bento-grid-item">
+                        <div onclick="Portal.handleBentoClick('exam.html')" class="bento-card rounded-2xl p-3.5 cursor-pointer h-full">
+                            <div class="flex items-center justify-between mb-2">
+                                <div class="w-8 h-8 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                </div>
+                                <span id="bento-badge-exam" class="text-[11px] font-bold text-amber-400 uppercase">Gamification</span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-white mb-0.5">4. Đấu Trường PvP &amp; SRS</h3>
+                            <p class="text-xs text-slate-400 leading-relaxed">Trả nợ câu sai SRS, thách đấu 1vs1, Sinh tồn, Flashcard 3D và tích lũy Vàng.</p>
                         </div>
                     </div>
                 </div>
@@ -685,17 +709,17 @@
             hasSavedUser: false,
 
             init: function() {
-                this.initReturningState();
-                this.renderRecentAccounts();
-                this.initDailyQuote();
-                this.initHonorBoard();
-                if (this.hasSavedUser) {
-                    this.initDailyBriefing();
-                }
-                this.initTelemetry();
-                this.initBroadcastListener();
-                this.initPWA();
-            },
+             this.initReturningState();
+             this.renderRecentAccounts();
+             this.initDailyQuote();
+             if (this.hasSavedUser) {
+                 this.initHonorBoard();
+                 this.initDailyBriefing();
+             }
+             this.initTelemetry();
+             this.initBroadcastListener();
+             this.initPWA();
+         },
 
             initReturningState: function() {
                 var lastUser = StorageUtil.get('eduMasterLastUser');
@@ -719,11 +743,13 @@
                     document.getElementById('view-auth').classList.add('hidden');
                     document.getElementById('view-pending').classList.add('hidden');
                     document.getElementById('btn-back-returning').classList.remove('hidden');
+                    document.body.classList.remove('auth-gate-mode');
                 } else {
                     this.hasSavedUser = false;
                     document.getElementById('view-returning').classList.add('hidden');
                     document.getElementById('view-pending').classList.add('hidden');
                     document.getElementById('view-auth').classList.remove('hidden');
+                    document.body.classList.add('auth-gate-mode');
                 }
             },
 
@@ -732,6 +758,7 @@
                 document.getElementById('view-auth').classList.add('hidden');
                 document.getElementById('view-pending').classList.add('hidden');
                 document.getElementById('view-returning').classList.remove('hidden');
+                document.body.classList.remove('auth-gate-mode');
             },
 
             _pendingWatcherRef: null,
@@ -772,6 +799,7 @@
                 document.getElementById('view-returning').classList.add('hidden');
                 document.getElementById('view-pending').classList.add('hidden');
                 document.getElementById('view-auth').classList.remove('hidden');
+                document.body.classList.add('auth-gate-mode');
                 if (tab) this.switchAuthTab(tab);
                 this.renderRecentAccounts();
                 var inp = document.getElementById(tab === 'register' ? 'reg-name' : 'log-username');
@@ -787,6 +815,7 @@
                 document.getElementById('view-returning').classList.add('hidden');
                 document.getElementById('view-auth').classList.add('hidden');
                 document.getElementById('view-pending').classList.remove('hidden');
+                document.body.classList.add('auth-gate-mode');
 
                 if (info && info.uid) {
                     this.startPendingWatcher(info.uid);
@@ -1054,6 +1083,7 @@
                     if (examBadge) {
                         examBadge.innerText = state.srsDue > 0 ? ('🧠 ' + state.srsDue + ' SRS') : 'Gamification';
                     }
+                    
 
                     if (items.length === 0) {
                         listEl.innerHTML =
@@ -1064,6 +1094,37 @@
                     } else {
                         listEl.innerHTML = items.join('');
                         if (tagEl) { tagEl.innerText = items.length + ' việc ưu tiên'; tagEl.className = 'text-[11px] font-bold text-amber-400'; }
+                    }
+                if (items.length === 0) {
+                        listEl.innerHTML =
+                            '<div class="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-between">' +
+                                '<span>🎉 Hôm nay bạn không có bài nợ nào! Vào đấu PvP hoặc thi Arena kiếm Vàng thôi!</span>' +
+                            '</div>';
+                        if (tagEl) { tagEl.innerText = '✓ Hoàn thành tốt'; tagEl.className = 'text-[11px] font-bold text-emerald-400'; }
+                    } else {
+                        listEl.innerHTML = items.join('');
+                        if (tagEl) { tagEl.innerText = items.length + ' việc ưu tiên'; tagEl.className = 'text-[11px] font-bold text-amber-400'; }
+                    }
+
+                    // Cập nhật Nút hành động chính theo thứ tự ưu tiên: GV giao -> SRS -> S-Note đỏ -> Live Arena
+                    var ctaBtn = document.getElementById('btn-primary-cta');
+                    var ctaTxt = document.getElementById('btn-primary-cta-text');
+                    if (ctaBtn && ctaTxt) {
+                        if (state.remedial.length > 0) {
+                            var targetRem = state.remedial[0].roomId ? ('arena.html?room=' + encodeURIComponent(state.remedial[0].roomId)) : 'roadmap.html';
+                            ctaTxt.innerText = 'Làm Bài Giáo Viên Giao Ngay';
+                            ctaBtn.onclick = function() { self.quickEnter(targetRem); };
+                        } else if (state.srsDue > 0) {
+                            ctaTxt.innerText = 'Trả Nợ ' + state.srsDue + ' Câu Sai SRS Hôm Nay';
+                            ctaBtn.onclick = function() { self.jumpToSRSFromHub(); };
+                        } else if (state.redLessons.length > 0) {
+                            var firstRed = String(state.redLessons[0].lessonId || '');
+                            ctaTxt.innerText = 'Ôn ' + state.redLessons.length + ' Bài S-Note Cần Học Lại';
+                            ctaBtn.onclick = function() { self.jumpToSnoteLesson(firstRed); };
+                        } else {
+                            ctaTxt.innerText = 'Vào Phòng Thi Live Arena';
+                            ctaBtn.onclick = function() { self.quickEnter('arena.html'); };
+                        }
                     }
                 };
 
@@ -1695,8 +1756,16 @@
                 }
 
                 if (document.activeElement) document.activeElement.blur();
-                document.body.style.opacity = '0';
-                setTimeout(function() { window.location.href = 'arena.html'; }, 350);
+                var loginBtn = document.getElementById('btn-login');
+                if (loginBtn) {
+                    loginBtn.innerHTML = '<span>Vào Hệ Thống</span><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>';
+                    loginBtn.disabled = false;
+                }
+                Portal.initReturningState();
+                Portal.renderRecentAccounts();
+                Portal.initDailyQuote();
+                Portal.initDailyBriefing();
+                Portal.initHonorBoard();
             }
         };
 
