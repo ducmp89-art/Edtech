@@ -3,6 +3,13 @@ const EXAM_MANIFEST = [
     "lop_8/toan_8/toan8_gk1_de7_local.js",
     "lop_8/toan_8/toan8_gk1_de8_local.js",
     "lop_8/toan_8/toan8_hk1_de3_local.js",
+    "lop_8/toan_8/de-cuong-on-tap-hk1-toan-8-kntt-local.js",
+    "lop_8/toan_8/toan8_ck1_dang1_phep_tinh_rut_gon.js",
+    "lop_8/toan_8/toan8_ck1_dang2_phan_tich_tim_x.js",
+    "lop_8/toan_8/toan8_ck1_dang3_bai_toan_thuc_te.js",
+    "lop_8/toan_8/toan8_ck1_dang4_du_lieu_bieu_do.js",
+    "lop_8/toan_8/toan8_ck1_dang5_hinh_hoc.js",
+    "lop_8/toan_8/toan8_ck1_dang6_nang_cao.js",
     "lop_8/khkt_8/de-thi-giua-ki-1-khtn-8-de-so-8.js",
     "lop_8/khkt_8/de-thi-giua-ki-1-khtn-8-de-so-9.js",
     "lop_10/toan_10/toan10_gk1_de15_local.js",
@@ -19,8 +26,6 @@ const EXAM_MANIFEST = [
     "lop_6/toan_6/toan6_kntt_gk1_de14_local.js",
     "lop_6/toan_6/toan6-gk1-de15-kntt-local.js",
     "lop_6/toan_6/de-cuong-on-tap-hk1-toan-6.js",
-    "lop_6/toan_6/de-thi-giua-ki-1-tieng-anh-6-global-success-de-so-9-sheets.js",
-    "lop_6/toan_6/de-cuong-on-tap-hk1-tieng-anh-6-global-success-local.js",
-    "lop_6/de-thi-giua-ki-1-tieng-anh-6-global-success-de-so-9-sheets.js"
+    "lop_6/anh_6/de-thi-giua-ki-1-tieng-anh-6-global-success-de-so-9-sheets.js"
     // Thêm tên file mới vào đây...
 ];
