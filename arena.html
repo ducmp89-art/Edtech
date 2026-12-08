@@ -316,12 +316,19 @@
     </div>
 
     <!-- MÀN HÌNH ĐẾM NGƯỢC -->
-    <div id="waiting-screen" style="display: none;" class="absolute inset-0 bg-slate-900 z-30 hidden flex-col items-center justify-center p-4">
-        <div class="text-center">
-            <p class="text-emerald-400 font-bold uppercase tracking-widest text-sm mb-4" id="waiting-room-name">...</p>
-            <h2 class="text-white font-semibold text-lg mb-6">Thời gian đến lúc mở đề:</h2>
-            <div class="font-mono text-7xl md:text-9xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-slate-500 mb-8 tracking-tighter" id="countdown-timer">00:00</div>
-            <div class="inline-flex items-center space-x-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 px-4 py-2 rounded-lg text-xs font-bold"><span class="animate-pulse">🔴</span> Giám thị đang giám sát kết nối</div>
+    <div id="waiting-screen" style="display: none;" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900 z-30 hidden flex-col items-center justify-center p-4">
+        <div class="text-center max-w-lg w-full">
+            <p class="text-emerald-400 font-bold uppercase tracking-widest text-xs md:text-sm mb-3" id="waiting-room-name">...</p>
+            <h2 class="text-white font-semibold text-base md:text-lg mb-4">Thời gian đến lúc mở đề:</h2>
+            <div class="font-mono text-7xl md:text-9xl font-black text-white mb-6 tracking-tighter" id="countdown-timer">00:05</div>
+
+            <!-- Khung lời chúc & lời nhắn cho học sinh -->
+            <div class="mb-6 p-4 rounded-2xl bg-white/10 border border-white/20 text-left space-y-2 shadow-xl">
+                <p id="waiting-student-wish" class="text-sm md:text-base font-black text-amber-300 text-center">🌟 Chúc em bình tĩnh, tự tin và đạt điểm cao!</p>
+                <p id="waiting-exam-tip" class="text-xs md:text-sm text-slate-200 font-medium text-center leading-relaxed">💡 Đọc kỹ đề bài, làm câu dễ trước và kiểm tra lại các ý Đúng/Sai trước khi nộp nhé.</p>
+            </div>
+
+            <div class="inline-flex items-center space-x-2 bg-rose-500/20 text-rose-400 border border-rose-500/30 px-4 py-2 rounded-lg text-xs font-bold"><span class="animate-pulse">🔴</span><span>Giám thị đang giám sát kết nối</span></div>
         </div>
     </div>
 
@@ -982,9 +989,27 @@
                     localStorage.setItem(this.getDraftKey(this.roomData.roomId), JSON.stringify(payload));
                 } catch (e) {}
             },
+            clearOtherDrafts(keepRoomId) {
+                try {
+                    const lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
+                    const uid = lastUser.uid || ((this.student.name || '') + '_' + (this.student.class || '')).replace(/\s+/g, '');
+                    const prefix = 'ARENA_DRAFT_' + uid + '_';
+                    const keepKey = keepRoomId ? (prefix + keepRoomId) : '';
+                    const keysToRemove = [];
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.indexOf(prefix) === 0 && k !== keepKey) {
+                            keysToRemove.push(k);
+                        }
+                    }
+                    keysToRemove.forEach(function(k) { localStorage.removeItem(k); });
+                } catch (e) {}
+            },
             clearDraft() {
-                if (!this.roomData || !this.roomData.roomId) return;
-                try { localStorage.removeItem(this.getDraftKey(this.roomData.roomId)); } catch (e) {}
+                if (this.roomData && this.roomData.roomId) {
+                    try { localStorage.removeItem(this.getDraftKey(this.roomData.roomId)); } catch (e) {}
+                }
+                this.clearOtherDrafts();
             },
             isQuestionDone(q) {
                 if (!q) return false;
@@ -1081,14 +1106,14 @@
             updateSplitToolbarState() {
                 const btn = document.getElementById('btn-mode-split');
                 if (!btn) return;
-                const isSplitActive = Boolean(this.pinnedPassageQId && this.preferSplitView && window.innerWidth >= 1024);
+                const isSplitActive = Boolean(this.pinnedPassageQId && this.preferSplitView && window.innerWidth >= 768);
                 if (isSplitActive) btn.classList.add('active');
                 else btn.classList.remove('active');
             },
 
             toggleSplitViewFromToolbar() {
-                if (window.innerWidth < 1024) {
-                    Utils.toast("Chế độ Chia đôi 2 cột tối ưu cho PC hoặc iPad xoay ngang!", "info");
+                if (window.innerWidth < 768) {
+                    Utils.toast("Chế độ Chia đôi 2 cột hỗ trợ từ màn hình iPad trở lên!", "info");
                     return;
                 }
                 const isSplitActive = Boolean(this.pinnedPassageQId && this.preferSplitView);
@@ -1129,7 +1154,7 @@
                 this.pinnedPassageQId = String(qId);
                 this.pinnedPassageCollapsed = false;
 
-                const canSplit = (window.innerWidth >= 1024) && this.preferSplitView;
+                const canSplit = (window.innerWidth >= 768) && this.preferSplitView;
                 if (canSplit) {
                     this.renderSplitPassage(q);
                     // Tự thu gọn Phiếu tô nếu màn hình ngang vừa (1024px) để 2 cột rộng thoáng
@@ -1235,7 +1260,7 @@
                 }
 
                 const cleanPassage = String(q.passage).replace(/\[AUDIO:[^\]]+\]/gi, '').trim();
-                const splitSwitchBtn = (window.innerWidth >= 1024)
+                const splitSwitchBtn = (window.innerWidth >= 768)
                     ? '<button type="button" onclick="ArenaEngine.setSplitViewMode(true)" class="px-2.5 py-1 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded text-[10px] font-black transition">◫ Chia 2 cột</button>'
                     : '';
 
@@ -1415,6 +1440,9 @@
 
             init() {
                 this.buildDatabase(); this.watchLiveGrading(); this.watchRoomSettings(); this.watchStudentAttempts();
+                if (window.EduCore && typeof EduCore.watchGradingNotif === 'function') {
+                    EduCore.watchGradingNotif();
+                }
                 this.flushPendingSubmissions();
                 window.addEventListener('online', () => this.flushPendingSubmissions());
                 this.watchDynamicBlueprints();
@@ -1478,9 +1506,14 @@
                     if (!c || !c.id) return;
                     const old = map.get(c.id);
                     if (old && old.status === 'PUBLISHED' && c.status !== 'PUBLISHED') {
-                        map.set(c.id, old);
+                        const kept = Object.assign({}, c, old);
+                        if (c.answers) kept.answers = Object.assign({}, c.answers, old.answers || {});
+                        map.set(c.id, kept);
                     } else {
-                        map.set(c.id, c);
+                        const next = Object.assign({}, old || {}, c);
+                        if (old && old.answers) next.answers = Object.assign({}, old.answers, c.answers || {});
+                        if (old && old.aiReviews && !c.aiReviews) next.aiReviews = old.aiReviews;
+                        map.set(c.id, next);
                     }
                 });
 
@@ -1592,12 +1625,65 @@
                 checkAndShow(JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]'));
             },
 
+            currentReviewSub: null,
+
+            openAIFeedback(subId) {
+                let fallbackSub = null;
+                try {
+                    const allSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                    fallbackSub = allSubs.find(s => s && s.id === subId) || null;
+                } catch (e) {}
+                if (window.EduCore && typeof EduCore.openFeedbackById === 'function') {
+                    EduCore.openFeedbackById(subId, fallbackSub);
+                } else {
+                    Utils.toast("Chưa nạp mô-đun hiển thị lời phê (assets/core-firebase.js)!", "error");
+                }
+            },
+
+            buildInlineTeacherReviewHTML(q) {
+                if (!this.isSubmitted || !q || !this.currentReviewSub || !this.currentReviewSub.aiReviews) return '';
+                const rev = this.currentReviewSub.aiReviews[String(q.id)];
+                if (!rev) return '';
+
+                const isShort = (rev.type === 'short' || q.type === 'short');
+                const sc = (rev.score !== undefined && rev.score !== null && rev.score !== '') ? Number(rev.score) : null;
+                const mx = Number(rev.maxPoints) || 0;
+                let scoreBadge = '';
+                if (!isShort && sc !== null && mx > 0) {
+                    const ratio = sc / mx;
+                    const cls = ratio >= 0.8 ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : (ratio >= 0.5 ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-rose-100 text-rose-700 border-rose-300');
+                    scoreBadge = `<span class="px-2.5 py-1 rounded-lg border text-xs font-black ${cls}">Điểm đạt: ${sc} / ${mx}đ</span>`;
+                } else if (isShort && rev.verdict) {
+                    const ok = String(rev.verdict).indexOf('DUNG') !== -1;
+                    scoreBadge = `<span class="px-2.5 py-1 rounded-lg border text-xs font-black ${ok ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-rose-100 text-rose-700 border-rose-300'}">${ok ? '✓ Phúc khảo: ĐÚNG' : 'Phúc khảo: CHƯA ĐẠT'}</span>`;
+                }
+
+                const trBlock = rev.transcript
+                    ? `<div class="mt-2.5 p-3 bg-white border border-purple-200 rounded-xl text-xs text-slate-800 whitespace-pre-wrap leading-relaxed"><p class="text-[10px] font-black uppercase text-purple-700 mb-1">👁️ Bản hệ thống đọc từ ảnh bài viết tay của em:</p>${Utils.escapeHTML(rev.transcript)}</div>`
+                    : '';
+                const anBlock = rev.analysis
+                    ? `<div class="mt-2 p-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 whitespace-pre-wrap leading-relaxed"><p class="text-[10px] font-black uppercase text-slate-500 mb-1">🔍 Phân tích chi tiết từng ý so với Barem:</p>${Utils.escapeHTML(rev.analysis)}</div>`
+                    : '';
+                const fbBlock = rev.feedback
+                    ? `<div class="mt-2 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-900 leading-relaxed"><p class="text-[10px] font-black uppercase text-emerald-700 mb-0.5">💬 Lời phê & Dặn dò của Giáo viên:</p>"${Utils.escapeHTML(rev.feedback)}"</div>`
+                    : '';
+
+                return `<div class="mt-5 p-4 md:p-5 bg-purple-50/80 border-2 border-purple-300 rounded-2xl shadow-sm relative z-10">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-purple-200">
+                        <span class="text-xs font-black uppercase tracking-wider text-purple-900 flex items-center space-x-1.5"><span>📋</span><span>Kết Quả Chấm & Nhận Xét Của Giáo Viên</span></span>
+                        ${scoreBadge}
+                    </div>
+                    ${trBlock}${anBlock}${fbBlock}
+                </div>`;
+            },
+
             displayFinalScoreModal(sub) {
+                if (sub) this.currentReviewSub = sub;
                 const resEssay = document.getElementById('res-essay');
                 if (resEssay) { resEssay.innerText = `${sub.essayScore !== null && sub.essayScore !== undefined ? sub.essayScore + ' đ' : 'Hoàn tất'} (Đã duyệt)`; resEssay.classList.remove('text-amber-500', 'animate-pulse'); resEssay.classList.add('text-blue-600', 'font-black'); }
+                const modalBox = document.querySelector('#result-modal .bg-slate-50');
                 let finalScoreRow = document.getElementById('res-final-row');
                 if (!finalScoreRow) {
-                    const modalBox = document.querySelector('#result-modal .bg-slate-50');
                     if (modalBox) {
                         const row = document.createElement('div'); row.id = 'res-final-row'; row.className = 'flex justify-between items-center pt-3 border-t-2 border-dashed border-slate-300 mt-2';
                         row.innerHTML = `<span class="font-black text-slate-700 text-xs uppercase tracking-wider">ĐIỂM TỔNG KẾT</span><span class="font-black text-xl text-emerald-600 animate-bounce" id="res-final-val">${sub.finalScore} / 10</span>`;
@@ -1607,6 +1693,21 @@
                     const valEl = document.getElementById('res-final-val');
                     if (valEl) valEl.innerText = `${sub.finalScore} / 10`;
                 }
+
+                // Gắn nút mở nhanh Phiếu trả bài & Lời phê AI ngay trong Bảng điểm tổng kết
+                const oldFbBtn = document.getElementById('btn-res-ai-feedback');
+                if (oldFbBtn) oldFbBtn.remove();
+                const hasReviews = sub && sub.aiReviews && Object.keys(sub.aiReviews).length > 0;
+                if (modalBox && (hasReviews || (sub && sub.status === 'PUBLISHED' && Number(sub.essayTotal) > 0))) {
+                    const fbBtn = document.createElement('button');
+                    fbBtn.type = 'button';
+                    fbBtn.id = 'btn-res-ai-feedback';
+                    fbBtn.className = 'w-full mt-3 py-2.5 px-4 bg-purple-600 hover:bg-purple-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-md transition';
+                    fbBtn.innerText = '💬 Xem Chi Tiết Bài Chấm & Lời Phê Giáo Viên';
+                    fbBtn.onclick = () => this.openAIFeedback(sub.id);
+                    modalBox.appendChild(fbBtn);
+                }
+
                 const examTimer = document.getElementById('exam-timer');
                 if (examTimer && this.isSubmitted) { examTimer.innerText = `${sub.finalScore} ĐIỂM`; examTimer.classList.remove('text-amber-500', 'text-rose-600'); examTimer.classList.add('text-emerald-600'); }
                 Utils.toast(`🎉 Giám thị đã duyệt điểm! Điểm tổng kết: ${sub.finalScore} / 10`, "success");
@@ -1899,6 +2000,7 @@
                         }
                         container.innerHTML = myHistory.map(sub => {
                             const cfg = this.getRoomSetting(sub.roomId);
+                            const hasReviews = Boolean((sub.aiReviews && Object.keys(sub.aiReviews).length > 0) || (sub.status === 'PUBLISHED' && Number(sub.essayTotal) > 0));
                             let scoreDisplay = '';
                             if (sub.status === 'PUBLISHED' && sub.finalScore !== null && sub.finalScore !== undefined) {
                                 scoreDisplay = `<div><span class="text-xl md:text-2xl font-black text-emerald-600 leading-none">${sub.finalScore}</span><span class="text-[10px] text-emerald-600 font-bold ml-0.5">đ</span></div>`;
@@ -1907,28 +2009,54 @@
                             } else {
                                 scoreDisplay = `<div><span class="text-xl md:text-2xl font-black text-blue-600 leading-none">${sub.objScore || 0}</span><span class="text-[10px] text-blue-600 font-bold ml-0.5">đ</span></div>`;
                             }
+
+                            const feedbackBtn = (!cfg.hideAnswers && hasReviews)
+                                ? `<button type="button" onclick="ArenaEngine.openAIFeedback('${sub.id}')" class="bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-black px-3 py-1.5 rounded-lg uppercase transition shadow-sm w-full whitespace-nowrap">💬 Lời phê AI</button>`
+                                : '';
                             const actionBtn = cfg.hideAnswers
                                 ? `<button type="button" onclick="Utils.toast('🙈 Giáo viên đang tạm ẩn đáp án phòng thi này!', 'info')" class="bg-slate-200 text-slate-500 text-[10px] font-black px-3 py-2 rounded-lg uppercase w-full cursor-not-allowed">🔒 Chờ mở ĐA</button>`
                                 : `<button type="button" onclick="ArenaEngine.reviewSubmissionById('${sub.id}')" class="bg-slate-800 hover:bg-black text-white text-[10px] font-black px-4 py-2 rounded-lg uppercase transition shadow-sm w-full">Chi tiết</button>`;
 
-                            return `<div class="bg-white border-2 border-slate-100 p-4 md:p-5 rounded-2xl flex justify-between items-center space-x-4 hover:border-blue-300 hover:shadow-md transition-all group"><div class="flex-1 overflow-hidden"><h4 class="font-bold text-slate-800 text-sm md:text-base truncate group-hover:text-blue-700 transition" title="${Utils.escapeHTML(sub.roomName)}">${Utils.escapeHTML(sub.roomName)}</h4><div class="flex items-center space-x-3 mt-1.5"><span class="text-[10px] md:text-xs text-slate-500 font-bold bg-slate-100 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-widest">${Utils.escapeHTML(sub.roomId)}</span><span class="text-[10px] md:text-xs text-slate-400 font-medium font-mono">${Utils.escapeHTML(sub.submittedAt)}</span></div></div><div class="text-right shrink-0 flex flex-col items-end space-y-2 border-l border-slate-100 pl-4">${scoreDisplay}${actionBtn}</div></div>`;
+                            return `<div class="bg-white border-2 border-slate-100 p-4 md:p-5 rounded-2xl flex justify-between items-center space-x-4 hover:border-blue-300 hover:shadow-md transition-all group"><div class="flex-1 overflow-hidden"><h4 class="font-bold text-slate-800 text-sm md:text-base truncate group-hover:text-blue-700 transition" title="${Utils.escapeHTML(sub.roomName)}">${Utils.escapeHTML(sub.roomName)}</h4><div class="flex flex-wrap items-center space-x-2 mt-1.5"><span class="text-[10px] md:text-xs text-slate-500 font-bold bg-slate-100 px-2 py-0.5 rounded border border-slate-200 uppercase tracking-widest">${Utils.escapeHTML(sub.roomId)}</span><span class="text-[10px] md:text-xs text-slate-400 font-medium font-mono">${Utils.escapeHTML(sub.submittedAt)}</span>${hasReviews ? '<span class="text-[9px] font-black text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded uppercase">✨ Có nhận xét GV</span>' : ''}</div></div><div class="text-right shrink-0 flex flex-col items-end space-y-1.5 border-l border-slate-100 pl-4">${scoreDisplay}${feedbackBtn}${actionBtn}</div></div>`;
                         }).join('');
                     };
 
-                    renderList(JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]'));
+                    const initialLocal = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                    renderList(initialLocal);
 
-                    // Đồng bộ thêm các bài nộp trực tiếp từ nhánh arena_submissions trên thiết bị khác
+                    // Đồng bộ trực tiếp từ users/{uid}/history & arena_submissions/{subId} (Không cần .indexOn trên Firebase)
                     const lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
-                    if (lastUser && lastUser.uid && window.firebase && firebase.database) {
-                        firebase.database().ref('arena_submissions').orderByChild('_ownerUid').equalTo(lastUser.uid).limitToLast(40).once('value').then(snap => {
-                            if (!snap.exists()) return;
-                            const cloudArr = [];
-                            snap.forEach(ch => { if (ch.val()) cloudArr.push(ch.val()); });
-                            if (cloudArr.length > 0) {
-                                const merged = this.mergeCloudAndLocalHistory(cloudArr);
-                                renderList(merged);
-                            }
-                        }).catch(() => {});
+                    if (window.firebase && firebase.database) {
+                        const dbRef = firebase.database();
+                        const tasks = [];
+
+                        if (lastUser && lastUser.uid) {
+                            tasks.push(
+                                dbRef.ref('users/' + lastUser.uid + '/history').once('value')
+                                    .then(s => s.exists() ? (Array.isArray(s.val()) ? s.val() : Object.values(s.val() || {})) : [])
+                                    .catch(() => [])
+                            );
+                        }
+
+                        const myKnownIds = (initialLocal || []).filter(s => this.isMySubmission(s) && s.id).slice(0, 20).map(s => s.id);
+                        myKnownIds.forEach(id => {
+                            tasks.push(
+                                dbRef.ref('arena_submissions/' + id).once('value')
+                                    .then(s => s.exists() ? [s.val()] : [])
+                                    .catch(() => [])
+                            );
+                        });
+
+                        if (tasks.length > 0) {
+                            Promise.all(tasks).then(groups => {
+                                let flatCloud = [];
+                                groups.forEach(arr => { if (Array.isArray(arr)) flatCloud = flatCloud.concat(arr); });
+                                if (flatCloud.length > 0) {
+                                    const merged = this.mergeCloudAndLocalHistory(flatCloud);
+                                    renderList(merged);
+                                }
+                            }).catch(() => {});
+                        }
                     }
 
                     const modal = document.getElementById('profile-modal');
@@ -1942,35 +2070,68 @@
                     Utils.toast("Lỗi mở Bảng điểm: " + e.message, "error");
                 }
             },
-            
+
             reviewSubmissionById(subId) {
-                const allSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]'); const targetSub = allSubs.find(s => s && s.id === subId);
-                if (!targetSub) { Utils.toast("Không tìm thấy dữ liệu bài làm!", "error"); return; }
-                const cfg = this.getRoomSetting(targetSub.roomId);
-                if (cfg.hideAnswers) {
-                    Utils.toast("🙈 Giáo viên đang tạm ẩn đáp án phòng thi này. Vui lòng xem lại sau khi kết thúc ca thi!", "info");
-                    return;
-                }
-                const room = this.database.find(r => r.roomId === targetSub.roomId);
-                this.roomData = room || { roomId: targetSub.roomId, roomName: targetSub.roomName }; this.examData = targetSub.examQuestions || (room ? room.questions : []); this.answers = targetSub.answers || {}; this.isSubmitted = true; this.currentIndex = 0; this.currentSubmissionId = targetSub.id; this.flags = {}; this.cheatCount = targetSub.cheatCount || 0;
-                this.watchCurrentDirectSubmission(targetSub.id);
-                clearInterval(this.examInterval); clearInterval(this.countdownInterval);
-                document.getElementById('profile-modal').style.display = 'none'; document.getElementById('lobby-screen').classList.add('opacity-0', 'pointer-events-none');
-                setTimeout(() => {
-                    document.getElementById('lobby-screen').style.display = 'none'; document.getElementById('exam-screen').style.display = 'flex'; document.getElementById('exam-screen').classList.remove('hidden'); 
-                    document.getElementById('exam-room-name-center').innerText = this.roomData.roomName;
-                    this.enterReviewMode();
-                    document.getElementById('res-name').innerText = this.student.name; document.getElementById('res-obj').innerText = `${targetSub.objCorrect} / ${targetSub.objTotal} câu đúng`;
-                    const resEssay = document.getElementById('res-essay');
-                    if(resEssay) {
-                        resEssay.innerText = targetSub.status === 'PUBLISHED' ? `${targetSub.essayScore} đ (Đã duyệt)` : `${targetSub.essayTotal} câu (Chờ duyệt)`;
-                        if(targetSub.status !== 'PUBLISHED') { resEssay.classList.add('text-amber-500', 'animate-pulse'); resEssay.classList.remove('text-blue-600', 'font-black'); } else { resEssay.classList.remove('text-amber-500', 'animate-pulse'); resEssay.classList.add('text-blue-600', 'font-black'); }
+                const openWithSub = (targetSub) => {
+                    if (!targetSub) { Utils.toast("Không tìm thấy dữ liệu bài làm!", "error"); return; }
+                    const cfg = this.getRoomSetting(targetSub.roomId);
+                    if (cfg.hideAnswers) {
+                        Utils.toast("🙈 Giáo viên đang tạm ẩn đáp án phòng thi này. Vui lòng xem lại sau khi kết thúc ca thi!", "info");
+                        return;
                     }
-                    const row = document.getElementById('res-final-row'); if (row) row.remove();
-                    if (targetSub.status === 'PUBLISHED') { this.displayFinalScoreModal(targetSub); }
-                    document.getElementById('result-modal').style.display = 'flex'; document.getElementById('result-modal').classList.remove('hidden');
-                    const btnReview = document.getElementById('btn-close-modal'); if(btnReview) btnReview.innerText = "Đóng Bảng Điểm";
-                }, 500);
+                    this.currentReviewSub = targetSub;
+                    const room = this.database.find(r => r.roomId === targetSub.roomId);
+                    this.roomData = room || { roomId: targetSub.roomId, roomName: targetSub.roomName };
+                    this.examData = targetSub.examQuestions || (room ? room.questions : []);
+                    this.answers = targetSub.answers || {};
+                    this.isSubmitted = true;
+                    this.currentIndex = 0;
+                    this.currentSubmissionId = targetSub.id;
+                    this.flags = {};
+                    this.cheatCount = targetSub.cheatCount || 0;
+                    this.watchCurrentDirectSubmission(targetSub.id);
+                    clearInterval(this.examInterval); clearInterval(this.countdownInterval);
+                    document.getElementById('profile-modal').style.display = 'none';
+                    document.getElementById('lobby-screen').classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(() => {
+                        document.getElementById('lobby-screen').style.display = 'none';
+                        document.getElementById('exam-screen').style.display = 'flex';
+                        document.getElementById('exam-screen').classList.remove('hidden');
+                        document.getElementById('exam-room-name-center').innerText = this.roomData.roomName;
+                        this.enterReviewMode();
+                        document.getElementById('res-name').innerText = this.student.name;
+                        document.getElementById('res-obj').innerText = `${targetSub.objCorrect} / ${targetSub.objTotal} câu đúng`;
+                        const resEssay = document.getElementById('res-essay');
+                        if (resEssay) {
+                            resEssay.innerText = targetSub.status === 'PUBLISHED' ? `${targetSub.essayScore} đ (Đã duyệt)` : `${targetSub.essayTotal} câu (Chờ duyệt)`;
+                            if (targetSub.status !== 'PUBLISHED') { resEssay.classList.add('text-amber-500', 'animate-pulse'); resEssay.classList.remove('text-blue-600', 'font-black'); }
+                            else { resEssay.classList.remove('text-amber-500', 'animate-pulse'); resEssay.classList.add('text-blue-600', 'font-black'); }
+                        }
+                        const row = document.getElementById('res-final-row'); if (row) row.remove();
+                        const oldFbBtn = document.getElementById('btn-res-ai-feedback'); if (oldFbBtn) oldFbBtn.remove();
+                        if (targetSub.status === 'PUBLISHED') { this.displayFinalScoreModal(targetSub); }
+                        document.getElementById('result-modal').style.display = 'flex';
+                        document.getElementById('result-modal').classList.remove('hidden');
+                        const btnReview = document.getElementById('btn-close-modal');
+                        if (btnReview) btnReview.innerText = "Xem Tờ Đề & Lời Phê";
+                    }, 500);
+                };
+
+                const allSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                const localTarget = allSubs.find(s => s && s.id === subId);
+
+                if (window.firebase && firebase.database && subId) {
+                    firebase.database().ref('arena_submissions/' + subId).once('value').then(snap => {
+                        if (snap.exists() && snap.val()) {
+                            const merged = this.mergeCloudAndLocalHistory([snap.val()]);
+                            openWithSub(merged.find(s => s && s.id === subId) || snap.val());
+                        } else {
+                            openWithSub(localTarget);
+                        }
+                    }).catch(() => openWithSub(localTarget));
+                } else {
+                    openWithSub(localTarget);
+                }
             },
             
             renderPublicRooms(rooms) {
@@ -2149,6 +2310,7 @@
             WORKER_V3_URL: "https://snote-ai.ducmp89.workers.dev",
 
             async joinRoom(roomId, isRetry) {
+                if (this._isJoiningRoom) return;
                 const room = this.database.find(r => r.roomId === roomId);
                 if (!room) return Utils.toast("Mã phòng không tồn tại hoặc đã bị khóa!", "error");
 
@@ -2193,14 +2355,20 @@
                     activeRoom = { ...room, questions: generatedQs };
                     this.examVariantCode = String(Math.floor(100 + Math.random() * 900));
                 }
+                this._isJoiningRoom = true;
+                this.clearOtherDrafts(roomId);
                 if (!restored) {
+                    Utils.toast("⏳ Đang mở phòng thi...", "info");
                     try {
-                        const wRes = await fetch(this.WORKER_V3_URL, {
+                        const fetchPromise = fetch(this.WORKER_V3_URL, {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({ action: "getExamForStudent", roomId: roomId })
+                        }).then(function(r) { return r.json(); });
+                        const timeoutPromise = new Promise(function(resolve) {
+                            setTimeout(function() { resolve(null); }, 2500);
                         });
-                        const wData = await wRes.json();
+                        const wData = await Promise.race([fetchPromise, timeoutPromise]);
                         if (wData && wData.status === "success" && wData.data && Array.isArray(wData.data.questions)) {
                             activeRoom = wData.data;
                             isServerGraded = true;
@@ -2227,12 +2395,13 @@
                         adjustedDuration = Math.max(5, Math.round(adjustedDuration * (extractedQuestions.length / rawTotal)));
                     }
 
+                    const startAt = Date.now() + 5000;
                     const roomWithMode = {
                         ...activeRoom,
                         roomName: activeRoom.roomName + modeInfo.tag,
                         durationMinutes: adjustedDuration,
-                        startTime: now + 5000,
-                        endTime: now + 5000 + (adjustedDuration * 60 * 1000),
+                        startTime: startAt,
+                        endTime: startAt + (adjustedDuration * 60 * 1000),
                         _isServerGraded: isServerGraded
                     };
                     this.roomData = roomWithMode;
@@ -2250,9 +2419,10 @@
                     this.answers = {}; this.flags = {};
                 }
 
+                this._isJoiningRoom = false;
                 document.getElementById('lobby-screen').classList.add('opacity-0', 'pointer-events-none');
-                setTimeout(() => { document.getElementById('lobby-screen').style.display = 'none'; }, 500);
-                if (restored) {
+                setTimeout(() => { document.getElementById('lobby-screen').style.display = 'none'; }, 150);
+               if (restored) {
                     Utils.toast("🔄 Đã khôi phục bài làm và thời gian còn lại!", "success");
                     this.startExam();
                 } else {
@@ -2264,13 +2434,37 @@
             },
 
             checkTimeState() {
-                document.getElementById('waiting-screen').style.display = 'flex'; document.getElementById('waiting-screen').classList.remove('hidden');
+                clearInterval(this.countdownInterval);
+                const waitEl = document.getElementById('waiting-screen');
+                if (waitEl) { waitEl.style.display = 'flex'; waitEl.classList.remove('hidden'); }
                 const variantSuffix = this.examVariantCode ? (' • Mã đề ' + this.examVariantCode) : '';
                 document.getElementById('waiting-room-name').innerText = this.roomData.roomName + variantSuffix;
-                this.countdownInterval = setInterval(() => {
-                    const diff = Math.floor((this.roomData.startTime - Date.now()) / 1000);
-                    if (diff <= 0) { clearInterval(this.countdownInterval); this.startExam(); } else { document.getElementById('countdown-timer').innerText = `${String(Math.floor(diff / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`; }
-                }, 1000);
+
+                // Hiện lời chúc gọi đúng tên học sinh + lời nhắn ngẫu nhiên
+                const stuName = (this.student && this.student.name) ? this.student.name.trim() : 'em';
+                const wishEl = document.getElementById('waiting-student-wish');
+                const tipEl = document.getElementById('waiting-exam-tip');
+                const tips = [
+                    "💡 Đọc kỹ yêu cầu đề bài, làm câu dễ trước và cắm cờ 🚩 câu khó để quay lại sau nhé.",
+                    "💡 Không rời màn hình hoặc chuyển tab trong lúc làm bài để tránh bị hệ thống cảnh báo.",
+                    "💡 Với câu Đúng/Sai cụm, nhớ chọn đủ cả 4 ý a, b, c, d để không mất điểm oan nhé!",
+                    "💡 Hít thở sâu, giữ nhịp làm bài đều đặn và kiểm tra lại phiếu tô trước khi bấm Nộp bài."
+                ];
+                if (wishEl) wishEl.innerText = "🌟 Chúc " + stuName + " bình tĩnh, tự tin và đạt điểm thật cao!";
+                if (tipEl) tipEl.innerText = tips[Math.floor(Math.random() * tips.length)];
+
+                const timerEl = document.getElementById('countdown-timer');
+                const renderTick = () => {
+                    const diff = Math.ceil((this.roomData.startTime - Date.now()) / 1000);
+                    if (diff <= 0) {
+                        clearInterval(this.countdownInterval);
+                        this.startExam();
+                    } else if (timerEl) {
+                        timerEl.innerText = `${String(Math.floor(diff / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
+                    }
+                };
+                renderTick();
+                this.countdownInterval = setInterval(renderTick, 1000);
             },
 
             startExam() {
@@ -2346,7 +2540,6 @@
                 if (pStandard) { pStandard.style.display = 'none'; pStandard.classList.add('hidden'); }
                 if (pMatrix) { pMatrix.style.display = 'flex'; pMatrix.classList.remove('hidden'); }
                 LabAudioEngine.renderDock();
-                try { if(window.MathJax) { window.MathJax.typesetClear(); window.MathJax.typesetPromise().catch(e => console.warn(e)); } } catch(e){}
             },
             
             processPronunciation(qId, transcript) {
@@ -2718,6 +2911,7 @@
                         html += `<div class="bg-blue-50/80 border border-blue-200 p-4 md:p-5 rounded-xl shadow-sm relative z-10"><div class="flex flex-wrap items-center justify-between mb-2"><label class="block text-[10px] md:text-[11px] font-black text-blue-700 uppercase tracking-widest mb-1">✍️ Bài làm tự luận</label><div class="flex items-center space-x-1.5 mb-1">${imgUploadBtn}${voiceBtnHtml}</div></div>${!this.isSubmitted ? stemToolbarHTML(q.id, 'essay') : ''}<textarea ${disableAttr} onfocus="var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.remove('hidden');" onblur="setTimeout(() => { var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.add('hidden'); }, 150);" oninput="ArenaEngine.inputEssay('${q.id}', this.value)" id="in-essay-${q.id}" rows="4" class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg outline-none focus:border-blue-500 font-medium text-slate-800 shadow-inner resize-none leading-relaxed block text-base transition-all bg-white" placeholder="Gõ, đọc giọng nói hoặc bấm 📷 chụp ảnh bài làm viết tay của bạn..."></textarea>${imgPreviewHtml}</div>`;
                     }
                     if (this.isSubmitted) {
+                        html += this.buildInlineTeacherReviewHTML(q);
                         const safeQIdJs = String(q.id).replace(/'/g, "\\'");
                         const similarBtnHtml = (reviewStatus === 'wrong' && q.type !== 'essay' && !isNoi)
                             ? `<button type="button" onclick="ArenaSimilarDrill.generateById('${safeQIdJs}')" class="mt-2 sm:mt-0 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-[10px] md:text-xs font-black shadow-md transition transform active:scale-95 flex items-center space-x-1"><span>🔄</span><span>Luyện câu tương tự</span></button>`
@@ -2726,7 +2920,7 @@
                     }
                     html += `</div>`; return html;
                 }).join('');
-                try { if(window.MathJax) { window.MathJax.typesetClear(); window.MathJax.typesetPromise().catch(e => console.warn(e)); } } catch(e){}
+                try { if(window.MathJax) { window.MathJax.typesetClear([container]); window.MathJax.typesetPromise([container]).catch(e => console.warn(e)); } } catch(e){}
                 this.applyLayout();
             },
             
