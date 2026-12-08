@@ -144,12 +144,6 @@
                 <p id="rm-user-subtitle" class="text-[11px] font-bold text-slate-500 truncate">Đang tải hồ sơ học sinh...</p>
             </div>
         </div>
-
-        <div class="flex items-center space-x-2 shrink-0">
-            <a href="snote.html" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-black transition">📘 S-Note</a>
-            <a href="arena.html" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition shadow-sm">🏛️ Arena</a>
-            <a href="exam.html" class="hidden sm:inline-block px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-black transition">🎮 EduMaster</a>
-        </div>
     </header>
 
     <!-- NỘI DUNG CHÍNH -->
@@ -429,11 +423,12 @@
                                     <th class="px-5 py-3">Đề Thi / Phòng</th>
                                     <th class="px-5 py-3">Điểm Số</th>
                                     <th class="px-5 py-3">Trạng Thái</th>
+                                    <th class="px-5 py-3 text-center">Lời Phê &amp; Bài Chấm</th>
                                     <th class="px-5 py-3 text-right">Thời Gian Nộp</th>
                                 </tr>
                             </thead>
                             <tbody id="rm-history-body" class="divide-y divide-slate-100 font-semibold text-slate-700">
-                                <tr><td colspan="4" class="px-5 py-6 text-center text-slate-400">Chưa có lịch sử thi Arena.</td></tr>
+                                <tr><td colspan="5" class="px-5 py-6 text-center text-slate-400">Chưa có lịch sử thi Arena.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -588,6 +583,9 @@
 
                 this.syncPresence();
                 this.listenBroadcast();
+                if (window.EduCore && typeof EduCore.watchGradingNotif === 'function') {
+                    EduCore.watchGradingNotif();
+                }
                 this.loadSavedPlan();
                 this.loadSavedDiagnosis();
                 this.loadSavedGoal();
@@ -737,6 +735,12 @@
                     self.renderAll();
                 });
 
+                // Theo dõi cấu hình ẩn đáp án phòng thi từ Admin
+                firebase.database().ref('room_settings').on('value', function(snap) {
+                    self.roomSettingsMap = snap.val() || {};
+                    self.renderHistory();
+                });
+
                 // 2. Đọc & gộp lịch sử thi Arena (users/{uid}/history + arena_submissions)
                 var mergeAndRenderHistory = function() {
                     var mapById = {};
@@ -747,10 +751,20 @@
                         if (item && item.id) {
                             var prev = mapById[item.id] || {};
                             var merged = Object.assign({}, prev, item);
+                            if (prev.answers) {
+                                merged.answers = Object.assign({}, prev.answers, item.answers || {});
+                            }
+                            if (prev.aiReviews && !merged.aiReviews) {
+                                merged.aiReviews = prev.aiReviews;
+                            }
+                            if (prev.gradedAt && !merged.gradedAt) {
+                                merged.gradedAt = prev.gradedAt;
+                            }
                             if (prev.status === 'PUBLISHED' && item.status !== 'PUBLISHED') {
                                 merged.status = 'PUBLISHED';
                                 if (prev.finalScore !== undefined && prev.finalScore !== null) merged.finalScore = prev.finalScore;
                                 if (prev.essayScore !== undefined && prev.essayScore !== null) merged.essayScore = prev.essayScore;
+                                if (prev.aiReviews) merged.aiReviews = prev.aiReviews;
                             }
                             mapById[item.id] = merged;
                         }
@@ -1785,6 +1799,36 @@
                     'LOISAI: Phân tích rõ các dạng câu sai thường gặp từ danh sách câu sai (chỉ rõ hay sai do hổng kiến thức nền, nhầm công thức, hay bỏ trống/vội vàng).\n' +
                     'HANHDONG: 3 hành động cụ thể nhất cần làm trong tuần này để tăng điểm.\n' +
                     '[/CHANDOAN]';
+                    var essayFeedbacks = [];
+             for (var hIdx = 0; hIdx < Math.min(this.history.length, 6); hIdx++) {
+                 var hSub = this.history[hIdx];
+                 if (hSub && hSub.aiReviews && typeof hSub.aiReviews === 'object') {
+                     var rKeys = Object.keys(hSub.aiReviews);
+                     for (var rk = 0; rk < rKeys.length; rk++) {
+                         var rv = hSub.aiReviews[rKeys[rk]];
+                         if (rv && (rv.feedback || rv.analysis) && essayFeedbacks.length < 6) {
+                             essayFeedbacks.push({
+                                 deThi: hSub.roomName || hSub.roomId || 'Arena',
+                                 diemCau: (rv.score !== undefined && rv.maxPoints) ? (rv.score + '/' + rv.maxPoints + 'đ') : '',
+                                 nhanXet: String(rv.feedback || rv.analysis || '').slice(0, 180)
+                             });
+                         }
+                     }
+                 }
+             }
+
+             var payload = {
+                 hocSinh: this.user.name || 'Học sinh',
+                 lop: this.user.class || this.user.className || '---',
+                 ketQuaArena: arenaSummary,
+                 ketQuaEduMaster: eduSummary,
+                 nhanXetTuLuanGiaoVien: essayFeedbacks,
+                 snoteChuaNamDo: redItems.slice(0, 6),
+                 snoteHaySaiVang: yellowItems.slice(0, 6),
+                 snoteDaVungXanh: greenCnt,
+                 topChuDeSaiNhieu: pat.topTopics.slice(0, 6),
+                 mauCauSaiThucTe: pat.sampleWrongs
+             };
 
                 var payload = {
                     hocSinh: this.user.name || 'Học sinh',
@@ -2384,11 +2428,38 @@
                 window.print();
             },
 
+            roomSettingsMap: {},
+
+            isRoomAnswerHidden: function(roomId) {
+                if (!roomId || !this.roomSettingsMap) return false;
+                var safeKey = String(roomId).replace(/[.#$\[\]\/]/g, '_');
+                return Boolean(this.roomSettingsMap[safeKey] && this.roomSettingsMap[safeKey].hideAnswers);
+            },
+
+            openHistoryFeedback: function(subId) {
+                var target = null;
+                for (var i = 0; i < this.history.length; i++) {
+                    if (this.history[i] && this.history[i].id === subId) {
+                        target = this.history[i];
+                        break;
+                    }
+                }
+                if (target && this.isRoomAnswerHidden(target.roomId)) {
+                    this.toast('🙈 Giáo viên đang tạm ẩn đáp án & lời phê của phòng thi này!', 'info');
+                    return;
+                }
+                if (window.EduCore && typeof EduCore.openFeedbackById === 'function') {
+                    EduCore.openFeedbackById(subId, target);
+                } else {
+                    this.toast('Chưa nạp mô-đun hiển thị lời phê (assets/core-firebase.js)!', 'error');
+                }
+            },
+
             renderHistory: function() {
                 var tbody = document.getElementById('rm-history-body');
                 if (!tbody) return;
                 if (this.history.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" class="px-5 py-6 text-center text-slate-400">Chưa có bài thi Arena nào.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="5" class="px-5 py-6 text-center text-slate-400">Chưa có bài thi Arena nào.</td></tr>';
                     return;
                 }
                 var self = this;
@@ -2401,10 +2472,25 @@
                     var st = isPublished
                         ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black">✅ Đã công bố</span>'
                         : '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black">⏳ Chờ chấm TL</span>';
+
+                    var hasReviews = Boolean((h.aiReviews && Object.keys(h.aiReviews).length > 0) || (h.status === 'PUBLISHED' && Number(h.essayTotal) > 0));
+                    var hideAns = self.isRoomAnswerHidden(h.roomId);
+                    var safeSubId = String(h.id || '').replace(/'/g, "\\'");
+                    var reviewCell = '<span class="text-[11px] text-slate-300 font-normal">Chỉ trắc nghiệm</span>';
+
+                    if (hideAns) {
+                        reviewCell = '<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold">🙈 Tạm ẩn ĐA</span>';
+                    } else if (hasReviews) {
+                        reviewCell = '<button type="button" onclick="RoadmapEngine.openHistoryFeedback(\'' + safeSubId + '\')" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-black uppercase tracking-wider shadow-sm transition">💬 Xem lời phê AI</button>';
+                    } else if (Number(h.essayTotal) > 0 && !isPublished) {
+                        reviewCell = '<span class="text-[10px] text-amber-600 font-bold">Đang chờ GV duyệt</span>';
+                    }
+
                     return '<tr class="hover:bg-slate-50">' +
                         '<td class="px-5 py-3 font-bold text-slate-800">' + self.escapeHTML(h.roomName || h.roomId || 'Đề thi') + '</td>' +
                         '<td class="px-5 py-3 font-black text-blue-600">' + self.escapeHTML(score) + 'đ</td>' +
                         '<td class="px-5 py-3">' + st + '</td>' +
+                        '<td class="px-5 py-3 text-center">' + reviewCell + '</td>' +
                         '<td class="px-5 py-3 text-right text-slate-400 text-[11px]">' + self.escapeHTML(h.submittedAt || '---') + '</td>' +
                     '</tr>';
                 }).join('');
@@ -2415,5 +2501,6 @@
             RoadmapEngine.init();
         });
     </script>
+    <script src="assets/core-navbar.js" data-active="roadmap"></script>
 </body>
 </html>
