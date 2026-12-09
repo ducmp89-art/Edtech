@@ -1373,6 +1373,53 @@
             </div>
         </div>
     </div>
+    <!-- MODAL XẾP LỊCH CA THI THEO LỚP -->
+  <div id="room-schedule-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[100] hidden items-center justify-center p-4">
+      <div class="bg-white rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col max-h-[92vh]">
+          <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center shrink-0">
+              <div class="min-w-0 pr-3">
+                  <h3 class="font-black text-slate-800 text-sm sm:text-base uppercase tracking-wider truncate">📅 Lịch Ca Thi: <span id="sch-room-title" class="text-blue-600">...</span></h3>
+                  <p id="sch-room-id-lbl" class="text-[11px] text-slate-500 font-mono font-bold mt-0.5">Mã phòng: ---</p>
+              </div>
+              <button type="button" onclick="RoomScheduleAdmin.closeModal()" class="w-8 h-8 rounded-full bg-slate-200 hover:bg-rose-500 hover:text-white font-bold text-xs flex items-center justify-center transition shrink-0">✕</button>
+          </div>
+
+          <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar text-xs">
+              <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+                  <p class="text-[11px] font-black uppercase tracking-wider text-blue-800">➕ Thêm / Cập nhật ca thi cho lớp</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                          <label class="block text-[10px] font-black text-slate-600 uppercase mb-1">Lớp (VD: 12A1 hoặc ALL)</label>
+                          <input type="text" id="sch-class-input" placeholder="12A1" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-black uppercase text-slate-800 outline-none focus:border-blue-500">
+                      </div>
+                      <div>
+                          <label class="block text-[10px] font-black text-slate-600 uppercase mb-1">Giờ mở ca thi</label>
+                          <input type="datetime-local" id="sch-start-input" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-blue-500">
+                      </div>
+                      <div>
+                          <label class="block text-[10px] font-black text-slate-600 uppercase mb-1">Giờ đóng ca thi</label>
+                          <input type="datetime-local" id="sch-end-input" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-blue-500">
+                      </div>
+                  </div>
+                  <div class="flex flex-col sm:flex-row sm:items-center space-y-2 sm:space-y-0 sm:space-x-2">
+                      <input type="text" id="sch-note-input" placeholder="Ghi chú nhắc học sinh (VD: Chuẩn bị máy tính bỏ túi & giấy nháp)..." class="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-xl font-medium text-slate-800 outline-none focus:border-blue-500">
+                      <button type="button" onclick="RoomScheduleAdmin.saveSchedule()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-sm transition shrink-0">💾 Lưu Ca Thi</button>
+                  </div>
+              </div>
+
+              <div>
+                  <p class="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-2">📋 Danh sách ca thi đã lên lịch:</p>
+                  <div id="sch-list-container" class="space-y-2">
+                      <div class="text-center py-6 text-slate-400 font-bold">Chưa có ca thi nào được xếp lịch.</div>
+                  </div>
+              </div>
+          </div>
+
+          <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end shrink-0">
+              <button type="button" onclick="RoomScheduleAdmin.closeModal()" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-black rounded-xl text-xs transition">Đóng</button>
+          </div>
+      </div>
+  </div>
 
     <!-- LOGIC TOÀN CỤC -->
     <script>
@@ -2811,6 +2858,7 @@
                                 <button type="button" onclick="AdminEngine.toggleRoomSetting('${safeRoomIdJs}', 'isLocked')" class="mr-1.5 mb-1.5 px-2 py-1 rounded-lg border text-[10px] font-black transition ${lockBtnCls}" title="Bấm để Khóa hoặc Mở phòng thi từ xa">${cfg.isLocked ? '🔒 Đã khóa' : '🔓 Đang mở'}</button>
                                 <button type="button" onclick="AdminEngine.toggleRoomSetting('${safeRoomIdJs}', 'maxAttempts')" class="mr-1.5 mb-1.5 px-2 py-1 rounded-lg border text-[10px] font-black transition ${attemptBtnCls}" title="Chuyển giữa Thi 1 lượt duy nhất và Tự luyện nhiều lượt">${cfg.maxAttempts === 1 ? '1️⃣ 1 Lượt' : '♾️ Tự do'}</button>
                                 <button type="button" onclick="AdminEngine.toggleRoomSetting('${safeRoomIdJs}', 'hideAnswers')" class="mr-1.5 mb-1.5 px-2 py-1 rounded-lg border text-[10px] font-black transition ${hideBtnCls}" title="Ẩn hoặc Hiện đáp án & lời giải sau khi học sinh nộp bài">${cfg.hideAnswers ? '🙈 Ẩn ĐA' : '👁️ Hiện ĐA'}</button>
+                                <button type="button" onclick="RoomScheduleAdmin.openModal('${safeRoomIdJs}')" class="mr-1.5 mb-1.5 px-2 py-1 rounded-lg border text-[10px] font-black transition ${(this.roomSettingsMap && this.roomSettingsMap[this.safeRoomKey(exam.roomId)] && this.roomSettingsMap[this.safeRoomKey(exam.roomId)].schedules && Object.keys(this.roomSettingsMap[this.safeRoomKey(exam.roomId)].schedules).length > 0) ? 'bg-blue-600 text-white border-blue-700 hover:bg-blue-700' : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'}" title="Xếp lịch ca thi & nhắc hẹn theo từng lớp">📅 Lịch${(this.roomSettingsMap && this.roomSettingsMap[this.safeRoomKey(exam.roomId)] && this.roomSettingsMap[this.safeRoomKey(exam.roomId)].schedules && Object.keys(this.roomSettingsMap[this.safeRoomKey(exam.roomId)].schedules).length > 0) ? (' (' + Object.keys(this.roomSettingsMap[this.safeRoomKey(exam.roomId)].schedules).length + ')') : ''}</button>
                                 ${exam.isDynamic
                                     ? `<button type="button" onclick="DynamicBlueprintAdmin.deleteBlueprint('${safeRoomIdJs}')" class="mb-1.5 px-2 py-1 text-[10px] font-bold text-rose-600 hover:underline">Xóa</button>`
                                     : `<button type="button" onclick="AdminEngine.copyExamJson('${safeRoomIdJs}')" class="mb-1.5 px-2 py-1 text-[10px] font-bold text-blue-600 hover:underline">JSON</button>`
@@ -4875,6 +4923,185 @@
                 }
             }
         };
+        // ====================================================================
+      // MODULE XẾP LỊCH CA THI & NHẮC HẸN THEO LỚP (IOS 12 SAFE)
+      // ====================================================================
+      const RoomScheduleAdmin = {
+          currentRoomId: '',
+          currentRoomName: '',
+
+          safeClassKey: function(cls) {
+              return String(cls || 'ALL').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_') || 'ALL';
+          },
+
+          toLocalInputStr: function(ms) {
+              const d = new Date(ms);
+              const pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
+              return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+          },
+
+          formatVNTime: function(ms) {
+              if (!ms) return '--';
+              const d = new Date(Number(ms));
+              const pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
+              return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ngày ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+          },
+
+          openModal: function(roomId) {
+              const exam = (AdminEngine.database || []).find(function(e) { return e && e.roomId === roomId; });
+              this.currentRoomId = roomId;
+              this.currentRoomName = exam ? exam.roomName : roomId;
+
+              document.getElementById('sch-room-title').innerText = this.currentRoomName;
+              document.getElementById('sch-room-id-lbl').innerText = 'Mã phòng: ' + roomId;
+
+              const now = Date.now();
+              const durMin = (exam && Number(exam.durationMinutes)) ? Number(exam.durationMinutes) : 45;
+              document.getElementById('sch-class-input').value = '';
+              document.getElementById('sch-start-input').value = this.toLocalInputStr(now + 3600000);
+              document.getElementById('sch-end-input').value = this.toLocalInputStr(now + 3600000 + (durMin + 15) * 60000);
+              document.getElementById('sch-note-input').value = '';
+
+              this.renderList();
+              const modal = document.getElementById('room-schedule-modal');
+              modal.classList.remove('hidden');
+              modal.classList.add('flex');
+          },
+
+          closeModal: function() {
+              const modal = document.getElementById('room-schedule-modal');
+              if (modal) {
+                  modal.classList.add('hidden');
+                  modal.classList.remove('flex');
+              }
+          },
+
+          renderList: function() {
+              const box = document.getElementById('sch-list-container');
+              if (!box || !this.currentRoomId) return;
+
+              const safeKey = AdminEngine.safeRoomKey(this.currentRoomId);
+              const rawCfg = (AdminEngine.roomSettingsMap && AdminEngine.roomSettingsMap[safeKey]) ? AdminEngine.roomSettingsMap[safeKey] : {};
+              const schedules = rawCfg.schedules || {};
+              const keys = Object.keys(schedules);
+
+              if (keys.length === 0) {
+                  box.innerHTML = '<div class="text-center py-6 bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold">Chưa có ca thi nào. Đề đang mở theo trạng thái chung.</div>';
+                  return;
+              }
+
+              const now = Date.now();
+              const self = this;
+              const sorted = keys.map(function(k) { return Object.assign({ _key: k }, schedules[k]); })
+                  .sort(function(a, b) { return (Number(a.startAt) || 0) - (Number(b.startAt) || 0); });
+
+              box.innerHTML = sorted.map(function(sc) {
+                  let stBadge = '<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-black">⏳ Sắp diễn ra</span>';
+                  if (now >= sc.startAt && now <= sc.endAt) {
+                      stBadge = '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black animate-pulse">⚡ Đang mở ca</span>';
+                  } else if (now > sc.endAt) {
+                      stBadge = '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-black">🔒 Đã kết thúc</span>';
+                  }
+
+                  const safeK = sc._key.replace(/'/g, "\\'");
+                  const safeR = self.currentRoomId.replace(/'/g, "\\'");
+                  return '<div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between space-y-2 sm:space-y-0">' +
+                      '<div class="min-w-0 pr-2">' +
+                          '<div class="flex flex-wrap items-center space-x-2 mb-1">' +
+                              '<span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-black text-[11px]">Lớp ' + Utils.escapeHTML(sc.className || sc._key) + '</span>' +
+                              stBadge +
+                          '</div>' +
+                          '<p class="text-[11px] font-bold text-slate-700">🕒 ' + self.formatVNTime(sc.startAt) + ' → ' + self.formatVNTime(sc.endAt) + '</p>' +
+                          (sc.note ? '<p class="text-[11px] text-slate-500 italic mt-0.5">💬 ' + Utils.escapeHTML(sc.note) + '</p>' : '') +
+                      '</div>' +
+                      '<div class="flex items-center space-x-1.5 shrink-0">' +
+                          '<button type="button" onclick="RoomScheduleAdmin.copyZalo(\'' + safeR + '\', \'' + safeK + '\')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 rounded-xl text-[11px] font-black transition">📋 Copy Zalo</button>' +
+                          '<button type="button" onclick="RoomScheduleAdmin.deleteSchedule(\'' + safeR + '\', \'' + safeK + '\')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-xl text-[11px] font-black transition">✕</button>' +
+                      '</div>' +
+                  '</div>';
+              }).join('');
+          },
+
+          saveSchedule: function() {
+              if (!window.firebase || !firebase.database || !this.currentRoomId) return;
+              const clsRaw = (document.getElementById('sch-class-input').value || '').trim().toUpperCase();
+              const startVal = document.getElementById('sch-start-input').value;
+              const endVal = document.getElementById('sch-end-input').value;
+              const noteVal = (document.getElementById('sch-note-input').value || '').trim();
+
+              if (!clsRaw) return Utils.toast('Vui lòng nhập tên lớp (VD: 12A1 hoặc ALL)!', 'error');
+              if (!startVal || !endVal) return Utils.toast('Vui lòng chọn đủ giờ mở và giờ đóng ca!', 'error');
+
+              const startMs = new Date(startVal).getTime();
+              const endMs = new Date(endVal).getTime();
+              if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) {
+                  return Utils.toast('Giờ đóng ca phải lớn hơn giờ mở ca!', 'error');
+              }
+
+              const safeRoom = AdminEngine.safeRoomKey(this.currentRoomId);
+              const clsKey = this.safeClassKey(clsRaw);
+              const self = this;
+
+              firebase.database().ref('room_settings/' + safeRoom + '/schedules/' + clsKey).set({
+                  className: clsRaw,
+                  startAt: startMs,
+                  endAt: endMs,
+                  note: noteVal,
+                  updatedAt: Date.now()
+              }).then(function() {
+                  Utils.toast('✅ Đã lưu lịch ca thi cho lớp ' + clsRaw + '!', 'success');
+                  setTimeout(function() { self.renderList(); }, 150);
+              }).catch(function(err) {
+                  Utils.toast('Lỗi lưu lịch: ' + err.message, 'error');
+              });
+          },
+
+          deleteSchedule: function(roomId, classKey) {
+              if (!window.firebase || !firebase.database) return;
+              if (!confirm('Xóa lịch ca thi của lớp ' + classKey + '?')) return;
+              const safeRoom = AdminEngine.safeRoomKey(roomId);
+              const self = this;
+              firebase.database().ref('room_settings/' + safeRoom + '/schedules/' + classKey).remove().then(function() {
+                  Utils.toast('Đã xóa ca thi!', 'info');
+                  setTimeout(function() { self.renderList(); }, 150);
+              });
+          },
+
+          copyZalo: function(roomId, classKey) {
+              const safeRoom = AdminEngine.safeRoomKey(roomId);
+              const rawCfg = (AdminEngine.roomSettingsMap && AdminEngine.roomSettingsMap[safeRoom]) ? AdminEngine.roomSettingsMap[safeRoom] : {};
+              const sc = (rawCfg.schedules && rawCfg.schedules[classKey]) ? rawCfg.schedules[classKey] : null;
+              if (!sc) return;
+
+              const baseUrl = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+                  ? (window.location.origin + '/arena.html?room=' + encodeURIComponent(roomId))
+                  : ('https://edtech.ducmp89.workers.dev/arena.html?room=' + encodeURIComponent(roomId));
+
+              const msg =
+                  '📢 THÔNG BÁO LỊCH CA THI TRỰC TUYẾN (EDUMASTER 2026)\n' +
+                  '🏫 Lớp áp dụng: ' + (sc.className || classKey) + '\n' +
+                  '📝 Đề thi: ' + this.currentRoomName + ' (Mã: ' + roomId + ')\n' +
+                  '🕒 Mở đề: ' + this.formatVNTime(sc.startAt) + '\n' +
+                  '🔒 Đóng đề: ' + this.formatVNTime(sc.endAt) + '\n' +
+                  (sc.note ? ('💡 Lưu ý: ' + sc.note + '\n') : '') +
+                  '👉 Link vào thẳng phòng thi: ' + baseUrl + '\n' +
+                  '(Các em có thể vào Sảnh Arena bấm "🔔 Lưu lịch" để điện thoại tự reo chuông nhắc trước 15 phút nhé!)';
+
+              if (navigator.clipboard && window.isSecureContext) {
+                  navigator.clipboard.writeText(msg).then(function() {
+                      Utils.toast('📋 Đã copy lịch thi chuẩn Zalo cho lớp ' + (sc.className || classKey) + '!', 'success');
+                  });
+              } else {
+                  const ta = document.createElement('textarea');
+                  ta.value = msg;
+                  ta.style.position = 'fixed'; ta.style.left = '-9999px';
+                  document.body.appendChild(ta);
+                  ta.select();
+                  try { document.execCommand('copy'); Utils.toast('📋 Đã copy lịch thi chuẩn Zalo!', 'success'); } catch (e) {}
+                  ta.remove();
+              }
+          }
+      };
         // ====================================================================
         // MODULE LIVE PROCTOR WALL (GIÁM SÁT PHÒNG THI TRỰC TIẾP THỜI GIAN THỰC)
         // ====================================================================
