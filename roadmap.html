@@ -1182,31 +1182,43 @@
                 }).join('');
             },
 
-            callAI: async function(prompt, systemInstruction) {
-                var payload = JSON.stringify({
-                    prompt: prompt,
-                    systemInstruction: systemInstruction,
-                    temperature: 0.5
-                });
-                try {
-                    var res = await fetch(this.WORKER_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: payload
-                    });
-                    var data = await res.json();
-                    if (data && data.status === 'success' && data.text) return data.text;
-                } catch (e1) {}
+            callAI: async function(prompt, systemInstruction, temp) {
+              var safeTemp = (typeof temp === 'number' && !isNaN(temp)) ? temp : 0.35;
+              var payload = JSON.stringify({
+                  prompt: prompt,
+                  systemInstruction: systemInstruction,
+                  temperature: safeTemp
+              });
+              var fetchWithTimeout = function(url, options, ms) {
+                  return Promise.race([
+                      fetch(url, options),
+                      new Promise(function(_, reject) {
+                          setTimeout(function() {
+                              reject(new Error('Quá thời gian phản hồi (' + (ms / 1000) + 's)'));
+                          }, ms);
+                      })
+                  ]);
+              };
 
-                var gasRes = await fetch(this.GAS_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: payload
-                });
-                var gasData = await gasRes.json();
-                if (gasData && gasData.status === 'success' && gasData.text) return gasData.text;
-                throw new Error((gasData && gasData.error) ? gasData.error : 'AI đang bận, bạn thử lại sau vài giây nhé!');
-            },
+              try {
+                  var res = await fetchWithTimeout(this.WORKER_URL, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: payload
+                  }, 35000);
+                  var data = await res.json();
+                  if (data && data.status === 'success' && data.text) return data.text;
+              } catch (e1) {}
+
+              var gasRes = await fetchWithTimeout(this.GAS_URL, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: payload
+              }, 35000);
+              var gasData = await gasRes.json();
+              if (gasData && gasData.status === 'success' && gasData.text) return gasData.text;
+              throw new Error((gasData && gasData.error) ? gasData.error : 'AI đang bận, bạn thử lại sau vài giây nhé!');
+          },
 
             generateAIPlan: async function() {
                 if (!this.user) return;
@@ -1230,37 +1242,57 @@
                     if (!isNaN(sc) && sc < 6.5) weakExams.push((h.roomName || h.roomId) + ' (' + sc.toFixed(1) + 'đ)');
                 }
 
-                var sysPrompt =
-                    'Bạn là Cố vấn học tập AI chuẩn GDPT 2018 Việt Nam.\n' +
-                    'Nhiệm vụ: Lập kế hoạch ôn tập 7 ngày ngắn gọn, thực tế, ưu tiên xử lý bài báo Đỏ/Vàng trên S-Note và đề Arena điểm thấp.\n' +
-                    'BẮT BUỘC trả về đúng 7 khối thẻ sau (KHÔNG dùng JSON):\n' +
-                    '[NGAY]\n' +
-                    'TITLE: Ngày 1 - Chủ đề ngắn gọn\n' +
-                    'TASK: 2-3 gạch đầu dòng hành động cụ thể (nêu rõ mở S-Note hay Arena và làm gì).\n' +
-                    '[/NGAY]';
+                var patForPlan = this.collectWrongPatterns();
+              var nowPlanMs = Date.now();
+              var srsDuePlan = (this.mistakes || []).filter(function(m) {
+                  return m && (!m.nextReviewAt || Number(m.nextReviewAt) <= nowPlanMs);
+              }).length;
 
-                var goalInfo = null;
-                if (this.savedGoal && this.savedGoal.name) {
-                    goalInfo = {
-                        kyThi: this.savedGoal.name,
-                        ngayThi: this.savedGoal.date || '',
-                        soNgayConLai: this.getGoalDaysLeft(this.savedGoal.date),
-                        diemMucTieu: this.savedGoal.targetScore || ''
-                    };
-                }
-                var userPayload = {
-                    hocSinh: this.user.name || 'Học sinh',
-                    lop: this.user.class || this.user.className || '---',
-                    mucTieu: goal,
-                    thoiLuong: timePerDay,
-                    kyThiSapToi: goalInfo,
-                    baiChuaNamDo: redItems.slice(0, 8),
-                    baiHaySaiVang: yellowItems.slice(0, 8),
-                    deArenaDiemThap: weakExams.slice(0, 5)
-                };
+              var sysPrompt =
+                  'Bạn là Cố vấn học tập cá nhân chuẩn GDPT 2018 (SGK Kết nối tri thức - Hệ sinh thái EduMaster).\n' +
+                  'Nhiệm vụ: Thiết kế Lịch ôn tập ĐÚNG 7 NGÀY thực chiến, đo ni đóng giày theo đúng dữ liệu lỗi sai, bài S-Note Đỏ/Vàng, số câu SRS đến hạn và thời lượng mỗi ngày của học sinh.\n' +
+                  'QUY TẮC BẮT BUỘC:\n' +
+                  '1. Gọi ĐÍCH DANH tên bài trong `baiChuaNamDo`, `baiHaySaiVang`, `topChuDeSaiNhieu` hoặc `deArenaDiemThap` (nếu có dữ liệu), tuyệt đối không viết chung chung kiểu "ôn tập kiến thức cũ".\n' +
+                  '2. Phân bổ nhịp học khoa học:\n' +
+                  '   - Ngày 1–3: Ưu tiên vá các bài 🔴 Chưa nắm trên S-Note (Tóm tắt 3 phút + AI Giải đáp) và trả nợ câu sai SRS trên EduMaster (nếu `soCauSRSDenHan > 0`).\n' +
+                  '   - Ngày 4–5: Củng cố bài 🟡 Hay sai + làm lại câu sai / luyện câu tương tự.\n' +
+                  '   - Ngày 6: Làm 1 đề kiểm chứng trên Arena (bấm giờ thật).\n' +
+                  '   - Ngày 7: Rà soát lại lỗi sai của đề Ngày 6, đánh dấu xanh 🟢 trên S-Note và chốt kiến thức.\n' +
+                  '3. Nếu `kyThiSapToi` còn <= 7 ngày, tự động đẩy cường độ sang chế độ "Chạy nước rút" tập trung đề trọng tâm.\n' +
+                  '4. Chia thời gian từng gạch đầu dòng khớp tổng `thoiLuong` mỗi ngày.\n' +
+                  'BẮT BUỘC trả về ĐÚNG 7 khối thẻ sau (KHÔNG dùng JSON):\n' +
+                  '[NGAY]\n' +
+                  'TITLE: Ngày 1 - Chủ đề ngắn gọn\n' +
+                  'TASK: 2–3 gạch đầu dòng hành động cụ thể (ghi rõ: mở S-Note / EduMaster / Arena + tên bài/mục + số phút).\n' +
+                  '[/NGAY]';
 
-                try {
-                    var raw = await this.callAI('Dữ liệu học tập:\n' + JSON.stringify(userPayload, null, 2), sysPrompt);
+              var goalInfo = null;
+              if (this.savedGoal && this.savedGoal.name) {
+                  goalInfo = {
+                      kyThi: this.savedGoal.name,
+                      ngayThi: this.savedGoal.date || '',
+                      soNgayConLai: this.getGoalDaysLeft(this.savedGoal.date),
+                      diemMucTieu: this.savedGoal.targetScore || ''
+                  };
+              }
+              var userPayload = {
+                  hocSinh: this.user.name || 'Học sinh',
+                  lop: this.user.class || this.user.className || '---',
+                  khoi: this.user.grade || '---',
+                  phanTangHienTai: this.currentTierLabel,
+                  diemTBArena: this.currentAvgScore !== null ? Number(this.currentAvgScore.toFixed(1)) : null,
+                  mucTieu: goal,
+                  thoiLuong: timePerDay,
+                  kyThiSapToi: goalInfo,
+                  soCauSRSDenHan: srsDuePlan,
+                  baiChuaNamDo: redItems.slice(0, 8),
+                  baiHaySaiVang: yellowItems.slice(0, 8),
+                  topChuDeSaiNhieu: patForPlan.topTopics.slice(0, 5),
+                  deArenaDiemThap: weakExams.slice(0, 5)
+              };
+
+              try {
+                  var raw = await this.callAI('Dữ liệu học tập:\n' + JSON.stringify(userPayload, null, 2), sysPrompt, 0.35);
                     var days = [];
                     var regex = /\[NGAY\]([\s\S]*?)\[\/NGAY\]/gi;
                     var m;
@@ -1650,26 +1682,32 @@
                 box.innerHTML = '<div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">⏳ Gemini AI đang tạo 1 câu tương tự (đổi số liệu/ngữ cảnh) cho bạn luyện ngay...</div>';
 
                 var sysPrompt =
-                    'Bạn là Giáo viên giỏi chuyên ra đề ôn luyện chuẩn GDPT 2018 Việt Nam.\n' +
-                    'Nhiệm vụ: Dựa vào câu hỏi gốc mà học sinh làm sai, hãy tạo ĐÚNG 1 câu trắc nghiệm 4 lựa chọn (A, B, C, D) CÙNG DẠNG, CÙNG MỨC ĐỘ nhưng ĐỔI SỐ LIỆU hoặc NGỮ CẢNH.\n' +
-                    'QUY TẮC BẮT BUỘC:\n' +
-                    '1. Công thức Toán/Lý/Hóa bọc gọn trong $...$.\n' +
-                    '2. Chỉ có DUY NHẤT 1 đáp án đúng.\n' +
-                    '3. Trả về đúng cấu trúc thẻ sau:\n' +
-                    '[CAUHOI]\n' +
-                    'Q: Nội dung câu hỏi mới\n' +
-                    'A: Phương án A\n' +
-                    'B: Phương án B\n' +
-                    'C: Phương án C\n' +
-                    'D: Phương án D\n' +
-                    'ANS: A hoặc B hoặc C hoặc D\n' +
-                    'EXPLAIN: Giải thích ngắn gọn 2-3 dòng.\n' +
-                    '[/CAUHOI]';
+                  'Bạn là Chuyên gia ra đề ôn luyện chuẩn GDPT 2018 (SGK Kết nối tri thức với cuộc sống).\n' +
+                  'Nhiệm vụ: Dựa vào câu hỏi gốc mà học sinh vừa làm sai, tạo ĐÚNG 1 câu trắc nghiệm 4 lựa chọn (A, B, C, D) CÙNG DẠNG, CÙNG KHỐI LỚP, CÙNG MỨC ĐỘ nhưng ĐỔI SỐ LIỆU hoặc NGỮ CẢNH.\n' +
+                  'QUY TRÌNH BẮT BUỘC 2 GIAI ĐOẠN:\n' +
+                  'Giai đoạn 1 — Tự giải nháp & kiểm chứng bên trong thẻ [NHAP]...[/NHAP] (hệ thống sẽ ẩn phần này):\n' +
+                  '- Xác định bẫy kiến thức từ lỗi sai cũ của học sinh.\n' +
+                  '- Tạo số liệu/ngữ cảnh mới và TỰ GIẢI TỪNG BƯỚC để đảm bảo kết quả đúng 100%.\n' +
+                  '- Kiểm tra chắc chắn 4 phương án A, B, C, D KHÁC NHAU hoàn toàn, có duy nhất 1 đáp án đúng và ít nhất 1 phương án nhiễu mô phỏng đúng lỗi học sinh hay mắc.\n' +
+                  'Giai đoạn 2 — Xuất câu hỏi sạch bên trong thẻ [CAUHOI]...[/CAUHOI]:\n' +
+                  '- Công thức Toán/Lý/Hóa bọc gọn trong $...$.\n' +
+                  '[NHAP]\n(Phần tự giải & kiểm chứng của bạn)\n[/NHAP]\n' +
+                  '[CAUHOI]\n' +
+                  'Q: Nội dung câu hỏi mới\n' +
+                  'A: Phương án A (không lặp lại chữ A.)\n' +
+                  'B: Phương án B (không lặp lại chữ B.)\n' +
+                  'C: Phương án C (không lặp lại chữ C.)\n' +
+                  'D: Phương án D (không lặp lại chữ D.)\n' +
+                  'ANS: A hoặc B hoặc C hoặc D\n' +
+                  'EXPLAIN: Giải thích súc tích 2–3 dòng + 1 câu nhắc bẫy cần tránh.\n' +
+                  '[/CAUHOI]';
 
-                var userPrompt = 'Câu hỏi gốc:\n' + item.q + (item.explain ? ('\n\nLời giải gốc:\n' + item.explain) : '');
+              var gradeCtx = (this.user && this.user.grade) ? ('Khối lớp học sinh: Lớp ' + this.user.grade + '\n') : '';
+              var wrongCtx = item.studentAns ? ('\nHọc sinh đã chọn sai: ' + item.studentAns + (item.correctAns ? (' | Đáp án đúng gốc: ' + item.correctAns) : '')) : '';
+              var userPrompt = gradeCtx + 'Câu hỏi gốc:\n' + item.q + wrongCtx + (item.explain ? ('\n\nLời giải gốc:\n' + item.explain) : '');
 
-                try {
-                    var raw = await this.callAI(userPrompt, sysPrompt);
+              try {
+                  var raw = await this.callAI(userPrompt, sysPrompt, 0.45);
                     var m = String(raw || '').match(/\[CAUHOI\]([\s\S]*?)\[\/CAUHOI\]/i);
                     var blk = m ? m[1] : String(raw || '');
 
@@ -1788,62 +1826,71 @@
                     return (r.subject || 'Luyện tập') + ': ' + (r.score || 0) + (r.total ? ('/' + r.total) : 'đ');
                 });
 
-                var sysPrompt =
-                    'Bạn là Chuyên gia khảo thí và Cố vấn học tập AI khách quan, công tâm và sâu sắc (chuẩn GDPT 2018 Việt Nam).\n' +
-                    'Nhiệm vụ: Đánh giá thực chất năng lực hiện tại của học sinh dựa trên số liệu Arena, EduMaster, S-Note và phân tích các câu sai thường gặp.\n' +
-                    'Yêu cầu: Nói thẳng nhưng mang tính xây dựng, bám sát đúng số liệu được cung cấp (không bịa số liệu).\n' +
-                    'BẮT BUỘC trả về đúng cấu trúc thẻ sau (KHÔNG dùng JSON):\n' +
-                    '[CHANDOAN]\n' +
-                    'DIEMMANH: 2-3 gạch đầu dòng nêu điểm mạnh hoặc tiến bộ thực tế.\n' +
-                    'CANCODANG: 2-3 gạch đầu dòng nhận xét khách quan điểm yếu/lỗ hổng cần cải thiện ngay.\n' +
-                    'LOISAI: Phân tích rõ các dạng câu sai thường gặp từ danh sách câu sai (chỉ rõ hay sai do hổng kiến thức nền, nhầm công thức, hay bỏ trống/vội vàng).\n' +
-                    'HANHDONG: 3 hành động cụ thể nhất cần làm trong tuần này để tăng điểm.\n' +
-                    '[/CHANDOAN]';
-                    var essayFeedbacks = [];
-             for (var hIdx = 0; hIdx < Math.min(this.history.length, 6); hIdx++) {
-                 var hSub = this.history[hIdx];
-                 if (hSub && hSub.aiReviews && typeof hSub.aiReviews === 'object') {
-                     var rKeys = Object.keys(hSub.aiReviews);
-                     for (var rk = 0; rk < rKeys.length; rk++) {
-                         var rv = hSub.aiReviews[rKeys[rk]];
-                         if (rv && (rv.feedback || rv.analysis) && essayFeedbacks.length < 6) {
-                             essayFeedbacks.push({
-                                 deThi: hSub.roomName || hSub.roomId || 'Arena',
-                                 diemCau: (rv.score !== undefined && rv.maxPoints) ? (rv.score + '/' + rv.maxPoints + 'đ') : '',
-                                 nhanXet: String(rv.feedback || rv.analysis || '').slice(0, 180)
-                             });
-                         }
-                     }
-                 }
-             }
+                var nowDiagMs = Date.now();
+              var srsDueDiag = (this.mistakes || []).filter(function(m) {
+                  return m && (!m.nextReviewAt || Number(m.nextReviewAt) <= nowDiagMs);
+              }).length;
 
-             var payload = {
-                 hocSinh: this.user.name || 'Học sinh',
-                 lop: this.user.class || this.user.className || '---',
-                 ketQuaArena: arenaSummary,
-                 ketQuaEduMaster: eduSummary,
-                 nhanXetTuLuanGiaoVien: essayFeedbacks,
-                 snoteChuaNamDo: redItems.slice(0, 6),
-                 snoteHaySaiVang: yellowItems.slice(0, 6),
-                 snoteDaVungXanh: greenCnt,
-                 topChuDeSaiNhieu: pat.topTopics.slice(0, 6),
-                 mauCauSaiThucTe: pat.sampleWrongs
-             };
+              var sysPrompt =
+                  'Bạn là Chuyên gia khảo thí và Cố vấn học tập AI khách quan, sắc bén và giàu tính sư phạm (chuẩn GDPT 2018 - SGK Kết nối tri thức).\n' +
+                  'Nhiệm vụ: Chẩn đoán thực chất năng lực học sinh từ dữ liệu đa phân hệ (Arena, EduMaster, Lời phê tự luận của giáo viên, S-Note, Sổ lỗi SRS).\n' +
+                  'QUY TẮC BẮT BUỘC:\n' +
+                  '1. TUYỆT ĐỐI bám sát số liệu thực tế trong JSON (gọi đích danh tên đề, điểm số, tên bài S-Note hoặc nhận xét tự luận của giáo viên), KHÔNG bịa số liệu, KHÔNG khen sáo rỗng.\n' +
+                  '2. Nếu có `nhanXetTuLuanGiaoVien`, bắt buộc tổng hợp điểm yếu trình bày/lập luận tự luận vào mục CANCODANG hoặc LOISAI.\n' +
+                  '3. Phân biệt rõ gốc rễ lỗi sai: hổng kiến thức nền (làm sai câu cơ bản/nhiều bài đỏ S-Note), mất điểm vì chủ quan/nhầm bẫy, hay thiếu kỹ năng trình bày tự luận.\n' +
+                  '4. Nếu `kyThiSapToi` có điểm mục tiêu, đối chiếu trực tiếp khoảng cách giữa `diemTBArena` và điểm mục tiêu.\n' +
+                  'BẮT BUỘC trả về đúng cấu trúc thẻ sau (KHÔNG dùng JSON):\n' +
+                  '[CHANDOAN]\n' +
+                  'DIEMMANH: 2–3 gạch đầu dòng nêu điểm mạnh hoặc tiến bộ có dẫn chứng số liệu cụ thể.\n' +
+                  'CANCODANG: 2–3 gạch đầu dòng chỉ thẳng lỗ hổng lớn nhất đang kéo điểm xuống.\n' +
+                  'LOISAI: Phân tích bản chất các lỗi sai lặp lại từ `mauCauSaiThucTe`, `topChuDeSaiNhieu` và `nhanXetTuLuanGiaoVien`.\n' +
+                  'HANHDONG: Đúng 3 hành động ưu tiên làm ngay trong 72 giờ tới (ghi rõ công cụ: S-Note / SRS EduMaster / Arena).\n' +
+                  '[/CHANDOAN]';
 
-                var payload = {
-                    hocSinh: this.user.name || 'Học sinh',
-                    lop: this.user.class || this.user.className || '---',
-                    ketQuaArena: arenaSummary,
-                    ketQuaEduMaster: eduSummary,
-                    snoteChuaNamDo: redItems.slice(0, 6),
-                    snoteHaySaiVang: yellowItems.slice(0, 6),
-                    snoteDaVungXanh: greenCnt,
-                    topChuDeSaiNhieu: pat.topTopics.slice(0, 6),
-                    mauCauSaiThucTe: pat.sampleWrongs
-                };
+              var essayFeedbacks = [];
+              for (var hIdx = 0; hIdx < Math.min(this.history.length, 6); hIdx++) {
+                  var hSub = this.history[hIdx];
+                  if (hSub && hSub.aiReviews && typeof hSub.aiReviews === 'object') {
+                      var rKeys = Object.keys(hSub.aiReviews);
+                      for (var rk = 0; rk < rKeys.length; rk++) {
+                          var rv = hSub.aiReviews[rKeys[rk]];
+                          if (rv && (rv.feedback || rv.analysis) && essayFeedbacks.length < 6) {
+                              essayFeedbacks.push({
+                                  deThi: hSub.roomName || hSub.roomId || 'Arena',
+                                  diemCau: (rv.score !== undefined && rv.maxPoints) ? (rv.score + '/' + rv.maxPoints + 'đ') : '',
+                                  nhanXet: String(rv.feedback || rv.analysis || '').slice(0, 180)
+                              });
+                          }
+                      }
+                  }
+              }
 
-                try {
-                    var raw = await this.callAI('Hồ sơ dữ liệu học tập tổng hợp:\n' + JSON.stringify(payload, null, 2), sysPrompt);
+              var goalDiag = (this.savedGoal && this.savedGoal.name) ? {
+                  kyThi: this.savedGoal.name,
+                  soNgayConLai: this.getGoalDaysLeft(this.savedGoal.date),
+                  diemMucTieu: this.savedGoal.targetScore || null
+              } : null;
+
+              var payload = {
+                  hocSinh: this.user.name || 'Học sinh',
+                  lop: this.user.class || this.user.className || '---',
+                  khoi: this.user.grade || '---',
+                  phanTangHienTai: this.currentTierLabel,
+                  diemTBArena: this.currentAvgScore !== null ? Number(this.currentAvgScore.toFixed(1)) : null,
+                  kyThiSapToi: goalDiag,
+                  soCauSRSDenHan: srsDueDiag,
+                  ketQuaArena: arenaSummary,
+                  ketQuaEduMaster: eduSummary,
+                  nhanXetTuLuanGiaoVien: essayFeedbacks,
+                  snoteChuaNamDo: redItems.slice(0, 6),
+                  snoteHaySaiVang: yellowItems.slice(0, 6),
+                  snoteDaVungXanh: greenCnt,
+                  topChuDeSaiNhieu: pat.topTopics.slice(0, 6),
+                  mauCauSaiThucTe: pat.sampleWrongs
+              };
+
+              try {
+                  var raw = await this.callAI('Hồ sơ dữ liệu học tập tổng hợp:\n' + JSON.stringify(payload, null, 2), sysPrompt, 0.25);
                     var m = String(raw || '').match(/\[CHANDOAN\]([\s\S]*?)\[\/CHANDOAN\]/i);
                     var blk = m ? m[1] : String(raw || '');
 
