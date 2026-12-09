@@ -2369,8 +2369,9 @@
                     activeRoom = { ...room, questions: generatedQs };
                     this.examVariantCode = String(Math.floor(100 + Math.random() * 900));
                 }
-                this._isJoiningRoom = true;
-                this.clearOtherDrafts(roomId);
+                if (window.ArenaWakeLock) ArenaWakeLock.enable();
+              this._isJoiningRoom = true;
+              this.clearOtherDrafts(roomId);
                 if (!restored) {
                     Utils.toast("⏳ Đang mở phòng thi...", "info");
                     try {
@@ -2502,7 +2503,8 @@
                 this.setMode('matrix'); 
                 this.setLayoutMode('scroll');
                 this.saveDraft();
-                if (typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.start(this.examData[0] ? this.examData[0].id : null);
+              if (window.ArenaWakeLock && !ArenaWakeLock._userDisabled) ArenaWakeLock.enable();
+              if (typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.start(this.examData[0] ? this.examData[0].id : null);
                 
                 this.examInterval = setInterval(() => {
                     const diff = Math.floor((this.roomData.endTime - Date.now()) / 1000);
@@ -3375,8 +3377,9 @@
             },
 
             async forceSubmit() {
-                try {
-                    clearInterval(this.examInterval); this.clearDraft();
+              try {
+                  clearInterval(this.examInterval); this.clearDraft();
+                  if (window.ArenaWakeLock) ArenaWakeLock.disable(true);
                     if (this._boundAntiCheat) document.removeEventListener("visibilitychange", this._boundAntiCheat);
                     if (this._boundBlurCheat) window.removeEventListener("blur", this._boundBlurCheat);
                     if (this._boundFocusReturn) window.removeEventListener("focus", this._boundFocusReturn);
@@ -4030,7 +4033,8 @@
             <button type="button" onclick="ArenaProUX.changeFont(1)" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-xs font-black transition" title="Phóng to cỡ chữ">A+</button>
             <button type="button" id="btn-ux-font" onclick="ArenaProUX.toggleTimesFont()" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm font-serif font-bold transition" title="Bật/Tắt Font thi thật">T</button>
             <button type="button" id="btn-ux-eyecare" onclick="ArenaProUX.toggleEyeCare()" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm transition" title="Chế độ giấy vàng bảo vệ mắt">👁️</button>
-            <button type="button" onclick="document.getElementById('scratchpad').style.display='flex'; setTimeout(function() { resizeCanvas(); }, 100); document.getElementById('arena-utility-items').classList.remove('mobile-open');" class="w-8 h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-sm font-black shadow transition" title="Mở Nháp điện tử">✍️</button>
+            <button type="button" id="btn-ux-wakelock" onclick="ArenaWakeLock.toggle()" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm transition" title="Giữ sáng màn hình khi làm nháp">☀️</button>
+          <button type="button" onclick="document.getElementById('scratchpad').style.display='flex'; setTimeout(function() { resizeCanvas(); }, 100); document.getElementById('arena-utility-items').classList.remove('mobile-open');" class="w-8 h-8 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-sm font-black shadow transition" title="Mở Nháp điện tử">✍️</button>
         </div>
         <button type="button" id="btn-toggle-utility" onclick="document.getElementById('arena-utility-items').classList.toggle('mobile-open');" class="md:hidden w-12 h-12 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white shadow-2xl border-2 border-white flex items-center justify-center text-lg transition active:scale-90" title="Tiện ích phòng thi">🛠️</button>
     </div>
@@ -5105,6 +5109,114 @@ var ArenaSimilarDrill = {
                 box.classList.remove('hidden');
             }
         };
+        // ====================================================================
+      // MODULE GIỮ SÁNG MÀN HÌNH KHI LÀM NHÁP (WAKE LOCK API + IOS 12 SAFE)
+      // ====================================================================
+      window.ArenaWakeLock = {
+          _sentinel: null,
+          _videoEl: null,
+          _active: false,
+          _userDisabled: false,
+          _SILENT_MP4_B64: "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQAAAu1tZGF0AAACrgYF//+q3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE0OCByMjY0MyA1YzY1NzA0IC0gSC4yNjQvTVBFRy00IEFWQyBjb2RlYyAtIENvcHlyaWdodCAyMDAzLTIwMTUgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcmdhbm5pc2F0aW9uIC0gY2FiYWM9MSByZWY9MyBkZWJsb2NrPTE6MDowIGFuYWx5c2U9MHgzOjB4MTEzIG1lPWhleCBzdWJtZT03IHBzeT0xIHBzeV9yZD0xLjAwOjAuMDAgbWl4ZWRfcmVmPTEgbWVfcmFuZ2U9MTYgY2hyb21hX21lPTEgdHJlbGxpcz0xIDh4OGRjdD0xIGNxbT0wIGRlYWR6b25lPTIxLDExIGZhc3RfcHNraXA9MSBjaHJvbWFfcXBfb2Zmc2V0PS0yIHRocmVhZHM9MSBsb29rYWhlYWRfdGhyZWFkcz0xIHNsaWNlZF90aHJlYWRzPTAgbnI9MCBkZWNpbWF0ZT0xIGludGVybGFjZWQ9MCBibHVyYXlfY29tcGF0PTAgY29uc3RyYWluZWRfaW50cmE9MCBiZnJhbWVzPTMgYl9weXJhbWlkPTIgYl9hZGFwdD0xIGJfYmlhcz0wIGRpcmVjdD0xIHdlaWdodGI9MSBvcGVuX2dvcD0wIHdlaWdodHA9MiBrZXlpbnQ9MjUwIGtleWludF9taW49MjUgc2NlbmVjdXQ9NDAgaW50cmFfcmVmcmVzaD0wIHJjX2xvb2thaGVhZD00MCByYz1jcmYgbWJ0cmVlPTEgY3JmPTIzLjAgcWNvbXA9MC42MCBxcG1pbj0wIHFwbWF4PTY5IHFwc3RlcD00IGlwX3JhdGlvPTEuNDAgYXE9MToxLjAwAIAAAABtZGF0AAACrgYF//+q3EXpvebZSLeWLNgg2SPu73gyNjQgLSBjb3JlIDE0OCByMjY0MyA1YzY1NzA0",
+
+          enable: function() {
+              var self = this;
+              this._active = true;
+              this._userDisabled = false;
+              this._updateBtnUI();
+
+              if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+                  if (this._sentinel) return;
+                  navigator.wakeLock.request('screen').then(function(sentinel) {
+                      self._sentinel = sentinel;
+                      sentinel.addEventListener('release', function() {
+                          self._sentinel = null;
+                      });
+                  }).catch(function() {
+                      self._enableVideoFallback();
+                  });
+                  return;
+              }
+              this._enableVideoFallback();
+          },
+
+          _enableVideoFallback: function() {
+              try {
+                  if (!this._videoEl) {
+                      var v = document.createElement('video');
+                      v.setAttribute('playsinline', '');
+                      v.setAttribute('webkit-playsinline', '');
+                      v.setAttribute('muted', '');
+                      v.setAttribute('loop', '');
+                      v.muted = true;
+                      v.loop = true;
+                      v.style.cssText = 'position:fixed;top:-10px;left:-10px;width:1px;height:1px;opacity:0.001;pointer-events:none;z-index:-1;';
+                      v.src = this._SILENT_MP4_B64;
+                      document.body.appendChild(v);
+                      this._videoEl = v;
+                  }
+                  if (this._videoEl.paused) {
+                      var p = this._videoEl.play();
+                      if (p && typeof p.catch === 'function') p.catch(function() {});
+                  }
+              } catch (e) {}
+          },
+
+          disable: function(isSystemAuto) {
+              this._active = false;
+              if (!isSystemAuto) this._userDisabled = true;
+              this._updateBtnUI();
+
+              if (this._sentinel) {
+                  try { this._sentinel.release(); } catch (e) {}
+                  this._sentinel = null;
+              }
+              if (this._videoEl) {
+                  try { this._videoEl.pause(); } catch (e) {}
+              }
+          },
+
+          toggle: function() {
+              if (this._active) {
+                  this.disable(false);
+                  Utils.toast('🌙 Đã tắt giữ sáng màn hình (tiết kiệm pin)', 'info');
+              } else {
+                  this.enable();
+                  Utils.toast('☀️ Đã bật giữ sáng màn hình suốt giờ thi!', 'success');
+              }
+          },
+
+          _updateBtnUI: function() {
+              var btn = document.getElementById('btn-ux-wakelock');
+              if (!btn) return;
+              if (this._active) {
+                  btn.className = 'w-8 h-8 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center text-sm shadow transition';
+                  btn.title = 'Đang bật giữ sáng màn hình (Bấm để tắt)';
+              } else {
+                  btn.className = 'w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-sm transition opacity-60';
+                  btn.title = 'Đang tắt giữ sáng màn hình (Bấm để bật)';
+              }
+          },
+
+          ensureRunning: function() {
+              if (!this._active || this._userDisabled) return;
+              var needWake = (navigator.wakeLock && !this._sentinel);
+              var needVideo = (!navigator.wakeLock && (!this._videoEl || this._videoEl.paused));
+              if (needWake || needVideo) this.enable();
+          }
+      };
+
+      document.addEventListener('visibilitychange', function() {
+          if (document.visibilityState === 'visible' && window.ArenaWakeLock) {
+              window.ArenaWakeLock.ensureRunning();
+          }
+      });
+      document.addEventListener('touchstart', function() {
+          if (window.ArenaWakeLock) window.ArenaWakeLock.ensureRunning();
+      }, { passive: true });
+      document.addEventListener('click', function() {
+          if (window.ArenaWakeLock) window.ArenaWakeLock.ensureRunning();
+      });
         ArenaProUX.initHooks();
         window.addEventListener('resize', function() {
             if (typeof ArenaEngine !== 'undefined' && ArenaEngine.pinnedPassageQId) {
