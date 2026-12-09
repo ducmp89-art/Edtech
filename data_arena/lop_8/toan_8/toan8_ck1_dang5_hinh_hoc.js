@@ -5,7 +5,7 @@ window.ARENA_EXAMS.push({
   type: String.raw`public`,
   subject: String.raw`Toán`,
   grade: 8,
-  durationMinutes: 60,
+  durationMinutes: 180,
   questions: [
     {
       id: String.raw`B1`,
