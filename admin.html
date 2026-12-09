@@ -4610,16 +4610,206 @@
                     }).join('') + '</div>'
                     : '';
 
-                if (reportBox) {
-                    reportBox.innerHTML = headerBanner + issuesHtml;
-                    if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
-                        window.MathJax.typesetPromise([reportBox]).catch(function() {});
-                    }
-                }
+                this._lastBuilderQA = { issues: issues, errCount: errList.length, warnCount: warnList.length };
 
-                if (btn) { btn.disabled = false; btn.innerHTML = '<span>🛡️</span> <span>AI Thẩm Định Đề</span>'; }
-                Utils.toast(errList.length === 0 ? '✅ Đề thi đã vượt qua Cổng Kiểm Duyệt AI!' : ('⚠️ Phát hiện ' + errList.length + ' câu nghi sai đáp án, hãy kiểm tra trước khi đồng bộ!'), errList.length === 0 ? 'success' : 'error');
-            },
+              const autoFixBar = issues.length > 0
+                  ? '<div class="flex flex-wrap items-center justify-between pt-2 border-t border-slate-200">' +
+                      '<span class="text-[11px] font-bold text-slate-500">💡 AI chỉ sửa phẫu thuật đúng ' + issues.length + ' câu bị báo lỗi (giữ nguyên 100% ảnh, audio, ngữ liệu & cấu trúc đề).</span>' +
+                      '<div class="flex items-center space-x-2 mt-1.5 sm:mt-0">' +
+                          '<button type="button" id="btn-builder-autofix-undo" onclick="AdminEngine.undoBuilderAutoFix()" class="hidden px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-black transition">↩️ Hoàn tác</button>' +
+                          '<button type="button" id="btn-builder-autofix" onclick="AdminEngine.runBuilderAutoFix()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-sm transition">✨ AI Tự Sửa Lỗi (' + issues.length + ' câu)</button>' +
+                      '</div>' +
+                    '</div>'
+                  : '';
+
+              if (reportBox) {
+                  reportBox.innerHTML = headerBanner + issuesHtml + autoFixBar;
+                  if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                      window.MathJax.typesetPromise([reportBox]).catch(function() {});
+                  }
+              }
+
+              if (btn) { btn.disabled = false; btn.innerHTML = '<span>🛡️</span> <span>AI Thẩm Định Đề</span>'; }
+              Utils.toast(errList.length === 0 ? '✅ Đề thi đã vượt qua Cổng Kiểm Duyệt AI!' : ('⚠️ Phát hiện ' + errList.length + ' câu nghi sai đáp án, hãy kiểm tra trước khi đồng bộ!'), errList.length === 0 ? 'success' : 'error');
+          },
+          _lastBuilderQA: null,
+          _builderBackupBeforeFix: '',
+
+          undoBuilderAutoFix: function() {
+              if (!this._builderBackupBeforeFix) return;
+              document.getElementById('builder-json-input').value = this._builderBackupBeforeFix;
+              this.renderBuilderPreview();
+              const undoBtn = document.getElementById('btn-builder-autofix-undo');
+              if (undoBtn) undoBtn.classList.add('hidden');
+              Utils.toast('↩️ Đã khôi phục nguyên trạng đề thi trước khi AI sửa!', 'info');
+          },
+
+          runBuilderAutoFix: async function() {
+              const inputEl = document.getElementById('builder-json-input');
+              const fixBtn = document.getElementById('btn-builder-autofix');
+              const undoBtn = document.getElementById('btn-builder-autofix-undo');
+
+              if (!this._lastBuilderQA || !Array.isArray(this._lastBuilderQA.issues) || this._lastBuilderQA.issues.length === 0) {
+                  return Utils.toast('Không có câu lỗi nào cần sửa!', 'info');
+              }
+              if (typeof SnoteAdminQA === 'undefined' || typeof SnoteAdminQA.callAdminAI !== 'function') {
+                  return Utils.toast('Chưa kết nối cổng AI!', 'error');
+              }
+
+              let exam;
+              try {
+                  exam = this.parseBuilderExamInput(inputEl.value);
+              } catch (e) {
+                  return Utils.toast('Lỗi cú pháp đề thi: ' + e.message, 'error');
+              }
+
+              const questions = Array.isArray(exam.questions) ? exam.questions : [];
+              const issues = this._lastBuilderQA.issues;
+              this._builderBackupBeforeFix = inputEl.value;
+
+              if (fixBtn) { fixBtn.disabled = true; fixBtn.innerHTML = '⏳ Đang chuẩn bị...'; }
+
+              const sysPrompt =
+                  'Bạn là Chuyên gia Biên soạn & Hiệu đính Đề thi chuẩn GDPT 2018 (SGK Kết nối tri thức - Bộ GD&ĐT Việt Nam).\n' +
+                  'Nhiệm vụ: Sửa triệt để lỗi đã được chỉ ra trong 1 câu hỏi cụ thể.\n\n' +
+                  'QUY TRÌNH BẮT BUỘC 2 GIAI ĐOẠN:\n' +
+                  'Giai đoạn 1 — Tự giải nháp & kiểm chứng bên trong thẻ [NHAP]...[/NHAP]:\n' +
+                  '- Tự giải độc lập câu hỏi từ đầu theo đúng Khối lớp & Môn học.\n' +
+                  '- Kiểm tra xem lỗi nằm ở đáp án (chỉ cần sửa đáp án + lời giải) hay lỗi ở đề bài/phương án (cần sửa đề/phương án cho chặt chẽ).\n' +
+                  '- Với câu 4 lựa chọn (single): kiểm tra chắc chắn 4 phương án A, B, C, D KHÁC NHAU hoàn toàn và chỉ có DUY NHẤT 1 đáp án đúng.\n' +
+                  '- Công thức Toán/Lý/Hóa bọc chuẩn trong $...$. Nếu là câu Tiếng Anh có thẻ <u>...</u> thì giữ nguyên thẻ <u>...</u>.\n\n' +
+                  'Giai đoạn 2 — Xuất đúng định dạng thẻ [SUA]...[/SUA] (KHÔNG dùng JSON, KHÔNG thêm chữ ngoài thẻ):\n' +
+                  '- Với type = "single":\n' +
+                  '[SUA]\nQ: nội_dung_câu_hỏi_đã_sửa\nA: phương_án_A (không lặp chữ A.)\nB: phương_án_B\nC: phương_án_C\nD: phương_án_D\nCORRECT: A hoặc B hoặc C hoặc D\nEXPLAIN: lời_giải_ngắn_gọn_chính_xác\n[/SUA]\n' +
+                  '- Với type = "tf":\n' +
+                  '[SUA]\nQ: nội_dung_câu_hỏi_đã_sửa\nS1: mệnh_đề_a\nS2: mệnh_đề_b\nS3: mệnh_đề_c\nS4: mệnh_đề_d\nCORRECT: T, F, T, F\nEXPLAIN: giải_thích_ngắn_từng_ý_a_b_c_d\n[/SUA]\n' +
+                  '- Với type = "short":\n' +
+                  '[SUA]\nQ: nội_dung_câu_hỏi_đã_sửa\nCORRECT: đáp_án_chuẩn (nhiều đáp án cách nhau bằng |)\nEXPLAIN: lời_giải_ngắn_gọn\n[/SUA]\n' +
+                  '- Với type = "essay":\n' +
+                  '[SUA]\nQ: nội_dung_câu_hỏi_đã_sửa\nEXPLAIN: barem_chấm_chi_tiết_kèm_điểm_từng_ý\n[/SUA]';
+
+              let fixedCount = 0;
+              const failedNums = [];
+
+              try {
+                  for (let i = 0; i < issues.length; i++) {
+                      const issue = issues[i];
+                      const qIdx = issue.num - 1;
+                      const q = questions[qIdx];
+                      if (!q) continue;
+
+                      if (fixBtn) fixBtn.innerHTML = '⏳ Đang sửa câu ' + issue.num + ' (' + (i + 1) + '/' + issues.length + ')...';
+
+                      const qPayload = {
+                          num: issue.num,
+                          type: q.type || 'single',
+                          passage: q.passage ? String(q.passage).slice(0, 400) : '',
+                          q: q.q || '',
+                          a: q.type === 'single' ? (q.a || []) : undefined,
+                          statements: q.type === 'tf' ? (q.statements || []) : undefined,
+                          correct: q.correct,
+                          explain: q.explain || ''
+                      };
+
+                      const userPrompt =
+                          'Đề thi: ' + (exam.roomName || exam.roomId || 'Đề thi') + ' | Môn: ' + (exam.subject || '---') + ' | Khối: ' + (exam.grade || '---') + '\n' +
+                          'LỖI CẦN SỬA (' + issue.status + '): ' + issue.note + (issue.aiAns ? (' | Gợi ý đáp án AI: ' + issue.aiAns) : '') + '\n\n' +
+                          'DỮ LIỆU CÂU HỎI GỐC:\n' + JSON.stringify(qPayload, null, 2);
+
+                      try {
+                          const raw = await SnoteAdminQA.callAdminAI(userPrompt, sysPrompt);
+                          const mSua = String(raw || '').match(/\[SUA\]([\s\S]*?)\[\/SUA\]/i);
+                          if (!mSua || !mSua[1]) {
+                              failedNums.push(issue.num);
+                              continue;
+                          }
+                          const blk = mSua[1];
+                          let applied = false;
+
+                          if (q.type === 'single') {
+                              const qM = blk.match(/Q\s*:\s*([\s\S]*?)(?=\n\s*A\s*:)/i);
+                              const aM = blk.match(/\n\s*A\s*:\s*([\s\S]*?)(?=\n\s*B\s*:)/i);
+                              const bM = blk.match(/\n\s*B\s*:\s*([\s\S]*?)(?=\n\s*C\s*:)/i);
+                              const cM = blk.match(/\n\s*C\s*:\s*([\s\S]*?)(?=\n\s*D\s*:)/i);
+                              const dM = blk.match(/\n\s*D\s*:\s*([\s\S]*?)(?=\n\s*CORRECT\s*:)/i);
+                              const corM = blk.match(/CORRECT\s*:\s*([A-D0-3])/i);
+                              const expM = blk.match(/EXPLAIN\s*:\s*([\s\S]*?)$/i);
+
+                              if (qM && aM && bM && cM && dM && corM) {
+                                  q.q = qM[1].trim();
+                                  q.a = [aM[1].trim(), bM[1].trim(), cM[1].trim(), dM[1].trim()];
+                                  const cRaw = corM[1].trim().toUpperCase();
+                                  const letterIdx = ['A', 'B', 'C', 'D'].indexOf(cRaw);
+                                  q.correct = letterIdx !== -1 ? letterIdx : (parseInt(cRaw, 10) || 0);
+                                  if (expM && expM[1].trim()) q.explain = expM[1].trim();
+                                  applied = true;
+                              }
+                          } else if (q.type === 'tf') {
+                              const qM = blk.match(/Q\s*:\s*([\s\S]*?)(?=\n\s*S1\s*:)/i);
+                              const s1M = blk.match(/\n\s*S1\s*:\s*([\s\S]*?)(?=\n\s*S2\s*:)/i);
+                              const s2M = blk.match(/\n\s*S2\s*:\s*([\s\S]*?)(?=\n\s*S3\s*:)/i);
+                              const s3M = blk.match(/\n\s*S3\s*:\s*([\s\S]*?)(?=\n\s*S4\s*:)/i);
+                              const s4M = blk.match(/\n\s*S4\s*:\s*([\s\S]*?)(?=\n\s*CORRECT\s*:)/i);
+                              const corM = blk.match(/CORRECT\s*:\s*([^\n\r]+)/i);
+                              const expM = blk.match(/EXPLAIN\s*:\s*([\s\S]*?)$/i);
+
+                              if (qM && s1M && s2M && s3M && s4M && corM) {
+                                  const tfArr = corM[1].toUpperCase().match(/[TF]/g);
+                                  if (tfArr && tfArr.length === 4) {
+                                      q.q = qM[1].trim();
+                                      q.statements = [s1M[1].trim(), s2M[1].trim(), s3M[1].trim(), s4M[1].trim()];
+                                      q.correct = tfArr;
+                                      if (expM && expM[1].trim()) q.explain = expM[1].trim();
+                                      applied = true;
+                                  }
+                              }
+                          } else if (q.type === 'short') {
+                              const qM = blk.match(/Q\s*:\s*([\s\S]*?)(?=\n\s*CORRECT\s*:)/i);
+                              const corM = blk.match(/CORRECT\s*:\s*([^\n\r]+)/i);
+                              const expM = blk.match(/EXPLAIN\s*:\s*([\s\S]*?)$/i);
+
+                              if (qM && corM) {
+                                  q.q = qM[1].trim();
+                                  q.correct = corM[1].trim();
+                                  if (expM && expM[1].trim()) q.explain = expM[1].trim();
+                                  applied = true;
+                              }
+                          } else {
+                              const qM = blk.match(/Q\s*:\s*([\s\S]*?)(?=\n\s*EXPLAIN\s*:)/i);
+                              const expM = blk.match(/EXPLAIN\s*:\s*([\s\S]*?)$/i);
+                              if (qM) {
+                                  q.q = qM[1].trim();
+                                  if (expM && expM[1].trim()) q.explain = expM[1].trim();
+                                  applied = true;
+                              }
+                          }
+
+                          if (applied) fixedCount++;
+                          else failedNums.push(issue.num);
+                      } catch (qErr) {
+                          failedNums.push(issue.num);
+                      }
+                  }
+
+                  if (fixedCount > 0) {
+                      inputEl.value = JSON.stringify(exam, null, 2);
+                      this.renderBuilderPreview();
+                      if (undoBtn) undoBtn.classList.remove('hidden');
+                      Utils.toast(
+                          '✨ Đã tự sửa xong ' + fixedCount + '/' + issues.length + ' câu!' +
+                          (failedNums.length > 0 ? (' (Chưa sửa được câu: ' + failedNums.join(', ') + ')') : ' Hãy bấm "AI Thẩm Định Đề" lại 1 lần để xác nhận 100%!'),
+                          failedNums.length > 0 ? 'info' : 'success'
+                      );
+                  } else {
+                      Utils.toast('AI chưa sửa được câu nào, vui lòng thử lại!', 'error');
+                  }
+              } finally {
+                  if (fixBtn) {
+                      fixBtn.disabled = false;
+                      fixBtn.innerHTML = '✨ AI Tự Sửa Lỗi (' + issues.length + ' câu)';
+                  }
+              }
+          },
 
             uploadExamToSheets: async function() {
                 const textInput = document.getElementById('builder-json-input').value;
