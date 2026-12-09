@@ -1,2 +1,60 @@
-/data_arena/_manifest.js
+# =====================================================================
+# EDUMASTER 2026 - CẤU HÌNH BẢO MẬT & PHÂN TẦNG CACHE CLOUDFLARE CDN
+# =====================================================================
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: no-referrer-when-downgrade
+  Permissions-Policy: microphone=(self), camera=(self), fullscreen=(self)
+
+# 1. Giao diện HTML & PWA Service Worker: Luôn kiểm tra bản mới tức thì
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+/arena
+  Cache-Control: public, max-age=0, must-revalidate
+/exam
+  Cache-Control: public, max-age=0, must-revalidate
+/snote
+  Cache-Control: public, max-age=0, must-revalidate
+/roadmap
+  Cache-Control: public, max-age=0, must-revalidate
+/admin
+  Cache-Control: public, max-age=0, must-revalidate
+/sw.js
   Cache-Control: no-cache, no-store, must-revalidate
+/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+
+# 2. Thư viện lõi dùng chung: Xác thực ETag siêu nhẹ, cập nhật ngay khi sửa code
+/assets/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+/assets/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+# 3. Sổ cái danh sách đề & Ngân hàng đề thi: Cấm cache để mở/sửa đề có hiệu lực ngay
+/data_arena/_manifest.js
+  Cache-Control: no-store, no-cache, must-revalidate
+/data_arena/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+/data/snote_catalog.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+# 4. File Nghe & Hình ảnh tĩnh: Lưu sẵn tại trạm CDN Việt Nam 7 ngày + Bật tua Byte-Range cho iPad iOS 12
+/*.mp3
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Accept-Ranges: bytes
+/*.m4a
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Accept-Ranges: bytes
+/*.wav
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Accept-Ranges: bytes
+/*.png
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/*.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/*.jpeg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
