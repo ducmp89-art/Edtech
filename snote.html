@@ -1233,18 +1233,21 @@
                     }).slice(0, 10).join('; ');
 
                     var sysPrompt =
-                        'Bạn là chuyên gia khảo thí chuẩn SGK Kết nối tri thức với cuộc sống (GDPT 2018 - 2026–2027). ' +
-                        'Mọi công thức Toán/Lí/Hóa viết bằng LaTeX ($...$). Danh pháp IUPAC chuẩn mới. ' +
-                        'Mỗi câu BẮT BUỘC bọc trong [QUIZ]...[/QUIZ], đủ 4 dòng [A], [B], [C], [D] và gắn dấu * vào ĐÚNG 1 đáp án đúng (VD: [*B]).';
+                      'Bạn là Chuyên gia khảo thí chuẩn SGK Kết nối tri thức với cuộc sống (GDPT 2018 - 2026–2027).\n' +
+                      'QUY TẮC BẮT BUỘC:\n' +
+                      '1. Tự giải nháp và kiểm chứng phép tính cẩn thận cho từng câu trước khi xuất để đảm bảo 100% đáp án gắn dấu `*` là chính xác duy nhất và 4 phương án A, B, C, D khác nhau hoàn toàn.\n' +
+                      '2. Phương án nhiễu phải mô phỏng các lỗi học sinh hay mắc (nhầm dấu, quên điều kiện, nhầm định nghĩa).\n' +
+                      '3. Công thức Toán/Lí/Hóa viết bằng LaTeX ($...$), danh pháp IUPAC chuẩn mới, đúng trình độ Lớp ' + info.grade + '.\n' +
+                      '4. Mỗi câu BẮT BUỘC bọc trong [QUIZ]...[/QUIZ], dòng đầu là câu hỏi, 4 dòng sau là [A], [B], [C], [D] và gắn dấu `*` vào ĐÚNG 1 đáp án đúng (VD: [*B]).';
 
-                    var userPrompt =
-                        'Hãy biên soạn ĐÚNG 10 CÂU TRẮC NGHIỆM TỔNG ÔN CHƯƠNG phủ đều các bài sau:\n' +
-                        '- Môn: ' + subjName + ' Lớp ' + info.grade + '\n' +
-                        '- Chương: ' + info.chapTitle + '\n' +
-                        '- Danh sách bài: ' + lessonTitles + '\n' +
-                        'Mức độ: 4 Nhận biết, 4 Thông hiểu, 2 Vận dụng. Không viết lời chào, chỉ xuất các khối [QUIZ]...[/QUIZ].';
+                  var userPrompt =
+                      'Biên soạn ĐÚNG 10 CÂU TRẮC NGHIỆM TỔNG ÔN CHƯƠNG phủ đều các bài sau:\n' +
+                      '- Môn: ' + subjName + ' Lớp ' + info.grade + '\n' +
+                      '- Chương: ' + info.chapTitle + '\n' +
+                      '- Danh sách bài: ' + lessonTitles + '\n' +
+                      'Ma trận: 4 Nhận biết, 4 Thông hiểu, 2 Vận dụng. Không viết lời chào, chỉ xuất 10 khối [QUIZ]...[/QUIZ].';
 
-                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt);
+                  var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, { temperature: 0.25 });
                     var qaRes = SnoteQAValidator.validateContent('exam_quiz_ai', res.text, info.subject);
                     if (qaRes.passed) {
                         SnoteAIEngine.saveCacheToFirebase(chapCacheId, 'chapter_mastery_quiz', res.text, res.channel);
@@ -1497,25 +1500,29 @@
                         'Gia sư AI đang giải đáp riêng cho câu hỏi: "' + escapeHTMLSafe(noteText) + '"...' +
                     '</div>';
 
-                var sysPrompt =
-                    'Bạn là Gia sư AI dạy kèm 1-1 bám sát 100% SGK Kết nối tri thức với cuộc sống (GDPT 2018 - Bộ GD&ĐT, áp dụng thống nhất 2026–2027). ' +
-                    'Giải đáp ngắn gọn, trực diện đúng thắc mắc của học sinh, KHÔNG giảng lan man toàn bộ bài học. ' +
-                    'Dùng công thức LaTeX ($...$ hoặc $$...$$) chuẩn xác và danh pháp IUPAC chuẩn mới.';
+                var recStatus = (typeof SelfAssessmentEngine !== 'undefined') ? SelfAssessmentEngine.getRecord(currentLessonId) : null;
+              var levelHint = (recStatus && recStatus.status === 'red')
+                  ? 'Học sinh đang đánh dấu ĐỎ (chưa nắm được bài), cần giảng thật chậm và rõ gốc.'
+                  : ((recStatus && recStatus.lastEvidence) ? ('Minh chứng gần nhất: ' + recStatus.lastEvidence + '.') : '');
 
-                var extraTone = simplerMode
-                    ? '\nYÊU CẦU ĐẶC BIỆT: Học sinh vẫn thấy hơi khó hiểu. Hãy giải thích lại SIÊU ĐƠN GIẢN bằng ví dụ đời thường thật gần gũi, chia từng bước nhỏ.'
-                    : '';
+              var sysPrompt =
+                  'Bạn là Gia sư AI chuyên trị lỗ hổng kiến thức 1-1, bám sát 100% SGK Kết nối tri thức với cuộc sống (GDPT 2018 - 2026–2027).\n' +
+                  'QUY TẮC: Chỉ dùng kiến thức đúng Lớp ' + grade + ', đi thẳng vào đúng điểm học sinh đang vướng, không giảng lan man. Công thức bọc chuẩn $...$, danh pháp IUPAC mới.';
 
-                var userPrompt =
-                    'Học sinh đang học bài: "' + title + '" (' + subjName + ' Lớp ' + grade + ').\n' +
-                    'Thắc mắc / điểm yếu học sinh vừa ghi: "' + noteText + '".' + extraTone + '\n\n' +
-                    'Hãy trả lời theo đúng 3 mục gọn gàng:\n' +
-                    '1. **Giải thích bản chất dễ hiểu nhất** (đi thẳng vào đúng điểm học sinh đang vướng).\n' +
-                    '2. **Ví dụ minh họa cụ thể** (chỉ rõ điểm hay nhầm và cách phân biệt nhanh).\n' +
-                    '3. **1 Câu tự kiểm tra nhanh (30 giây)** — bọc đáp án và giải thích ngắn trong thẻ [GIAI]...[/GIAI] để học sinh tự thử sức ngay.';
+              var extraTone = simplerMode
+                  ? '\nYÊU CẦU ĐẶC BIỆT: Học sinh vẫn thấy khó hiểu. Hãy dùng phép ẩn dụ đời thường cực dễ hình dung và tách thành từng bước siêu nhỏ.'
+                  : '';
 
-                try {
-                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt);
+              var userPrompt =
+                  'Bài học: "' + title + '" (' + subjName + ' Lớp ' + grade + '). ' + levelHint + '\n' +
+                  'Điểm học sinh đang vướng / hay sai: "' + noteText + '".' + extraTone + '\n\n' +
+                  'Hãy trả lời sắc gọn theo đúng 3 mục:\n' +
+                  '1. **🩺 Giải mã chỗ vướng (Bản chất trong 3 dòng):** Giải thích trực diện vì sao học sinh hay hiểu nhầm hoặc vướng ở điểm này, chốt lại 1 quy tắc dễ nhớ nhất.\n' +
+                  '2. **⚖️ Ví dụ đối chiếu (Cách làm hay sai vs Cách làm chuẩn):** Đưa 1 ví dụ cụ thể chỉ rõ bẫy cần né.\n' +
+                  '3. **⚡ Câu tự kiểm tra 30 giây:** Cho 1 câu ngắn kiểm tra đúng điểm vừa giải thích — bọc đáp án và giải thích gọn trong `[GIAI]...[/GIAI]`.';
+
+              try {
+                  var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, { temperature: 0.25 });
                     box.innerHTML =
                         '<div class="flex flex-wrap items-center justify-between border-b border-indigo-200 pb-2">' +
                             '<div class="flex items-center space-x-2">' +
@@ -1732,15 +1739,19 @@
                 fb.classList.remove('hidden');
 
                 var sysPrompt =
-                    'Bạn là Giáo viên chấm bài tự luận tận tâm, chuẩn SGK Kết nối tri thức (GDPT 2018).\n' +
-                    'Nhiệm vụ: Đối chiếu bài làm của học sinh với Đề bài và Lời giải chuẩn. Công nhận đủ điểm nếu học sinh giải đúng bằng cách khác.\n' +
-                    'BẮT BUỘC trả về đúng cấu trúc thẻ sau (KHÔNG dùng JSON):\n' +
-                    '[CHAM_SNOTE]\n' +
-                    'DIEM: số_điểm/10\n' +
-                    'NHANXET: 1-2 câu khen điểm đúng hoặc hướng làm tốt.\n' +
-                    'LOISAI: Chỉ rõ bước sai/thiếu điều kiện (nếu đúng hoàn toàn ghi: Không có lỗi sai).\n' +
-                    'GOIY: 1 lời khuyên ngắn để trình bày chặt chẽ hơn.\n' +
-                    '[/CHAM_SNOTE]';
+                  'Bạn là Giáo viên chấm bài tự luận chuẩn mực theo SGK Kết nối tri thức với cuộc sống (GDPT 2018).\n' +
+                  'QUY TRÌNH BẮT BUỘC:\n' +
+                  '1. Tự giải độc lập đề bài để kiểm chứng tính chính xác của Lời giải chuẩn (Barem).\n' +
+                  '2. Đánh giá công tâm bài làm của học sinh: công nhận đủ điểm nếu giải đúng bằng cách khác Barem; nhưng chấm nghiêm túc (0–2 điểm) nếu học sinh chỉ chép lại đề, viết đối phó hoặc sai hoàn toàn bản chất.\n' +
+                  '3. Soát kỹ các lỗi hay mất điểm khi thi: thiếu điều kiện xác định (ĐKXĐ), sai dấu chuyển vế, thiếu đơn vị hoặc quên kết luận.\n' +
+                  '4. Mọi công thức bọc chuẩn trong $...$.\n' +
+                  'BẮT BUỘC trả về đúng cấu trúc thẻ sau (KHÔNG dùng JSON):\n' +
+                  '[CHAM_SNOTE]\n' +
+                  'DIEM: số_điểm/10\n' +
+                  'NHANXET: 1–2 câu chỉ rõ bước nào học sinh làm đúng/tốt.\n' +
+                  'LOISAI: Chỉ đích danh dòng/bước sai hoặc thiếu điều kiện (nếu đúng hoàn toàn ghi: Không có lỗi sai).\n' +
+                  'GOIY: 1 lời khuyên cụ thể để sửa dứt điểm lỗi trên và trình bày ăn trọn điểm.\n' +
+                  '[/CHAM_SNOTE]';
 
                 var userPrompt =
                     'Bài học: ' + (lessonData.title || '') + ' (Lớp ' + (lessonData.grade || '') + ')\n' +
@@ -1749,7 +1760,7 @@
                     '--- BÀI LÀM CỦA HỌC SINH ---\n' + studentAns;
 
                 try {
-                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, { bypassLimit: true });
+                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, { bypassLimit: true, temperature: 0.2 });
                     var raw = String(res.text || '');
                     var m = raw.match(/\[CHAM_SNOTE\]([\s\S]*?)\[\/CHAM_SNOTE\]/i);
                     var blk = m ? m[1] : raw;
@@ -1840,62 +1851,63 @@
             },
 
             callHybridGateway: async function(prompt, systemInstruction, opts) {
-                this.lastPromptSent = prompt;
-                var bypass = Boolean(opts && opts.bypassLimit);
-                var usage = this.getUsageInfo();
-                if (!bypass && usage.count >= SNOTE_AI_CONFIG.DAILY_LIMIT) {
-                    var limErr = new Error('Bạn đã dùng hết ' + SNOTE_AI_CONFIG.DAILY_LIMIT + ' lượt gọi AI trực tiếp hôm nay.');
-                    limErr.isFallback = true;
-                    throw limErr;
-                }
+              this.lastPromptSent = prompt;
+              var bypass = Boolean(opts && opts.bypassLimit);
+              var safeTemp = (opts && typeof opts.temperature === 'number' && !isNaN(opts.temperature)) ? opts.temperature : 0.3;
+              var usage = this.getUsageInfo();
+              if (!bypass && usage.count >= SNOTE_AI_CONFIG.DAILY_LIMIT) {
+                  var limErr = new Error('Bạn đã dùng hết ' + SNOTE_AI_CONFIG.DAILY_LIMIT + ' lượt gọi AI trực tiếp hôm nay.');
+                  limErr.isFallback = true;
+                  throw limErr;
+              }
 
-                var workerUrl = (SNOTE_AI_CONFIG.WORKER_URL || '').trim();
-                var gasUrl = (SNOTE_AI_CONFIG.GAS_URL || '').trim();
+              var workerUrl = (SNOTE_AI_CONFIG.WORKER_URL || '').trim();
+              var gasUrl = (SNOTE_AI_CONFIG.GAS_URL || '').trim();
 
-                if (!workerUrl && !gasUrl) {
-                    var cfgErr = new Error('Chưa cấu hình link Cloudflare Worker hoặc Google Apps Script trong SNOTE_AI_CONFIG.');
-                    cfgErr.isFallback = true;
-                    throw cfgErr;
-                }
+              if (!workerUrl && !gasUrl) {
+                  var cfgErr = new Error('Chưa cấu hình link Cloudflare Worker hoặc Google Apps Script trong SNOTE_AI_CONFIG.');
+                  cfgErr.isFallback = true;
+                  throw cfgErr;
+              }
 
-                var errDetails = [];
+              var errDetails = [];
 
-                // KÊNH 1: CLOUDFLARE WORKER
-                if (workerUrl) {
-                    try {
-                        var resW = await this.fetchWithTimeout(workerUrl, {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ prompt: prompt, systemInstruction: systemInstruction || '' })
-                        }, SNOTE_AI_CONFIG.TIMEOUT_MS);
-                        var dataW = await resW.json();
-                        if (dataW && dataW.status === 'success' && dataW.text) {
-                            if (!bypass) this.incrementUsage();
-                            return { text: dataW.text, channel: 'Cloudflare Worker' };
-                        }
-                        errDetails.push('Worker: ' + ((dataW && dataW.error) ? dataW.error : ('HTTP ' + resW.status)));
-                    } catch (errW) {
-                        errDetails.push('Worker: ' + (errW && errW.message ? errW.message : 'Lỗi mạng'));
-                    }
-                }
+              // KÊNH 1: CLOUDFLARE WORKER
+              if (workerUrl) {
+                  try {
+                      var resW = await this.fetchWithTimeout(workerUrl, {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ prompt: prompt, systemInstruction: systemInstruction || '', temperature: safeTemp })
+                      }, SNOTE_AI_CONFIG.TIMEOUT_MS);
+                      var dataW = await resW.json();
+                      if (dataW && dataW.status === 'success' && dataW.text) {
+                          if (!bypass) this.incrementUsage();
+                          return { text: dataW.text, channel: 'Cloudflare Worker' };
+                      }
+                      errDetails.push('Worker: ' + ((dataW && dataW.error) ? dataW.error : ('HTTP ' + resW.status)));
+                  } catch (errW) {
+                      errDetails.push('Worker: ' + (errW && errW.message ? errW.message : 'Lỗi mạng'));
+                  }
+              }
 
-                // KÊNH 2: GOOGLE APPS SCRIPT
-                if (gasUrl) {
-                    try {
-                        var resG = await this.fetchWithTimeout(gasUrl, {
-                            method: 'POST',
-                            body: JSON.stringify({ action: 'askAI', prompt: prompt, systemInstruction: systemInstruction || '' })
-                        }, SNOTE_AI_CONFIG.TIMEOUT_MS);
-                        var dataG = await resG.json();
-                        if (dataG && dataG.status === 'success' && dataG.text) {
-                            if (!bypass) this.incrementUsage();
-                            return { text: dataG.text, channel: 'Google Apps Script' };
-                        }
-                        errDetails.push('GAS: ' + ((dataG && dataG.error) ? dataG.error : ('HTTP ' + resG.status)));
-                    } catch (errG) {
-                        errDetails.push('GAS: ' + (errG && errG.message ? errG.message : 'Lỗi mạng'));
-                    }
-                }
+              // KÊNH 2: GOOGLE APPS SCRIPT
+              if (gasUrl) {
+                  try {
+                      var resG = await this.fetchWithTimeout(gasUrl, {
+                          method: 'POST',
+                          body: JSON.stringify({ action: 'askAI', prompt: prompt, systemInstruction: systemInstruction || '', temperature: safeTemp })
+                      }, SNOTE_AI_CONFIG.TIMEOUT_MS);
+                      var dataG = await resG.json();
+                      if (dataG && dataG.status === 'success' && dataG.text) {
+                          if (!bypass) this.incrementUsage();
+                          return { text: dataG.text, channel: 'Google Apps Script' };
+                      }
+                      errDetails.push('GAS: ' + ((dataG && dataG.error) ? dataG.error : ('HTTP ' + resG.status)));
+                  } catch (errG) {
+                      errDetails.push('GAS: ' + (errG && errG.message ? errG.message : 'Lỗi mạng'));
+                  }
+              }
 
                 var failErr = new Error('Không thể kết nối AI (' + errDetails.join(' | ') + ')');
                 failErr.isFallback = true;
@@ -2273,50 +2285,70 @@
             },
 
             sendFollowUp: function() {
-                var inp = document.getElementById('ai-followup-input');
-                if (!inp) return;
-                var q = inp.value.trim();
-                if (!q) return;
-                inp.value = '';
+              var inp = document.getElementById('ai-followup-input');
+              if (!inp) return;
+              var q = inp.value.trim();
+              if (!q) return;
+              inp.value = '';
 
-                var ctxNote = this.drawerContext ? ('[Ngữ cảnh đang trao đổi: ' + this.drawerContext.slice(0, 400) + ']\n\n') : '';
-                var lessonNote = (currentLessonId && window.MASTER_DB_GLOBAL[currentLessonId]) ? ('[Bài học hiện tại: ' + window.MASTER_DB_GLOBAL[currentLessonId].title + ' - Lớp ' + window.MASTER_DB_GLOBAL[currentLessonId].grade + ']\n') : '';
-                this.runDrawerPrompt(lessonNote + ctxNote + 'Câu hỏi của học sinh: ' + q, q);
-            },
+              var ctxNote = this.drawerContext ? ('[Đoạn kiến thức/bài tập gốc đang trao đổi:\n' + this.drawerContext.slice(0, 500) + ']\n\n') : '';
+              var recentTurns = '';
+              if (this.chatHistory && this.chatHistory.length > 0) {
+                  var sliceHist = this.chatHistory.slice(-3);
+                  recentTurns = '[Lịch sử trao đổi gần nhất:\n' + sliceHist.map(function(t) {
+                      return '- HS: ' + String(t.q || '').slice(0, 180) + '\n- Gia sư: ' + String(t.a || '').slice(0, 260);
+                  }).join('\n') + ']\n\n';
+              }
+              this.runDrawerPrompt(ctxNote + recentTurns + 'Câu hỏi nối tiếp của học sinh: ' + q, q);
+          },
 
-            runDrawerPrompt: async function(prompt, userBubbleText) {
-                var body = document.getElementById('ai-drawer-body');
-                if (!body) return;
+          runDrawerPrompt: async function(prompt, userBubbleText) {
+              var body = document.getElementById('ai-drawer-body');
+              if (!body) return;
 
-                var userDiv = document.createElement('div');
-                userDiv.className = 'flex justify-end';
-                userDiv.innerHTML = '<div class="bg-indigo-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs font-semibold max-w-[85%] shadow-xs">' + escapeHTMLSafe(userBubbleText) + '</div>';
-                body.appendChild(userDiv);
+              var userDiv = document.createElement('div');
+              userDiv.className = 'flex justify-end';
+              userDiv.innerHTML = '<div class="bg-indigo-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs font-semibold max-w-[85%] shadow-xs">' + escapeHTMLSafe(userBubbleText) + '</div>';
+              body.appendChild(userDiv);
 
-                var loadDiv = document.createElement('div');
-                loadDiv.className = 'p-3.5 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm text-xs text-indigo-600 font-bold';
-                loadDiv.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Gia sư AI đang suy nghĩ...';
-                body.appendChild(loadDiv);
-                body.scrollTop = body.scrollHeight;
+              var loadDiv = document.createElement('div');
+              loadDiv.className = 'p-3.5 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm text-xs text-indigo-600 font-bold';
+              loadDiv.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Gia sư AI đang phân tích...';
+              body.appendChild(loadDiv);
+              body.scrollTop = body.scrollHeight;
 
-                var sys = 'Bạn là gia sư AI thân thiện, chuẩn chương trình GDPT 2018 Việt Nam. Trình bày ngắn gọn, rõ ý bằng Markdown và dùng LaTeX ($...$ hoặc $$...$$) cho công thức.';
+              var lesson = (currentLessonId && window.MASTER_DB_GLOBAL[currentLessonId]) ? window.MASTER_DB_GLOBAL[currentLessonId] : {};
+              var gradeLbl = lesson.grade ? ('Lớp ' + lesson.grade) : ('Lớp ' + (document.getElementById('filter-grade') ? document.getElementById('filter-grade').value : ''));
+              var subjCode = lesson.subject || (document.getElementById('filter-subject') ? document.getElementById('filter-subject').value : '');
+              var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
+              var subjLbl = lesson.subjectName || (subjMeta ? subjMeta.name : 'Phổ thông');
+              var lessonLbl = lesson.title ? (' | Bài đang học: ' + lesson.title) : '';
 
-                try {
-                    var res = await this.callHybridGateway(prompt, sys);
-                    loadDiv.className = 'p-4 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm markdown-body text-sm';
-                    loadDiv.innerHTML = renderMarkdownSafe(res.text);
-                    renderKaTeX(loadDiv);
-                    var chInfo = document.getElementById('ai-channel-info');
-                    if (chInfo) chInfo.innerText = 'Đã phản hồi qua: ' + res.channel;
-                    this.chatHistory.push({ q: userBubbleText, a: res.text });
-                } catch (err) {
-                    loadDiv.className = 'p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 space-y-2';
-                    loadDiv.innerHTML =
-                        '<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>' + escapeHTMLSafe(err.message) + '</p>' +
-                        '<button type="button" onclick="SnoteAIEngine.copyLastPromptFallback()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold transition"><i class="fa-solid fa-copy mr-1"></i>Copy lệnh & Mở ChatGPT</button>';
-                }
-                body.scrollTop = body.scrollHeight;
-            },
+              var sys =
+                  'Bạn là Gia sư AI dạy kèm 1-1 xuất sắc, bám sát 100% SGK Kết nối tri thức với cuộc sống (GDPT 2018 - 2026–2027).\n' +
+                  'NGỮ CẢNH HỌC SINH: Môn ' + subjLbl + ' — ' + gradeLbl + lessonLbl + '.\n' +
+                  'QUY TẮC BẮT BUỘC:\n' +
+                  '1. Chỉ dùng kiến thức và phương pháp ĐÚNG ' + gradeLbl + ', TUYỆT ĐỐI không dùng công cụ vượt cấp hay danh pháp cũ 2006.\n' +
+                  '2. Trả lời thẳng trọng tâm, giải thích bản chất dễ hiểu, chỉ ra 1 lỗi hay nhầm (nếu có) và kết thúc bằng 1 câu hỏi gợi mở ngắn để kiểm tra xem học sinh đã hiểu chưa.\n' +
+                  '3. Trình bày gọn bằng Markdown, công thức Toán/Lí/Hóa bọc trong $...$ hoặc $$...$$ (không lồng dấu $). Không viết lời chào thừa.';
+
+              try {
+                  var res = await this.callHybridGateway(prompt, sys, { temperature: 0.3 });
+                  loadDiv.className = 'p-4 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm markdown-body text-sm';
+                  loadDiv.innerHTML = renderMarkdownSafe(res.text);
+                  renderKaTeX(loadDiv);
+                  var chInfo = document.getElementById('ai-channel-info');
+                  if (chInfo) chInfo.innerText = 'Đã phản hồi qua: ' + res.channel;
+                  this.chatHistory.push({ q: userBubbleText, a: res.text });
+                  if (this.chatHistory.length > 6) this.chatHistory.shift();
+              } catch (err) {
+                  loadDiv.className = 'p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 space-y-2';
+                  loadDiv.innerHTML =
+                      '<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>' + escapeHTMLSafe(err.message) + '</p>' +
+                      '<button type="button" onclick="SnoteAIEngine.copyLastPromptFallback()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold transition"><i class="fa-solid fa-copy mr-1"></i>Copy lệnh & Mở ChatGPT</button>';
+              }
+              body.scrollTop = body.scrollHeight;
+          },
 
             copyLastPromptFallback: function() {
                 var txt = this.lastPromptSent || this.drawerContext || '';
