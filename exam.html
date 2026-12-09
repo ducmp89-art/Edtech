@@ -228,7 +228,9 @@
         .text-\[9px\] { font-size: 9px !important; line-height: 13px !important; } .text-\[10px\] { font-size: 10px !important; line-height: 14px !important; } .text-\[11px\] { font-size: 11px !important; line-height: 16px !important; } .text-\[12px\] { font-size: 12px !important; line-height: 16px !important; } .text-\[13px\] { font-size: 13px !important; line-height: 18px !important; } .text-\[15px\] { font-size: 15px !important; line-height: 22px !important; } .text-\[50px\] { font-size: 50px !important; }
         .w-\[135px\] { width: 135px !important; } .max-w-\[200px\] { max-width: 200px !important; } .h-\[340px\] { height: 340px !important; } .min-h-\[520px\] { min-height: 520px !important; } .p-\[3px\] { padding: 3px !important; }
         .z-\[55\] { z-index: 55 !important; } .z-\[60\] { z-index: 60 !important; } .z-\[65\] { z-index: 65 !important; } .z-\[70\] { z-index: 70 !important; } .z-\[75\] { z-index: 75 !important; } .z-\[100\] { z-index: 100 !important; }
-    </style>
+      select option { color: #0f172a !important; background-color: #ffffff !important; }
+      #quiz-img:not(.hidden), #fc-img:not(.hidden) { display: block !important; margin-left: auto; margin-right: auto; max-width: 100%; height: auto; }
+  </style>
 </head>
 <body class="flex items-start justify-center min-h-screen py-6 px-3 md:px-4 relative overflow-x-hidden select-none transition-colors duration-500" oncontextmenu="return false;">
     
@@ -256,7 +258,8 @@
         </div>
 
         <!-- BÊN PHẢI: Trực tuyến, Bảng Vàng & Tiện ích -->
-            <div onclick="AppCore.openOnlineUsers()" class="cursor-pointer h-9 md:h-10 px-2 md:px-3 glass-panel rounded-full shadow-sm flex items-center justify-center text-xs font-black text-emerald-700 dark:text-emerald-300 space-x-1 md:space-x-1.5 transition-transform hover:scale-105" title="Danh sách đang online">
+      <div class="flex items-center space-x-1.5 md:space-x-2 pointer-events-auto">
+          <div onclick="AppCore.openOnlineUsers()"
                 <span class="relative flex h-2 w-2 md:h-2.5 md:w-2.5">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-2 w-2 md:h-2.5 md:w-2.5 bg-emerald-500"></span>
@@ -1314,31 +1317,45 @@
         /* =========================================================
            3. CÁC HÀM TIỆN ÍCH (UTILS) VÀ AUDIO ENGINE
            ========================================================= */
-        window.renderMathJax = function() {
-            if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise().catch(() => {});
-        };
+        window._mjTimer = null;
+      window.renderMathJax = function(targetEl) {
+          if (window._mjTimer) clearTimeout(window._mjTimer);
+          window._mjTimer = setTimeout(function() {
+              if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                  var scope = targetEl ? [targetEl] : undefined;
+                  window.MathJax.typesetPromise(scope).catch(function() {});
+              }
+          }, 60);
+      };
 
-        const Utils = {
-            escapeHTML: (str) => {
-                if (typeof str !== 'string') return String(str || "");
-                return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
-            },
-            normalizeText: (text) => {
-                return (text || "").toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?'"]/g, "").replace(/\s+/g, " ").trim();
-            },
-            extractDriveLink: (str) => {
-                if (!str) return "";
-                const s = str.toString().trim();
-                let m = s.match(/https:\/\/drive\.google\.com\/uc\?id=([a-zA-Z0-9_-]+)/) || s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || (s.match(/[?&]id=([a-zA-Z0-9_-]+)/) && s.includes('drive.google.com'));
-                if (m) return `https://drive.google.com/uc?id=${m[1]}`;
-                if (s.startsWith('http')) return s.split(' ')[0].replace(/['"<>]/g, '');
-                return "";
-            },
-            isAudioUrl: (url) => {
-                if (!url) return false;
-                const lower = url.toLowerCase();
-                return lower.endsWith('.mp3') || lower.endsWith('.wav') || lower.endsWith('.m4a') || lower.includes('google.com/uc?');
-            },
+      const Utils = {
+          escapeHTML: (str) => {
+              if (typeof str !== 'string') return String(str || "");
+              return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
+          },
+          normalizeText: (text) => {
+              return (text || "").toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?'"]/g, "").replace(/\s+/g, " ").trim();
+          },
+          extractDriveLink: (str, preferImage) => {
+              if (!str) return "";
+              const s = str.toString().trim();
+              let m = s.match(/https:\/\/drive\.google\.com\/uc\?(?:export=[a-z]+&)?id=([a-zA-Z0-9_-]+)/) ||
+                      s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+                      s.match(/thumbnail\?id=([a-zA-Z0-9_-]+)/) ||
+                      (s.includes('drive.google.com') && s.match(/[?&]id=([a-zA-Z0-9_-]+)/));
+              if (m && m[1]) {
+                  return preferImage
+                      ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`
+                      : `https://drive.google.com/uc?export=download&id=${m[1]}`;
+              }
+              if (s.indexOf('http') === 0) return s.split(' ')[0].replace(/['"<>]/g, '');
+              return "";
+          },
+          isAudioUrl: (url) => {
+              if (!url) return false;
+              const lower = url.toLowerCase().split('?')[0];
+              return lower.endsWith('.mp3') || lower.endsWith('.wav') || lower.endsWith('.m4a') || lower.endsWith('.ogg');
+          },
             cleanChapter: (raw) => {
                 let text = (raw || "Chung").toString().trim();
                 if (text.includes(" - ")) text = text.split(" - ")[0].trim();
@@ -1397,10 +1414,15 @@
                 try { localStorage.setItem('eduMasterSpeechRate', this.speechRate); } catch(e){}
             },
 
-            play(type) {
-                if (!AppCore.soundEnabled) return;
-                try {
-                    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            _ctx: null,
+          play(type) {
+              if (!AppCore.soundEnabled) return;
+              try {
+                  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                  if (!AudioCtx) return;
+                  if (!this._ctx) this._ctx = new AudioCtx();
+                  const ctx = this._ctx;
+                  if (ctx.state === 'suspended') ctx.resume();
                     const now = ctx.currentTime, osc = ctx.createOscillator(), gain = ctx.createGain();
                     osc.connect(gain);
                     gain.connect(ctx.destination);
@@ -1739,57 +1761,74 @@
                     this.renderSubjectScreen();
                     this.renderHistory();
                     this.updateMistakeBadge();
-                    try {
-                        if (localStorage.getItem('eduMaster_autoStartMistakes') === '1') {
-                            localStorage.removeItem('eduMaster_autoStartMistakes');
-                            setTimeout(() => { QuizEngine.startMistakeExam(); }, 250);
-                        }
-                    } catch (e) {}
+                    var shouldAutoMistakes = false;
+                  try {
+                      if (localStorage.getItem('eduMaster_autoStartMistakes') === '1') {
+                          localStorage.removeItem('eduMaster_autoStartMistakes');
+                          shouldAutoMistakes = true;
+                      }
+                  } catch (e) {}
 
-                    // Đồng bộ Khối, Vàng và Khung Avatar mới nhất từ Firebase
-                    try {
-                        if (window.firebase && firebase.apps.length > 0) {
-                            firebase.database().ref('users/' + pid).once('value').then(snap => {
-                                if (snap.exists()) {
-                                    const cloud = snap.val();
-                                    let needRerenderSubjects = false;
+                  // Đồng bộ Khối, Vàng, Khung Avatar & Sổ lỗi SRS mới nhất từ Firebase trước khi tự mở
+                  try {
+                      if (window.firebase && firebase.apps.length > 0) {
+                          firebase.database().ref('users/' + pid).once('value').then(snap => {
+                              if (snap.exists()) {
+                                  const cloud = snap.val();
+                                  let needRerenderSubjects = false;
 
-                                    if (cloud.grade && String(cloud.grade).trim() !== "") {
-                                        const formattedGrade = String(cloud.grade).toLowerCase().includes('lớp') || String(cloud.grade).toLowerCase().includes('khối')
-                                            ? String(cloud.grade).trim()
-                                            : `Khối ${String(cloud.grade).trim()}`;
-                                        if (this.studentInfo.grade !== formattedGrade) {
-                                            this.studentInfo.grade = formattedGrade;
-                                            needRerenderSubjects = true;
-                                        }
-                                        // Cập nhật lại grade vào eduMasterLastUser để dùng chung cho các trang khác
-                                        lastUser.grade = formattedGrade;
-                                        localStorage.setItem('eduMasterLastUser', JSON.stringify(lastUser));
-                                    }
+                                  if (cloud.grade && String(cloud.grade).trim() !== "") {
+                                      const formattedGrade = String(cloud.grade).toLowerCase().includes('lớp') || String(cloud.grade).toLowerCase().includes('khối')
+                                          ? String(cloud.grade).trim()
+                                          : `Khối ${String(cloud.grade).trim()}`;
+                                      if (this.studentInfo.grade !== formattedGrade) {
+                                          this.studentInfo.grade = formattedGrade;
+                                          needRerenderSubjects = true;
+                                      }
+                                      lastUser.grade = formattedGrade;
+                                      localStorage.setItem('eduMasterLastUser', JSON.stringify(lastUser));
+                                  }
 
-                                    if (typeof cloud.coins === 'number') this.studentInfo.coins = cloud.coins;
-                                    if (cloud.frame) this.studentInfo.frame = cloud.frame;
-                                    if (Array.isArray(cloud.unlockedFrames)) this.studentInfo.unlockedFrames = cloud.unlockedFrames;
-                                    if (cloud.mistakes) {
-                                        try {
-                                            const cloudMistakes = Array.isArray(cloud.mistakes) ? cloud.mistakes : Object.values(cloud.mistakes);
-                                            const localMistakes = JSON.parse(localStorage.getItem(`eduMasterMistakes_${pid}`) || "[]");
-                                            const mMap = new Map();
-                                            (Array.isArray(localMistakes) ? localMistakes : []).forEach(function(m) { if (m && m.q) mMap.set(m.q, m); });
-                                            cloudMistakes.forEach(function(m) { if (m && m.q && !mMap.has(m.q)) mMap.set(m.q, m); });
-                                            const mergedMistakes = Array.from(mMap.values()).slice(0, 50);
-                                            localStorage.setItem(`eduMasterMistakes_${pid}`, JSON.stringify(mergedMistakes));
-                                            this.updateMistakeBadge();
-                                        } catch (mErr) {}
-                                    }
-                                    if (coinBadge) coinBadge.innerText = this.studentInfo.coins;
+                                  if (typeof cloud.coins === 'number') this.studentInfo.coins = cloud.coins;
+                                  if (cloud.frame) this.studentInfo.frame = cloud.frame;
+                                  if (Array.isArray(cloud.unlockedFrames)) this.studentInfo.unlockedFrames = cloud.unlockedFrames;
+                                  if (cloud.mistakes) {
+                                      try {
+                                          const cloudMistakes = Array.isArray(cloud.mistakes) ? cloud.mistakes : Object.values(cloud.mistakes);
+                                          const localMistakes = JSON.parse(localStorage.getItem(`eduMasterMistakes_${pid}`) || "[]");
+                                          const mMap = new Map();
+                                          (Array.isArray(cloudMistakes) ? cloudMistakes : []).forEach(function(m) {
+                                              if (m && m.q) mMap.set(m.q, m);
+                                          });
+                                          (Array.isArray(localMistakes) ? localMistakes : []).forEach(function(m) {
+                                              if (!m || !m.q) return;
+                                              const ex = mMap.get(m.q);
+                                              if (!ex || (Number(m.srsStreak) || 0) > (Number(ex.srsStreak) || 0)) {
+                                                  mMap.set(m.q, m);
+                                              }
+                                          });
+                                          const mergedMistakes = Array.from(mMap.values()).slice(0, 50);
+                                          localStorage.setItem(`eduMasterMistakes_${pid}`, JSON.stringify(mergedMistakes));
+                                          this.updateMistakeBadge();
+                                      } catch (mErr) {}
+                                  }
+                                  if (coinBadge) coinBadge.innerText = this.studentInfo.coins;
 
-                                    this.applyFrame();
-                                    if (needRerenderSubjects) this.renderSubjectScreen();
-                                }
-                            });
-                        }
-                    } catch (e) {}
+                                  this.applyFrame();
+                                  if (needRerenderSubjects) this.renderSubjectScreen();
+                              }
+                              if (shouldAutoMistakes) {
+                                  setTimeout(() => { QuizEngine.startMistakeExam(); }, 120);
+                              }
+                          }).catch(() => {
+                              if (shouldAutoMistakes) setTimeout(() => { QuizEngine.startMistakeExam(); }, 120);
+                          });
+                      } else if (shouldAutoMistakes) {
+                          setTimeout(() => { QuizEngine.startMistakeExam(); }, 150);
+                      }
+                  } catch (e) {
+                      if (shouldAutoMistakes) setTimeout(() => { QuizEngine.startMistakeExam(); }, 150);
+                  }
                 };
 
                 this.checkSavedSession();
@@ -2454,26 +2493,38 @@
                             }
                             
                             let ansArray = [row.A || "", row.B || "", row.C || "", row.D || ""];
-                            let mediaLink = Utils.extractDriveLink(row.Hinh_Anh || row.HinhAnh || row.Audio || "");
-                            let cleanQ = (row.CauHoi || "").toString();
-                            
-                            if (!mediaLink) mediaLink = Utils.extractDriveLink(cleanQ);
-                            cleanQ = cleanQ.replace(/<img[^>]*>/gi, '').replace(/https:\/\/drive\.google\.com\/[^\s'"]+/gi, '').trim();
+                          let rawImgField = (row.Hinh_Anh || row.HinhAnh || "").toString().trim();
+                          let rawAudField = (row.Audio || "").toString().trim();
+                          let cleanQ = (row.CauHoi || "").toString();
 
-                            let skill = "doc";
-                            const checkStr = `${chuong} ${cleanQ}`.toLowerCase();
-                            if (checkStr.includes("speaking") || checkStr.includes("nói") || checkStr.includes("phát âm") || checkStr.includes("[nói]")) skill = "noi";
-                            else if (checkStr.includes("listening") || checkStr.includes("nghe") || checkStr.includes("[nghe]")) skill = "nghe";
-                            else if (checkStr.includes("writing") || checkStr.includes("viết") || checkStr.includes("[viết]")) skill = "viet";
+                          let imgLink = rawImgField && !Utils.isAudioUrl(rawImgField)
+                              ? Utils.extractDriveLink(rawImgField, true)
+                              : "";
+                          let audLink = rawAudField
+                              ? Utils.extractDriveLink(rawAudField, false)
+                              : (Utils.isAudioUrl(rawImgField) ? rawImgField : "");
 
-                            this.database[khoi][monKey].questions.push({
-                                chuong: chuong,
-                                q: cleanQ,
-                                a: ansArray,
-                                correct: row.DapAnDung,
-                                resource: (row.GiaiThich || "").toString(),
-                                image: Utils.isAudioUrl(mediaLink) ? "" : mediaLink,
-                                audio: Utils.isAudioUrl(mediaLink) ? mediaLink : "",
+                          if (!imgLink && !audLink) {
+                              let inlineMedia = Utils.extractDriveLink(cleanQ, !Utils.isAudioUrl(cleanQ));
+                              if (Utils.isAudioUrl(inlineMedia)) audLink = inlineMedia;
+                              else imgLink = inlineMedia;
+                          }
+                          cleanQ = cleanQ.replace(/<img[^>]*>/gi, '').replace(/https:\/\/drive\.google\.com\/[^\s'"]+/gi, '').trim();
+
+                          let skill = "doc";
+                          const checkStr = `${chuong} ${cleanQ}`.toLowerCase();
+                          if (checkStr.includes("speaking") || checkStr.includes("nói") || checkStr.includes("phát âm") || checkStr.includes("[nói]")) skill = "noi";
+                          else if (audLink || checkStr.includes("listening") || checkStr.includes("nghe") || checkStr.includes("[nghe]")) skill = "nghe";
+                          else if (checkStr.includes("writing") || checkStr.includes("viết") || checkStr.includes("[viết]")) skill = "viet";
+
+                          this.database[khoi][monKey].questions.push({
+                              chuong: chuong,
+                              q: cleanQ,
+                              a: ansArray,
+                              correct: row.DapAnDung,
+                              resource: (row.GiaiThich || "").toString(),
+                              image: imgLink,
+                              audio: audLink,
                                 skill: skill,
                                 isEnglish: (monKey.toLowerCase().includes('anh') || monKey.toLowerCase().includes('eng'))
                             });
