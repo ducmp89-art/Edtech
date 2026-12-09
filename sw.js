@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edumaster-cache-v6.8';
+const CACHE_NAME = 'edumaster-cache-v6.81';
 
 const ASSETS_TO_CACHE = [
     './',
@@ -12,60 +12,81 @@ const ASSETS_TO_CACHE = [
     './icon-512.png',
     './assets/ios12-fallback.css',
     './assets/core-firebase.js',
-    './assets/core-ai.js'
+    './assets/core-ai.js',
+    './assets/core-navbar.js'
 ];
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', function(event) {
     self.skipWaiting();
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS_TO_CACHE);
-        })
-    );
-});
-
-self.addEventListener('activate', (event) => {
-    event.waitUntil(self.clients.claim());
-    event.waitUntil(
-        caches.keys().then((cacheNames) => {
+        caches.open(CACHE_NAME).then(function(cache) {
+            // Nạp từng tệp độc lập: nếu 1 ảnh icon thiếu cũng không làm gãy cài đặt Service Worker
             return Promise.all(
-                cacheNames.map((cacheName) => {
-                    if (cacheName !== CACHE_NAME) {
-                        return caches.delete(cacheName);
-                    }
+                ASSETS_TO_CACHE.map(function(assetUrl) {
+                    return cache.add(assetUrl).catch(function() {});
                 })
             );
         })
     );
 });
 
-self.addEventListener('fetch', (event) => {
+self.addEventListener('activate', function(event) {
+    event.waitUntil(
+        Promise.all([
+            self.clients.claim(),
+            caches.keys().then(function(cacheNames) {
+                return Promise.all(
+                    cacheNames.map(function(cacheName) {
+                        if (cacheName !== CACHE_NAME) {
+                            return caches.delete(cacheName);
+                        }
+                    })
+                );
+            })
+        ])
+    );
+});
+
+self.addEventListener('fetch', function(event) {
+    // 1. Chỉ xử lý lệnh GET (bỏ qua hoàn toàn POST lên Worker, GAS, API)
+    if (event.request.method !== 'GET') return;
+
+    var url;
+    try {
+        url = new URL(event.request.url);
+    } catch (e) {
+        return;
+    }
+
+    // 2. Chỉ cache tài nguyên nội bộ cùng tên miền (tự động miễn trừ 100% cho firebasedatabase.app,
+    //    firebaseio, workers.dev, script.google.com, jsdelivr, tailwindcss, googleusercontent, githubusercontent)
+    if (url.origin !== self.location.origin) return;
+
+    // 3. Loại trừ trang quản trị admin.html và kho đề thi động data_arena/ để luôn lấy dữ liệu mới nhất
     if (
-        event.request.url.includes('admin.html') ||
-        event.request.url.includes('firestore') ||
-        event.request.url.includes('firebaseio') ||
-        event.request.url.includes('script.google.com') ||
-        event.request.url.includes('workers.dev') ||
-        event.request.url.includes('cdn.jsdelivr.net') ||
-        event.request.url.includes('cdn.tailwindcss.com') ||
-        event.request.url.includes('data_arena/')
+        url.pathname.indexOf('admin.html') !== -1 ||
+        url.pathname.indexOf('data_arena/') !== -1
     ) {
         return;
     }
 
+    // 4. Chiến lược Network First, Fallback to Cache (hỗ trợ cả link kèm tham số ?room=...)
     event.respondWith(
         fetch(event.request)
-            .then((networkResponse) => {
+            .then(function(networkResponse) {
                 if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-                    const responseToCache = networkResponse.clone();
-                    caches.open(CACHE_NAME).then((cache) => {
+                    var responseToCache = networkResponse.clone();
+                    caches.open(CACHE_NAME).then(function(cache) {
                         cache.put(event.request, responseToCache);
                     });
                 }
                 return networkResponse;
             })
-            .catch(() => {
-                return caches.match(event.request);
+            .catch(function() {
+                return caches.match(event.request).then(function(exactMatch) {
+                    if (exactMatch) return exactMatch;
+                    return caches.match(event.request, { ignoreSearch: true });
+                });
             })
     );
 });
