@@ -8,8 +8,26 @@
     <meta name="apple-mobile-web-app-title" content="EduMaster">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#020617">
-    <title>EduMaster 2026 | Hệ Sinh Thái Khảo Thí & Học Tập Thông Minh</title>
+  <meta name="theme-color" content="#020617">
+  <title>EduMaster 2026 | Hệ Sinh Thái Khảo Thí & Học Tập Thông Minh</title>
+  <meta name="description" content="Cổng khảo thí trực tuyến chuẩn cấu trúc Bộ GD&ĐT 2025+, tích hợp Sổ tay S-Note AI, Đấu trường PvP và Lộ trình học tập cá nhân hóa Khối 6–12.">
+
+  <!-- OPEN GRAPH CHUẨN ZALO / MESSENGER / FACEBOOK -->
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="EduMaster 2026">
+  <meta property="og:url" content="https://edtech.ducmp89.workers.dev/">
+  <meta property="og:title" content="EduMaster 2026 | Hệ Sinh Thái Khảo Thí & Gia Sư AI">
+  <meta property="og:description" content="Phòng thi Live Arena chuẩn BGD 2025+, Sổ tay S-Note AI chuẩn SGK Kết nối tri thức và Chẩn đoán lộ trình cá nhân theo thời gian thực.">
+  <meta property="og:image" content="https://edtech.ducmp89.workers.dev/og-banner.png">
+  <meta property="og:image:secure_url" content="https://edtech.ducmp89.workers.dev/og-banner.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="EduMaster 2026 | Hệ Sinh Thái Khảo Thí & Gia Sư AI">
+  <meta name="twitter:description" content="Phòng thi Live Arena chuẩn BGD 2025+, Sổ tay S-Note AI và Lộ trình học tập cá nhân hóa.">
+  <meta name="twitter:image" content="https://edtech.ducmp89.workers.dev/og-banner.png">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css">
 
@@ -38,7 +56,8 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
-    <script src="assets/core-firebase.js"></script>
+  <script src="assets/core-firebase.js"></script>
+  <script src="assets/core-ai.js"></script>
 
     <style>
         /* Khai báo bù bảng màu Tailwind v3 & kích thước cho Safari 12 / Tailwind v2 */
@@ -1084,17 +1103,6 @@
                         examBadge.innerText = state.srsDue > 0 ? ('🧠 ' + state.srsDue + ' SRS') : 'Gamification';
                     }
                     
-
-                    if (items.length === 0) {
-                        listEl.innerHTML =
-                            '<div class="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-between">' +
-                                '<span>🎉 Hôm nay bạn không có bài nợ nào! Vào đấu PvP hoặc thi Arena kiếm Vàng thôi!</span>' +
-                            '</div>';
-                        if (tagEl) { tagEl.innerText = '✓ Hoàn thành tốt'; tagEl.className = 'text-[11px] font-bold text-emerald-400'; }
-                    } else {
-                        listEl.innerHTML = items.join('');
-                        if (tagEl) { tagEl.innerText = items.length + ' việc ưu tiên'; tagEl.className = 'text-[11px] font-bold text-amber-400'; }
-                    }
                 if (items.length === 0) {
                         listEl.innerHTML =
                             '<div class="px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-between">' +
@@ -1174,24 +1182,42 @@
                         renderBriefing();
                     }).catch(function() { renderBriefing(); });
 
-                    // 4. Đọc bài phụ đạo Giáo viên giao
-                    db.ref('remedial_tasks/' + uid).once('value').then(function(snap) {
-                        var val = snap.val() || {};
-                        var pending = [];
-                        Object.keys(val).forEach(function(k) {
-                            var t = val[k];
-                            if (t && t.status !== 'done' && t.status !== 'completed') {
-                                pending.push({
-                                    topic: t.topic || 'Bài phụ đạo',
-                                    roomId: t.roomId || '',
-                                    assignedAt: Number(t.assignedAt) || 0
-                                });
-                            }
-                        });
-                        pending.sort(function(a, b) { return b.assignedAt - a.assignedAt; });
-                        state.remedial = pending;
-                        renderBriefing();
-                    }).catch(function() { renderBriefing(); });
+                    // 4. Đọc bài phụ đạo Giáo viên giao (quét cả theo uid và khóa tên_lớp không dấu)
+                  var fallbackKey = String((lastUser.name || '') + '_' + (lastUser.class || '')).trim().toLowerCase()
+                      .replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, 'a')
+                      .replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, 'e')
+                      .replace(/ì|í|ị|ỉ|ĩ/g, 'i')
+                      .replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, 'o')
+                      .replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, 'u')
+                      .replace(/ỳ|ý|ỵ|ỷ|ỹ/g, 'y')
+                      .replace(/đ/g, 'd')
+                      .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+                  var remPromises = [db.ref('remedial_tasks/' + uid).once('value')];
+                  if (fallbackKey && fallbackKey !== uid) {
+                      remPromises.push(db.ref('remedial_tasks/' + fallbackKey).once('value'));
+                  }
+                  Promise.all(remPromises).then(function(snaps) {
+                      var pending = [];
+                      var seenTk = {};
+                      snaps.forEach(function(sn) {
+                          var val = (sn && sn.val()) || {};
+                          Object.keys(val).forEach(function(k) {
+                              if (seenTk[k]) return;
+                              var t = val[k];
+                              if (t && t.status !== 'done' && t.status !== 'completed') {
+                                  seenTk[k] = true;
+                                  pending.push({
+                                      topic: t.topic || 'Bài phụ đạo',
+                                      roomId: t.roomId || '',
+                                      assignedAt: Number(t.assignedAt) || 0
+                                  });
+                              }
+                          });
+                      });
+                      pending.sort(function(a, b) { return b.assignedAt - a.assignedAt; });
+                      state.remedial = pending;
+                      renderBriefing();
+                  }).catch(function() { renderBriefing(); });
 
                     // 5. Đồng bộ tiến độ Lịch 7 ngày lên huy hiệu thẻ Bento Lộ trình
                     db.ref('users/' + uid + '/roadmap/plan/days').once('value').then(function(snap) {
@@ -1409,11 +1435,16 @@
                 var origText = btn ? btn.innerText : 'Đăng Nhập Trung Tâm Quản Trị';
                 if (btn) { btn.innerText = '⏳ Đang xác thực...'; btn.disabled = true; }
 
-                fetch('https://snote-ai.ducmp89.workers.dev', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'verifyAdmin', password: pass })
-                })
+                Promise.race([
+                  fetch('https://snote-ai.ducmp89.workers.dev', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ action: 'verifyAdmin', password: pass })
+                  }),
+                  new Promise(function(_, reject) {
+                      setTimeout(function() { reject(new Error('Timeout')); }, 15000);
+                  })
+              ])
                 .then(function(res) { return res.json(); })
                 .then(function(data) {
                     if (data && data.ok === true) {
@@ -1638,10 +1669,9 @@
                         }
                     }).catch(function() {});
                 }).then(function() {
-                    if (foundProfile) return;
                     return db.ref('users').orderByChild('username').equalTo(username).once('value').catch(function() {
-                        return db.ref('users').once('value');
-                    }).then(function(querySnap) {
+    return db.ref('users').once('value');
+}).then(function(querySnap) {
                         if (querySnap && querySnap.exists()) {
                             querySnap.forEach(function(child) {
                                 if (foundProfile) return;
@@ -1770,8 +1800,20 @@
         };
 
         document.addEventListener('DOMContentLoaded', function() {
-            Portal.init();
-        });
-    </script>
+          document.body.style.opacity = '1';
+          Portal.init();
+      });
+
+      // Khôi phục hiển thị khi người dùng bấm nút Back trên Safari iOS (bfcache)
+      window.addEventListener('pageshow', function() {
+          document.body.style.opacity = '1';
+      });
+
+      if ('serviceWorker' in navigator) {
+          window.addEventListener('load', function() {
+              navigator.serviceWorker.register('./sw.js').catch(function() {});
+          });
+      }
+  </script>
 </body>
 </html>
