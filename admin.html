@@ -1133,7 +1133,7 @@
     </div>
 
     <!-- MODAL CHẤM THI VÀ PHÚC KHẢO -->
-    <div id="grading-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
+    <div id="grading-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[100] hidden items-center justify-center p-2 sm:p-4">
         <div class="bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
             <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
                 <div>
@@ -3336,7 +3336,7 @@
                                         </div>
                                     </div>
                                     <div class="overflow-hidden flex justify-center bg-slate-50 rounded-lg p-2 border border-slate-200">
-                                        <img id="${imgDomId}" data-rot="0" data-contrast="0" src="${studentImg}" onclick="window.open(this.src, '_blank')" class="max-h-80 object-contain cursor-pointer transition-transform duration-200" title="Bấm để phóng to">
+                                        <img id="${imgDomId}" loading="lazy" decoding="async" data-rot="0" data-contrast="0" src="${studentImg}" onclick="window.open(this.src, '_blank')" class="max-h-80 object-contain cursor-pointer transition-transform duration-200" title="Bấm để phóng to">
                                     </div>
                                </div>`
                             : '';
@@ -3370,7 +3370,7 @@
                     }).join('');
 
                     const summaryHeader = `
-                        <div class="sticky top-0 z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="sticky top-0 z-20 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
                                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Tổng: <b>${allQuestions.length} câu</b></span>
                                 <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Đúng: <b>${countCorrect}</b></span>
@@ -3394,9 +3394,11 @@
                 document.getElementById('grading-modal').classList.add('flex');
 
                 this.initGradingWeights(sub, allQuestions);
-                if (window.MathJax) {
-                    window.MathJax.typesetPromise().catch(e => console.warn(e));
-                }
+        if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+            setTimeout(function() {
+                window.MathJax.typesetPromise([content]).catch(function(e) { console.warn(e); });
+            }, 80);
+        }
             },
 
             async triggerAIGrading() {
@@ -3417,11 +3419,13 @@
                     return (q.skill && String(q.skill).trim().toLowerCase() === 'noi') || (q.q && /\[(nói|noi)\]/i.test(q.q));
                 };
                 const getQTypeNorm = function(q) {
-                    const t = String((q && q.type) || '').trim().toLowerCase();
-                    if (t === 'single' || t === 'tf' || t === 'short') return t;
-                    return 'essay';
-                const extractEssayMaxPoints = function(q) { return AdminEngine.extractEssayMaxPoints(q); };
-                };
+                const t = String((q && q.type) || '').trim().toLowerCase();
+                if (t === 'single' || t === 'tf' || t === 'short') return t;
+                return 'essay';
+            };
+            const extractEssayMaxPoints = function(q) {
+                return AdminEngine.extractEssayMaxPoints(q);
+            };
 
                 const reviewQuestions = rawQs.filter(function(q) {
                     if (!q || isSpeakingQ(q)) return false;
@@ -3440,6 +3444,7 @@
                     btn.disabled = true;
                 }
 
+                try {
                 // Hàm dự phòng cục bộ khi mất mạng / hết quota AI
                 const evaluateEssayFallback = function(studentRaw, rubricRaw, maxPts, hasImg) {
                     const cleanAns = String(studentRaw || "").trim();
@@ -3537,15 +3542,20 @@
                 let usedAIForShort = false;
                 if (shortToAskAI.length > 0 && typeof SnoteAdminQA !== 'undefined' && typeof SnoteAdminQA.callAdminAI === 'function') {
                     const shortSysPrompt =
-                        'Bạn là Giáo viên chấm thi khảo thí chuẩn GDPT 2018 (đặc biệt giỏi Tiếng Anh và các môn phổ thông). ' +
-                        'Nhiệm vụ: Phúc khảo các câu Trả lời ngắn / Viết lại câu / Sắp xếp câu mà máy chấm chưa khớp chuỗi 100%.\n' +
-                        'Đánh giá công tâm: nếu học sinh viết đúng ngữ pháp và đồng nghĩa với đáp án chuẩn (hoặc chỉ thiếu dấu chấm cuối câu, viết tắt hợp lệ), hãy kết luận DUNG để giáo viên cộng điểm.\n' +
-                        'BẮT BUỘC trả về đúng cấu trúc thẻ sau cho từng câu (KHÔNG dùng JSON):\n' +
-                        '[PHUCKHAO]\n' +
-                        'ID: giữ_nguyên_id_gốc\n' +
-                        'VERDICT: DUNG hoặc MOT_PHAN hoặc SAI\n' +
-                        'ANALYSIS: Giải thích ngắn gọn lỗi sai hoặc lý do chấp nhận đáp án của học sinh.\n' +
-                        '[/PHUCKHAO]';
+                      'Bạn là Giáo viên chấm thi khảo thí chuẩn GDPT 2018 (giỏi cả Tự nhiên, Xã hội và Tiếng Anh).\n' +
+                      'Nhiệm vụ: Phúc khảo các câu Trả lời ngắn / Điền khuyết / Viết lại câu mà máy chấm chưa khớp chuỗi 100%.\n' +
+                      'QUY TRÌNH BẮT BUỘC:\n' +
+                      '1. Tự giải độc lập câu hỏi trước, sau đó đối chiếu với `correctAnswer`. Nếu phát hiện `correctAnswer` trong đề bị sai rõ ràng, hãy chấm theo đáp án đúng của bạn và ghi rõ "⚠️ NGHI ĐÁP ÁN ĐỀ SAI" ở đầu mục ANALYSIS.\n' +
+                      '2. Chấp nhận DUNG nếu:\n' +
+                      '   - Môn Tự nhiên: giá trị toán học tương đương (VD: 0.5 và 1/2, 50% và 0.5, 2,5 và 2.5, viết kèm hoặc bỏ đơn vị chuẩn đúng yêu cầu).\n' +
+                      '   - Môn Tiếng Anh / Văn: đúng ngữ pháp, đồng nghĩa sát nghĩa với đáp án chuẩn (chấp nhận viết tắt chuẩn như don\'t/do not, lệch dấu chấm cuối câu).\n' +
+                      '3. Kết luận MOT_PHAN nếu học sinh đúng hướng/đúng 1 vế nhưng thiếu đơn vị bắt buộc, sai làm tròn hoặc lỗi chính tả nhẹ làm lệch ý nhỏ.\n' +
+                      'BẮT BUỘC trả về đúng cấu trúc thẻ sau cho từng câu (KHÔNG dùng JSON):\n' +
+                      '[PHUCKHAO]\n' +
+                      'ID: giữ_nguyên_id_gốc\n' +
+                      'VERDICT: DUNG hoặc MOT_PHAN hoặc SAI\n' +
+                      'ANALYSIS: Giải thích súc tích 1–2 câu lý do chấp nhận, trừ điểm hoặc chỉ rõ lỗi sai của học sinh.\n' +
+                      '[/PHUCKHAO]';
 
                     const shortUserPrompt = 'Hãy phúc khảo các câu trả lời ngắn sau (Đề: ' + (sub.roomName || 'Bài thi') + '):\n\n' + JSON.stringify(shortToAskAI, null, 2);
 
@@ -3627,17 +3637,18 @@
                 let aiFailReason = '';
 
                 const sysPromptSingle =
-                    'Bạn là Giáo viên chấm thi khảo thí chuẩn GDPT 2018 Việt Nam. ' +
-                    'QUY TRÌNH BẮT BUỘC: Trước khi chấm điểm, bạn PHẢI chép lại chính xác từng dòng công thức/chữ viết tay bạn đọc được từ ảnh của học sinh vào mục TRANSCRIPT để giáo viên kiểm chứng. Nếu ảnh bị xoay ngang/ngược hãy tự xoay trong đầu để đọc chuẩn. ' +
-                    'Sau đó chấm điểm theo ĐÚNG thang điểm tối đa `maxPoints` (từ 0 đến maxPoints, làm tròn 0.25đ). ' +
-                    'Bỏ trống ý nào trừ trọn điểm ý đó; công nhận đủ điểm nếu giải đúng bằng cách khác Barem.\n' +
-                    'BẮT BUỘC trả về đúng cấu trúc thẻ sau (KHÔNG dùng JSON):\n' +
-                    '[CHAM]\n' +
-                    'TRANSCRIPT: Chép lại nguyên văn các bước giải học sinh đã viết (dùng LaTeX $...$ cho công thức).\n' +
-                    'SCORE: số_điểm_đạt_được_theo_maxPoints\n' +
-                    'ANALYSIS: Phân tích chi tiết ý đúng, ý sai hoặc bước bị thiếu so với Barem.\n' +
-                    'FEEDBACK: Lời nhận xét sư phạm ngắn gọn cho học sinh.\n' +
-                    '[/CHAM]';
+                 'Bạn là Giáo viên chấm thi khảo thí chuẩn GDPT 2018 Việt Nam. ' +
+                 'QUY TRÌNH BẮT BUỘC 3 BƯỚC:\n' +
+                 'Bước 1 (Đọc bài): Chép lại chính xác từng dòng công thức/chữ viết tay bạn đọc được từ ảnh của học sinh vào mục TRANSCRIPT để giáo viên kiểm chứng. Nếu ảnh bị xoay ngang/ngược hãy tự xoay trong đầu để đọc chuẩn. Nếu chữ viết quá mờ, bị cắt góc hoặc không đọc được, ghi rõ [KHÔNG ĐỌC ĐƯỢC], TUYỆT ĐỐI không tự bịa bước giải cho học sinh.\n' +
+                 'Bước 2 (Tự giải độc lập & Kiểm chứng Barem): Tự giải lại bài toán/câu hỏi từ đầu một cách độc lập, sau đó đối chiếu với mục `rubric` (Barem). Nếu phát hiện Barem đề bài bị sai tính toán, sai đáp số hoặc sai kiến thức: KHÔNG được chấm oan học sinh theo Barem sai; hãy chấm theo lời giải đúng của bạn và BẮT BUỘC ghi ngay dòng đầu mục ANALYSIS là "⚠️ NGHI BAREM ĐỀ BÀI SAI: [nêu rõ chỗ Barem sai và đáp số đúng]".\n' +
+                 'Bước 3 (Chấm điểm): Chấm công tâm theo ĐÚNG thang điểm tối đa `maxPoints` (từ 0 đến maxPoints, làm tròn 0.25đ). Bỏ trống ý nào trừ trọn điểm ý đó; công nhận đủ điểm nếu học sinh giải đúng bằng cách khác Barem.\n' +
+                 'BẮT BUỘC trả về đúng cấu trúc thẻ sau (KHÔNG dùng JSON):\n' +
+                 '[CHAM]\n' +
+                 'TRANSCRIPT: Chép lại nguyên văn các bước giải học sinh đã viết (dùng LaTeX $...$ cho công thức).\n' +
+                 'SCORE: số_điểm_đạt_được_theo_maxPoints\n' +
+                 'ANALYSIS: (Ghi cảnh báo ⚠️ NGHI BAREM ĐỀ BÀI SAI ở dòng đầu nếu có) Phân tích chi tiết ý đúng, ý sai hoặc bước bị thiếu của học sinh.\n' +
+                 'FEEDBACK: Lời nhận xét sư phạm ngắn gọn cho học sinh.\n' +
+                 '[/CHAM]';
 
                 const nonEmptyEssayQs = [];
                 essayQs.forEach(function(q) {
@@ -3774,23 +3785,27 @@
                     window.MathJax.typesetPromise(updatedContainers).catch(function() {});
                 }
 
-                if (btn) {
-                    btn.innerHTML = '<span>✨</span> AI Gợi Ý Điểm';
-                    btn.disabled = false;
-                }
-
                 if (essayQs.length > 0) {
-                    const earnedTxt = Number(totalEarnedEssay.toFixed(2));
-                    const maxTxt = Number(totalMaxEssay.toFixed(2));
-                    Utils.toast(
-                        (usedRealAI ? '✨ Gemini AI chấm xong: ' : 'Dự phòng cục bộ: ') +
-                        'Tổng TL ' + earnedTxt + '/' + maxTxt + 'đ → Quy đổi thang 10: ' + essayScore10 + 'đ!',
-                        usedRealAI ? 'success' : 'info'
-                    );
-                } else {
-                    Utils.toast('Đã hoàn tất tư vấn phúc khảo câu trả lời ngắn!', 'success');
-                }
-            },
+                 const earnedTxt = Number(totalEarnedEssay.toFixed(2));
+                 const maxTxt = Number(totalMaxEssay.toFixed(2));
+                 Utils.toast(
+                     (usedRealAI ? '✨ Gemini AI chấm xong: ' : 'Dự phòng cục bộ: ') +
+                     'Tổng TL ' + earnedTxt + '/' + maxTxt + 'đ → Quy đổi thang 10: ' + essayScore10 + 'đ!',
+                     usedRealAI ? 'success' : 'info'
+                 );
+             } else {
+                 Utils.toast('Đã hoàn tất tư vấn phúc khảo câu trả lời ngắn!', 'success');
+             }
+             } catch (fatalErr) {
+                 console.error("Lỗi triggerAIGrading:", fatalErr);
+                 Utils.toast("Lỗi khi chạy AI chấm bài: " + ((fatalErr && fatalErr.message) ? fatalErr.message : "Không xác định"), "error");
+             } finally {
+                 if (btn) {
+                     btn.innerHTML = '<span>✨</span> AI Đọc & Chấm';
+                     btn.disabled = false;
+                 }
+             }
+         },
             _currentEssayMaxTotal: 0,
             _currentAIReviews: {},
 
@@ -3857,6 +3872,37 @@
                 this.renderEditableReviewBox(key, this._currentAIReviews[key], maxPts || 1, '');
             },
 
+            toggleReviewEditMode: function(qId) {
+                const key = String(qId);
+                const domId = key.replace(/[^a-zA-Z0-9_-]/g, '_');
+                const viewWrap = document.getElementById('rev-view-' + domId);
+                const editWrap = document.getElementById('rev-edit-' + domId);
+                const toggleBtn = document.getElementById('rev-btn-toggle-' + domId);
+                if (!viewWrap || !editWrap) return;
+
+                const isEditing = !editWrap.classList.contains('hidden');
+                if (isEditing) {
+                    const rev = this._currentAIReviews[key] || {};
+                    const anView = document.getElementById('rev-view-an-' + domId);
+                    const fbView = document.getElementById('rev-view-fb-' + domId);
+                    if (anView) anView.innerHTML = Utils.escapeHTML(rev.analysis || 'Chưa có phân tích.');
+                    if (fbView) fbView.innerHTML = Utils.escapeHTML(rev.feedback || 'Chưa có lời phê.');
+                    editWrap.classList.add('hidden');
+                    viewWrap.classList.remove('hidden');
+                    if (toggleBtn) toggleBtn.innerHTML = '✏️ Sửa lời phê';
+                    if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                        if (typeof window.MathJax.typesetClear === 'function') {
+                            window.MathJax.typesetClear([viewWrap]);
+                        }
+                        window.MathJax.typesetPromise([viewWrap]).catch(function() {});
+                    }
+                } else {
+                    viewWrap.classList.add('hidden');
+                    editWrap.classList.remove('hidden');
+                    if (toggleBtn) toggleBtn.innerHTML = '👁️ Xem công thức';
+                }
+            },
+
             renderEditableReviewBox: function(qId, rev, maxPts, failReason) {
                 const container = document.getElementById('ai-feedback-' + qId);
                 if (!container || !rev) return;
@@ -3872,6 +3918,9 @@
                     ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase">Gemini AI</span>'
                     : '<span class="ml-1.5 px-2 py-0.5 rounded bg-slate-700 text-white text-[9px] font-bold uppercase">Giáo viên</span>';
                 const safeIdJs = Utils.escapeHTML(String(qId)).replace(/'/g, "\\'");
+                const domId = String(qId).replace(/[^a-zA-Z0-9_-]/g, '_');
+
+                const hasContent = Boolean((rev.analysis && String(rev.analysis).trim()) || (rev.feedback && String(rev.feedback).trim()));
 
                 const transcriptHtml = rev.transcript
                     ? '<div class="mb-2.5 p-2.5 bg-white border border-purple-200 rounded-xl text-[11px] text-slate-700">' +
@@ -3883,17 +3932,30 @@
                 container.innerHTML =
                     '<div class="flex flex-wrap items-center justify-between mb-2">' +
                         '<p class="font-black ' + badgeCls + '">🤖 ĐÁNH GIÁ CÂU NÀY: ' + scoreStr + ' / ' + maxStr + 'đ' + modeTag + '</p>' +
-                        '<button type="button" onclick="AdminEngine.applySingleAIScore(\'' + safeIdJs + '\', ' + sc + ')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black transition">✓ Khớp điểm ' + scoreStr + 'đ</button>' +
+                        '<div class="flex items-center space-x-1.5 mt-1 sm:mt-0">' +
+                            '<button type="button" id="rev-btn-toggle-' + domId + '" onclick="AdminEngine.toggleReviewEditMode(\'' + safeIdJs + '\')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 text-purple-800 border border-purple-300 text-[10px] font-black transition">' + (hasContent ? '✏️ Sửa lời phê' : '👁️ Xem công thức') + '</button>' +
+                            '<button type="button" onclick="AdminEngine.applySingleAIScore(\'' + safeIdJs + '\', ' + sc + ')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black transition">✓ Khớp điểm ' + scoreStr + 'đ</button>' +
+                        '</div>' +
                     '</div>' +
                     transcriptHtml +
-                    '<div class="space-y-2">' +
+                    '<div id="rev-view-' + domId + '" class="' + (hasContent ? '' : 'hidden ') + 'space-y-2">' +
+                        '<div class="p-2.5 bg-white border border-purple-200 rounded-xl text-xs text-slate-800">' +
+                            '<p class="text-[10px] font-black uppercase text-slate-500 mb-1">🔍 Phân tích đúng / sai từng ý:</p>' +
+                            '<div id="rev-view-an-' + domId + '" class="whitespace-pre-wrap leading-relaxed">' + Utils.escapeHTML(rev.analysis || 'Chưa có phân tích.') + '</div>' +
+                        '</div>' +
+                        '<div class="p-2.5 bg-emerald-50/70 border border-emerald-300 rounded-xl text-xs font-semibold text-emerald-900">' +
+                            '<p class="text-[10px] font-black uppercase text-emerald-700 mb-1">💬 Lời phê & Dặn dò gửi thẳng về máy Học sinh:</p>' +
+                            '<div id="rev-view-fb-' + domId + '" class="whitespace-pre-wrap leading-relaxed">' + Utils.escapeHTML(rev.feedback || 'Chưa có lời phê.') + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div id="rev-edit-' + domId + '" class="' + (hasContent ? 'hidden ' : '') + 'space-y-2">' +
                         '<div>' +
-                            '<label class="block text-[10px] font-black uppercase text-slate-600 mb-1">🔍 Phân tích đúng / sai từng ý (Có thể sửa trước khi gửi HS):</label>' +
-                            '<textarea rows="2" oninput="AdminEngine.updateReviewField(\'' + safeIdJs + '\', \'analysis\', this.value)" class="w-full p-2.5 bg-white border border-purple-200 rounded-xl text-xs text-slate-800 leading-relaxed outline-none focus:border-indigo-500 resize-y">' + Utils.escapeHTML(rev.analysis || '') + '</textarea>' +
+                            '<label class="block text-[10px] font-black uppercase text-slate-600 mb-1">🔍 Sửa phân tích đúng / sai (Giữ cặp dấu $...$ quanh công thức Toán):</label>' +
+                            '<textarea rows="3" oninput="AdminEngine.updateReviewField(\'' + safeIdJs + '\', \'analysis\', this.value)" class="w-full p-2.5 bg-white border border-indigo-300 rounded-xl text-xs text-slate-800 leading-relaxed outline-none focus:border-indigo-600 resize-y">' + Utils.escapeHTML(rev.analysis || '') + '</textarea>' +
                         '</div>' +
                         '<div>' +
-                            '<label class="block text-[10px] font-black uppercase text-emerald-700 mb-1">💬 Lời phê & Dặn dò gửi thẳng về máy Học sinh:</label>' +
-                            '<input type="text" value="' + Utils.escapeHTML(rev.feedback || '') + '" oninput="AdminEngine.updateReviewField(\'' + safeIdJs + '\', \'feedback\', this.value)" placeholder="Nhập lời khen hoặc nhắc nhở ngắn gọn cho học sinh..." class="w-full px-3 py-2 bg-white border border-emerald-300 rounded-xl text-xs font-semibold text-emerald-900 outline-none focus:border-emerald-600">' +
+                            '<label class="block text-[10px] font-black uppercase text-emerald-700 mb-1">💬 Sửa lời phê & Dặn dò gửi Học sinh:</label>' +
+                            '<textarea rows="2" oninput="AdminEngine.updateReviewField(\'' + safeIdJs + '\', \'feedback\', this.value)" placeholder="Nhập lời khen hoặc nhắc nhở ngắn gọn cho học sinh..." class="w-full p-2.5 bg-white border border-emerald-400 rounded-xl text-xs font-semibold text-emerald-900 leading-relaxed outline-none focus:border-emerald-600 resize-y">' + Utils.escapeHTML(rev.feedback || '') + '</textarea>' +
                         '</div>' +
                     '</div>' +
                     (failReason ? '<p class="mt-2 text-[10px] text-rose-600 font-bold">⚠️ Lý do AI chưa chạy: ' + Utils.escapeHTML(failReason) + '</p>' : '');
@@ -4445,18 +4507,19 @@
                 };
 
                 const sysPrompt =
-                    'Bạn là Chuyên gia Khảo thí chuẩn GDPT 2018 (Bộ GD&ĐT Việt Nam). ' +
-                    'Nhiệm vụ: Tự GIẢI NHÁP ĐỘC LẬP từng câu hỏi bên dưới, sau đó đối chiếu với đáp án `givenAnswer` trong đề thi.\n' +
-                    '- Nếu đáp án trong đề CHÍNH XÁC: ghi STATUS: OK.\n' +
-                    '- Nếu đáp án trong đề SAI, có nhiều đáp án đúng, đề thiếu dữ kiện hoặc lỗi công thức nghiêm trọng: ghi STATUS: ERROR.\n' +
-                    '- Nếu chỉ có lỗi chính tả nhẹ hoặc góp ý nhỏ cho Barem/lời giải: ghi STATUS: WARN.\n' +
-                    'BẮT BUỘC trả về đúng cấu trúc thẻ sau cho MỖI câu (KHÔNG dùng JSON):\n' +
-                    '[QA]\n' +
-                    'NUM: số_thứ_tự_câu\n' +
-                    'STATUS: OK hoặc WARN hoặc ERROR\n' +
-                    'AI_ANS: Đáp án bạn tự giải được\n' +
-                    'NOTE: Giải thích ngắn gọn 1 câu nếu WARN/ERROR (nếu OK ghi: Khớp đáp án chuẩn).\n' +
-                    '[/QA]';
+                  'Bạn là Chuyên gia Khảo thí & Phản biện Đề thi chuẩn GDPT 2018 (SGK Kết nối tri thức - Bộ GD&ĐT Việt Nam).\n' +
+                  'Nhiệm vụ: Tự GIẢI NHÁP ĐỘC LẬP từng câu hỏi theo đúng Khối lớp & Môn học, sau đó đối chiếu với `givenAnswer`.\n' +
+                  'TIÊU CHÍ PHÂN LOẠI NGHIÊM NGẶT:\n' +
+                  '- STATUS: ERROR nếu: (1) Đáp án `givenAnswer` SAI; (2) Có từ 2 đáp án đúng trở lên hoặc không có đáp án đúng; (3) Đề thiếu dữ kiện/điều kiện xác định khiến bài toán vô nghĩa; (4) Kiến thức vượt cấp nghiêm trọng so với Khối lớp.\n' +
+                  '- STATUS: WARN nếu: đáp án đúng nhưng đề có lỗi diễn đạt dễ gây hiểu nhầm, thiếu đơn vị, phương án nhiễu quá lộ liễu, hoặc Barem tự luận thiếu phân bổ điểm từng ý.\n' +
+                  '- STATUS: OK nếu: đề chặt chẽ, đáp án chuẩn xác 100%.\n' +
+                  'BẮT BUỘC trả về đúng cấu trúc thẻ sau cho MỖI câu (KHÔNG dùng JSON):\n' +
+                  '[QA]\n' +
+                  'NUM: số_thứ_tự_câu\n' +
+                  'STATUS: OK hoặc WARN hoặc ERROR\n' +
+                  'AI_ANS: Đáp án bạn tự giải được (ngắn gọn)\n' +
+                  'NOTE: Nếu ERROR/WARN, chỉ đích danh chỗ sai và đề xuất cách sửa gọn trong 1–2 câu. Nếu OK ghi: Khớp đáp án chuẩn.\n' +
+                  '[/QA]';
 
                 const BATCH_SIZE = 8;
                 const totalBatches = Math.ceil(questions.length / BATCH_SIZE);
@@ -5142,13 +5205,14 @@
                 }
 
                 const sysPrompt =
-                    'Bạn là Chuyên gia Khảo thí & Thẩm định SGK Kết nối tri thức với cuộc sống (GDPT 2018 - Bộ GD&ĐT). ' +
-                    'Nhiệm vụ: Phản biện ĐỘC LẬP, bắt lỗi thật chính xác nội dung bên dưới. KHÔNG viết lại toàn bộ bài.\n' +
-                    'Kiểm tra đúng 4 tiêu chí:\n' +
-                    '1. Chính xác tính toán & logic (tự tính lại từng phép biến đổi, điều kiện xác định, đáp án).\n' +
-                    '2. Chuẩn chương trình KNTT 2026–2027 (không vượt cấp, không nhầm danh pháp cũ 2006 hay sai định nghĩa).\n' +
-                    structureRule + '\n' +
-                    '4. Kết luận ngắn gọn ở đầu: **✅ ĐẠT CHUẨN (Có thể khóa)** hoặc **⚠️ CẦN SỬA (Liệt kê ngắn gọn từng lỗi và cách sửa)**.';
+                  'Bạn là Chuyên gia Khảo thí & Thẩm định SGK Kết nối tri thức với cuộc sống (GDPT 2018 - Bộ GD&ĐT).\n' +
+                  'Nhiệm vụ: Phản biện ĐỘC LẬP, bắt lỗi thật sắc bén nội dung bài giảng S-Note bên dưới. KHÔNG viết lại toàn bộ bài.\n' +
+                  'Kiểm tra nghiêm ngặt 5 tiêu chí:\n' +
+                  '1. Chính xác tuyệt đối: Tự tính lại từng phép biến đổi, điều kiện xác định, đơn vị và đáp án (nếu có).\n' +
+                  '2. Chuẩn chương trình KNTT 2026–2027: Đúng thuật ngữ, danh pháp mới (IUPAC với Hóa, chuẩn GDPT 2018 với Toán/Lý/Anh), không vượt cấp.\n' +
+                  structureRule + '\n' +
+                  '4. Chiều sâu sư phạm (Tạo khác biệt): Nội dung có dễ hiểu, có ví dụ minh họa sát thực tế/đề thi và có cảnh báo "bẫy hay sai" cốt lõi của bài học chưa? Nếu đang viết quá hàn lâm hoặc bỏ sót bẫy quan trọng, hãy chỉ rõ.\n' +
+                  '5. Định dạng báo cáo: Dòng đầu tiên BẮT BUỘC kết luận **✅ ĐẠT CHUẨN (Có thể khóa)** hoặc **⚠️ CẦN SỬA**, sau đó liệt kê gạch đầu dòng từng lỗi cụ thể kèm hướng sửa ngắn gọn.';
 
                 try {
                     const reviewText = await this.callAdminAI('Hãy thẩm định nội dung bài: ' + titleInfo + '\n\n--- NỘI DUNG CẦN KIỂM TRA ---\n' + content, sysPrompt);
@@ -5183,10 +5247,12 @@
                 if (fixBtn) { fixBtn.disabled = true; fixBtn.innerHTML = '⏳ Đang tự sửa...'; }
 
                 const sysPrompt =
-                    'Bạn là Biên tập viên SGK Kết nối tri thức với cuộc sống (GDPT 2018). ' +
-                    'Hãy chỉnh sửa lại bài viết gốc để khắc phục triệt để TẤT CẢ các lỗi hợp lệ được nêu trong Báo cáo phản biện. ' +
-                    'Giữ nguyên cấu trúc Markdown, công thức LaTeX ($...$ / $$...$$) và các thẻ [QUIZ]/[GIAI] nếu có. ' +
-                    'CHỈ trả về nội dung bài viết đã hoàn chỉnh, KHÔNG thêm lời chào hay giải thích bên ngoài.';
+                  'Bạn là Biên tập viên cao cấp SGK Kết nối tri thức với cuộc sống (GDPT 2018).\n' +
+                  'Nhiệm vụ: Chỉnh sửa bài viết gốc để khắc phục TRIỆT ĐỂ 100% các lỗi và góp ý hợp lệ trong Báo cáo phản biện.\n' +
+                  'QUY TẮC BẮT BUỘC:\n' +
+                  '1. PHẪU THUẬT CHÍNH XÁC: Giữ nguyên vẹn toàn bộ các phần đã đúng và hay của bài gốc; TUYỆT ĐỐI không tự ý cắt ngắn, lược bỏ ví dụ hoặc tóm tắt lại bài.\n' +
+                  '2. BẢO TOÀN ĐỊNH DẠNG: Giữ nguyên cấu trúc Markdown, công thức LaTeX ($...$ / $$...$$) và bảo toàn chính xác các thẻ hệ thống [QUIZ]...[/QUIZ], [GIAI]...[/GIAI], dấu * đánh dấu đáp án đúng (nếu có).\n' +
+                  '3. ĐẦU RA SẠCH: CHỈ trả về nội dung bài viết đã hoàn chỉnh, KHÔNG thêm lời chào, ghi chú hay giải thích bên ngoài.';
 
                 const userPrompt =
                     '--- BÀI VIẾT GỐC ---\n' + content +
@@ -5518,10 +5584,13 @@
 
                 const d = this.currentData;
                 const sysPrompt =
-                    'Bạn là Giáo viên chủ nhiệm/bộ môn tâm huyết, giao tiếp khéo léo và chuyên nghiệp với Phụ huynh học sinh Việt Nam. ' +
-                    'Nhiệm vụ: Viết đúng 1 đoạn nhận xét ngắn gọn (3-4 câu, khoảng 60-90 chữ) để đưa vào Phiếu báo học tập gửi Zalo Phụ huynh. ' +
-                    'Yêu cầu: Khen điểm tốt trước (nếu có), nêu nhẹ nhàng nhưng rõ ràng lỗ hổng kiến thức cần vá và đề xuất 1 hành động cụ thể phụ huynh có thể nhắc con ở nhà. ' +
-                    'CHỈ trả về đoạn nhận xét, không thêm tiêu đề hay lời chào thừa.';
+                  'Bạn là Giáo viên chủ nhiệm/bộ môn tâm huyết, giao tiếp tinh tế và giàu tính đồng hành với Phụ huynh học sinh Việt Nam.\n' +
+                  'Nhiệm vụ: Viết ĐÚNG 1 đoạn nhận xét (3–4 câu, khoảng 65–95 chữ) để đưa vào Phiếu báo học tập gửi Zalo Phụ huynh.\n' +
+                  'CẤU TRÚC BẮT BUỘC (Tạo cảm giác giáo viên theo sát từng em):\n' +
+                  '1. Ghi nhận điểm sáng cụ thể từ dữ liệu (điểm TB, số lượt tự luyện, số bài đã vững xanh hoặc ý thức làm bài).\n' +
+                  '2. Chỉ rõ nhưng nhẹ nhàng 1–2 lỗ hổng cụ thể (BẮT BUỘC nêu đích danh tên bài trong `baiChuaNamDo` hoặc `baiHaySaiVang` nếu có; nếu `canhBaoChuyenTab > 0`, nhắc khéo về sự tập trung khi thi trực tuyến).\n' +
+                  '3. Đề xuất đúng 1 hành động cụ thể, dễ làm cho gia đình (VD: "Tối nay gia đình nhắc con dành 15 phút mở S-Note xem lại bài [Tên bài] và làm lại 1 đề cơ bản trên Arena").\n' +
+                  'CHỈ trả về đoạn văn nhận xét liền mạch, không thêm tiêu đề, gạch đầu dòng hay lời chào thừa.';
 
                 const summaryPayload = {
                     hocSinh: d.name,
