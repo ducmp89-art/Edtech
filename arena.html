@@ -200,8 +200,9 @@
         @supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) { .glass-panel { background-color: rgba(255, 255, 255, 0.1); } }
         .tf-btn.active-true { background-color: #10b981; color: white; border-color: #059669; font-weight: bold; } .tf-btn.active-false { background-color: #f43f5e; color: white; border-color: #e11d48; font-weight: bold; }
         .toolkit-btn.active { background-color: #ffffff; color: #2563eb; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
-        input, select, textarea { font-size: 16px !important; }
-        .max-w-full { max-width: 100%; height: auto; }
+     input, select, textarea { font-size: 16px !important; }
+     select option { color: #0f172a !important; background-color: #ffffff !important; }
+     .max-w-full { max-width: 100%; height: auto; }
         /* Hỗ trợ Phiếu Tô Thông Minh trên iPad (768px - 1023px) & iOS 12 */
         @media (min-width: 768px) and (max-width: 1023px) {
             #right-panel { width: 224px !important; }
@@ -683,10 +684,19 @@
                 if (this.state !== 'idle') return;
 
                 const track = this.tracks[this.activeTrackIdx];
-                if (!this.audioEl) { this.audioEl = new Audio(); this.audioEl.preload = 'auto'; }
+            if (!this.audioEl) {
+                this.audioEl = document.createElement('audio');
+                this.audioEl.setAttribute('playsinline', '');
+                this.audioEl.setAttribute('webkit-playsinline', '');
+                this.audioEl.preload = 'metadata';
+            }
 
-                this.audioEl.src = track.url; this.audioEl.playbackRate = 1.0; this.playCount = 1; this.state = 'playing';
-                this.bindAudioEvents();
+            this.audioEl.src = track.url;
+            this.audioEl.load();
+            this.audioEl.playbackRate = 1.0;
+            this.playCount = 1;
+            this.state = 'playing';
+            this.bindAudioEvents();
 
                 this.audioEl.play().catch(() => {
                     if (track.url.indexOf('docs.google.com/uc?export=open&id=') !== -1 && !track.retried) {
@@ -816,7 +826,11 @@
                         transcriptHTML = `<div class="mt-2.5 pt-2 border-t border-indigo-800"><p class="text-[9px] font-black text-amber-300 uppercase tracking-wider mb-1">📜 Băng chữ (Audio Script)</p><div class="max-h-28 overflow-y-auto custom-scrollbar bg-slate-900/80 p-2 rounded-lg text-[11px] text-slate-200 leading-relaxed space-y-1">${scripts.map(s => `<div>${s}</div>`).join('')}</div></div>`;
                     }
                 }
-                dock.innerHTML = `<div class="flex items-center justify-between mb-1.5"><span class="text-[10px] font-black uppercase tracking-widest text-amber-300 flex items-center space-x-1"><span>🎧</span><span>Trạm Audio (Câu ${track.startIdx}–${track.endIdx})</span></span></div>${trackTabs}${controlsHTML}${transcriptHTML}`;
+                const isOldIOS = document.documentElement.classList.contains('ios12-fallback');
+        const iosNativePlayer = isOldIOS
+            ? `<div class="mt-2 bg-white/10 p-2 rounded-xl"><audio controls playsinline preload="metadata" src="${track.url}" style="width:100%; height:36px;"></audio></div>`
+            : '';
+        dock.innerHTML = `<div class="flex items-center justify-between mb-1.5"><span class="text-[10px] font-black uppercase tracking-widest text-amber-300 flex items-center space-x-1"><span>🎧</span><span>Trạm Audio (Câu ${track.startIdx}–${track.endIdx})</span></span></div>${trackTabs}${isOldIOS ? iosNativePlayer : controlsHTML}${transcriptHTML}`;
             }
         };
 
@@ -2835,9 +2849,9 @@
                     html += `<div class="flex justify-between items-start space-x-4 ${q.image ? 'mb-4' : 'mb-6'} relative z-10"><div class="text-[14px] md:text-[15px] font-bold text-slate-800 leading-relaxed flex-1 break-words">${displayQuestion}</div><button type="button" onclick="ArenaEngine.toggleFlag('${q.id}')" id="flag-${q.id}" class="text-xl md:text-2xl transition-all ${isFlagged ? '' : 'opacity-30 grayscale'} hover:opacity-100 hover:grayscale-0" title="Cắm cờ đánh dấu câu khó">🚩</button></div>`;
                     
                     if (q.image) {
-                        const resolvedQImg = Utils.resolveMediaUrl(q.image, 'image');
-                        html += `<div class="mb-6 relative rounded-xl border border-slate-200 bg-white p-3 flex flex-col items-center justify-center group z-10"><img src="${resolvedQImg}" onclick="ArenaPowerPack.openImageZoom(this.src)" onerror="Utils.handleImgError(this)" alt="Hình minh họa" title="Bấm vào ảnh để phóng to" class="max-h-72 object-contain rounded-lg shadow-sm cursor-pointer hover:opacity-95 transition"><span class="text-[9px] font-bold text-slate-400 mt-1.5">🔍 Bấm vào hình để phóng to rõ nét</span></div>`;
-                    }
+                    const resolvedQImg = Utils.resolveMediaUrl(q.image, 'image');
+                    html += `<div class="mb-6 relative rounded-xl border border-slate-200 bg-white p-3 text-center block z-10"><img src="${resolvedQImg}" referrerpolicy="no-referrer" onclick="ArenaPowerPack.openImageZoom(this.src)" onerror="Utils.handleImgError(this)" alt="Hình minh họa" title="Bấm vào ảnh để phóng to" style="display:block; margin:0 auto; max-width:100%; max-height:288px; width:auto; height:auto;" class="rounded-lg shadow-sm cursor-pointer hover:opacity-95 transition"><span class="block text-[9px] font-bold text-slate-400 mt-1.5">🔍 Bấm vào hình để phóng to rõ nét</span></div>`;
+                }
 
                     if (isNghe && !q.audio && (q.q || "").toLowerCase().indexOf('[audio:') === -1 && LabAudioEngine.tracks.length === 0) {
                         const textToSpeak = scriptContent ? scriptContent : displayQuestion.replace(/\[(NÓI|NGHE|VIẾT|ĐỌC)\]/gi, '').trim();
@@ -2869,8 +2883,8 @@
                             const lb = labels[aIdx] || ''; const disableAttr = this.isSubmitted ? 'disabled style="cursor: not-allowed;"' : ''; const optImgUrl = Utils.extractOptionImage(ans);
                             const elimBtn = !this.isSubmitted ? `<span onclick="ArenaEngine.toggleEliminatorBtn(event, 'in-btn-${q.id}-${aIdx}')" title="Gạch bỏ đáp án nhiễu" class="ml-2 w-5 h-5 rounded-full bg-slate-100 hover:bg-red-100 text-slate-400 hover:text-red-600 flex items-center justify-center text-[10px] font-black flex-shrink-0 transition">✕</span>` : '';
                             if (optImgUrl) {
-                                html += `<button type="button" oncontextmenu="ArenaEngine.toggleEliminator(event, this)" ${disableAttr} onclick="ArenaEngine.selectSingle('${q.id}', ${aIdx})" id="in-btn-${q.id}-${aIdx}" class="w-full h-full p-3 rounded-xl border-2 border-slate-200/80 hover:border-blue-400 hover:bg-blue-50/80 transition flex flex-col items-center justify-between bg-white/90 font-medium text-slate-700 shadow-sm relative"><img src="${optImgUrl}" onerror="Utils.handleImgError(this)" alt="Phương án ${lb}" class="max-h-36 w-auto object-contain rounded-lg mb-2.5"><div class="flex items-center space-x-2"><div class="check-ring w-4 h-4 rounded-full border-2 border-slate-300 flex-shrink-0 bg-white transition-colors relative"></div><span class="font-black text-slate-800 text-xs">${lb}</span>${elimBtn}</div></button>`;
-                            } else {
+                             html += `<button type="button" oncontextmenu="ArenaEngine.toggleEliminator(event, this)" ${disableAttr} onclick="ArenaEngine.selectSingle('${q.id}', ${aIdx})" id="in-btn-${q.id}-${aIdx}" class="w-full h-full p-3 rounded-xl border-2 border-slate-200/80 hover:border-blue-400 hover:bg-blue-50/80 transition flex flex-col items-center justify-between bg-white/90 font-medium text-slate-700 shadow-sm relative"><img src="${optImgUrl}" referrerpolicy="no-referrer" onerror="Utils.handleImgError(this)" alt="Phương án ${lb}" style="display:block; max-width:100%; max-height:144px; width:auto; height:auto;" class="rounded-lg mb-2.5"><div class="flex items-center space-x-2"><div class="check-ring w-4 h-4 rounded-full border-2 border-slate-300 flex-shrink-0 bg-white transition-colors relative"></div><span class="font-black text-slate-800 text-xs">${lb}</span>${elimBtn}</div></button>`;
+                         } else {
                                 const cleanText = Utils.cleanOptionPrefix(ans);
                                 html += `<button type="button" oncontextmenu="ArenaEngine.toggleEliminator(event, this)" ${disableAttr} onclick="ArenaEngine.selectSingle('${q.id}', ${aIdx})" id="in-btn-${q.id}-${aIdx}" class="w-full h-full text-left p-3 md:p-4 rounded-xl border-2 border-slate-200/80 hover:border-blue-400 hover:bg-blue-50/80 transition flex items-start space-x-3 bg-white/90 font-medium text-slate-700 text-[13px] md:text-[14px] shadow-sm"><div class="check-ring w-4 h-4 md:w-5 md:h-5 rounded-full border-2 border-slate-300 flex-shrink-0 bg-white transition-colors mt-0.5 relative"></div><span class="font-black text-slate-800 flex-shrink-0">${lb}</span><span class="flex-1 break-words">${cleanText}</span>${elimBtn}</button>`;
                             }
@@ -3931,50 +3945,70 @@
                 if (!q || !box) return;
 
                 box.classList.remove('hidden');
-                box.innerHTML = `<div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-bold flex items-center"><span class="mr-2 animate-spin inline-block">⏳</span> Gia sư AI đang phân tích câu hỏi và đối chiếu bài làm của em...</div>`;
+                box.innerHTML = `<div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-bold flex items-center"><span class="mr-2 animate-spin inline-block">⏳</span> Gia sư AI đang chẩn đoán lỗi sai và phân tích bài làm của em...</div>`;
                 if (btn) btn.disabled = true;
 
-                let userPrompt = "";
-                if (q.passage) userPrompt += `Ngữ cảnh:\n"${String(q.passage).replace(/<[^>]+>/g, ' ').trim()}"\n\n`;
+                const subjName = (this.roomData && this.roomData.subject) ? this.roomData.subject : 'Phổ thông';
+                const gradeName = (this.roomData && this.roomData.grade) ? ('Khối ' + this.roomData.grade) : 'Phổ thông';
+                const topicMeta = q.topic || q.chuong || '';
+                const levelMeta = q.level || '';
+
+                let userPrompt = `THÔNG TIN NGỮ CẢNH: Môn ${subjName} — ${gradeName} (SGK Kết nối tri thức - GDPT 2018)`;
+                if (topicMeta) userPrompt += ` | Chuyên đề: ${topicMeta}`;
+                if (levelMeta) userPrompt += ` | Mức độ: ${levelMeta}`;
+                userPrompt += `\n\n`;
+
+                if (q.passage) userPrompt += `Ngữ cảnh / Đoạn văn:\n"${String(q.passage).replace(/<[^>]+>/g, ' ').trim()}"\n\n`;
                 const formattedQ = String(q.q || "").replace(/<[^>]+>/g, ' ').replace('{SCRIPT}', '\n[SCRIPT]: ').trim();
                 userPrompt += `ĐỀ BÀI: ${formattedQ}\n`;
 
                 if (q.type === 'single') {
                     const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
-                    userPrompt += `CÁC LỰA CHỌN:\n` + (q.a || []).map((ans, i) => `${labels[i]}. ${String(ans).replace(/<[^>]+>/g, ' ').trim()}`).join('\n') + `\n`;
+                    const cleanOpts = (q.a || []).map(function(ans) { return String(ans || '').replace(/<[^>]+>/g, ' ').trim(); });
+                    userPrompt += `CÁC LỰA CHỌN:\n` + cleanOpts.map(function(txt, i) { return `${labels[i]}. ${txt}`; }).join('\n') + `\n`;
                     const sIdx = this.answers[q.id];
-                    userPrompt += `Học sinh chọn: ${sIdx !== undefined ? labels[sIdx] : 'Bỏ trống'}\n`;
-                    if (q.correct !== undefined) userPrompt += `Đáp án đúng: ${labels[parseInt(q.correct, 10)] || q.correct}\n`;
+                    const hasPick = (sIdx !== undefined && sIdx !== null && sIdx !== '');
+                    const sTxt = hasPick && cleanOpts[parseInt(sIdx, 10)] ? ` (${cleanOpts[parseInt(sIdx, 10)]})` : '';
+                    userPrompt += `HỌC SINH CHỌN: ${hasPick ? (labels[parseInt(sIdx, 10)] + sTxt) : 'Bỏ trống'}\n`;
+                    if (q.correct !== undefined) {
+                        const cIdx = parseInt(q.correct, 10);
+                        const cTxt = cleanOpts[cIdx] ? ` (${cleanOpts[cIdx]})` : '';
+                        userPrompt += `ĐÁP ÁN ĐÚNG TRONG ĐỀ: ${labels[cIdx] || q.correct}${cTxt}\n`;
+                    }
                 } else if (q.type === 'short') {
-                    userPrompt += `Học sinh nhập: ${this.answers[q.id] || 'Bỏ trống'}\nĐáp án chuẩn: ${Array.isArray(q.correct) ? q.correct.join(' hoặc ') : (q.correct || '')}\n`;
+                    userPrompt += `HỌC SINH NHẬP: ${this.answers[q.id] || 'Bỏ trống'}\nĐÁP ÁN CHUẨN: ${Array.isArray(q.correct) ? q.correct.join(' hoặc ') : (q.correct || '')}\n`;
                 } else if (q.type === 'tf') {
-                    userPrompt += `CÁC MỆNH ĐỀ:\n` + (q.statements || []).map((st, i) => {
+                    userPrompt += `CÁC MỆNH ĐỀ ĐÚNG/SAI:\n` + (q.statements || []).map((st, i) => {
                         const pre = String.fromCharCode(97 + i);
                         const val = this.answers[q.id] ? this.answers[q.id][i] : null;
                         const cor = q.correct ? q.correct[i] : null;
                         return `${pre}) ${String(st).replace(/<[^>]+>/g, ' ').trim()} | HS chọn: ${val === 'T' ? 'Đúng' : (val === 'F' ? 'Sai' : 'Trống')} | Chuẩn: ${cor === 'T' ? 'Đúng' : 'Sai'}`;
                     }).join('\n') + `\n`;
                 } else if (q.type === 'essay') {
-                    userPrompt += `Bài làm tự luận của học sinh:\n${this.answers[q.id] || '(Chưa làm)'}\n`;
+                    userPrompt += `BÀI LÀM TỰ LUẬN CỦA HỌC SINH:\n${this.answers[q.id] || '(Chưa làm)'}\n`;
                 }
                 if (q.explain) userPrompt += `\nGợi ý / Barem gốc: ${String(q.explain).replace(/<[^>]+>/g, ' ').trim()}\n`;
 
                 const sysPrompt =
-                    "Bạn là Gia sư AI tận tâm chuẩn GDPT 2018 Việt Nam.\n" +
-                    "Nhiệm vụ: Giải thích ngắn gọn, dễ hiểu trực tiếp ngay trong thẻ bài thi theo đúng 3 mục:\n" +
-                    "1. **Phân tích & Lời giải từng bước:** Giải rõ ràng, công thức Toán/Lý/Hóa bọc trong $...$.\n" +
-                    "2. **Nhận xét bài làm của em:** Chỉ rõ vì sao em đúng hoặc sai ở bước nào.\n" +
-                    "3. **Mẹo ghi nhớ nhanh:** 1 câu chốt kiến thức cốt lõi để lần sau không nhầm.\n" +
-                    "Không viết lời chào dài dòng.";
+                    "Bạn là Gia sư AI chuyên sâu chuẩn chương trình GDPT 2018 (SGK Kết nối tri thức với cuộc sống).\n" +
+                    "QUY TẮC TUYỆT ĐỐI:\n" +
+                    "- Chỉ dùng kiến thức và phương pháp ĐÚNG KHỐI LỚP của học sinh, KHÔNG dùng công cụ vượt cấp.\n" +
+                    "- Tự kiểm chứng phép tính/ngữ pháp độc lập trước khi trả lời. Nếu đáp án gốc trong đề có dấu hiệu sai rõ ràng, lịch sự lưu ý ở cuối.\n" +
+                    "- Công thức Toán/Lý/Hóa bọc chuẩn trong $...$. Không viết lời chào hay câu mở đầu thừa.\n\n" +
+                    "Trình bày súc tích, sắc bén theo đúng 4 mục sau:\n" +
+                    "1. **🩺 Chẩn đoán bài làm của em:** Nếu em làm sai hoặc bỏ trống, chỉ đích danh *vì sao phương án em chọn lại là bẫy* (nhầm dấu, quên điều kiện, nhầm cấu trúc ngữ pháp, đọc sót từ khóa...). Nếu em làm đúng, xác nhận ngắn gọn điểm làm tốt.\n" +
+                    "2. **⚡ Lời giải bản chất (Từng bước):** Giải ngắn gọn, mạch lạc từng bước để hiểu gốc vấn đề.\n" +
+                    "3. **🛡️ Quy tắc né bẫy 5 giây:** 1 mẹo nhận diện nhanh hoặc dấu hiệu loại trừ đáp án nhiễu khi vào phòng thi.\n" +
+                    "4. **🔍 Câu hỏi chốt tư duy:** Đặt đúng 1 câu hỏi phản tư ngắn (1 dòng, không giải sẵn) để em tự kiểm tra xem đã hiểu thật chưa.";
 
                 try {
-                    const aiText = await ArenaSimilarDrill.callAI(userPrompt, sysPrompt);
+                    const aiText = await ArenaSimilarDrill.callAI(userPrompt, sysPrompt, 0.25);
                     const formattedHtml = ArenaSimilarDrill.formatText(ArenaSimilarDrill.escapeHTML(aiText)).replace(/\n/g, '<br>');
                     const safeQId = String(qId).replace(/'/g, "\\'");
                     box.innerHTML =
                         `<div class="p-4 rounded-xl bg-indigo-50/80 border-2 border-indigo-200 text-xs sm:text-sm text-slate-800 leading-relaxed shadow-sm">` +
                             `<div class="flex items-center justify-between border-b border-indigo-200 pb-2 mb-2.5">` +
-                                `<span class="text-[11px] font-black uppercase tracking-wider text-indigo-700">✨ Gia sư AI giải thích tại chỗ</span>` +
+                                `<span class="text-[11px] font-black uppercase tracking-wider text-indigo-700">✨ Gia sư AI chẩn đoán & giải thích tại chỗ</span>` +
                                 `<button type="button" onclick="document.getElementById('ai-explain-box-${safeQId}').classList.add('hidden')" class="text-[10px] font-bold text-slate-400 hover:text-rose-600 px-2 py-0.5 rounded bg-white border border-slate-200">Ẩn ✕</button>` +
                             `</div>` +
                             `<div class="break-words">${formattedHtml}</div>` +
@@ -4305,11 +4339,12 @@ var ArenaSimilarDrill = {
     GAS_URL: "https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec",
     cache: {},
 
-    callAI: async function(prompt, systemInstruction) {
+    callAI: async function(prompt, systemInstruction, temp) {
+        var safeTemp = (typeof temp === "number" && !isNaN(temp)) ? temp : 0.45;
         var payload = JSON.stringify({
             prompt: prompt,
             systemInstruction: systemInstruction,
-            temperature: 0.6
+            temperature: safeTemp
         });
 
         // 1. Thử Cloudflare Worker trước
@@ -4379,10 +4414,31 @@ var ArenaSimilarDrill = {
         if (!q) return;
         var fullQ = String(q.q || "");
         if (q.passage) fullQ = "Ngữ cảnh: " + String(q.passage) + "\n\nCâu hỏi: " + fullQ;
-        this.generate(qId, fullQ, q.explain || "");
+
+        var meta = {
+            subject: (ArenaEngine.roomData && ArenaEngine.roomData.subject) ? ArenaEngine.roomData.subject : "",
+            grade: (ArenaEngine.roomData && ArenaEngine.roomData.grade) ? ArenaEngine.roomData.grade : "",
+            studentWrong: "",
+            correctAns: ""
+        };
+        var labels = ["A", "B", "C", "D", "E", "F"];
+        var rawAns = ArenaEngine.answers ? ArenaEngine.answers[q.id] : undefined;
+        if (q.type === "single" && Array.isArray(q.a)) {
+            if (rawAns !== undefined && rawAns !== null && q.a[parseInt(rawAns, 10)]) {
+                meta.studentWrong = labels[parseInt(rawAns, 10)] + ". " + String(q.a[parseInt(rawAns, 10)]).replace(/<[^>]+>/g, " ").trim();
+            }
+            if (q.correct !== undefined && q.a[parseInt(q.correct, 10)]) {
+                meta.correctAns = labels[parseInt(q.correct, 10)] + ". " + String(q.a[parseInt(q.correct, 10)]).replace(/<[^>]+>/g, " ").trim();
+            }
+        } else if (q.type === "short") {
+            meta.studentWrong = rawAns ? String(rawAns) : "Bỏ trống";
+            meta.correctAns = Array.isArray(q.correct) ? q.correct.join(" | ") : String(q.correct || "");
+        }
+
+        this.generate(qId, fullQ, q.explain || "", meta);
     },
 
-    generate: async function(qId, rawQuestion, rawExplain) {
+    generate: async function(qId, rawQuestion, rawExplain, meta) {
         var boxId = "similar-drill-box-" + qId;
         var box = document.getElementById(boxId);
         if (!box) return;
@@ -4390,33 +4446,45 @@ var ArenaSimilarDrill = {
         box.classList.remove("hidden");
         box.innerHTML =
             '<div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-bold flex items-center">' +
-                '<span class="mr-2 animate-spin inline-block">⏳</span> Gemini AI đang tạo 1 câu hỏi tương tự (đổi số liệu/ngữ cảnh) cho em luyện ngay...' +
+                '<span class="mr-2 animate-spin inline-block">⏳</span> Gemini AI đang thiết kế câu luyện tương tự (tự kiểm chứng đáp án & giữ đúng bẫy em vừa mắc)...' +
             '</div>';
 
         var cleanQ = String(rawQuestion || "").replace(/<[^>]+>/g, " ").trim();
         var cleanExp = String(rawExplain || "").replace(/<[^>]+>/g, " ").trim();
+        var mInfo = meta || {};
 
         var sysPrompt =
-            "Bạn là Giáo viên giỏi chuyên ra đề ôn luyện chuẩn GDPT 2018 Việt Nam.\n" +
-            "Nhiệm vụ: Dựa vào câu hỏi gốc mà học sinh vừa làm sai, hãy tạo ra ĐÚNG 1 câu hỏi trắc nghiệm 4 lựa chọn (A, B, C, D) CÙNG DẠNG, CÙNG MỨC ĐỘ nhưng ĐỔI SỐ LIỆU hoặc ĐỔI NGỮ CẢNH để học sinh luyện lại ngay.\n" +
-            "QUY TẮC BẮT BUỘC:\n" +
-            "1. Nếu có công thức Toán/Lý/Hóa, bọc gọn trong dấu $...$ (ví dụ: $x^2 - 4y^2$).\n" +
-            "2. Đảm bảo chỉ có DUY NHẤT 1 đáp án đúng hoàn toàn chính xác.\n" +
-            "3. BẮT BUỘC trả về đúng định dạng thẻ sau (không thêm lời chào thừa):\n" +
+            "Bạn là Chuyên gia ra đề khảo thí chuẩn GDPT 2018 (SGK Kết nối tri thức với cuộc sống).\n" +
+            "Nhiệm vụ: Tạo ĐÚNG 1 câu hỏi trắc nghiệm 4 lựa chọn (A, B, C, D) CÙNG DẠNG, CÙNG KHỐI LỚP, CÙNG MỨC ĐỘ nhưng ĐỔI SỐ LIỆU hoặc NGỮ CẢNH để kiểm tra xem học sinh đã thực sự vượt qua lỗi sai cũ hay chưa.\n\n" +
+            "QUY TRÌNH BẮT BUỘC 2 GIAI ĐOẠN:\n" +
+            "Giai đoạn 1 — Tự giải nháp & kiểm chứng bên trong thẻ [NHAP]...[/NHAP] (hệ thống sẽ ẩn phần này):\n" +
+            "- Xác định kiến thức cốt lõi & cái bẫy học sinh vừa mắc.\n" +
+            "- Tự tạo số liệu/ngữ cảnh mới và GIẢI TỪNG BƯỚC để tìm kết quả chính xác 100%.\n" +
+            "- Thiết kế 3 phương án nhiễu hợp lý (trong đó ÍT NHẤT 1 phương án mô phỏng đúng lỗi sai học sinh vừa mắc ở câu gốc). Kiểm tra chắc chắn 4 phương án A, B, C, D KHÁC NHAU hoàn toàn và chỉ có DUY NHẤT 1 đáp án đúng.\n\n" +
+            "Giai đoạn 2 — Xuất câu hỏi sạch bên trong thẻ [CAUHOI]...[/CAUHOI]:\n" +
+            "- Công thức Toán/Lý/Hóa bọc trong $...$.\n" +
+            "- BẮT BUỘC giữ đúng thứ tự nhãn sau:\n" +
+            "[NHAP]\n(Nháp tự giải & kiểm chứng của bạn)\n[/NHAP]\n" +
             "[CAUHOI]\n" +
             "Q: Nội dung câu hỏi mới\n" +
-            "A: Nội dung đáp án A\n" +
-            "B: Nội dung đáp án B\n" +
-            "C: Nội dung đáp án C\n" +
-            "D: Nội dung đáp án D\n" +
+            "A: Nội dung phương án A (không lặp lại chữ A.)\n" +
+            "B: Nội dung phương án B (không lặp lại chữ B.)\n" +
+            "C: Nội dung phương án C (không lặp lại chữ C.)\n" +
+            "D: Nội dung phương án D (không lặp lại chữ D.)\n" +
             "ANS: A hoặc B hoặc C hoặc D\n" +
-            "EXPLAIN: Lời giải ngắn gọn, dễ hiểu (2-3 dòng).\n" +
+            "EXPLAIN: Lời giải súc tích (2-3 dòng) + 1 câu nhắc lại bẫy cần tránh.\n" +
             "[/CAUHOI]";
 
-        var userPrompt = "Câu hỏi gốc học sinh vừa làm sai:\n" + cleanQ + (cleanExp ? ("\n\nLời giải câu gốc:\n" + cleanExp) : "");
+        var contextLine = (mInfo.subject || mInfo.grade)
+            ? ("Môn: " + (mInfo.subject || "Phổ thông") + (mInfo.grade ? (" — Khối " + mInfo.grade) : "") + "\n")
+            : "";
+        var mistakeLine = mInfo.studentWrong
+            ? ("\nPhương án học sinh vừa làm sai ở câu gốc: " + mInfo.studentWrong + (mInfo.correctAns ? (" (Đáp án đúng là: " + mInfo.correctAns + ")") : ""))
+            : "";
+        var userPrompt = contextLine + "Câu hỏi gốc học sinh vừa làm sai:\n" + cleanQ + mistakeLine + (cleanExp ? ("\n\nLời giải câu gốc:\n" + cleanExp) : "");
 
         try {
-            var aiRaw = await this.callAI(userPrompt, sysPrompt);
+            var aiRaw = await this.callAI(userPrompt, sysPrompt, 0.5);
             var parsed = this.parseAIBlock(aiRaw);
             if (!parsed) {
                 throw new Error("AI trả về chưa đúng định dạng câu hỏi, em bấm thử lại nhé!");
@@ -4425,6 +4493,7 @@ var ArenaSimilarDrill = {
                 data: parsed,
                 rawQuestion: rawQuestion,
                 rawExplain: rawExplain,
+                meta: mInfo,
                 answered: false
             };
             this.renderBox(qId);
@@ -4435,13 +4504,13 @@ var ArenaSimilarDrill = {
                     '<span>⚠️ ' + this.escapeHTML(err.message || "Không thể kết nối AI") + '</span>' +
                     '<button type="button" onclick="ArenaSimilarDrill.retry(\'' + safeId + '\')" class="mt-2 sm:mt-0 px-3 py-1 bg-rose-600 text-white rounded-lg text-[11px] font-black">Thử lại</button>' +
                 '</div>';
-            this.cache[String(qId)] = { rawQuestion: rawQuestion, rawExplain: rawExplain };
+            this.cache[String(qId)] = { rawQuestion: rawQuestion, rawExplain: rawExplain, meta: mInfo };
         }
     },
 
     retry: function(qId) {
         var st = this.cache[String(qId)];
-        if (st) this.generate(qId, st.rawQuestion, st.rawExplain);
+        if (st) this.generate(qId, st.rawQuestion, st.rawExplain, st.meta);
     },
 
     renderBox: function(qId) {
