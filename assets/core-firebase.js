@@ -1,5 +1,5 @@
 // ============================================================================
-// EDUMASTER 2026 - LÕI FIREBASE, PRESENCE, BROADCAST & AI FEEDBACK VIEWER (iOS 12 SAFE)
+// EDUMASTER 2026 - LÕI FIREBASE, PRESENCE, BROADCAST & AI FEEDBACK VIEWER (V3.1 - iOS 12 SAFE)
 // ============================================================================
 
 // 1. Polyfill ResizeObserver cho Chart.js 3.x trên Safari iOS 12
@@ -59,8 +59,31 @@ window.EduCore = {
         });
     },
 
+    // Định dạng chữ đậm/nghiêng Markdown nhưng bảo vệ tuyệt đối công thức LaTeX ($...$, $$...$$)
+    formatRichText: function(str) {
+        if (window.EduAI && typeof window.EduAI.formatText === 'function') {
+            return window.EduAI.formatText(str);
+        }
+        var escaped = this.escapeHTML(str);
+        var mathTokens = [];
+        var protectedStr = escaped.replace(/(\$\$[\s\S]*?\$\$|\$[^\n$]+?\$)/g, function(match) {
+            mathTokens.push(match);
+            return "@@EC_MATH_" + (mathTokens.length - 1) + "@@";
+        });
+        var formatted = protectedStr
+            .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+            .replace(/(^|[^\*])\*([^\s\*][^\*\n]{0,160}?)\*(?!\*)/g, "$1<em>$2</em>");
+        return formatted.replace(/@@EC_MATH_(\d+)@@/g, function(_, idx) {
+            return mathTokens[Number(idx)] || "";
+        });
+    },
+
     safeKey: function(str) {
         return String(str || '').trim().toLowerCase().replace(/\s+/g, '').replace(/[.#$\[\]\/]/g, '_');
+    },
+
+    safeRoomKey: function(roomId) {
+        return String(roomId || '').replace(/[.#$\[\]\/]/g, '_');
     },
 
     getUser: function() {
@@ -264,7 +287,10 @@ window.EduCore = {
                 }
             });
             if (changed) {
-                try { localStorage.setItem(notifiedKey, JSON.stringify(seen)); } catch (e) {}
+                try {
+                    if (seen.length > 80) seen = seen.slice(-80);
+                    localStorage.setItem(notifiedKey, JSON.stringify(seen));
+                } catch (e) {}
             }
         });
     },
@@ -273,6 +299,9 @@ window.EduCore = {
     renderMathInBox: function(containerEl) {
         if (!containerEl) return;
         if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+            if (typeof window.MathJax.typesetClear === 'function') {
+                try { window.MathJax.typesetClear([containerEl]); } catch (e) {}
+            }
             window.MathJax.typesetPromise([containerEl]).catch(function() {});
         } else if (typeof window.renderMathInElement === 'function') {
             try {
@@ -287,6 +316,25 @@ window.EduCore = {
                 });
             } catch (e) {}
         }
+    },
+
+    // Phóng to ảnh viết tay nội tuyến (Không dùng window.open data: URL bị chặn trên Chrome/Android & iOS 12 PWA)
+    zoomImage: function(src) {
+        if (!src) return;
+        var z = document.getElementById('educore-img-zoom');
+        if (!z) {
+            z = document.createElement('div');
+            z.id = 'educore-img-zoom';
+            z.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(2,6,23,0.92);z-index:10005;display:none;align-items:center;justify-content:center;padding:14px;cursor:pointer;';
+            z.onclick = function() { z.style.display = 'none'; };
+            z.innerHTML =
+                '<button type="button" style="position:fixed;top:16px;right:16px;width:38px;height:38px;border-radius:999px;background:#ffffff;color:#0f172a;border:none;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,0.4);">✕</button>' +
+                '<img id="educore-img-zoom-target" src="" onclick="event.stopPropagation()" style="display:block;max-width:96%;max-height:90vh;width:auto;height:auto;border-radius:12px;background:#ffffff;padding:6px;box-shadow:0 20px 45px rgba(0,0,0,0.5);">';
+            document.body.appendChild(z);
+        }
+        var target = document.getElementById('educore-img-zoom-target');
+        if (target) target.src = src;
+        z.style.display = 'flex';
     },
 
     injectFeedbackStyles: function() {
@@ -304,7 +352,7 @@ window.EduCore = {
             '.ec-fb-qbox { background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 6px rgba(15,23,42,0.04); }' +
             '.ec-fb-transcript { background:#faf5ff;border:1px solid #d8b4fe;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:12px;color:#3b0764;white-space:pre-wrap;line-height:1.55; }' +
             '.ec-fb-analysis { background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:12px;color:#1e293b;white-space:pre-wrap;line-height:1.55; }' +
-            '.ec-fb-teacher { background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:12px;color:#064e3b;font-weight:600;line-height:1.5; }' +
+            '.ec-fb-teacher { background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:10px 12px;margin-top:8px;font-size:12px;color:#064e3b;font-weight:600;white-space:pre-wrap;line-height:1.5; }' +
             '.ec-fb-foot { background:#ffffff;padding:12px 20px;border-top:1px solid #e2e8f0;display:flex;justify-content:flex-end;flex-shrink:0; }';
         document.head.appendChild(st);
     },
@@ -314,7 +362,7 @@ window.EduCore = {
         if (ov) ov.style.display = 'none';
     },
 
-    // Tải đầy đủ bài chấm (gộp cả ảnh viết tay từ arena_submissions và aiReviews từ history) rồi mở Modal
+    // Tải đầy đủ bài chấm (kiểm tra khóa ẩn ĐA, gộp ảnh từ arena_submissions & lời phê từ history)
     openFeedbackById: function(subId, fallbackSub) {
         var self = this;
         var db = this.getDB();
@@ -328,7 +376,6 @@ window.EduCore = {
             return;
         }
 
-        // Tìm trong arena_submissions/{subId} và users/{uid}/history để lấy đủ cả ảnh viết tay lẫn lời phê
         var pDirect = db.ref('arena_submissions/' + subId).once('value').then(function(s) { return s.val(); }).catch(function() { return null; });
         var pHist = (user && user.uid)
             ? db.ref('users/' + user.uid + '/history').once('value').then(function(s) {
@@ -345,7 +392,6 @@ window.EduCore = {
             var directSub = results[0];
             var histSub = results[1];
             var merged = Object.assign({}, baseSub || {}, directSub || {}, histSub || {});
-            // Đảm bảo giữ được answers (chứa __img_) từ directSub và aiReviews mới nhất
             if (directSub && directSub.answers) {
                 merged.answers = Object.assign({}, directSub.answers, merged.answers || {});
             }
@@ -353,7 +399,6 @@ window.EduCore = {
                 merged.aiReviews = directSub.aiReviews;
             }
             if (!merged.id) {
-                // Dự phòng tìm trong localStorage nếu mất mạng
                 try {
                     var loc = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
                     for (var j = 0; j < loc.length; j++) {
@@ -365,7 +410,23 @@ window.EduCore = {
                 self.showToast('Chưa tìm thấy dữ liệu chi tiết của bài thi này.', 'info');
                 return;
             }
-            self.openFeedbackModal(merged);
+
+            // Kiểm tra cấu hình ẩn đáp án của phòng thi trước khi hiển thị lời phê chi tiết
+            if (merged.roomId) {
+                var rKey = self.safeRoomKey(merged.roomId);
+                db.ref('room_settings/' + rKey + '/hideAnswers').once('value').then(function(cfgSnap) {
+                    if (cfgSnap.val() === true) {
+                        var scTxt = (merged.finalScore !== undefined && merged.finalScore !== null) ? (merged.finalScore + '/10') : 'Đã ghi nhận';
+                        self.showToast('🙈 Giáo viên đang tạm ẩn chi tiết đáp án phòng thi này (Điểm tổng kết: ' + scTxt + '). Vui lòng xem sau khi kết thúc ca thi!', 'info');
+                    } else {
+                        self.openFeedbackModal(merged);
+                    }
+                }).catch(function() {
+                    self.openFeedbackModal(merged);
+                });
+            } else {
+                self.openFeedbackModal(merged);
+            }
         });
     },
 
@@ -438,22 +499,22 @@ window.EduCore = {
                 }
                 if (stdImg) {
                     workHtml +=
-                        '<div style="margin-top:10px;padding:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;text-align:center;">' +
-                            '<div style="font-size:10px;font-weight:800;color:#047857;text-transform:uppercase;margin-bottom:6px;text-align:left;">📷 Ảnh bài viết tay em đã nộp (Bấm vào ảnh để phóng to):</div>' +
-                            '<img src="' + stdImg + '" onclick="window.open(this.src, \'_blank\')" style="max-height:240px;max-width:100%;border-radius:8px;cursor:pointer;object-fit:contain;border:1px solid #e2e8f0;" alt="Bài làm viết tay">' +
+                        '<div style="margin-top:10px;padding:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;text-align:center;display:block;">' +
+                            '<div style="font-size:10px;font-weight:800;color:#047857;text-transform:uppercase;margin-bottom:6px;text-align:left;">📷 Ảnh bài viết tay em đã nộp (Chạm vào ảnh để phóng to):</div>' +
+                            '<img src="' + stdImg + '" loading="lazy" decoding="async" onclick="EduCore.zoomImage(this.src)" style="display:block;margin:0 auto;max-height:240px;max-width:100%;width:auto;height:auto;border-radius:8px;cursor:pointer;border:1px solid #e2e8f0;" alt="Bài làm viết tay">' +
                         '</div>';
                 }
 
                 var trHtml = r.transcript
-                    ? '<div class="ec-fb-transcript"><div style="font-size:10px;font-weight:900;text-transform:uppercase;color:#7e22ce;margin-bottom:4px;">👁️ Bản hệ thống đọc từ bài viết tay của em:</div>' + self.escapeHTML(r.transcript) + '</div>'
+                    ? '<div class="ec-fb-transcript"><div style="font-size:10px;font-weight:900;text-transform:uppercase;color:#7e22ce;margin-bottom:4px;">👁️ Bản hệ thống đọc từ bài viết tay của em:</div>' + self.formatRichText(r.transcript) + '</div>'
                     : '';
 
                 var anHtml = r.analysis
-                    ? '<div class="ec-fb-analysis"><div style="font-size:10px;font-weight:900;text-transform:uppercase;color:#475569;margin-bottom:4px;">🔍 Phân tích chi tiết từng ý so với Barem:</div>' + self.escapeHTML(r.analysis) + '</div>'
+                    ? '<div class="ec-fb-analysis"><div style="font-size:10px;font-weight:900;text-transform:uppercase;color:#475569;margin-bottom:4px;">🔍 Phân tích chi tiết từng ý so với Barem:</div>' + self.formatRichText(r.analysis) + '</div>'
                     : '';
 
                 var fbHtml = r.feedback
-                    ? '<div class="ec-fb-teacher"><span style="font-size:10px;font-weight:900;text-transform:uppercase;color:#047857;display:block;margin-bottom:2px;">💬 Lời phê & Dặn dò của Giáo viên:</span>"' + self.escapeHTML(r.feedback) + '"</div>'
+                    ? '<div class="ec-fb-teacher"><span style="font-size:10px;font-weight:900;text-transform:uppercase;color:#047857;display:block;margin-bottom:2px;">💬 Lời phê & Dặn dò của Giáo viên:</span>' + self.formatRichText(r.feedback) + '</div>'
                     : '';
 
                 return (
@@ -462,7 +523,7 @@ window.EduCore = {
                             '<span style="background:#0f172a;color:#ffffff;font-size:11px;font-weight:900;padding:3px 10px;border-radius:8px;text-transform:uppercase;">Câu ' + (r.qNum || '?') + (isShort ? ' • Trả lời ngắn' : ' • Tự luận') + '</span>' +
                             (scoreLabel ? '<span style="background:' + badgeBg + ';color:' + badgeCol + ';font-size:12px;font-weight:900;padding:4px 11px;border-radius:9px;">' + self.escapeHTML(scoreLabel) + '</span>' : '') +
                         '</div>' +
-                        (qTitle ? '<div style="font-size:13px;font-weight:700;color:#0f172a;line-height:1.5;">' + self.escapeHTML(qTitle) + '</div>' : '') +
+                        (qTitle ? '<div style="font-size:13px;font-weight:700;color:#0f172a;line-height:1.5;">' + self.formatRichText(qTitle) + '</div>' : '') +
                         workHtml +
                         trHtml +
                         anHtml +
@@ -503,6 +564,8 @@ window.EduCore = {
             '</div>';
 
         ov.style.display = 'flex';
-        this.renderMathInBox(document.getElementById('educore-fb-math-body'));
+        setTimeout(function() {
+            self.renderMathInBox(document.getElementById('educore-fb-math-body'));
+        }, 60);
     }
 };
