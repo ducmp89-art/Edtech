@@ -276,7 +276,8 @@
                 </div>
                 
                 <div id="lab-warning" class="hidden mb-4 p-3.5 rounded-xl text-[11px] md:text-xs font-bold flex items-center space-x-3 shrink-0"></div>
-
+                <!-- HỘP LỊCH CA THI & ĐẾM NGƯỢC NHẮC HẸN THEO LỚP -->
+              <div id="lobby-schedule-box" class="hidden mb-3 p-3 rounded-2xl bg-blue-500/20 border border-blue-400/50 text-white shrink-0"></div>
                 <!-- HỘP NHIỆM VỤ PHỤ ĐẠO GIÁO VIÊN GIAO TỪ ADMIN / HEATMAP / HỒ SƠ 360 -->
                 <div id="lobby-remedial-box" class="hidden mb-3 p-3 rounded-2xl bg-amber-500/20 border border-amber-400/50 text-white shrink-0"></div>
 
@@ -1316,14 +1317,35 @@
             },
 
             getRoomSetting(roomId) {
-                const safeKey = this.safeRoomKey(roomId);
-                const raw = (this.roomSettingsMap && this.roomSettingsMap[safeKey]) ? this.roomSettingsMap[safeKey] : {};
-                return {
-                    isLocked: Boolean(raw.isLocked),
-                    maxAttempts: Number(raw.maxAttempts) === 1 ? 1 : 0,
-                    hideAnswers: Boolean(raw.hideAnswers)
-                };
-            },
+              const safeKey = this.safeRoomKey(roomId);
+              const raw = (this.roomSettingsMap && this.roomSettingsMap[safeKey]) ? this.roomSettingsMap[safeKey] : {};
+              return {
+                  isLocked: Boolean(raw.isLocked),
+                  maxAttempts: Number(raw.maxAttempts) === 1 ? 1 : 0,
+                  hideAnswers: Boolean(raw.hideAnswers),
+                  schedules: raw.schedules || {}
+              };
+          },
+
+          getStudentSchedule(roomId) {
+              const cfg = this.getRoomSetting(roomId);
+              const schedules = cfg.schedules || {};
+              const keys = Object.keys(schedules);
+              if (keys.length === 0) return { state: 'none', schedule: null };
+
+              const myCls = String((this.student && this.student.class) || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+              const gradeMatch = myCls.match(/^(\d{1,2})/);
+              const myGrade = gradeMatch ? gradeMatch[1] : '';
+              const matched = (myCls && schedules[myCls])
+                  ? schedules[myCls]
+                  : ((myGrade && schedules[myGrade]) ? schedules[myGrade] : (schedules['ALL'] || null));
+              if (!matched || !matched.startAt || !matched.endAt) return { state: 'none', schedule: null };
+
+              const now = Date.now();
+              if (now < Number(matched.startAt)) return { state: 'upcoming', schedule: matched };
+              if (now > Number(matched.endAt)) return { state: 'ended', schedule: matched };
+              return { state: 'open', schedule: matched };
+          },
 
             cloudAttemptsMap: {},
 
@@ -2150,6 +2172,7 @@
             
             renderPublicRooms(rooms) {
                 const container = document.getElementById('public-rooms-container');
+                if (typeof ArenaScheduleUI !== 'undefined') ArenaScheduleUI.renderBanner();
                 if (rooms.length === 0) { container.innerHTML = `<div class="text-center py-12 bg-white/5 border border-white/10 rounded-2xl text-white/40 text-xs font-bold">Không tìm thấy đề thi nào khớp bộ lọc hiện tại.</div>`; return; }
                 const allSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
                 const myHistory = allSubs.filter(s => this.isMySubmission(s));
@@ -2207,11 +2230,26 @@
                     if (cfg.maxAttempts === 1) badgesHTML += `<span class="text-[9px] bg-amber-500/30 text-amber-200 px-1.5 py-0.5 rounded font-black border border-amber-400/50 uppercase">1️⃣ 1 Lượt</span>`;
                     if (cfg.hideAnswers) badgesHTML += `<span class="text-[9px] bg-indigo-500/30 text-indigo-200 px-1.5 py-0.5 rounded font-black border border-indigo-400/40 uppercase">🙈 Ẩn ĐA</span>`;
 
-                    let actionHTML = '';
-                    if (draftRemainMin > 0 && !cfg.isLocked) {
-                        actionHTML = `<button type="button" onclick="ArenaEngine.joinRoom('${r.roomId}', false)" class="w-full md:w-auto bg-amber-400 hover:bg-amber-300 text-slate-900 px-3 h-8 md:px-4 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase transition active:scale-95 shadow-lg animate-pulse">⏳ Tiếp tục (${draftRemainMin}p)</button>`;
-                    } else if (cfg.isLocked && !hasDone) {
-                        actionHTML = `<button type="button" disabled class="w-full md:w-auto bg-slate-700/80 text-slate-400 border border-slate-600 px-3 h-8 md:px-4 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase cursor-not-allowed">🔒 Đang khóa</button>`;
+                    const schInfo = this.getStudentSchedule(r.roomId);
+                  if (schInfo.state === 'upcoming' && schInfo.schedule) {
+                      const sd = new Date(Number(schInfo.schedule.startAt));
+                      const pad2 = function(n) { return n < 10 ? ('0' + n) : String(n); };
+                      badgesHTML += `<span class="text-[9px] bg-blue-500/30 text-blue-200 px-1.5 py-0.5 rounded font-black border border-blue-400/50 uppercase">📅 Mở ${pad2(sd.getHours())}:${pad2(sd.getMinutes())} (${pad2(sd.getDate())}/${pad2(sd.getMonth() + 1)})</span>`;
+                  } else if (schInfo.state === 'open') {
+                      badgesHTML += `<span class="text-[9px] bg-emerald-500 text-white px-1.5 py-0.5 rounded font-black uppercase animate-pulse">⚡ Đang mở ca</span>`;
+                  } else if (schInfo.state === 'ended') {
+                      badgesHTML += `<span class="text-[9px] bg-slate-600 text-slate-200 px-1.5 py-0.5 rounded font-black uppercase">🔒 Đã đóng ca</span>`;
+                  }
+
+                  let actionHTML = '';
+                  if (schInfo.state === 'upcoming' && !hasDone) {
+                      actionHTML = `<button type="button" onclick="ArenaScheduleUI.downloadICS('${r.roomId}')" class="w-full md:w-auto bg-blue-500 hover:bg-blue-400 text-white px-3 h-8 md:px-3.5 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase transition shadow-md">🔔 Lưu lịch</button>`;
+                  } else if (schInfo.state === 'ended' && !hasDone) {
+                      actionHTML = `<button type="button" disabled class="w-full md:w-auto bg-slate-700/80 text-slate-400 border border-slate-600 px-3 h-8 md:px-4 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase cursor-not-allowed">🔒 Hết giờ ca</button>`;
+                  } else if (draftRemainMin > 0 && !cfg.isLocked) {
+                      actionHTML = `<button type="button" onclick="ArenaEngine.joinRoom('${r.roomId}', false)" class="w-full md:w-auto bg-amber-400 hover:bg-amber-300 text-slate-900 px-3 h-8 md:px-4 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase transition active:scale-95 shadow-lg animate-pulse">⏳ Tiếp tục (${draftRemainMin}p)</button>`;
+                  } else if (cfg.isLocked && !hasDone) {
+                      actionHTML = `<button type="button" disabled class="w-full md:w-auto bg-slate-700/80 text-slate-400 border border-slate-600 px-3 h-8 md:px-4 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase cursor-not-allowed">🔒 Đang khóa</button>`;
                     } else if (hasDone) {
                         const viewBtn = cfg.hideAnswers
                             ? `<button type="button" onclick="Utils.toast('🙈 Giáo viên đang tạm ẩn đáp án phòng thi này!', 'info')" class="flex-1 md:flex-none w-auto h-8 md:px-3 flex items-center justify-center bg-slate-700 text-slate-300 border border-slate-600 rounded-lg text-[10px] font-black uppercase cursor-not-allowed">🙈 Đã nộp</button>`
@@ -2324,14 +2362,24 @@
             WORKER_V3_URL: "https://snote-ai.ducmp89.workers.dev",
 
             async joinRoom(roomId, isRetry) {
-                if (this._isJoiningRoom) return;
-                const room = this.database.find(r => r.roomId === roomId);
-                if (!room) return Utils.toast("Mã phòng không tồn tại hoặc đã bị khóa!", "error");
+              if (this._isJoiningRoom) return;
+              const normCode = String(roomId || "").trim().toUpperCase();
+              const room = this.database.find(r => r && String(r.roomId || "").trim().toUpperCase() === normCode);
+              if (!room) return Utils.toast("Mã phòng không tồn tại hoặc đã bị khóa!", "error");
+              roomId = room.roomId;
 
                 const cfg = this.getRoomSetting(roomId);
-                if (cfg.isLocked) {
-                    return Utils.toast("🔒 Phòng thi này đang tạm khóa. Vui lòng chờ Giáo viên mở phòng!", "error");
-                }
+              if (cfg.isLocked) {
+                  return Utils.toast("🔒 Phòng thi này đang tạm khóa. Vui lòng chờ Giáo viên mở phòng!", "error");
+              }
+              const schCheck = this.getStudentSchedule(roomId);
+              if (schCheck.state === 'upcoming' && schCheck.schedule) {
+                  const sd = new Date(Number(schCheck.schedule.startAt));
+                  return Utils.toast("⏳ Chưa tới giờ mở ca của lớp! Mở lúc " + sd.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + " ngày " + sd.toLocaleDateString('vi-VN'), "info");
+              }
+              if (schCheck.state === 'ended') {
+                  return Utils.toast("🔒 Ca thi của lớp bạn đã kết thúc!", "error");
+              }
 
                 const now = Date.now();
                 let restored = false;
@@ -5225,6 +5273,150 @@ var ArenaSimilarDrill = {
         });
     </script>
     <script>
+        // ====================================================================
+      // MODULE LỊCH CA THI & NHẮC HẸN .ICS (TƯƠNG THÍCH 100% IOS 12 + ANDROID)
+      // ====================================================================
+      var ArenaScheduleUI = {
+          _timer: null,
+
+          formatCountdown: function(ms) {
+              var sec = Math.max(0, Math.floor(ms / 1000));
+              var d = Math.floor(sec / 86400);
+              var h = Math.floor((sec % 86400) / 3600);
+              var m = Math.floor((sec % 3600) / 60);
+              var s = sec % 60;
+              var pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
+              if (d > 0) return d + ' ngày ' + pad(h) + ':' + pad(m) + ':' + pad(s);
+              return pad(h) + ':' + pad(m) + ':' + pad(s);
+          },
+
+          renderBanner: function() {
+              var box = document.getElementById('lobby-schedule-box');
+              if (!box || typeof ArenaEngine === 'undefined') return;
+
+              var list = [];
+              (ArenaEngine.database || []).forEach(function(r) {
+                  if (!r || !r.roomId) return;
+                  var info = ArenaEngine.getStudentSchedule(r.roomId);
+                  if (info.state === 'upcoming' || info.state === 'open') {
+                      list.push({ room: r, state: info.state, schedule: info.schedule });
+                  }
+              });
+
+              if (this._timer) { clearInterval(this._timer); this._timer = null; }
+
+              if (list.length === 0) {
+                  box.classList.add('hidden');
+                  box.innerHTML = '';
+                  return;
+              }
+
+              list.sort(function(a, b) { return Number(a.schedule.startAt) - Number(b.schedule.startAt); });
+              var topList = list.slice(0, 2);
+
+              box.innerHTML =
+                  '<div class="flex items-center justify-between mb-1.5">' +
+                      '<span class="text-[10px] font-black uppercase tracking-wider text-blue-200">📅 Lịch Ca Thi Của Lớp ' + Utils.escapeHTML((ArenaEngine.student && ArenaEngine.student.class) || '') + ' (' + list.length + ')</span>' +
+                  '</div>' +
+                  topList.map(function(item) {
+                      var rId = item.room.roomId;
+                      var safeR = String(rId).replace(/'/g, "\\'");
+                      var isOpen = item.state === 'open';
+                      var btnHtml = isOpen
+                          ? '<button type="button" onclick="ArenaEngine.joinRoom(\'' + safeR + '\', false)" class="shrink-0 ml-2 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-white rounded-lg text-[10px] font-black uppercase shadow animate-pulse">⚡ Vào thi ngay</button>'
+                          : '<button type="button" onclick="ArenaScheduleUI.downloadICS(\'' + safeR + '\')" class="shrink-0 ml-2 px-2.5 py-1.5 bg-blue-500 hover:bg-blue-400 text-white rounded-lg text-[10px] font-black uppercase shadow">🔔 Lưu lịch (.ics)</button>';
+
+                      return '<div class="flex items-center justify-between bg-slate-900/50 border border-white/10 rounded-xl px-3 py-2 mt-1.5">' +
+                          '<div class="min-w-0 pr-2">' +
+                              '<p class="text-xs font-black text-white truncate">' + Utils.escapeHTML(item.room.roomName) + '</p>' +
+                              '<p class="text-[10px] font-bold mt-0.5 ' + (isOpen ? 'text-emerald-300' : 'text-amber-300') + '">' +
+                                  (isOpen ? '⚡ Đang mở ca — Còn: ' : '⏳ Mở đề sau: ') +
+                                  '<span class="sch-cd-val font-mono" data-target="' + (isOpen ? item.schedule.endAt : item.schedule.startAt) + '" data-state="' + item.state + '">--:--:--</span>' +
+                              '</p>' +
+                              (item.schedule.note ? '<p class="text-[10px] text-white/70 truncate mt-0.5">💡 ' + Utils.escapeHTML(item.schedule.note) + '</p>' : '') +
+                          '</div>' +
+                          btnHtml +
+                      '</div>';
+                  }).join('');
+              box.classList.remove('hidden');
+
+              var self = this;
+              var tick = function() {
+                  var els = box.querySelectorAll('.sch-cd-val');
+                  var needRefresh = false;
+                  var now = Date.now();
+                  for (var i = 0; i < els.length; i++) {
+                      var targetMs = Number(els[i].getAttribute('data-target')) || 0;
+                      var diff = targetMs - now;
+                      if (diff <= 0) {
+                          needRefresh = true;
+                      } else {
+                          els[i].innerText = self.formatCountdown(diff);
+                      }
+                  }
+                  if (needRefresh) {
+                      clearInterval(self._timer);
+                      self._timer = null;
+                      ArenaEngine.applyFilters();
+                  }
+              };
+              tick();
+              this._timer = setInterval(tick, 1000);
+          },
+
+          downloadICS: function(roomId) {
+              var room = (ArenaEngine.database || []).find(function(r) { return r && r.roomId === roomId; });
+              var info = ArenaEngine.getStudentSchedule(roomId);
+              if (!room || !info || !info.schedule) {
+                  return Utils.toast('Không tìm thấy thông tin lịch ca thi!', 'error');
+              }
+
+              var toICSDate = function(ms) {
+                  var d = new Date(Number(ms));
+                  var pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
+                  return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' +
+                         pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + 'Z';
+              };
+
+              var linkUrl = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+                  ? (window.location.origin + '/arena.html?room=' + encodeURIComponent(roomId))
+                  : ('https://edtech.ducmp89.workers.dev/arena.html?room=' + encodeURIComponent(roomId));
+
+              var desc = 'Ma phong: ' + roomId + '\\nLink vao thi: ' + linkUrl + (info.schedule.note ? ('\\nLuu y: ' + info.schedule.note) : '');
+              var icsLines = [
+                  'BEGIN:VCALENDAR',
+                  'VERSION:2.0',
+                  'PRODID:-//EduMaster 2026//Exam Schedule//VI',
+                  'BEGIN:VEVENT',
+                  'UID:' + roomId + '_' + info.schedule.startAt + '@edumaster2026',
+                  'DTSTAMP:' + toICSDate(Date.now()),
+                  'DTSTART:' + toICSDate(info.schedule.startAt),
+                  'DTEND:' + toICSDate(info.schedule.endAt),
+                  'SUMMARY:[Ca Thi] ' + String(room.roomName || roomId).replace(/[\r\n]+/g, ' '),
+                  'DESCRIPTION:' + desc.replace(/[\r\n]+/g, ' '),
+                  'URL:' + linkUrl,
+                  'BEGIN:VALARM',
+                  'TRIGGER:-PT15M',
+                  'ACTION:DISPLAY',
+                  'DESCRIPTION:Sap den gio thi ' + String(room.roomName || roomId),
+                  'END:VALARM',
+                  'END:VEVENT',
+                  'END:VCALENDAR'
+              ].join('\r\n');
+
+              var blob = new Blob([icsLines], { type: 'text/calendar;charset=utf-8' });
+              var url = URL.createObjectURL(blob);
+              var a = document.createElement('a');
+              a.href = url;
+              a.download = 'LichThi_' + roomId + '.ics';
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+
+              Utils.toast('📅 Đã tải tệp lịch (.ics)! Mở tệp để máy tự báo chuông trước 15 phút.', 'success');
+          }
+      };
         // ====================================================================
         // MODULE ARENA POWER PACK (SĨ SỐ THẬT, PHỤ ĐẠO 1-1, DEEP-LINK, LIGHTBOX)
         // ====================================================================
