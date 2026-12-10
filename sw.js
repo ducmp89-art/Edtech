@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edumaster-cache-v6.8.36';
+const CACHE_NAME = 'edumaster-cache-v6.5';
 
 const ASSETS_TO_CACHE = [
     './',
@@ -62,10 +62,11 @@ self.addEventListener('fetch', function(event) {
     //    firebaseio, workers.dev, script.google.com, jsdelivr, tailwindcss, googleusercontent, githubusercontent)
     if (url.origin !== self.location.origin) return;
 
-    // 3. Loại trừ trang quản trị admin.html và kho đề thi động data_arena/ để luôn lấy dữ liệu mới nhất
+    // 3. Loại trừ trang quản trị admin.html và kho đề thi động data_arena/, data_exam/ để luôn lấy dữ liệu mới nhất
     if (
         url.pathname.indexOf('admin.html') !== -1 ||
-        url.pathname.indexOf('data_arena/') !== -1
+        url.pathname.indexOf('data_arena/') !== -1 ||
+        url.pathname.indexOf('data_exam/') !== -1
     ) {
         return;
     }
