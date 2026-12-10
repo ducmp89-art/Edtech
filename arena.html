@@ -228,6 +228,10 @@
         @media (max-width: 767px) {
             #arena-utility-items:not(.mobile-open) { display: none !important; }
         }
+        /* Hào quang tên VIP đồng bộ từ EduMaster */
+        .aura-gold { color: #fbbf24 !important; text-shadow: 0 0 10px rgba(251, 191, 36, 0.85), 0 0 2px #f59e0b; }
+        .aura-fire { color: #fb7185 !important; text-shadow: 0 0 10px rgba(244, 63, 94, 0.9), 0 0 4px #f97316; }
+        .aura-rainbow { background: linear-gradient(90deg, #f472b6, #a78bfa, #38bdf8, #34d399, #fbbf24); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
     </style>
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col relative text-slate-800" oncontextmenu="return false;">
@@ -242,7 +246,10 @@
                 <div class="glass-panel p-6 rounded-3xl text-center shadow-2xl relative overflow-hidden">
                     <div class="bg-white w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl shadow-lg shadow-blue-500/30" id="lobby-avatar">🎓</div>
                     <h2 class="text-lg font-black text-white" id="display-name">Thí Sinh</h2>
-                    <p class="text-xs text-blue-300 font-bold mb-4" id="display-class">Lớp</p>
+                    <p class="text-xs text-blue-300 font-bold mb-2" id="display-class">Lớp</p>
+                    <div id="lobby-laurel-badge" class="hidden inline-flex items-center space-x-1.5 mb-3 px-3 py-1 rounded-full bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[11px] font-black shadow-sm">
+                        <span>🌿</span><span id="lobby-laurel-count">0 Vòng Nguyệt Quế</span>
+                    </div>
                     
                     <div class="flex flex-wrap items-center justify-center mb-5">
                         <a href="roadmap.html" class="m-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/40 border border-emerald-400/40 text-[11px] text-emerald-200 hover:text-white transition font-bold">🧭 Lộ trình</a>
@@ -313,6 +320,58 @@
                 </div>
                 
                 <div class="flex-1 overflow-y-auto pr-2 space-y-3 custom-scrollbar" id="public-rooms-container"></div>
+            </div>
+        </div>
+    </div>
+    <!-- MÀN HÌNH PHÒNG CHỜ KHAI MẠC CA THI TẬP TRUNG (STAGING LOBBY - IOS 12 SAFE) -->
+    <div id="staging-lobby-screen" style="display: none;" class="fixed top-0 right-0 bottom-0 left-0 z-40 hidden flex-col bg-slate-900 text-white overflow-hidden">
+        <!-- Thanh tiêu đề ca thi -->
+        <div class="px-4 md:px-6 py-3.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between shrink-0">
+            <div class="min-w-0 pr-2">
+                <div class="flex items-center space-x-2">
+                    <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-black uppercase tracking-wider">🏛️ Ca Thi Tập Trung</span>
+                    <span id="stg-room-code" class="text-[11px] font-mono font-black text-amber-400">---</span>
+                </div>
+                <h2 id="stg-room-name" class="text-sm md:text-base font-black text-white truncate mt-1">Đang tải thông tin ca thi...</h2>
+            </div>
+            <div class="flex items-center space-x-2.5 mt-2 sm:mt-0 shrink-0">
+                <div class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-center">
+                    <span class="block text-[9px] font-bold uppercase text-slate-400 leading-none">Mở đề sau</span>
+                    <span id="stg-countdown" class="font-mono font-black text-base md:text-lg text-amber-400 leading-tight">00:00</span>
+                </div>
+                <button type="button" onclick="ArenaStagingLobby.leave()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-xs font-black transition">🚪 Rời phòng</button>
+            </div>
+        </div>
+
+        <!-- Dải Spotlight chào đón Thủ khoa -->
+        <div id="stg-spotlight" class="hidden px-4 py-2 bg-amber-500/20 border-b border-amber-400/40 text-amber-200 text-xs font-black text-center shrink-0"></div>
+
+        <!-- Nội dung chính: Bảng lệnh & Lưới Thẻ Thí Sinh VIP -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-6">
+            <div class="max-w-5xl mx-auto space-y-5">
+                <!-- Bảng lệnh & Lời dặn -->
+                <div class="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 flex flex-col md:flex-row md:items-center justify-between space-y-3 md:space-y-0">
+                    <div class="space-y-1">
+                        <p id="stg-meta-info" class="text-xs font-bold text-blue-300">⏱️ 45 phút • 🛡️ Chống chuyển tab 3 lần đang kích hoạt</p>
+                        <p id="stg-teacher-note" class="text-xs text-slate-300 font-medium">💡 Chúc các em bình tĩnh, tự tin và thi đấu hết mình!</p>
+                    </div>
+                    <div class="flex items-center space-x-2 shrink-0">
+                        <span id="stg-ready-counter" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-black text-emerald-400">0 / 0 Sẵn sàng</span>
+                        <button type="button" id="stg-btn-ready" onclick="ArenaStagingLobby.toggleReady()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider shadow-lg transition active:scale-95">✋ Tôi Đã Sẵn Sàng!</button>
+                    </div>
+                </div>
+
+                <!-- Banner khai cuộc (hiện khi Admin bấm Phát đề ngay hoặc hết giờ đếm ngược) -->
+                <div id="stg-launch-banner" class="hidden p-5 rounded-2xl bg-emerald-600 text-white text-center space-y-3 shadow-2xl border-2 border-emerald-300">
+                    <p class="text-base md:text-lg font-black uppercase tracking-wider">🚀 ĐÃ ĐẾN GIỜ G — PHÁT ĐỀ ĐỒNG LOẠT!</p>
+                    <button type="button" onclick="ArenaStagingLobby.enterExamNow()" class="px-6 py-3 rounded-xl bg-white text-emerald-800 font-black text-sm uppercase tracking-wider shadow-lg transition active:scale-95">⚡ VÀO LÀM BÀI NGAY</button>
+                </div>
+
+                <!-- Lưới Thẻ Thí Sinh VIP -->
+                <div>
+                    <p class="text-[11px] font-black uppercase tracking-widest text-slate-400 mb-3">👥 Thí sinh đã có mặt trong đấu trường:</p>
+                    <div id="stg-students-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -481,6 +540,7 @@
             <div class="w-20 h-20 md:w-24 md:h-24 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-4xl md:text-5xl mx-auto mb-6 shadow-lg">✅</div>
             <h2 class="text-2xl md:text-3xl font-black text-slate-800 mb-2">Thông tin Bài thi</h2>
             <p class="text-xs md:text-sm text-slate-500 font-semibold mb-6">Hệ thống đã lưu bài làm và cập nhật điểm.</p>
+            <div id="res-mvp-badges" class="hidden flex flex-wrap items-center justify-center mb-4"></div>
             <div class="bg-slate-50 border border-slate-200 p-5 rounded-2xl w-full mb-6 text-left space-y-3 shadow-inner">
                 <div class="flex justify-between items-center border-b border-slate-200 pb-2"><span class="font-bold text-slate-400 text-[10px] uppercase">Họ Tên</span> <span class="font-black text-sm text-slate-800" id="res-name"></span></div>
                 <div class="flex justify-between items-center border-b border-slate-200 pb-2"><span class="font-bold text-slate-400 text-[10px] uppercase">Trắc Nghiệm</span> <span class="font-black text-sm text-emerald-600" id="res-obj"></span></div>
@@ -489,10 +549,13 @@
                 <div id="res-time-analytics" class="hidden border-t border-slate-200 pt-3 mt-2 space-y-1.5"></div>
                 <div id="res-competency" class="hidden border-t border-slate-200 pt-3 mt-2 space-y-2"></div>
             </div>
-            <div class="flex flex-col space-y-3">
+            <div class="flex flex-col space-y-2.5">
                 <button type="button" id="btn-close-modal" onclick="ArenaEngine.enterReviewMode()" class="w-full bg-blue-600 text-white font-black py-3 rounded-xl shadow-lg hover:bg-blue-700 transition uppercase text-xs tracking-wider">Mở Lời Giải</button>
-                <button type="button" onclick="ArenaLeaderboard.openCurrent()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-black py-3 rounded-xl shadow-md transition uppercase text-xs tracking-wider">🏆 Bảng Xếp Hạng Top 10</button>
-                <button type="button" onclick="window.location.reload()" class="w-full bg-slate-200 text-slate-700 font-bold py-3 rounded-xl hover:bg-slate-300 transition uppercase text-xs">Về Sảnh Chờ</button>
+                <div class="flex space-x-2">
+                    <button type="button" id="btn-download-honor-card" onclick="ArenaHonors.downloadHonorCard()" class="hidden flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-black py-2.5 px-2 rounded-xl shadow-md transition uppercase text-[11px] tracking-wide">🌿 Thẻ Vinh Danh</button>
+                    <button type="button" onclick="ArenaLeaderboard.openCurrent()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-black py-2.5 px-2 rounded-xl shadow-md transition uppercase text-[11px] tracking-wide">🏆 Bảng Xếp Hạng</button>
+                </div>
+                <button type="button" onclick="window.location.reload()" class="w-full bg-slate-200 text-slate-700 font-black py-3 rounded-xl hover:bg-slate-300 transition uppercase text-xs tracking-wider">⬅️ Về Sảnh Chờ</button>
             </div>
         </div>
     </div>
@@ -1319,11 +1382,14 @@
             getRoomSetting(roomId) {
               const safeKey = this.safeRoomKey(roomId);
               const raw = (this.roomSettingsMap && this.roomSettingsMap[safeKey]) ? this.roomSettingsMap[safeKey] : {};
+              const myClsKey = String((this.student && this.student.class) || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '_');
+              const clsReset = (raw.classResetAt && myClsKey && raw.classResetAt[myClsKey]) ? Number(raw.classResetAt[myClsKey]) : 0;
               return {
                   isLocked: Boolean(raw.isLocked),
                   maxAttempts: Number(raw.maxAttempts) === 1 ? 1 : 0,
                   hideAnswers: Boolean(raw.hideAnswers),
-                  schedules: raw.schedules || {}
+                  schedules: raw.schedules || {},
+                  resetAt: Math.max(Number(raw.resetAt) || 0, clsReset)
               };
           },
 
@@ -1342,9 +1408,17 @@
               if (!matched || !matched.startAt || !matched.endAt) return { state: 'none', schedule: null };
 
               const now = Date.now();
-              if (now < Number(matched.startAt)) return { state: 'upcoming', schedule: matched };
-              if (now > Number(matched.endAt)) return { state: 'ended', schedule: matched };
-              return { state: 'open', schedule: matched };
+              const startMs = Number(matched.startAt);
+              const endMs = Number(matched.endAt);
+              const forceMs = Number(matched.forceStartAt) || 0;
+              const useLobby = Boolean(matched.useLobby);
+
+              if (now > endMs) return { state: 'ended', schedule: matched };
+              if (forceMs > 0 || now >= startMs) return { state: 'open', schedule: matched };
+              if (useLobby && now >= (startMs - 15 * 60 * 1000)) {
+                  return { state: 'lobby', schedule: matched };
+              }
+              return { state: 'upcoming', schedule: matched };
           },
 
             cloudAttemptsMap: {},
@@ -1446,11 +1520,39 @@
                 return this.buildShuffledExamData(picked, bpRoom);
             },
 
+            purgeResetLocalCache() {
+                try {
+                    const globalResetAt = Number(this._globalResetAt) || 0;
+                    const rawSubs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                    if (Array.isArray(rawSubs) && rawSubs.length > 0) {
+                        const self = this;
+                        const kept = rawSubs.filter(function(s) {
+                            if (!s || !s.id) return false;
+                            const subTs = parseInt(String(s.id).replace(/\D/g, ''), 10) || 0;
+                            if (globalResetAt > 0 && subTs > 0 && subTs < globalResetAt) return false;
+                            const rCfg = s.roomId ? self.getRoomSetting(s.roomId) : { resetAt: 0 };
+                            if (rCfg.resetAt > 0 && subTs > 0 && subTs < rCfg.resetAt) return false;
+                            return true;
+                        });
+                        if (kept.length !== rawSubs.length) {
+                            localStorage.setItem('ARENA_SUBMISSIONS', JSON.stringify(kept));
+                        }
+                    }
+                } catch (e) {}
+            },
+
             watchRoomSettings() {
                 if (!window.firebase || !firebase.database || this._watchingRoomSettings) return;
                 this._watchingRoomSettings = true;
+                firebase.database().ref('system_meta/arenaGlobalResetAt').on('value', (gSnap) => {
+                    this._globalResetAt = Number(gSnap.val()) || 0;
+                    this.purgeResetLocalCache();
+                    const lobbyEl = document.getElementById('lobby-screen');
+                    if (lobbyEl && lobbyEl.style.display !== 'none') this.applyFilters();
+                });
                 firebase.database().ref('room_settings').on('value', (snap) => {
                     this.roomSettingsMap = snap.val() || {};
+                    this.purgeResetLocalCache();
                     const lobbyEl = document.getElementById('lobby-screen');
                     if (lobbyEl && lobbyEl.style.display !== 'none') {
                         this.applyFilters();
@@ -1591,7 +1693,18 @@
                         if (this._historyListenerRef) this._historyListenerRef.off();
                         this._historyListenerRef = firebase.database().ref('users/' + lastUser.uid + '/history');
                         this._historyListenerRef.on('value', (snap) => {
-                            if (!snap.exists()) return;
+                            this.purgeResetLocalCache();
+                            if (!snap.exists()) {
+                                if (this._globalResetAt > 0) {
+                                    try {
+                                        const curLocal = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                                        const remain = (Array.isArray(curLocal) ? curLocal : []).filter(s => !this.isMySubmission(s));
+                                        localStorage.setItem('ARENA_SUBMISSIONS', JSON.stringify(remain));
+                                    } catch (e) {}
+                                }
+                                if (document.getElementById('lobby-screen').style.display !== 'none') this.applyFilters();
+                                return;
+                            }
                             const merged = this.mergeCloudAndLocalHistory(snap.val());
 
                             if (document.getElementById('lobby-screen').style.display !== 'none') {
@@ -1835,6 +1948,9 @@
                 document.getElementById('lobby-avatar').innerText = this.student.name.charAt(0).toUpperCase();
 
                 this.initPresence();
+                if (typeof ArenaLeaderboard !== 'undefined' && typeof ArenaLeaderboard.loadMyLaurels === 'function') {
+                    ArenaLeaderboard.loadMyLaurels();
+                }
                 this.switchLabTab('exam');
                 document.getElementById('lobby-screen').style.display = 'flex'; document.getElementById('lobby-screen').classList.remove('hidden');
                 if (typeof ArenaPowerPack !== 'undefined') ArenaPowerPack.init();
@@ -2231,7 +2347,9 @@
                     if (cfg.hideAnswers) badgesHTML += `<span class="text-[9px] bg-indigo-500/30 text-indigo-200 px-1.5 py-0.5 rounded font-black border border-indigo-400/40 uppercase">🙈 Ẩn ĐA</span>`;
 
                     const schInfo = this.getStudentSchedule(r.roomId);
-                  if (schInfo.state === 'upcoming' && schInfo.schedule) {
+                  if (schInfo.state === 'lobby' && schInfo.schedule) {
+                      badgesHTML += `<span class="text-[9px] bg-indigo-600 text-white px-1.5 py-0.5 rounded font-black uppercase animate-pulse">🏛️ Đang mở Phòng Chờ</span>`;
+                  } else if (schInfo.state === 'upcoming' && schInfo.schedule) {
                       const sd = new Date(Number(schInfo.schedule.startAt));
                       const pad2 = function(n) { return n < 10 ? ('0' + n) : String(n); };
                       badgesHTML += `<span class="text-[9px] bg-blue-500/30 text-blue-200 px-1.5 py-0.5 rounded font-black border border-blue-400/50 uppercase">📅 Mở ${pad2(sd.getHours())}:${pad2(sd.getMinutes())} (${pad2(sd.getDate())}/${pad2(sd.getMonth() + 1)})</span>`;
@@ -2242,7 +2360,9 @@
                   }
 
                   let actionHTML = '';
-                  if (schInfo.state === 'upcoming' && !hasDone) {
+                  if (schInfo.state === 'lobby' && !hasDone) {
+                      actionHTML = `<button type="button" onclick="ArenaStagingLobby.enter('${r.roomId}')" class="w-full md:w-auto bg-indigo-600 hover:bg-indigo-500 text-white px-3 h-8 md:px-4 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase transition shadow-lg animate-pulse">🏛️ Vào Phòng Chờ</button>`;
+                  } else if (schInfo.state === 'upcoming' && !hasDone) {
                       actionHTML = `<button type="button" onclick="ArenaScheduleUI.downloadICS('${r.roomId}')" class="w-full md:w-auto bg-blue-500 hover:bg-blue-400 text-white px-3 h-8 md:px-3.5 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase transition shadow-md">🔔 Lưu lịch</button>`;
                   } else if (schInfo.state === 'ended' && !hasDone) {
                       actionHTML = `<button type="button" disabled class="w-full md:w-auto bg-slate-700/80 text-slate-400 border border-slate-600 px-3 h-8 md:px-4 md:h-9 rounded-lg text-[10px] md:text-xs font-black uppercase cursor-not-allowed">🔒 Hết giờ ca</button>`;
@@ -2373,6 +2493,13 @@
                   return Utils.toast("🔒 Phòng thi này đang tạm khóa. Vui lòng chờ Giáo viên mở phòng!", "error");
               }
               const schCheck = this.getStudentSchedule(roomId);
+              if (schCheck.state === 'lobby') {
+                  if (typeof ArenaStagingLobby !== 'undefined') {
+                      ArenaStagingLobby.enter(roomId);
+                      return;
+                  }
+                  return Utils.toast("🏛️ Đang trong thời gian Phòng Chờ Khai Mạc, vui lòng chờ giờ G!", "info");
+              }
               if (schCheck.state === 'upcoming' && schCheck.schedule) {
                   const sd = new Date(Number(schCheck.schedule.startAt));
                   return Utils.toast("⏳ Chưa tới giờ mở ca của lớp! Mở lúc " + sd.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + " ngày " + sd.toLocaleDateString('vi-VN'), "info");
@@ -2388,7 +2515,9 @@
                     const rawDraft = localStorage.getItem(this.getDraftKey(roomId));
                     if (rawDraft) {
                         const draft = JSON.parse(rawDraft);
-                        if (draft && draft.endTime && draft.endTime > now + 5000) {
+                        const cutoffReset = Math.max(Number(cfg.resetAt) || 0, Number(this._globalResetAt) || 0);
+                        const isResetExpired = cutoffReset > 0 && (!draft.savedAt || Number(draft.savedAt) < cutoffReset);
+                        if (draft && !isResetExpired && draft.endTime && draft.endTime > now + 5000) {
                             draftObj = draft;
                             restored = true;
                         } else {
@@ -3630,19 +3759,39 @@
                                     let currentScore = parseFloat(submissionRecord.objScore) || 0;
                                     stats.totalExams += 1; stats.totalScore += currentScore;
                                     if (currentScore > stats.highestScore) stats.highestScore = currentScore;
-                                    let bonusCoins = currentScore >= 8 ? 50 : 10;
+                                    let bonusCoins = (currentScore >= 8 ? 50 : 10) + (this.cheatCount === 0 ? 15 : 0);
                                     let newCoins = (userData.coins || 0) + bonusCoins;
 
                                     let rawHistory = Array.isArray(userData.history) ? userData.history : Object.values(userData.history || {});
                                     const safeSubmissionRecord = JSON.parse(JSON.stringify(submissionRecord));
                                     rawHistory.unshift(safeSubmissionRecord);
                                     const pendingReview = rawHistory.filter(h => h && h.status !== 'PUBLISHED' && (h.essayTotal > 0 || (h.examQuestions || []).some(q => q.type === 'short')));
-                                    const recentSlice = rawHistory.slice(0, 15);
+                                    const recentSlice = rawHistory.slice(0, 80);
                                     const safeMap = new Map();
-                                    [...recentSlice, ...pendingReview].forEach(item => { if (item && item.id) safeMap.set(item.id, item); });
+                                    [...recentSlice, ...pendingReview].forEach((item, idx) => {
+                                        if (!item || !item.id) return;
+                                        const clonedItem = JSON.parse(JSON.stringify(item));
+                                        const isDoneItem = (clonedItem.status === 'PUBLISHED') || !(Number(clonedItem.essayTotal) > 0);
+                                        if (idx > 0 && isDoneItem && clonedItem.answers) {
+                                            Object.keys(clonedItem.answers).forEach(k => {
+                                                if (k.indexOf('__img_') === 0) delete clonedItem.answers[k];
+                                            });
+                                        }
+                                        safeMap.set(clonedItem.id, clonedItem);
+                                    });
                                     const historyArray = Array.from(safeMap.values());
 
-                                    userRef.update({ stats: stats, coins: newCoins, history: historyArray });
+                                    // Cộng +100 XP Sổ Sứ Mệnh (SeasonPass tháng hiện tại YYYY-MM)
+                                    const nowSp = new Date();
+                                    const curSeasonId = nowSp.getFullYear() + '-' + String(nowSp.getMonth() + 1).padStart(2, '0');
+                                    let spData = (userData.seasonPass && userData.seasonPass.id === curSeasonId)
+                                        ? JSON.parse(JSON.stringify(userData.seasonPass))
+                                        : { id: curSeasonId, xp: 0, claimed: [] };
+                                    spData.xp = (Number(spData.xp) || 0) + 100;
+                                    if (!Array.isArray(spData.claimed)) spData.claimed = [];
+
+                                    userRef.update({ stats: stats, coins: newCoins, history: historyArray, seasonPass: spData });
+                                    Utils.toast('🏆 Thưởng phòng thi: +' + bonusCoins + ' 💰 & +100 XP Sổ Sứ Mệnh!', 'success');
                                     if (this.roomData && this.roomData.roomId) {
                                         const safeAttKey = this.safeRoomKey(this.roomData.roomId);
                                         const curAtt = (userData.attempts && Number(userData.attempts[safeAttKey])) ? Number(userData.attempts[safeAttKey]) : 0;
@@ -3758,12 +3907,16 @@
                                         const allProfiles = JSON.parse(localStorage.getItem('eduMasterProfiles') || "{}");
                                         if (!allProfiles[lastUser.uid]) allProfiles[lastUser.uid] = { frame: "frame-default", unlockedFrames: ["frame-default"] };
                                         allProfiles[lastUser.uid].coins = newCoins;
+                                        allProfiles[lastUser.uid].seasonPass = spData;
                                         localStorage.setItem('eduMasterProfiles', JSON.stringify(allProfiles));
                                     } catch (e) {}
                                 }
                             });
                         }
                     } catch (fbError) { console.warn("Lỗi đẩy dữ liệu lên Firebase:", fbError); }
+                    if (typeof ArenaBossCannon !== 'undefined') {
+                        ArenaBossCannon.fire(computedObjScore);
+                    }
                     } else {
                         Utils.toast("🔁 Hoàn thành phiên Vá Lỗi Nhanh (" + computedObjScore + "đ) — Không ảnh hưởng điểm chính thức!", "success");
                     }
@@ -3773,6 +3926,23 @@
                     this.renderResultBreakdown(partStats, scoringProfile);
                     if (typeof ArenaCompetency !== 'undefined') { ArenaCompetency.render(this.examData, this.answers, this.roomData); }
                     if (typeof ArenaTimeTracker !== 'undefined') { ArenaTimeTracker.renderSummary(this.examData, this.answers); }
+                    if (typeof ArenaHonors !== 'undefined') {
+                        const totalDurSecH = (Number(this.roomData && this.roomData.durationMinutes) || 45) * 60;
+                        const remSecH = (this.roomData && this.roomData.endTime) ? Math.max(0, Math.floor((this.roomData.endTime - Date.now()) / 1000)) : 0;
+                        const elapsedSecH = Math.max(1, totalDurSecH - remSecH);
+                        ArenaHonors.evaluateAndRender({
+                            studentName: this.student.name || "Thí sinh",
+                            className: this.student.class || "",
+                            roomId: this.roomData ? this.roomData.roomId : "",
+                            roomName: this.roomData ? this.roomData.roomName : "Bài thi Arena",
+                            score: computedObjScore,
+                            elapsedSec: elapsedSecH,
+                            totalDurSec: totalDurSecH,
+                            partStats: partStats,
+                            cheatCount: this.cheatCount,
+                            hideAnswers: Boolean(this.roomData && this.getRoomSetting(this.roomData.roomId).hideAnswers)
+                        });
+                    }
                     document.getElementById('res-essay').innerText = essayTotal > 0 ? `${essayTotal} câu (Chờ duyệt)` : 'Không có';
                     document.getElementById('result-modal').classList.remove('hidden');
                     document.getElementById('result-modal').style.display = 'flex';
@@ -4655,9 +4825,11 @@ var ArenaSimilarDrill = {
 </script>
 <script>
         // ====================================================================
-        // MODULE BẢNG XẾP HẠNG TOP 10 PHÒNG THI (FIREBASE REALTIME | iOS 12 SAFE)
+        // MODULE BẢNG XẾP HẠNG TOP 10, BỤC VINH QUANG & VÒNG NGUYỆT QUẾ (iOS 12 SAFE)
         // ====================================================================
         var ArenaLeaderboard = {
+            LAUREL_SVG: '<svg viewBox="0 0 64 64" class="w-12 h-12 mx-auto" style="display:block;"><circle cx="32" cy="32" r="24" fill="#fef3c7" stroke="#f59e0b" stroke-width="3"/><path d="M16 42 C10 34 11 22 20 14 M48 42 C54 34 53 22 44 14" fill="none" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"/><path d="M14 34 L19 31 M13 26 L19 25 M16 19 L22 20 M50 34 L45 31 M51 26 L45 25 M48 19 L42 20" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/><text x="32" y="38" text-anchor="middle" font-size="18" font-weight="900" fill="#b45309">1</text></svg>',
+
             getMyUid: function() {
                 try {
                     var u = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
@@ -4666,6 +4838,83 @@ var ArenaSimilarDrill = {
                 var name = (ArenaEngine.student && ArenaEngine.student.name) ? ArenaEngine.student.name : 'guest';
                 var cls = (ArenaEngine.student && ArenaEngine.student.class) ? ArenaEngine.student.class : '';
                 return (name + '_' + cls).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            },
+
+            getRawAuthUid: function() {
+                try {
+                    var u = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
+                    return (u && u.uid) ? String(u.uid) : '';
+                } catch (e) { return ''; }
+            },
+
+            AVATAR_MAP: {
+                'frame-default': 'https://i.imgur.com/ZQVTFpI.jpg',
+                'frame-elite': 'https://i.imgur.com/NvmQwLE.jpg',
+                'frame-fire': 'https://i.imgur.com/i77HY8j.jpg',
+                'frame-ice': 'https://i.imgur.com/x44DtYT.jpg',
+                'frame-thunder': 'https://i.imgur.com/DF0DEKr.jpg',
+                'frame-legend': 'https://i.imgur.com/uyBaQF6.jpg',
+                'frame-legend-2': 'https://i.imgur.com/3hkvyi1.jpg',
+                'frame-legend-3': 'https://i.imgur.com/oiCBDNE.jpg',
+                'frame-mythic': 'https://i.imgur.com/XNtpM48.jpg'
+            },
+
+            applyLobbyStyleFromCloud: function(frameId, nameAura) {
+                var avtEl = document.getElementById('lobby-avatar');
+                if (avtEl && frameId && this.AVATAR_MAP[frameId]) {
+                    avtEl.innerHTML = '<img src="' + this.AVATAR_MAP[frameId] + '" referrerpolicy="no-referrer" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:9999px;display:block;">';
+                    avtEl.style.padding = '2px';
+                    avtEl.style.border = frameId === 'frame-default' ? '2px solid #cbd5e1' : '3px solid #fbbf24';
+                }
+                var nameEl = document.getElementById('display-name');
+                if (nameEl) {
+                    nameEl.classList.remove('aura-gold', 'aura-fire', 'aura-rainbow');
+                    if (nameAura && nameAura !== 'default') {
+                        nameEl.classList.add('aura-' + nameAura);
+                    }
+                }
+            },
+
+            loadMyLaurels: function() {
+                var rawUid = this.getRawAuthUid();
+                if (!rawUid || !window.firebase || !firebase.database) return;
+                var self = this;
+                firebase.database().ref('users/' + rawUid + '/laurels').on('value', function(snap) {
+                    var cnt = Number(snap.val()) || 0;
+                    var badge = document.getElementById('lobby-laurel-badge');
+                    var txt = document.getElementById('lobby-laurel-count');
+                    if (badge && txt) {
+                        if (cnt > 0) {
+                            txt.innerText = cnt + ' Vòng Nguyệt Quế';
+                            badge.classList.remove('hidden');
+                        } else {
+                            badge.classList.add('hidden');
+                        }
+                    }
+                });
+                firebase.database().ref('users/' + rawUid).once('value').then(function(snap) {
+                    if (!snap.exists()) return;
+                    var u = snap.val() || {};
+                    self.applyLobbyStyleFromCloud(u.frame || '', u.nameAura || 'default');
+                }).catch(function() {});
+            },
+
+            awardLaurelIfEligible: function(roomId, top1Item, totalParticipants) {
+                var rawUid = this.getRawAuthUid();
+                if (!rawUid || !roomId || !top1Item || totalParticipants < 3) return;
+                if (top1Item.uid !== this.getMyUid()) return;
+                if (!window.firebase || !firebase.database) return;
+
+                var safeRoom = ArenaEngine.safeRoomKey(roomId);
+                var userRef = firebase.database().ref('users/' + rawUid);
+                userRef.child('laurelRooms/' + safeRoom).once('value').then(function(snap) {
+                    if (snap.exists()) return;
+                    userRef.child('laurelRooms/' + safeRoom).set(Date.now());
+                    userRef.child('laurels').transaction(function(cur) {
+                        return (Number(cur) || 0) + 1;
+                    });
+                    Utils.toast('🌿 CHÚC MỪNG THỦ KHOA! Em vừa nhận +1 Vòng Nguyệt Quế danh dự!', 'success');
+                }).catch(function() {});
             },
 
             formatTime: function(sec) {
@@ -4712,6 +4961,67 @@ var ArenaSimilarDrill = {
                 if (modal) modal.style.display = 'none';
             },
 
+            renderPodiumHTML: function(top3, myUid, totalParticipants) {
+                if (!top3 || top3.length === 0) return '';
+                var self = this;
+                var p1 = top3[0] || null;
+                var p2 = top3[1] || null;
+                var p3 = top3[2] || null;
+
+                var buildSlot = function(item, rank) {
+                    if (!item) return '<div class="flex-1"></div>';
+                    var isMe = item.uid === myUid;
+                    var shortName = Utils.escapeHTML(item.name || 'Thí sinh');
+                    var clsTxt = item.className ? ('Lớp ' + Utils.escapeHTML(item.className)) : 'Thí sinh';
+                    var scoreTxt = item.score + 'đ';
+                    var timeTxt = self.formatTime(item.timeSec);
+
+                    if (rank === 1) {
+                        return '<div class="flex-1 px-1 flex flex-col items-center">' +
+                            '<div class="mb-1 text-center">' +
+                                '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-black uppercase tracking-wider shadow-sm mb-1">🌿 Thủ Khoa</span>' +
+                                self.LAUREL_SVG +
+                            '</div>' +
+                            '<div class="w-full rounded-t-2xl bg-amber-50 border-2 ' + (isMe ? 'border-blue-500' : 'border-amber-400') + ' p-2.5 text-center shadow-md" style="min-height:112px;">' +
+                                '<p class="text-xs font-black text-slate-900 truncate" title="' + shortName + '">' + shortName + '</p>' +
+                                '<p class="text-[9px] font-bold text-amber-700 uppercase mt-0.5">' + clsTxt + '</p>' +
+                                '<p class="text-base font-black text-emerald-600 mt-1 leading-none">' + scoreTxt + '</p>' +
+                                '<p class="text-[9px] font-mono font-bold text-slate-500 mt-0.5">⏱️ ' + timeTxt + '</p>' +
+                            '</div>' +
+                        '</div>';
+                    }
+
+                    var medal = rank === 2 ? '🥈' : '🥉';
+                    var boxCls = rank === 2
+                        ? ('bg-slate-100 border-2 ' + (isMe ? 'border-blue-500' : 'border-slate-300'))
+                        : ('bg-amber-50/60 border-2 ' + (isMe ? 'border-blue-500' : 'border-amber-200'));
+                    var minH = rank === 2 ? '92px' : '82px';
+
+                    return '<div class="flex-1 px-1 flex flex-col items-center justify-end">' +
+                        '<div class="text-2xl mb-1">' + medal + '</div>' +
+                        '<div class="w-full rounded-t-2xl ' + boxCls + ' p-2 text-center shadow-sm" style="min-height:' + minH + ';">' +
+                            '<p class="text-[11px] font-black text-slate-800 truncate" title="' + shortName + '">' + shortName + '</p>' +
+                            '<p class="text-[9px] font-bold text-slate-500 uppercase mt-0.5">' + clsTxt + '</p>' +
+                            '<p class="text-sm font-black text-emerald-600 mt-1 leading-none">' + scoreTxt + '</p>' +
+                            '<p class="text-[9px] font-mono font-bold text-slate-400 mt-0.5">⏱️ ' + timeTxt + '</p>' +
+                        '</div>' +
+                    '</div>';
+                };
+
+                var laurelNote = totalParticipants >= 3
+                    ? '<p class="text-[10px] text-center font-bold text-amber-700 mt-2">🌿 Thủ khoa ca thi (&ge; 3 thí sinh) được trao <b>Vòng Nguyệt Quế</b> lưu vào hồ sơ!</p>'
+                    : '<p class="text-[10px] text-center font-semibold text-slate-400 mt-2">Cần tối thiểu 3 thí sinh tham gia để kích hoạt trao Vòng Nguyệt Quế.</p>';
+
+                return '<div class="mb-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">' +
+                    '<div class="flex items-end justify-between">' +
+                        buildSlot(p2, 2) +
+                        buildSlot(p1, 1) +
+                        buildSlot(p3, 3) +
+                    '</div>' +
+                    laurelNote +
+                '</div>';
+            },
+
             open: function(roomId, roomName) {
                 var modal = document.getElementById('leaderboard-modal');
                 var titleEl = document.getElementById('lb-room-title');
@@ -4721,8 +5031,19 @@ var ArenaSimilarDrill = {
 
                 if (titleEl) titleEl.innerText = roomName || roomId;
                 if (myRankEl) myRankEl.classList.add('hidden');
-                listEl.innerHTML = '<div class="text-center py-10 text-slate-400 text-xs font-bold">⏳ Đang tải bảng xếp hạng...</div>';
                 modal.style.display = 'flex';
+
+                var cfg = ArenaEngine.getRoomSetting(roomId);
+                if (cfg && cfg.hideAnswers) {
+                    listEl.innerHTML = '<div class="text-center py-10 px-4 bg-indigo-50 border-2 border-indigo-200 rounded-2xl space-y-2">' +
+                        '<div class="text-4xl">🔒</div>' +
+                        '<p class="text-xs md:text-sm font-black text-indigo-800 uppercase">Đang Niêm Phong Bục Vinh Quang</p>' +
+                        '<p class="text-[11px] font-semibold text-slate-600">Giáo viên đang tạm ẩn đáp án cho ca thi này. Lễ trao <b>Vòng Nguyệt Quế 🌿</b> sẽ mở ngay khi kết thúc ca thi!</p>' +
+                    '</div>';
+                    return;
+                }
+
+                listEl.innerHTML = '<div class="text-center py-10 text-slate-400 text-xs font-bold">⏳ Đang tải Bục Vinh Quang...</div>';
 
                 if (!window.firebase || !firebase.database) {
                     listEl.innerHTML = '<div class="text-center py-8 text-rose-500 text-xs font-bold">Không có kết nối Firebase.</div>';
@@ -4746,31 +5067,31 @@ var ArenaSimilarDrill = {
                     });
 
                     if (arr.length === 0) {
-                        listEl.innerHTML = '<div class="text-center py-10 bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs font-bold">Chưa có thí sinh nào ghi danh trên bảng vàng phòng này.<br>Hãy là người đầu tiên! 🚀</div>';
+                        listEl.innerHTML = '<div class="text-center py-10 bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 text-xs font-bold">Chưa có thí sinh nào ghi danh trên bảng vàng phòng này.<br>Hãy là người đầu tiên đội Vòng Nguyệt Quế! 🌿</div>';
                         return;
                     }
+
+                    self.awardLaurelIfEligible(roomId, arr[0], arr.length);
 
                     var myIdx = arr.findIndex(function(x) { return x.uid === myUid; });
                     if (myIdx !== -1 && myRankEl) {
                         var me = arr[myIdx];
-                        myRankEl.innerHTML = '<span>🎯 Hạng của bạn: <b class="text-blue-700">#' + (myIdx + 1) + '</b> / ' + arr.length + ' thí sinh</span><span>' + me.score + 'đ • ⏱️ ' + self.formatTime(me.timeSec) + '</span>';
+                        var crownTag = (myIdx === 0 && arr.length >= 3) ? ' 🌿' : '';
+                        myRankEl.innerHTML = '<span>🎯 Hạng của bạn: <b class="text-blue-700">#' + (myIdx + 1) + crownTag + '</b> / ' + arr.length + ' thí sinh</span><span>' + me.score + 'đ • ⏱️ ' + self.formatTime(me.timeSec) + '</span>';
                         myRankEl.classList.remove('hidden');
                     }
 
-                    var top10 = arr.slice(0, 10);
-                    listEl.innerHTML = top10.map(function(item, idx) {
+                    var podiumHTML = self.renderPodiumHTML(arr.slice(0, 3), myUid, arr.length);
+                    var rest = arr.slice(3, 10);
+                    var restHTML = rest.map(function(item, i) {
+                        var rankNum = i + 4;
                         var isMe = item.uid === myUid;
-                        var medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : ('#' + (idx + 1))));
-                        var rowCls = isMe
-                            ? 'bg-blue-50 border-2 border-blue-400'
-                            : (idx === 0 ? 'bg-amber-50 border border-amber-300' : 'bg-white border border-slate-200');
-                        var badgeCls = idx < 3 ? 'text-lg' : 'text-xs font-black text-slate-500';
-
-                        return '<div class="p-3 rounded-xl flex items-center justify-between ' + rowCls + '">' +
+                        var rowCls = isMe ? 'bg-blue-50 border-2 border-blue-400' : 'bg-white border border-slate-200';
+                        return '<div class="p-2.5 rounded-xl flex items-center justify-between ' + rowCls + '">' +
                             '<div class="flex items-center space-x-3 min-w-0">' +
-                                '<div class="w-7 text-center shrink-0 ' + badgeCls + '">' + medal + '</div>' +
+                                '<div class="w-7 text-center shrink-0 text-xs font-black text-slate-500">#' + rankNum + '</div>' +
                                 '<div class="min-w-0">' +
-                                    '<p class="text-xs md:text-sm font-black text-slate-800 truncate">' + Utils.escapeHTML(item.name) + (isMe ? ' <span class="text-[10px] text-blue-600">(Bạn)</span>' : '') + '</p>' +
+                                    '<p class="text-xs font-black text-slate-800 truncate">' + Utils.escapeHTML(item.name) + (isMe ? ' <span class="text-[10px] text-blue-600">(Bạn)</span>' : '') + '</p>' +
                                     '<p class="text-[10px] font-bold text-slate-400 uppercase">' + Utils.escapeHTML(item.className ? ('Lớp ' + item.className) : 'Thí sinh') + '</p>' +
                                 '</div>' +
                             '</div>' +
@@ -4780,9 +5101,475 @@ var ArenaSimilarDrill = {
                             '</div>' +
                         '</div>';
                     }).join('');
+
+                    listEl.innerHTML = podiumHTML + restHTML;
                 }).catch(function() {
                     listEl.innerHTML = '<div class="text-center py-8 text-rose-500 text-xs font-bold">Lỗi tải bảng xếp hạng, vui lòng thử lại!</div>';
                 });
+            }
+        };
+    </script>
+    <script>
+        // ====================================================================
+        // MODULE 4 DANH HIỆU MVP & THẺ VINH DANH (.PNG) CHUẨN IOS 12
+        // ====================================================================
+        var ArenaHonors = {
+            lastCardData: null,
+
+            getPrevAverageScore: function(excludeRoomId) {
+                try {
+                    var subs = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                    if (!Array.isArray(subs) || subs.length === 0) return null;
+                    var sum = 0, cnt = 0;
+                    for (var i = 0; i < subs.length; i++) {
+                        var s = subs[i];
+                        if (!s || !ArenaEngine.isMySubmission(s)) continue;
+                        if (excludeRoomId && s.roomId === excludeRoomId && i === 0) continue;
+                        var sc = parseFloat(s.finalScore !== undefined && s.finalScore !== null ? s.finalScore : s.objScore);
+                        if (!isNaN(sc)) { sum += sc; cnt++; }
+                    }
+                    return cnt > 0 ? (sum / cnt) : null;
+                } catch (e) { return null; }
+            },
+
+            evaluateAndRender: function(info) {
+                var box = document.getElementById('res-mvp-badges');
+                var dlBtn = document.getElementById('btn-download-honor-card');
+                if (!info) return;
+
+                var badges = [];
+                if (info.score >= 8 && info.totalDurSec > 0 && info.elapsedSec <= (info.totalDurSec * 0.6)) {
+                    badges.push({ icon: '⚡', label: 'Tia Chớp Phòng Thi', cls: 'bg-amber-100 text-amber-800 border-amber-300' });
+                }
+                if (info.partStats && info.partStats.tf && info.partStats.tf.total > 0 && info.partStats.tf.correct >= info.partStats.tf.total) {
+                    badges.push({ icon: '🎯', label: 'Xạ Thủ Đúng/Sai', cls: 'bg-rose-100 text-rose-700 border-rose-300' });
+                }
+                var prevAvg = this.getPrevAverageScore(info.roomId);
+                if (prevAvg !== null && info.score >= (prevAvg + 1.5)) {
+                    badges.push({ icon: '📈', label: 'Chiến Binh Bứt Phá', cls: 'bg-indigo-100 text-indigo-700 border-indigo-300' });
+                }
+                if (Number(info.cheatCount) === 0) {
+                    badges.push({ icon: '🛡️', label: 'Thí Sinh Gương Mẫu (+15💰)', cls: 'bg-emerald-100 text-emerald-700 border-emerald-300' });
+                }
+
+                this.lastCardData = {
+                    studentName: info.studentName,
+                    className: info.className,
+                    roomName: info.roomName,
+                    score: info.score,
+                    timeText: (typeof ArenaLeaderboard !== 'undefined') ? ArenaLeaderboard.formatTime(info.elapsedSec) : '00:00',
+                    badges: badges
+                };
+
+                if (box) {
+                    if (badges.length > 0) {
+                        box.innerHTML = badges.map(function(b) {
+                            return '<span class="m-1 px-2.5 py-1 rounded-full border text-[10px] font-black shadow-sm ' + b.cls + '">' + b.icon + ' ' + Utils.escapeHTML(b.label) + '</span>';
+                        }).join('');
+                        box.classList.remove('hidden');
+                    } else {
+                        box.innerHTML = '';
+                        box.classList.add('hidden');
+                    }
+                }
+
+                if (dlBtn) {
+                    if (!info.hideAnswers && (info.score >= 5 || badges.length > 0)) {
+                        dlBtn.classList.remove('hidden');
+                    } else {
+                        dlBtn.classList.add('hidden');
+                    }
+                }
+            },
+
+            drawRoundRect: function(ctx, x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.arcTo(x + w, y, x + w, y + h, r);
+                ctx.arcTo(x + w, y + h, x, y + h, r);
+                ctx.arcTo(x, y + h, x, y, r);
+                ctx.arcTo(x, y, x + w, y, r);
+                ctx.closePath();
+            },
+
+            downloadHonorCard: function() {
+                var d = this.lastCardData;
+                if (!d) return Utils.toast('Chưa có dữ liệu bài thi để xuất thẻ!', 'error');
+
+                var cv = document.createElement('canvas');
+                cv.width = 1080;
+                cv.height = 680;
+                var ctx = cv.getContext('2d');
+
+                // 1. Nền xanh tím sang trọng
+                var grad = ctx.createLinearGradient(0, 0, 1080, 680);
+                grad.addColorStop(0, '#0f172a');
+                grad.addColorStop(0.5, '#1e1b4b');
+                grad.addColorStop(1, '#172554');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 1080, 680);
+
+                // 2. Viền đôi ánh kim
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 8;
+                this.drawRoundRect(ctx, 26, 26, 1028, 628, 28);
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.35)';
+                ctx.lineWidth = 2;
+                this.drawRoundRect(ctx, 42, 42, 996, 596, 20);
+                ctx.stroke();
+
+                // 3. Tiêu đề & Huy hiệu Vòng Nguyệt Quế
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = '900 22px "Be Vietnam Pro", sans-serif';
+                ctx.fillText('🌿  EDUMASTER LIVE ARENA 2026  🌿', 540, 96);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 44px "Be Vietnam Pro", sans-serif';
+                ctx.fillText('THẺ VINH DANH THÀNH TÍCH', 540, 152);
+
+                // 4. Tên học sinh & Lớp
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '900 48px "Be Vietnam Pro", sans-serif';
+                ctx.fillText(String(d.studentName || 'THÍ SINH').toUpperCase(), 540, 232);
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = '700 22px "Be Vietnam Pro", sans-serif';
+                var roomTitle = String(d.roomName || '');
+                if (roomTitle.length > 58) roomTitle = roomTitle.slice(0, 58) + '...';
+                ctx.fillText('Lớp ' + (d.className || '---') + '  •  ' + roomTitle, 540, 274);
+
+                // 5. Khung Điểm & Thời gian
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+                this.drawRoundRect(ctx, 260, 306, 560, 128, 22);
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(52, 211, 153, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#34d399';
+                ctx.font = '900 66px "Be Vietnam Pro", sans-serif';
+                ctx.fillText(d.score + ' / 10', 440, 386);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '700 18px "Be Vietnam Pro", sans-serif';
+                ctx.fillText('ĐIỂM SỐ', 440, 416);
+
+                ctx.fillStyle = '#fbbf24';
+                ctx.font = '900 42px monospace';
+                ctx.fillText(d.timeText, 690, 382);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '700 18px "Be Vietnam Pro", sans-serif';
+                ctx.fillText('THỜI GIAN', 690, 416);
+
+                // 6. Danh hiệu MVP đạt được
+                var badgeLine = (d.badges && d.badges.length > 0)
+                    ? d.badges.map(function(b) { return b.icon + ' ' + b.label.replace(/\s*\(\+15💰\)/, ''); }).join('   •   ')
+                    : '🌟 Hoàn thành xuất sắc bài thi Live Arena';
+                ctx.fillStyle = '#fde68a';
+                ctx.font = '800 20px "Be Vietnam Pro", sans-serif';
+                ctx.fillText(badgeLine, 540, 492);
+
+                // 7. Chân trang ngày cấp
+                var today = new Date();
+                var dateStr = 'Ngày ' + today.getDate() + '/' + (today.getMonth() + 1) + '/' + today.getFullYear();
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '600 18px "Be Vietnam Pro", sans-serif';
+                ctx.fillText('Xác nhận tự động bởi Hệ thống Khảo thí EduMaster • ' + dateStr, 540, 595);
+
+                try {
+                    var dataUrl = cv.toDataURL('image/png');
+                    var a = document.createElement('a');
+                    a.download = 'TheVinhDanh_' + String(d.studentName || 'Arena').replace(/\s+/g, '_') + '.png';
+                    a.href = dataUrl;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    Utils.toast('🌿 Đã tải Thẻ Vinh Danh (.PNG)! Em có thể gửi khoe nhóm lớp ngay!', 'success');
+                } catch (e) {
+                    Utils.toast('Trình duyệt không hỗ trợ tải ảnh tự động.', 'error');
+                }
+            }
+        };
+
+        // ====================================================================
+        // MODULE ĐẠI PHÁO LIÊN KÍCH BOSS CHUNG CỦA LỚP (ARENA -> EXAM.HTML)
+        // ====================================================================
+        var ArenaBossCannon = {
+            getClassKey: function() {
+                var raw = (ArenaEngine.student && ArenaEngine.student.class) ? String(ArenaEngine.student.class) : 'chung';
+                var clean = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+                return clean || 'chung';
+            },
+
+            getPlayerUid: function() {
+                try {
+                    var u = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
+                    if (u && u.uid) return String(u.uid);
+                } catch (e) {}
+                var name = (ArenaEngine.student && ArenaEngine.student.name) ? ArenaEngine.student.name : 'guest';
+                var cls = (ArenaEngine.student && ArenaEngine.student.class) ? ArenaEngine.student.class : '';
+                return (name + '_' + cls).toLowerCase().replace(/\s+/g, '');
+            },
+
+            fire: function(scoreVal) {
+                var sc = parseFloat(scoreVal) || 0;
+                if (sc < 7 || !window.firebase || !firebase.database) return;
+
+                var dmgVal = sc >= 9.5 ? 200 : (sc >= 8.5 ? 150 : 100);
+                var cKey = this.getClassKey();
+                var uid = this.getPlayerUid();
+                var myName = (ArenaEngine.student && ArenaEngine.student.name) ? ArenaEngine.student.name.trim() : 'Học sinh';
+                var clsLabel = (ArenaEngine.student && ArenaEngine.student.class) ? ArenaEngine.student.class.trim() : 'Chung';
+
+                firebase.database().ref('boss_raid/' + cKey).transaction(function(cur) {
+                    if (!cur) cur = { level: 1, hp: 1000, maxHp: 1000, dmg: {}, claimed: {} };
+                    if ((Number(cur.hp) || 0) <= 0) return cur;
+
+                    cur.hp = Math.max(0, (Number(cur.hp) || 0) - dmgVal);
+                    if (!cur.dmg) cur.dmg = {};
+                    if (!cur.dmg[uid]) cur.dmg[uid] = { name: myName, val: 0 };
+                    cur.dmg[uid].name = myName;
+                    cur.dmg[uid].val = (Number(cur.dmg[uid].val) || 0) + dmgVal;
+                    return cur;
+                }, function(err, committed, snap) {
+                    if (!err && committed && snap && snap.val()) {
+                        var v = snap.val();
+                        Utils.toast('💥 ĐẠI PHÁO ARENA! Đạt ' + sc + 'đ → Bắn -' + dmgVal + ' HP vào Boss lớp ' + clsLabel + '!', 'success');
+                        if ((Number(v.hp) || 0) === 0) {
+                            setTimeout(function() {
+                                Utils.toast('🎉 CẢ LỚP ĐÃ HẠ GỤC BOSS! Sang EduMaster mở Rương Chiến Lợi Phẩm ngay!', 'success');
+                            }, 1200);
+                        }
+                    }
+                });
+            }
+        };
+
+        // ====================================================================
+        // MODULE PHÒNG CHỜ KHAI MẠC CA THI TẬP TRUNG (STAGING LOBBY - IOS 12 SAFE)
+        // ====================================================================
+        var ArenaStagingLobby = {
+            activeRoomId: '',
+            myNodeRef: null,
+            lobbyListRef: null,
+            isReady: false,
+            launched: false,
+            timerId: null,
+            autoEnterTimer: null,
+            seenLaurelUids: {},
+
+            enter: function(roomId) {
+                var normCode = String(roomId || '').trim().toUpperCase();
+                var room = (ArenaEngine.database || []).find(function(r) {
+                    return r && String(r.roomId || '').trim().toUpperCase() === normCode;
+                });
+                if (!room) return Utils.toast('Không tìm thấy phòng thi!', 'error');
+                if (window.ArenaWakeLock) ArenaWakeLock.enable();
+
+                this.leave(true);
+                this.activeRoomId = room.roomId;
+                this.isReady = false;
+                this.launched = false;
+                this.seenLaurelUids = {};
+
+                var schInfo = ArenaEngine.getStudentSchedule(room.roomId);
+                var sc = schInfo.schedule || {};
+
+                document.getElementById('stg-room-code').innerText = room.roomId;
+                document.getElementById('stg-room-name').innerText = room.roomName || room.roomId;
+                document.getElementById('stg-meta-info').innerText = '⏱️ ' + (room.durationMinutes || 45) + ' phút • ' + (room.subject || '') + ' ' + (room.grade || '') + ' • 🛡️ Chống chuyển tab 3 lần';
+                document.getElementById('stg-teacher-note').innerText = sc.note ? ('💬 Lời dặn GV: ' + sc.note) : '💡 Kiểm tra lại kết nối mạng, giữ bình tĩnh và thi đấu hết mình nhé!';
+                document.getElementById('stg-launch-banner').classList.add('hidden');
+                document.getElementById('stg-spotlight').classList.add('hidden');
+
+                var readyBtn = document.getElementById('stg-btn-ready');
+                if (readyBtn) {
+                    readyBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider shadow-lg transition active:scale-95';
+                    readyBtn.innerText = '✋ Tôi Đã Sẵn Sàng!';
+                }
+
+                var scr = document.getElementById('staging-lobby-screen');
+                scr.style.display = 'flex';
+                scr.classList.remove('hidden');
+
+                this.joinFirebaseLobby(room.roomId);
+                this.startCountdownLoop(room.roomId);
+            },
+
+            joinFirebaseLobby: function(roomId) {
+                if (!window.firebase || !firebase.database) return;
+                var safeRoom = ArenaEngine.safeRoomKey(roomId);
+                var uid = ArenaLeaderboard.getMyUid();
+                var rawUid = ArenaLeaderboard.getRawAuthUid();
+                var self = this;
+
+                var pushPresence = function(profile) {
+                    self.myNodeRef = firebase.database().ref('room_lobbies/' + safeRoom + '/' + uid);
+                    self.myNodeRef.onDisconnect().remove();
+                    self.myNodeRef.set({
+                        uid: uid,
+                        name: (ArenaEngine.student && ArenaEngine.student.name) ? ArenaEngine.student.name.trim() : 'Thí sinh',
+                        className: (ArenaEngine.student && ArenaEngine.student.class) ? ArenaEngine.student.class.trim() : '',
+                        frame: (profile && profile.frame) ? profile.frame : 'frame-default',
+                        nameAura: (profile && profile.nameAura) ? profile.nameAura : 'default',
+                        laurels: (profile && Number(profile.laurels)) ? Number(profile.laurels) : 0,
+                        ready: false,
+                        joinedAt: Date.now()
+                    });
+                };
+
+                if (rawUid) {
+                    firebase.database().ref('users/' + rawUid).once('value').then(function(snap) {
+                        pushPresence(snap.exists() ? snap.val() : {});
+                    }).catch(function() { pushPresence({}); });
+                } else {
+                    pushPresence({});
+                }
+
+                this.lobbyListRef = firebase.database().ref('room_lobbies/' + safeRoom);
+                this.lobbyListRef.on('value', function(snap) {
+                    var raw = snap.val() || {};
+                    var list = Object.keys(raw).map(function(k) { return raw[k]; }).filter(function(x) { return x && x.name; });
+                    list.sort(function(a, b) {
+                        return (Number(b.laurels) || 0) - (Number(a.laurels) || 0) || (a.joinedAt || 0) - (b.joinedAt || 0);
+                    });
+                    self.renderStudents(list);
+                });
+            },
+
+            renderStudents: function(list) {
+                var grid = document.getElementById('stg-students-grid');
+                var counter = document.getElementById('stg-ready-counter');
+                if (!grid) return;
+
+                var readyCnt = 0;
+                var self = this;
+                var myUid = ArenaLeaderboard.getMyUid();
+
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i].ready) readyCnt++;
+                    if (Number(list[i].laurels) > 0 && !this.seenLaurelUids[list[i].uid]) {
+                        this.seenLaurelUids[list[i].uid] = true;
+                        this.showSpotlight('🌿 Thủ khoa ' + list[i].name + ' (' + list[i].laurels + ' Vòng Nguyệt Quế) đã có mặt trong phòng thi!');
+                    }
+                }
+                if (counter) counter.innerText = readyCnt + ' / ' + list.length + ' Sẵn sàng';
+
+                grid.innerHTML = list.map(function(st) {
+                    var isMe = st.uid === myUid;
+                    var avtUrl = (ArenaLeaderboard.AVATAR_MAP && st.frame && ArenaLeaderboard.AVATAR_MAP[st.frame]) ? ArenaLeaderboard.AVATAR_MAP[st.frame] : '';
+                    var avtHTML = avtUrl
+                        ? '<img src="' + avtUrl + '" referrerpolicy="no-referrer" alt="Avatar" style="width:44px;height:44px;object-fit:cover;border-radius:9999px;display:block;margin:0 auto;">'
+                        : '<div class="w-11 h-11 rounded-full bg-blue-600 text-white font-black text-base flex items-center justify-center mx-auto">' + Utils.escapeHTML(st.name.charAt(0).toUpperCase()) + '</div>';
+                    var auraCls = (st.nameAura && st.nameAura !== 'default') ? ('aura-' + st.nameAura) : 'text-white';
+                    var borderCls = st.ready ? 'border-emerald-400 bg-emerald-500/10' : (isMe ? 'border-blue-400 bg-slate-800' : 'border-slate-700 bg-slate-800/70');
+                    var laurelTag = Number(st.laurels) > 0
+                        ? '<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[9px] font-black">🌿 ' + st.laurels + ' Nguyệt Quế</span>'
+                        : '';
+                    var readyBadge = st.ready
+                        ? '<span class="inline-block mt-1.5 px-2 py-0.5 rounded bg-emerald-500 text-white text-[9px] font-black uppercase">✓ Sẵn sàng</span>'
+                        : '<span class="inline-block mt-1.5 px-2 py-0.5 rounded bg-slate-700 text-slate-300 text-[9px] font-bold uppercase">Đang chờ...</span>';
+
+                    return '<div class="p-3 rounded-2xl border-2 text-center transition ' + borderCls + '">' +
+                        avtHTML +
+                        '<p class="text-xs font-black truncate mt-2 ' + auraCls + '">' + Utils.escapeHTML(st.name) + '</p>' +
+                        '<p class="text-[10px] font-bold text-slate-400 uppercase">' + Utils.escapeHTML(st.className ? ('Lớp ' + st.className) : 'Thí sinh') + '</p>' +
+                        laurelTag + '<div>' + readyBadge + '</div>' +
+                    '</div>';
+                }).join('');
+            },
+
+            showSpotlight: function(msg) {
+                var box = document.getElementById('stg-spotlight');
+                if (!box) return;
+                box.innerText = msg;
+                box.classList.remove('hidden');
+            },
+
+            toggleReady: function() {
+                this.isReady = !this.isReady;
+                var btn = document.getElementById('stg-btn-ready');
+                if (btn) {
+                    if (this.isReady) {
+                        btn.className = 'px-4 py-2 rounded-xl bg-slate-700 text-emerald-300 border border-emerald-400 text-xs font-black uppercase tracking-wider transition';
+                        btn.innerText = '✓ Đã Sẵn Sàng';
+                    } else {
+                        btn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black uppercase tracking-wider shadow-lg transition active:scale-95';
+                        btn.innerText = '✋ Tôi Đã Sẵn Sàng!';
+                    }
+                }
+                if (this.myNodeRef) {
+                    try { this.myNodeRef.update({ ready: this.isReady }); } catch (e) {}
+                }
+            },
+
+            startCountdownLoop: function(roomId) {
+                var self = this;
+                if (this.timerId) clearInterval(this.timerId);
+                var tick = function() {
+                    if (!self.activeRoomId || self.launched) return;
+                    var schInfo = ArenaEngine.getStudentSchedule(roomId);
+                    if (schInfo.state === 'open') {
+                        self.triggerLaunch();
+                        return;
+                    }
+                    if (schInfo.state === 'ended') {
+                        Utils.toast('Ca thi đã kết thúc!', 'info');
+                        self.leave();
+                        return;
+                    }
+                    var targetMs = (schInfo.schedule && schInfo.schedule.startAt) ? Number(schInfo.schedule.startAt) : 0;
+                    var remainSec = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
+                    var m = Math.floor(remainSec / 60);
+                    var s = remainSec % 60;
+                    var el = document.getElementById('stg-countdown');
+                    if (el) el.innerText = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+                    if (remainSec <= 0) self.triggerLaunch();
+                };
+                tick();
+                this.timerId = setInterval(tick, 1000);
+            },
+
+            triggerLaunch: function() {
+                if (this.launched) return;
+                this.launched = true;
+                if (this.timerId) { clearInterval(this.timerId); this.timerId = null; }
+                var el = document.getElementById('stg-countdown');
+                if (el) el.innerText = '00:00';
+                var banner = document.getElementById('stg-launch-banner');
+                if (banner) banner.classList.remove('hidden');
+                Utils.toast('🚀 Đã đến giờ G! Bấm VÀO LÀM BÀI NGAY (tự động vào sau 5 giây)!', 'success');
+
+                var self = this;
+                this.autoEnterTimer = setTimeout(function() {
+                    self.enterExamNow();
+                }, 5000);
+            },
+
+            enterExamNow: function() {
+                if (this.autoEnterTimer) { clearTimeout(this.autoEnterTimer); this.autoEnterTimer = null; }
+                var rid = this.activeRoomId;
+                if (!rid) return;
+                this.leave(true);
+                ArenaEngine.joinRoom(rid, false);
+            },
+
+            leave: function(silent) {
+                if (this.timerId) { clearInterval(this.timerId); this.timerId = null; }
+                if (this.autoEnterTimer) { clearTimeout(this.autoEnterTimer); this.autoEnterTimer = null; }
+                if (this.lobbyListRef) { try { this.lobbyListRef.off(); } catch (e) {} this.lobbyListRef = null; }
+                if (this.myNodeRef) {
+                    try { this.myNodeRef.onDisconnect().cancel(); this.myNodeRef.remove(); } catch (e) {}
+                    this.myNodeRef = null;
+                }
+                this.activeRoomId = '';
+                var scr = document.getElementById('staging-lobby-screen');
+                if (scr) { scr.style.display = 'none'; scr.classList.add('hidden'); }
+                if (!silent) Utils.toast('Đã rời phòng chờ khai mạc.', 'info');
             }
         };
     </script>
@@ -5298,7 +6085,7 @@ var ArenaSimilarDrill = {
               (ArenaEngine.database || []).forEach(function(r) {
                   if (!r || !r.roomId) return;
                   var info = ArenaEngine.getStudentSchedule(r.roomId);
-                  if (info.state === 'upcoming' || info.state === 'open') {
+                  if (info.state === 'lobby' || info.state === 'upcoming' || info.state === 'open') {
                       list.push({ room: r, state: info.state, schedule: info.schedule });
                   }
               });
@@ -5322,16 +6109,25 @@ var ArenaSimilarDrill = {
                       var rId = item.room.roomId;
                       var safeR = String(rId).replace(/'/g, "\\'");
                       var isOpen = item.state === 'open';
+                      var isLobby = item.state === 'lobby';
+                      var useLobbyFlag = Boolean(item.schedule && item.schedule.useLobby) ? '1' : '0';
+
                       var btnHtml = isOpen
                           ? '<button type="button" onclick="ArenaEngine.joinRoom(\'' + safeR + '\', false)" class="shrink-0 ml-2 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-white rounded-lg text-[10px] font-black uppercase shadow animate-pulse">⚡ Vào thi ngay</button>'
-                          : '<button type="button" onclick="ArenaScheduleUI.downloadICS(\'' + safeR + '\')" class="shrink-0 ml-2 px-2.5 py-1.5 bg-blue-500 hover:bg-blue-400 text-white rounded-lg text-[10px] font-black uppercase shadow">🔔 Lưu lịch (.ics)</button>';
+                          : (isLobby
+                              ? '<button type="button" onclick="ArenaStagingLobby.enter(\'' + safeR + '\')" class="shrink-0 ml-2 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-[10px] font-black uppercase shadow-lg animate-pulse">🏛️ Vào Phòng Chờ</button>'
+                              : '<button type="button" onclick="ArenaScheduleUI.downloadICS(\'' + safeR + '\')" class="shrink-0 ml-2 px-2.5 py-1.5 bg-blue-500 hover:bg-blue-400 text-white rounded-lg text-[10px] font-black uppercase shadow">🔔 Lưu lịch (.ics)</button>');
 
-                      return '<div class="flex items-center justify-between bg-slate-900/50 border border-white/10 rounded-xl px-3 py-2 mt-1.5">' +
+                      var statusCls = isOpen ? 'text-emerald-300' : (isLobby ? 'text-indigo-300' : 'text-amber-300');
+                      var statusTxt = isOpen ? '⚡ Đang mở ca — Còn: ' : (isLobby ? '🏛️ Phòng Chờ đang mở — Mở đề sau: ' : '⏳ Mở đề sau: ');
+                      var cardBorder = isLobby ? 'border-indigo-400/60 bg-indigo-950/60' : 'border-white/10 bg-slate-900/50';
+
+                      return '<div class="flex items-center justify-between border rounded-xl px-3 py-2 mt-1.5 ' + cardBorder + '">' +
                           '<div class="min-w-0 pr-2">' +
                               '<p class="text-xs font-black text-white truncate">' + Utils.escapeHTML(item.room.roomName) + '</p>' +
-                              '<p class="text-[10px] font-bold mt-0.5 ' + (isOpen ? 'text-emerald-300' : 'text-amber-300') + '">' +
-                                  (isOpen ? '⚡ Đang mở ca — Còn: ' : '⏳ Mở đề sau: ') +
-                                  '<span class="sch-cd-val font-mono" data-target="' + (isOpen ? item.schedule.endAt : item.schedule.startAt) + '" data-state="' + item.state + '">--:--:--</span>' +
+                              '<p class="text-[10px] font-bold mt-0.5 ' + statusCls + '">' +
+                                  statusTxt +
+                                  '<span class="sch-cd-val font-mono" data-target="' + (isOpen ? item.schedule.endAt : item.schedule.startAt) + '" data-state="' + item.state + '" data-uselobby="' + useLobbyFlag + '">--:--:--</span>' +
                               '</p>' +
                               (item.schedule.note ? '<p class="text-[10px] text-white/70 truncate mt-0.5">💡 ' + Utils.escapeHTML(item.schedule.note) + '</p>' : '') +
                           '</div>' +
@@ -5347,8 +6143,10 @@ var ArenaSimilarDrill = {
                   var now = Date.now();
                   for (var i = 0; i < els.length; i++) {
                       var targetMs = Number(els[i].getAttribute('data-target')) || 0;
+                      var st = els[i].getAttribute('data-state') || '';
+                      var ul = els[i].getAttribute('data-uselobby') === '1';
                       var diff = targetMs - now;
-                      if (diff <= 0) {
+                      if (diff <= 0 || (st === 'upcoming' && ul && diff <= 15 * 60 * 1000)) {
                           needRefresh = true;
                       } else {
                           els[i].innerText = self.formatCountdown(diff);
