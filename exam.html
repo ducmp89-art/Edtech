@@ -5997,13 +5997,13 @@
           },
 
           dealDamage: function(amount, isCrit) {
-              if (!dbRef || !AppCore.studentInfo || !AppCore.studentInfo.name) return;
+              if (!this.getDb() || !AppCore.studentInfo || !AppCore.studentInfo.name) return;
               var cKey = this.getClassKey();
               var uid = this.getMyUid();
               var myName = AppCore.studentInfo.name || 'Học sinh';
               var dmgVal = Number(amount) || 10;
 
-              dbRef.ref('boss_raid/' + cKey).transaction(function(cur) {
+              this.getDb().ref('boss_raid/' + cKey).transaction(function(cur) {
                   if (!cur) cur = { level: 1, hp: 1000, maxHp: 1000, dmg: {}, claimed: {} };
                   if ((Number(cur.hp) || 0) <= 0) return cur; // Boss đã bị hạ, chờ nhận quà & triệu hồi mới
 
@@ -6199,7 +6199,7 @@
 
               var cKey = this.getClassKey();
               var self = this;
-              dbRef.ref('boss_raid/' + cKey + '/claimed/' + uid).set(true).then(function() {
+              this.getDb().ref('boss_raid/' + cKey + '/claimed/' + uid).set(true).then(function() {
                   AppCore.studentInfo.coins += totalGold;
                   var inv = PowerupEngine.getInv();
                   inv.fifty = (Number(inv.fifty) || 0) + 1;
@@ -6219,7 +6219,7 @@
               var self = this;
               var claimedData = null;
 
-              dbRef.ref('boss_raid/' + cKey + '/pendingLoot/' + uid).transaction(function(cur) {
+              this.getDb().ref('boss_raid/' + cKey + '/pendingLoot/' + uid).transaction(function(cur) {
                   if (!cur || (Number(cur.count) || 0) <= 0) return;
                   claimedData = { gold: Number(cur.gold) || 0, packs: Number(cur.packs) || 0, count: Number(cur.count) || 0 };
                   return null;
@@ -6246,7 +6246,7 @@
               var cKey = this.getClassKey();
               var self = this;
 
-              dbRef.ref('boss_raid/' + cKey).transaction(function(cur) {
+              this.getDb().ref('boss_raid/' + cKey).transaction(function(cur) {
                   if (!cur || (Number(cur.hp) || 0) > 0 || (Number(cur.level) || 1) !== curLvl) return cur;
 
                   // Bảo lưu toàn bộ Rương chưa nhận của các bạn đã tham gia đánh Boss cũ
