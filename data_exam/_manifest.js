@@ -1,5 +1,5 @@
 window.EDU_EXAM_MANIFEST = {
-  "version": "20261210_131524",
+  "version": "20261210_131846",
   "total": 2705,
   "grades": {
     "Lớp 10": {
