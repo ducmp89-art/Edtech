@@ -230,6 +230,15 @@
         .z-\[55\] { z-index: 55 !important; } .z-\[60\] { z-index: 60 !important; } .z-\[65\] { z-index: 65 !important; } .z-\[70\] { z-index: 70 !important; } .z-\[75\] { z-index: 75 !important; } .z-\[100\] { z-index: 100 !important; }
       select option { color: #0f172a !important; background-color: #ffffff !important; }
       #quiz-img:not(.hidden), #fc-img:not(.hidden) { display: block !important; margin-left: auto; margin-right: auto; max-width: 100%; height: auto; }
+      /* GIAO DIỆN NỀN ĐỘC QUYỀN (THEMES V6) */
+    body.theme-space { background: linear-gradient(-45deg, #090d16, #1e1b4b, #312e81, #0f172a) !important; background-size: 400% 400% !important; }
+    body.theme-cyber { background: linear-gradient(-45deg, #0f172a, #164e63, #4c1d95, #020617) !important; background-size: 400% 400% !important; }
+    body.theme-ice { background: linear-gradient(-45deg, #e0f2fe, #bae6fd, #e0e7ff, #f0f9ff) !important; background-size: 400% 400% !important; }
+
+    /* HÀO QUANG TÊN VIP (NAME AURAS) */
+    .aura-gold { color: #d97706 !important; text-shadow: 0 0 10px rgba(251, 191, 36, 0.85), 0 0 2px #f59e0b; }
+    .aura-fire { color: #e11d48 !important; text-shadow: 0 0 10px rgba(244, 63, 94, 0.85), 0 0 4px #f97316; }
+    .aura-rainbow { background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6, #10b981, #f59e0b); -webkit-background-clip: text; background-clip: text; color: transparent !important; filter: drop-shadow(0 0 6px rgba(139, 92, 246, 0.45)); }
   </style>
 </head>
 <body class="flex items-start justify-center min-h-screen py-6 px-3 md:px-4 relative overflow-x-hidden select-none transition-colors duration-500" oncontextmenu="return false;">
@@ -380,20 +389,250 @@
             <button onclick="PvPEngine.sendChallenge()" class="w-full bg-gradient-to-r from-rose-500 to-orange-600 text-white font-black py-4 rounded-xl shadow-[0_5px_20px_rgba(244,63,94,0.4)] text-sm transition-transform hover:scale-[1.02] uppercase tracking-wider flex items-center justify-center space-x-2"><img src="https://cdn-icons-png.flaticon.com/128/426/426833.png" class="w-5 h-5 icon-3d"> Bắt Đầu Khiêu Chiến</button>
         </div>
     </div>
+    <!-- 3.5 VÒNG QUAY MAY MẮN (10 LƯỢT/NGÀY - IOS 12 SAFE) -->
+  <div id="lucky-wheel-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[75] hidden items-center justify-center p-4">
+      <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 md:p-6 max-w-md w-full shadow-2xl pop-in flex flex-col max-h-[90vh] overflow-y-auto">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700 mb-4 shrink-0">
+              <div class="flex items-center space-x-2.5">
+                  <span class="text-2xl">🎡</span>
+                  <div>
+                      <h3 class="text-base font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Vòng Quay May Mắn</h3>
+                      <p id="lw-subtitle" class="text-[11px] text-indigo-600 dark:text-indigo-400 font-bold">Còn 10/10 lượt hôm nay • Đúng 3/3 thưởng 50 Vàng!</p>
+                  </div>
+              </div>
+              <button type="button" onclick="LuckyWheelEngine.closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-bold hover:bg-slate-200">✕</button>
+          </div>
 
-    <!-- 4. CỬA HÀNG ĐỔI THƯỞNG (SHOP AVATAR) -->
-    <div id="shop-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[75] hidden items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-8 max-w-sm w-full shadow-2xl pop-in flex flex-col max-h-[85vh]">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-700 mb-4">
-                <div class="flex items-center space-x-3">
-                    <span class="text-2xl">🛒</span>
-                    <div><h3 class="text-lg font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Cửa Hàng VIP</h3><p class="text-[11px] text-slate-400 font-medium">Sưu tập Khung Avatar siêu cấp</p></div>
-                </div>
-                <button onclick="document.getElementById('shop-modal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-bold hover:bg-slate-200">✕</button>
-            </div>
-            <div id="shop-items-container" class="space-y-3 flex-1 overflow-y-auto pr-1 pb-2"></div>
-        </div>
-    </div>
+          <!-- GIAI ĐOẠN 1: ĐĨA QUAY -->
+          <div id="lw-spin-stage" class="flex flex-col items-center">
+              <div class="relative w-64 h-64 mb-4 flex items-center justify-center">
+                  <!-- Mũi tên chỉ vị trí 12 giờ -->
+                  <div class="absolute -top-2.5 left-1/2 transform -translate-x-1/2 z-20 text-rose-500 text-2xl leading-none drop-shadow">▼</div>
+                  <!-- Đĩa SVG xoay mượt 60fps -->
+                  <div id="lw-wheel-rotor" class="w-60 h-60 rounded-full shadow-xl border-4 border-amber-400 overflow-hidden" style="transition: transform 3.8s cubic-bezier(0.17, 0.67, 0.12, 0.99); transform: rotate(0deg);">
+                      <svg id="lw-wheel-svg" viewBox="0 0 200 200" class="w-full h-full"></svg>
+                  </div>
+                  <!-- Tâm vòng quay -->
+                  <div class="absolute w-10 h-10 rounded-full bg-white border-4 border-amber-400 shadow-md z-10 flex items-center justify-center text-sm font-black text-amber-600">★</div>
+              </div>
+
+              <p id="lw-spin-msg" class="text-xs font-bold text-slate-600 dark:text-slate-300 text-center mb-4 min-h-[20px]">Bấm Quay để chọn ngẫu nhiên 1 môn (3 câu hỏi nhanh)!</p>
+
+              <button type="button" id="lw-spin-btn" onclick="LuckyWheelEngine.spin()" class="w-full py-3.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 text-white font-black rounded-2xl shadow-lg text-sm uppercase tracking-wider transition active:scale-95">
+                  🎡 QUAY NGAY
+              </button>
+          </div>
+
+          <!-- GIAI ĐOẠN 2: TRẢ LỜI 3 CÂU HỎI -->
+          <div id="lw-quiz-stage" class="hidden space-y-3">
+              <div class="flex items-center justify-between bg-indigo-50 dark:bg-slate-700/60 px-3 py-2 rounded-xl border border-indigo-100 dark:border-slate-600">
+                  <span id="lw-q-subject" class="text-[11px] font-black text-indigo-700 dark:text-indigo-300 uppercase">Môn học</span>
+                  <span id="lw-q-progress" class="text-[11px] font-black bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-2.5 py-0.5 rounded-lg shadow-sm">Câu 1 / 3</span>
+              </div>
+
+              <div class="p-3.5 bg-slate-50 dark:bg-slate-700/40 rounded-2xl border border-slate-200 dark:border-slate-600">
+                  <p id="lw-q-text" class="text-sm font-bold text-slate-800 dark:text-slate-100 leading-relaxed"></p>
+              </div>
+
+              <div id="lw-q-options" class="space-y-2"></div>
+
+              <div id="lw-q-exp" class="hidden p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-[11px] font-semibold text-emerald-900 leading-relaxed"></div>
+
+              <button type="button" id="lw-next-btn" onclick="LuckyWheelEngine.nextQuestion()" class="hidden w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow transition">
+                  Câu tiếp theo →
+              </button>
+          </div>
+
+          <!-- GIAI ĐOẠN 3: TỔNG KẾT THƯỞNG VÀNG -->
+          <div id="lw-result-stage" class="hidden text-center py-2 space-y-4">
+              <div id="lw-res-icon" class="text-5xl">🎉</div>
+              <div>
+                  <h4 id="lw-res-title" class="text-xl font-black text-slate-800 dark:text-slate-100">Hoàn thành lượt quay!</h4>
+                  <p id="lw-res-detail" class="text-xs font-bold text-slate-500 mt-1">Đúng 3/3 câu</p>
+              </div>
+              <div class="bg-amber-50 dark:bg-amber-900/30 border-2 border-amber-300 rounded-2xl py-3 px-4">
+                  <p class="text-[10px] font-black uppercase tracking-widest text-amber-600">Phần thưởng nhận được</p>
+                  <p id="lw-res-coins" class="text-3xl font-black text-amber-600 mt-1">+50 💰</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                  <button type="button" onclick="LuckyWheelEngine.closeModal()" class="py-3 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-black rounded-xl text-xs uppercase">Đóng</button>
+                  <button type="button" id="lw-again-btn" onclick="LuckyWheelEngine.resetToSpin()" class="py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-black rounded-xl text-xs uppercase shadow">🎡 Quay tiếp</button>
+              </div>
+          </div>
+      </div>
+  </div>
+
+    <!-- 4. CỬA HÀNG VIP V6 (4 TAB + RƯƠNG BÍ ẨN + LINH VẬT - IOS 12 SAFE) -->
+  <div id="shop-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[75] hidden items-center justify-center p-3 md:p-4">
+      <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 md:p-6 max-w-md w-full shadow-2xl pop-in flex flex-col" style="max-height: 85vh;">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700 mb-3 shrink-0">
+              <div class="flex items-center space-x-2.5">
+                  <span class="text-2xl">🛒</span>
+                  <div>
+                      <h3 class="text-base font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Cửa Hàng VIP</h3>
+                      <p class="text-[11px] font-bold text-amber-600 dark:text-amber-400">Số dư: <span id="shop-coin-display">0</span> 💰</p>
+                  </div>
+              </div>
+              <button type="button" onclick="document.getElementById('shop-modal').classList.add('hidden'); document.getElementById('shop-modal').classList.remove('flex');" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-bold hover:bg-slate-200">✕</button>
+          </div>
+
+          <!-- 5 TAB CỬA HÀNG -->
+          <div class="grid grid-cols-5 gap-1 mb-3 shrink-0">
+              <button type="button" id="shop-tab-powerup" onclick="ShopV6Engine.switchTab('powerup')" class="py-2 px-0.5 rounded-xl text-[9px] font-black uppercase border-2 transition">⚡ Trợ giúp</button>
+              <button type="button" id="shop-tab-avatar" onclick="ShopV6Engine.switchTab('avatar')" class="py-2 px-0.5 rounded-xl text-[9px] font-black uppercase border-2 transition">👑 Avatar</button>
+              <button type="button" id="shop-tab-mascot" onclick="ShopV6Engine.switchTab('mascot')" class="py-2 px-0.5 rounded-xl text-[9px] font-black uppercase border-2 transition">🐾 Linh vật</button>
+              <button type="button" id="shop-tab-chest" onclick="ShopV6Engine.switchTab('chest')" class="py-2 px-0.5 rounded-xl text-[9px] font-black uppercase border-2 transition">🎁 Rương</button>
+              <button type="button" id="shop-tab-style" onclick="ShopV6Engine.switchTab('style')" class="py-2 px-0.5 rounded-xl text-[9px] font-black uppercase border-2 transition">🎨 Style</button>
+          </div>
+
+          <div id="shop-items-container" class="space-y-3 flex-1 overflow-y-auto pr-1 pb-2" style="min-height: 0; -webkit-overflow-scrolling: touch;"></div>
+      </div>
+  </div>
+  <!-- 4.5 TỦ HUY CHƯƠNG & DANH HIỆU ẨN (IOS 12 SAFE) -->
+  <div id="achievement-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[75] hidden items-center justify-center p-3 md:p-4">
+      <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 md:p-6 max-w-md w-full shadow-2xl pop-in flex flex-col" style="max-height: 85vh;">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700 mb-3 shrink-0">
+              <div class="flex items-center space-x-2.5">
+                  <span class="text-2xl">🎖️</span>
+                  <div>
+                      <h3 class="text-base font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Tủ Huy Chương</h3>
+                      <p id="ach-summary-text" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">Đã mở khóa 0 / 8 huy chương</p>
+                  </div>
+              </div>
+              <button type="button" onclick="AchievementEngine.closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-bold hover:bg-slate-200">✕</button>
+          </div>
+          <div id="achievement-list-container" class="space-y-2.5 flex-1 overflow-y-auto pr-1 pb-2" style="min-height: 0; -webkit-overflow-scrolling: touch;"></div>
+      </div>
+  </div>
+  <!-- 4.6 MODAL LEO THÁP TRI THỨC 10 TẦNG (IOS 12 SAFE) -->
+  <div id="tower-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[75] hidden items-center justify-center p-3 md:p-4">
+      <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 md:p-6 max-w-md w-full shadow-2xl pop-in flex flex-col" style="max-height: 88vh;">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700 mb-3 shrink-0">
+              <div class="flex items-center space-x-2.5">
+                  <span class="text-2xl">🗼</span>
+                  <div>
+                      <h3 class="text-base font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Leo Tháp Tri Thức</h3>
+                      <p id="tower-sub-info" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-400">10 Tầng • Chạm đỉnh nhận ngay 750 💰</p>
+                  </div>
+              </div>
+              <button type="button" onclick="TowerEngine.closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-bold hover:bg-slate-200">✕</button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto pr-1 pb-1" style="min-height: 0; -webkit-overflow-scrolling: touch;">
+              <!-- Màn hình bắt đầu -->
+              <div id="tower-intro-stage" class="text-center space-y-4 py-2">
+                  <div class="p-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-slate-700/60 dark:to-slate-800 border border-indigo-200 dark:border-slate-600">
+                      <p class="text-xs font-black text-indigo-700 dark:text-indigo-300 uppercase mb-2">Luật chơi "Cược Tri Thức"</p>
+                      <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 leading-relaxed">Vượt qua 10 tầng câu hỏi trắc nghiệm. Qua mỗi tầng, kho Vàng tăng vọt! Bạn có quyền <b>🛡️ Dừng lại ôm trọn Vàng</b> bất cứ lúc nào, hoặc <b>🔥 Leo tiếp</b> (nếu sai sẽ mất 50% Vàng đang giữ).</p>
+                  </div>
+                  <div id="tower-ladder-preview" class="grid grid-cols-5 gap-1.5 text-[10px] font-black"></div>
+                  <button type="button" id="tower-start-btn" onclick="TowerEngine.startRun()" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 text-white font-black rounded-2xl shadow-lg text-sm uppercase tracking-wider transition active:scale-95">🗼 Bắt Đầu Leo Tháp</button>
+              </div>
+
+              <!-- Màn hình trả lời câu hỏi -->
+              <div id="tower-play-stage" class="hidden space-y-3">
+                  <div class="flex items-center justify-between bg-indigo-50 dark:bg-slate-700/60 px-3 py-2 rounded-xl border border-indigo-100 dark:border-slate-600">
+                      <span id="tower-floor-badge" class="text-xs font-black text-indigo-700 dark:text-indigo-300 uppercase">Tầng 1 / 10</span>
+                      <span id="tower-pot-badge" class="text-xs font-black bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-lg border border-amber-300">Kho: 0 💰</span>
+                  </div>
+                  <p id="tower-subj-tag" class="text-[10px] font-black text-slate-400 uppercase tracking-wider"></p>
+                  <div class="p-3.5 bg-slate-50 dark:bg-slate-700/40 rounded-2xl border border-slate-200 dark:border-slate-600">
+                      <p id="tower-q-text" class="text-sm font-bold text-slate-800 dark:text-slate-100 leading-relaxed"></p>
+                  </div>
+                  <div id="tower-q-options" class="space-y-2"></div>
+              </div>
+
+              <!-- Màn hình quyết định Dừng hay Leo tiếp -->
+              <div id="tower-decision-stage" class="hidden text-center space-y-4 py-3">
+                  <div class="text-5xl">🎉</div>
+                  <div>
+                      <h4 id="tower-dec-title" class="text-lg font-black text-emerald-600">Vượt qua Tầng 1!</h4>
+                      <p id="tower-dec-sub" class="text-xs font-bold text-slate-500 mt-1">Kho Vàng hiện tại của bạn:</p>
+                  </div>
+                  <div class="bg-amber-50 dark:bg-amber-900/30 border-2 border-amber-400 rounded-2xl py-3">
+                      <p id="tower-dec-pot" class="text-3xl font-black text-amber-600">15 💰</p>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                      <button type="button" onclick="TowerEngine.cashOut()" class="py-3.5 px-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-xl text-xs uppercase shadow transition active:scale-95">🛡️ Dừng & Ôm Vàng</button>
+                      <button type="button" id="tower-climb-btn" onclick="TowerEngine.climbNext()" class="py-3.5 px-2 bg-gradient-to-r from-orange-500 to-rose-500 text-white font-black rounded-xl text-xs uppercase shadow transition active:scale-95">🔥 Leo Tiếp →</button>
+                  </div>
+              </div>
+
+              <!-- Màn hình tổng kết -->
+              <div id="tower-end-stage" class="hidden text-center space-y-4 py-3">
+                  <div id="tower-end-icon" class="text-5xl">🏆</div>
+                  <div>
+                      <h4 id="tower-end-title" class="text-lg font-black text-slate-800 dark:text-slate-100">Hoàn thành lượt Leo Tháp!</h4>
+                      <p id="tower-end-desc" class="text-xs font-bold text-slate-500 mt-1"></p>
+                  </div>
+                  <div class="bg-amber-50 dark:bg-amber-900/30 border-2 border-amber-300 rounded-2xl py-3">
+                      <p class="text-[10px] font-black uppercase text-amber-600">Vàng mang về</p>
+                      <p id="tower-end-coins" class="text-3xl font-black text-amber-600 mt-1">+0 💰</p>
+                  </div>
+                  <button type="button" onclick="TowerEngine.closeModal()" class="w-full py-3 bg-slate-800 text-white font-black rounded-xl text-xs uppercase">Đóng</button>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <!-- 4.7 MODAL SỔ SỨ MỆNH THEO THÁNG (SEASON PASS - IOS 12 SAFE) -->
+  <div id="season-pass-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[75] hidden items-center justify-center p-3 md:p-4">
+      <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 md:p-6 max-w-md w-full shadow-2xl pop-in flex flex-col" style="max-height: 85vh;">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700 mb-3 shrink-0">
+              <div class="flex items-center space-x-2.5">
+                  <span class="text-2xl">🏆</span>
+                  <div>
+                      <h3 id="sp-season-title" class="text-base font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Sổ Sứ Mệnh</h3>
+                      <p id="sp-xp-summary" class="text-[11px] font-bold text-amber-600 dark:text-amber-400">0 / 1000 XP Mùa Giải</p>
+                  </div>
+              </div>
+              <button type="button" onclick="SeasonPassEngine.closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-bold hover:bg-slate-200">✕</button>
+          </div>
+          <div class="mb-3 shrink-0">
+              <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div id="sp-progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <p class="text-[10px] font-semibold text-slate-400 mt-1 text-center">+10 XP mỗi câu đúng • +30 XP mỗi bài thi / Vòng Quay / Leo Tháp</p>
+          </div>
+          <div id="sp-tiers-container" class="space-y-2.5 flex-1 overflow-y-auto pr-1 pb-2" style="min-height: 0; -webkit-overflow-scrolling: touch;"></div>
+      </div>
+  </div>
+  <!-- 4.8 MODAL SĂN BOSS CHUNG CỦA LỚP REALTIME (IOS 12 SAFE) -->
+  <div id="boss-raid-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/85 z-[75] hidden items-center justify-center p-3 md:p-4">
+      <div class="bg-white dark:bg-slate-800 rounded-3xl p-5 md:p-6 max-w-md w-full shadow-2xl pop-in flex flex-col" style="max-height: 86vh;">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700 mb-3 shrink-0">
+              <div class="flex items-center space-x-2.5">
+                  <span id="boss-modal-icon" class="text-2xl">🐉</span>
+                  <div>
+                      <h3 id="boss-modal-name" class="text-base font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Hắc Long Học Kỳ</h3>
+                      <p id="boss-modal-sub" class="text-[11px] font-bold text-rose-500">Boss Chung Lớp • LV.1</p>
+                  </div>
+              </div>
+              <button type="button" onclick="BossRaidEngine.closeModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 font-bold hover:bg-slate-200">✕</button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto pr-1 pb-2 space-y-3" style="min-height: 0; -webkit-overflow-scrolling: touch;">
+              <!-- Khu vực hiển thị Boss & Thanh Máu -->
+              <div class="p-4 rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-rose-950 text-white text-center border-2 border-rose-500/60 shadow-inner">
+                  <div id="boss-stage-avatar" class="text-6xl mb-2 avatar-alive">🐉</div>
+                  <p id="boss-hp-label" class="text-xs font-black text-amber-300 uppercase tracking-widest mb-1.5">1000 / 1000 HP</p>
+                  <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700 mb-2">
+                      <div id="boss-modal-hp-bar" class="h-full bg-gradient-to-r from-rose-600 via-orange-500 to-amber-400 transition-all duration-500" style="width: 100%"></div>
+                  </div>
+                  <p id="boss-modal-tip" class="text-[10px] font-semibold text-slate-300">Mỗi câu trả lời đúng ở mọi chế độ tự động gây <b>10 DMG</b> (Combo x3 gây <b>Chí mạng 20 DMG</b> 🔥)!</p>
+              </div>
+
+              <!-- Khu vực nút hành động (Nhận rương / Triệu hồi / Ra trận) -->
+              <div id="boss-action-area" class="space-y-2"></div>
+
+              <!-- Bảng Top 5 MVP Sát Thương -->
+              <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600">
+                  <p class="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 mb-2">⚔️ Bảng Vàng Sát Thương (Top MVP)</p>
+                  <div id="boss-mvp-list" class="space-y-1.5"></div>
+              </div>
+          </div>
+      </div>
+  </div>
 
     <!-- 5. BẢNG VÀNG -->
     <div id="leaderboard-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-[70] hidden items-center justify-center p-4">
@@ -487,19 +726,92 @@
             </div>
 
             <div class="flex justify-between items-center mb-5">
-                <h2 class="text-xl font-extrabold text-slate-800 dark:text-slate-100">Góc Học Tập</h2>
-                <button onclick="AppCore.openShop()" class="bg-amber-100 text-amber-700 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide border border-amber-200 hover:scale-105 transition shadow-sm flex items-center space-x-1"><img src="https://cdn-icons-png.flaticon.com/128/1490/1490853.png" class="w-3 h-3"> Cửa Hàng</button>
-            </div>
+              <h2 class="text-xl font-extrabold text-slate-800 dark:text-slate-100">Góc Học Tập</h2>
+              <div class="flex items-center space-x-2">
+                  <button type="button" onclick="LuckyWheelEngine.openModal()" class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide shadow-sm hover:scale-105 transition flex items-center space-x-1">
+                      <span>🎡 Vòng Quay</span>
+                      <span id="lw-badge-remain" class="bg-white/20 px-1.5 py-0.5 rounded text-[9px]">10</span>
+                  </button>
+                  <button onclick="AppCore.openShop()" class="bg-amber-100 text-amber-700 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide border border-amber-200 hover:scale-105 transition shadow-sm flex items-center space-x-1"><img src="https://cdn-icons-png.flaticon.com/128/1490/1490853.png" class="w-3 h-3"> Cửa Hàng</button>
+              </div>
+          </div>
             
-            <!-- THẺ HIỂN THỊ AVATAR + THÔNG TIN -->
-            <div class="flex items-center space-x-4 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md p-4 rounded-2xl mb-5 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden">
-                <div id="avatar-display" class="w-16 h-16 bg-white rounded-full flex items-center justify-center text-2xl font-black text-slate-400 frame-default z-10 bg-white">A</div>
-                <div class="z-10">
-                    <p class="font-black text-blue-600 dark:text-blue-400 text-lg" id="display-name">Tên</p>
-                    <p class="text-[11px] font-semibold text-slate-500 mt-0.5">Lớp: <span id="display-class" class="text-indigo-500 font-bold"></span> • <span id="display-grade"></span></p>
-                    <div id="player-title" class="hidden"></div>
-                </div>
-            </div>
+            <!-- THẺ HIỂN THỊ AVATAR + THÔNG TIN + BẬC XẾP HẠNG (RANK) -->
+          <div class="flex items-center space-x-4 bg-white/80 dark:bg-slate-800/80 backdrop-blur-md p-4 rounded-2xl mb-4 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden">
+              <div id="avatar-display" class="w-16 h-16 bg-white rounded-full flex items-center justify-center text-2xl font-black text-slate-400 frame-default z-10 bg-white shrink-0">A</div>
+              <div class="z-10 flex-1 min-w-0">
+                  <div class="flex items-center flex-wrap space-x-1.5">
+                      <p class="font-black text-blue-600 dark:text-blue-400 text-lg truncate" id="display-name">Tên</p>
+                      <span id="player-rank-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">🥉 Đồng</span>
+                  </div>
+                  <p class="text-[11px] font-semibold text-slate-500 mt-0.5">Lớp: <span id="display-class" class="text-indigo-500 font-bold"></span> • <span id="display-grade"></span></p>
+                  <div id="player-title" class="hidden"></div>
+                  <!-- Thanh tiến trình lên Rank tiếp theo -->
+                  <div class="mt-2">
+                      <div class="flex justify-between text-[9px] font-bold text-slate-500 mb-0.5">
+                          <span id="rank-progress-text">0 / 20 câu đúng</span>
+                          <span id="rank-next-label">Lên Bạc 🥈</span>
+                      </div>
+                      <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                          <div id="rank-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500" style="width: 0%"></div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+
+          <!-- KHUNG ĐIỂM DANH CHUỖI NGÀY & NHIỆM VỤ HÀNG NGÀY -->
+          <div id="daily-hub-box" class="bg-white/85 dark:bg-slate-800/85 border border-indigo-200/80 dark:border-slate-700 rounded-2xl p-3.5 mb-5 shadow-sm">
+              <div class="flex items-center justify-between mb-2.5">
+                  <div class="flex items-center space-x-2">
+                      <span class="text-lg">🔥</span>
+                      <div>
+                          <p class="text-xs font-black text-slate-800 dark:text-slate-100 uppercase tracking-wide">Chuỗi Điểm Danh: <span id="daily-streak-num" class="text-orange-500">0 ngày</span></p>
+                          <p id="daily-checkin-hint" class="text-[10px] font-semibold text-slate-500">Điểm danh mỗi ngày để nhận tới +100 Vàng!</p>
+                      </div>
+                  </div>
+                  <button type="button" id="btn-daily-checkin" onclick="DailyRankEngine.checkIn()" class="px-3 py-1.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 text-white font-black rounded-xl text-[10px] uppercase tracking-wider shadow-sm transition active:scale-95 shrink-0">🎁 Điểm danh</button>
+              </div>
+              <div id="daily-quests-list" class="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-700"></div>
+          </div>
+          <!-- THẺ SĂN BOSS CHUNG CỦA LỚP REALTIME -->
+          <div id="boss-raid-card" onclick="BossRaidEngine.openModal()" class="cursor-pointer mb-3 p-3.5 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-rose-950 text-white border-2 border-rose-500/60 shadow-md transition active:scale-95">
+              <div class="flex items-center justify-between mb-2">
+                  <div class="flex items-center space-x-2.5 min-w-0 pr-2">
+                      <span id="boss-card-icon" class="text-2xl shrink-0">🐉</span>
+                      <div class="min-w-0">
+                          <p class="text-[10px] font-black uppercase tracking-widest text-rose-400">Boss Lớp <span id="boss-card-class">...</span> • <span id="boss-card-lvl">LV.1</span></p>
+                          <p id="boss-card-name" class="text-xs font-black text-white truncate">Đang kết nối Đấu Trường Boss...</p>
+                      </div>
+                  </div>
+                  <span id="boss-card-status" class="px-2.5 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-black uppercase shrink-0">⚔️ Săn Boss</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                  <div id="boss-card-hp-bar" class="h-full bg-gradient-to-r from-rose-500 via-orange-500 to-amber-400 transition-all duration-500" style="width: 100%"></div>
+              </div>
+              <div class="flex justify-between text-[9px] font-bold text-slate-300 mt-1">
+                  <span id="boss-card-hp-text">1000 / 1000 HP</span>
+                  <span id="boss-card-my-dmg" class="text-amber-300">Sát thương của bạn: 0</span>
+              </div>
+          </div>
+          <!-- THANH MINI-DOCK HOẠT ĐỘNG ĐẶC BIỆT -->
+          <div id="hub-mini-dock" class="grid grid-cols-2 gap-2 mb-5">
+              <button type="button" onclick="TowerEngine.openModal()" class="py-2.5 px-3 rounded-2xl bg-gradient-to-r from-indigo-50 to-blue-50 dark:from-slate-800 dark:to-slate-800 border border-indigo-200 dark:border-slate-700 shadow-sm flex items-center justify-between hover:border-indigo-400 transition active:scale-95">
+                  <span class="flex items-center space-x-2"><span class="text-lg">🗼</span><span class="text-[11px] font-black text-indigo-800 dark:text-indigo-300 uppercase">Leo Tháp</span></span>
+                  <span id="tower-remain-badge" class="px-1.5 py-0.5 rounded-md bg-indigo-600 text-white text-[9px] font-black">3</span>
+              </button>
+              <button type="button" onclick="SeasonPassEngine.openModal()" class="relative py-2.5 px-3 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-slate-800 dark:to-slate-800 border border-amber-300 dark:border-slate-700 shadow-sm flex items-center justify-between hover:border-amber-500 transition active:scale-95">
+                  <span class="flex items-center space-x-2"><span class="text-lg">🏆</span><span class="text-[11px] font-black text-amber-800 dark:text-amber-300 uppercase">Sổ Sứ Mệnh</span></span>
+                  <span id="sp-unclaimed-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">0</span>
+              </button>
+              <button type="button" onclick="AchievementEngine.openModal()" class="relative py-2.5 px-3 rounded-2xl bg-white/85 dark:bg-slate-800/85 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between hover:border-amber-400 transition active:scale-95">
+                  <span class="flex items-center space-x-2"><span class="text-lg">🎖️</span><span class="text-[11px] font-black text-slate-700 dark:text-slate-100 uppercase">Huy Chương</span></span>
+                  <span id="ach-unclaimed-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">0</span>
+              </button>
+              <button type="button" onclick="AppCore.openShop('style')" class="py-2.5 px-3 rounded-2xl bg-white/85 dark:bg-slate-800/85 border border-purple-200 dark:border-slate-700 shadow-sm flex items-center justify-between hover:border-purple-400 transition active:scale-95">
+                  <span class="flex items-center space-x-2"><span class="text-lg">🎨</span><span class="text-[11px] font-black text-slate-700 dark:text-slate-100 uppercase">Phong Cách</span></span>
+                  <span class="text-[9px] font-black text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded-md">VIP</span>
+              </button>
+          </div>
 
             <!-- Nút Sổ tay -->
             <div id="mistake-notebook-box" class="hidden mb-5">
@@ -517,12 +829,13 @@
 
             <div class="mb-5">
                 <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 ml-1">1. Chế độ kiểm tra</label>
-                <div class="grid grid-cols-4 gap-2">
-                    <button type="button" onclick="AppCore.setExamMode('15p')" id="mode-15p" class="exam-btn py-3 px-1 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-800 transition"><span class="block font-black text-[10px]">15 Phút</span></button>
-                    <button type="button" onclick="AppCore.setExamMode('mid')" id="mode-mid" class="exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-white/60 text-slate-600 transition backdrop-blur-sm"><span class="block font-black text-[10px]">Giữa kỳ</span></button>
-                    <button type="button" onclick="AppCore.setExamMode('all')" id="mode-all" class="exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-white/60 text-slate-600 transition backdrop-blur-sm"><span class="block font-black text-[10px]">Tất cả</span></button>
-                    <button type="button" onclick="AppCore.setExamMode('survival')" id="mode-survival" class="exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-gradient-to-br from-rose-50 to-orange-50 text-rose-600 transition"><span class="block font-black text-[10px]">💖 Sinh Tồn</span></button>
-                </div>
+                <div class="grid grid-cols-5 gap-1.5">
+                  <button type="button" onclick="AppCore.setExamMode('15p')" id="mode-15p" class="exam-btn py-3 px-1 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-800 transition"><span class="block font-black text-[10px]">15 Phút</span></button>
+                  <button type="button" onclick="AppCore.setExamMode('mid')" id="mode-mid" class="exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-white/60 text-slate-600 transition backdrop-blur-sm"><span class="block font-black text-[10px]">Giữa kỳ</span></button>
+                  <button type="button" onclick="AppCore.setExamMode('all')" id="mode-all" class="exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-white/60 text-slate-600 transition backdrop-blur-sm"><span class="block font-black text-[10px]">Tất cả</span></button>
+                  <button type="button" onclick="AppCore.setExamMode('survival')" id="mode-survival" class="exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-gradient-to-br from-rose-50 to-orange-50 text-rose-600 transition"><span class="block font-black text-[10px]">💖 Sinh Tồn</span></button>
+                  <button type="button" onclick="AppCore.setExamMode('blitz')" id="mode-blitz" class="exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-gradient-to-br from-amber-50 to-yellow-50 text-amber-700 transition"><span class="block font-black text-[10px]">⚡ 60s</span></button>
+              </div>
             </div>
             
             <div class="mb-5">
@@ -652,6 +965,21 @@
                     <div class="w-full flex justify-center mb-3"><img id="quiz-img" class="max-h-52 max-w-full rounded-xl hidden object-contain border border-slate-200 shadow-sm bg-white p-1" src=""/></div>
                     <h2 id="question-text" class="text-[15px] font-bold leading-relaxed text-slate-800 dark:text-slate-100"></h2>
                 </div>
+                <!-- THANH VẬT PHẨM TRỢ GIÚP (POWER-UPS) -->
+              <div id="powerup-bar" class="hidden grid grid-cols-3 gap-2 mb-3">
+                  <button type="button" id="pu-btn-fifty" onclick="PowerupEngine.useFifty()" class="py-2 px-2 rounded-xl bg-white dark:bg-slate-800 border-2 border-indigo-200 dark:border-slate-600 text-[10px] font-black text-indigo-700 dark:text-indigo-300 shadow-sm flex items-center justify-center space-x-1 transition active:scale-95">
+                      <span>✂️ 50/50</span><span id="pu-cnt-fifty" class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px]">0</span>
+                  </button>
+                  <button type="button" id="pu-btn-shield" onclick="PowerupEngine.useShield()" class="py-2 px-2 rounded-xl bg-white dark:bg-slate-800 border-2 border-emerald-200 dark:border-slate-600 text-[10px] font-black text-emerald-700 dark:text-emerald-300 shadow-sm flex items-center justify-center space-x-1 transition active:scale-95">
+                      <span>🛡️ Khiên</span><span id="pu-cnt-shield" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px]">0</span>
+                  </button>
+                  <button type="button" id="pu-btn-freeze" onclick="PowerupEngine.useFreeze()" class="py-2 px-2 rounded-xl bg-white dark:bg-slate-800 border-2 border-cyan-200 dark:border-slate-600 text-[10px] font-black text-cyan-700 dark:text-cyan-300 shadow-sm flex items-center justify-center space-x-1 transition active:scale-95">
+                      <span>❄️ Đóng băng</span><span id="pu-cnt-freeze" class="px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[9px]">0</span>
+                  </button>
+              </div>
+
+              <!-- ĐÁP ÁN (RENDER TỰ ĐỘNG) -->
+              <div id="answers-container" class="space-y-3 mb-5"></div>
                 
                 <!-- ĐÁP ÁN (RENDER TỰ ĐỘNG) -->
                 <div id="answers-container" class="space-y-3 mb-5"></div>
@@ -1689,15 +2017,16 @@
 
             database: JSON.parse(JSON.stringify(DEFAULT_DATABASE)),
             availableGrades: ["Lớp 8"],
-            studentInfo: { name: "", class: "", grade: "Lớp 8", coins: 0, frame: "frame-default", unlockedFrames: ["frame-default"] },
-            selectedSubjectKey: "",
-            selectedExamMode: "15p",
-            EXAM_PRESETS: { 
-                "15p": { count: 10, minutes: 15, name: "15 phút" }, 
-                "mid": { count: 20, minutes: 45, name: "Giữa kỳ" }, 
-                "all": { count: 999, minutes: 0, name: "Tất cả" }, 
-                "survival": { count: 999, minutes: 0, name: "Sinh Tồn 💖"} 
-            },
+            studentInfo: { name: "", class: "", grade: "Lớp 8", coins: 0, totalCorrect: 0, inventory: { fifty: 0, shield: 0, freeze: 0 }, mascot: "owl", unlockedMascots: ["owl"], theme: "default", unlockedThemes: ["default"], nameAura: "default", unlockedAuras: ["default"], achievements: [], claimedAchievements: [], activeTitle: "", achStats: { exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 }, seasonPass: { id: "", xp: 0, claimed: [] }, frame: "frame-default", unlockedFrames: ["frame-default"] },
+          selectedSubjectKey: "",
+          selectedExamMode: "15p",
+          EXAM_PRESETS: { 
+              "15p": { count: 10, minutes: 15, name: "15 phút" }, 
+              "mid": { count: 20, minutes: 45, name: "Giữa kỳ" }, 
+              "all": { count: 999, minutes: 0, name: "Tất cả" }, 
+              "survival": { count: 999, minutes: 0, name: "Sinh Tồn 💖" },
+              "blitz": { count: 999, minutes: 1, name: "Chớp Nhoáng 60s ⚡" }
+          },
             
             shopItems: [
                 { id: "frame-default", icon: "https://i.imgur.com/ZQVTFpI.jpg", name: "Tân Binh Ẩn Danh", desc: "Giấu nghề, chờ thời cơ", price: 0 },
@@ -1746,6 +2075,7 @@
                     const prof = allProfiles[pid] || {};
 
                     this.studentInfo.coins = prof.coins || 0;
+                    this.studentInfo.totalCorrect = Number(prof.totalCorrect) || 0;
                     this.studentInfo.frame = prof.frame || "frame-default";
                     this.studentInfo.unlockedFrames = prof.unlockedFrames || ["frame-default"];
 
@@ -1790,8 +2120,36 @@
                                   }
 
                                   if (typeof cloud.coins === 'number') this.studentInfo.coins = cloud.coins;
+                                  if (typeof cloud.totalCorrect === 'number') this.studentInfo.totalCorrect = Math.max(this.studentInfo.totalCorrect || 0, cloud.totalCorrect);
+                                  if (cloud.inventory && typeof cloud.inventory === 'object') this.studentInfo.inventory = Object.assign({ fifty: 0, shield: 0, freeze: 0 }, prof.inventory || {});
+                                                                                              this.studentInfo.mascot = prof.mascot || "owl";
+                                                                                              this.studentInfo.unlockedMascots = Array.isArray(prof.unlockedMascots) ? prof.unlockedMascots : ["owl"];
+                                                                                              this.studentInfo.unlockedMascots = Array.isArray(prof.unlockedMascots) ? prof.unlockedMascots : ["owl"];
+                                                                                              this.studentInfo.theme = prof.theme || "default";
+                                                                                              this.studentInfo.unlockedThemes = Array.isArray(prof.unlockedThemes) ? prof.unlockedThemes : ["default"];
+                                                                                              this.studentInfo.nameAura = prof.nameAura || "default";
+                                                                                              this.studentInfo.unlockedAuras = Array.isArray(prof.unlockedAuras) ? prof.unlockedAuras : ["default"];
+                                                                                              this.studentInfo.achievements = Array.isArray(prof.achievements) ? prof.achievements : [];
+                                                                                              this.studentInfo.claimedAchievements = Array.isArray(prof.claimedAchievements) ? prof.claimedAchievements : [];
+                                                                                              this.studentInfo.activeTitle = prof.activeTitle || "";
+                                                                                              this.studentInfo.achStats = Object.assign({ exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 }, prof.achStats || {});
+                                                                                              this.studentInfo.seasonPass = (prof.seasonPass && typeof prof.seasonPass === 'object') ? prof.seasonPass : { id: "", xp: 0, claimed: [] };
+                                  
                                   if (cloud.frame) this.studentInfo.frame = cloud.frame;
                                   if (Array.isArray(cloud.unlockedFrames)) this.studentInfo.unlockedFrames = cloud.unlockedFrames;
+                                  if (Array.isArray(cloud.unlockedMascots)) this.studentInfo.unlockedMascots = cloud.unlockedMascots;
+                                if (cloud.theme) this.studentInfo.theme = cloud.theme;
+                                if (Array.isArray(cloud.unlockedThemes)) this.studentInfo.unlockedThemes = cloud.unlockedThemes;
+                                if (cloud.nameAura) this.studentInfo.nameAura = cloud.nameAura;
+                                if (Array.isArray(cloud.unlockedAuras)) this.studentInfo.unlockedAuras = cloud.unlockedAuras;
+                                if (Array.isArray(cloud.achievements)) this.studentInfo.achievements = cloud.achievements;
+                                if (Array.isArray(cloud.claimedAchievements)) this.studentInfo.claimedAchievements = cloud.claimedAchievements;
+                                if (typeof cloud.activeTitle === 'string') this.studentInfo.activeTitle = cloud.activeTitle;
+                                if (cloud.achStats && typeof cloud.achStats === 'object') this.studentInfo.achStats = Object.assign({ exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 }, cloud.achStats);
+                                if (cloud.seasonPass && typeof cloud.seasonPass === 'object') this.studentInfo.seasonPass = cloud.seasonPass;
+                                if (typeof SeasonPassEngine !== 'undefined') SeasonPassEngine.updateBadge();
+                                if (typeof StyleV6Engine !== 'undefined') StyleV6Engine.applyAll();
+                                if (typeof AchievementEngine !== 'undefined') AchievementEngine.updateBadge();
                                   if (cloud.mistakes) {
                                       try {
                                           const cloudMistakes = Array.isArray(cloud.mistakes) ? cloud.mistakes : Object.values(cloud.mistakes);
@@ -1953,10 +2311,23 @@
                     const allProfiles = JSON.parse(localStorage.getItem('eduMasterProfiles') || "{}");
                     
                     allProfiles[pid] = {
-                        coins: this.studentInfo.coins,
-                        frame: this.studentInfo.frame,
-                        unlockedFrames: this.studentInfo.unlockedFrames
-                    };
+                      coins: this.studentInfo.coins,
+                      totalCorrect: this.studentInfo.totalCorrect || 0,
+                      inventory: this.studentInfo.inventory || { fifty: 0, shield: 0, freeze: 0 },
+                      mascot: this.studentInfo.mascot || "owl",
+                      unlockedMascots: this.studentInfo.unlockedMascots || ["owl"],
+                      theme: this.studentInfo.theme || "default",
+                      unlockedThemes: this.studentInfo.unlockedThemes || ["default"],
+                      nameAura: this.studentInfo.nameAura || "default",
+                      unlockedAuras: this.studentInfo.unlockedAuras || ["default"],
+                      achievements: this.studentInfo.achievements || [],
+                      claimedAchievements: this.studentInfo.claimedAchievements || [],
+                      activeTitle: this.studentInfo.activeTitle || "",
+                      achStats: this.studentInfo.achStats || { exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 },
+                      seasonPass: this.studentInfo.seasonPass || { id: "", xp: 0, claimed: [] },
+                      frame: this.studentInfo.frame,
+                      unlockedFrames: this.studentInfo.unlockedFrames
+                  };
                     
                     localStorage.setItem('eduMasterProfiles', JSON.stringify(allProfiles));
                     localStorage.setItem('eduMasterLastUser', JSON.stringify({
@@ -1972,50 +2343,33 @@
                     const lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || "{}");
                     if (lastUser && lastUser.uid && window.firebase) {
                         firebase.database().ref('users/' + lastUser.uid).update({
-                            coins: this.studentInfo.coins,
-                            frame: this.studentInfo.frame,
-                            unlockedFrames: this.studentInfo.unlockedFrames
-                        });
+                          coins: this.studentInfo.coins,
+                          totalCorrect: this.studentInfo.totalCorrect || 0,
+                          inventory: this.studentInfo.inventory || { fifty: 0, shield: 0, freeze: 0 },
+                          mascot: this.studentInfo.mascot || "owl",
+                          unlockedMascots: this.studentInfo.unlockedMascots || ["owl"],
+                          theme: this.studentInfo.theme || "default",
+                      unlockedThemes: this.studentInfo.unlockedThemes || ["default"],
+                      nameAura: this.studentInfo.nameAura || "default",
+                      unlockedAuras: this.studentInfo.unlockedAuras || ["default"],
+                      achievements: this.studentInfo.achievements || [],
+                      claimedAchievements: this.studentInfo.claimedAchievements || [],
+                      activeTitle: this.studentInfo.activeTitle || "",
+                      achStats: this.studentInfo.achStats || { exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 },
+                      seasonPass: this.studentInfo.seasonPass || { id: "", xp: 0, claimed: [] },
+                      frame: this.studentInfo.frame,
+                      unlockedFrames: this.studentInfo.unlockedFrames
+                      });
                     }
                 } catch(e) {}
             },
 
-            openShop() {
-                AudioEngine.play('click');
-                const container = document.getElementById('shop-items-container');
-                
-                container.innerHTML = this.shopItems.map(item => {
-                    const isOwned = this.studentInfo.unlockedFrames.includes(item.id);
-                    const isEquipped = this.studentInfo.frame === item.id;
-                    
-                    let btnHTML = "";
-                    if (isEquipped) {
-                        btnHTML = `<button disabled class="px-3 py-1.5 bg-emerald-100 text-emerald-700 font-black text-[10px] rounded-lg border border-emerald-300 cursor-default">Đang dùng</button>`;
-                    } else if (isOwned) {
-                        btnHTML = `<button onclick="AppCore.equipOrBuyItem('${item.id}', 0, true)" class="px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-black text-[10px] rounded-lg border border-blue-300 transition active:scale-95">Sử dụng</button>`;
-                    } else {
-                        btnHTML = `<button onclick="AppCore.equipOrBuyItem('${item.id}', ${item.price}, false)" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-700 font-black text-[10px] rounded-lg border border-amber-300 transition active:scale-95 flex items-center space-x-1">${item.price} <img src="https://cdn-icons-png.flaticon.com/128/1490/1490853.png" class="w-3 h-3"></button>`;
-                    }
-
-                    return `<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600">
-                                <div class="flex items-center space-x-3">
-                                    <div class="w-14 h-14 rounded-full bg-slate-900/5 flex items-center justify-center shadow-lg flex-shrink-0 p-[3px] ${item.id}">
-                                        <!-- Thêm avatar-alive vào ảnh trong shop -->
-                                        <img src="${item.icon}" class="w-full h-full rounded-full object-cover avatar-alive">
-                                    </div>
-                                    <div>
-                                        <p class="font-bold text-xs text-slate-800 dark:text-slate-100">${item.name}</p>
-                                        <p class="text-[10px] text-slate-500">${item.desc}</p>
-                                    </div>
-                                </div>
-                                ${btnHTML}
-                            </div>`;
-                }).join('');
-                
-                const modal = document.getElementById('shop-modal');
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            },
+            openShop(tab) {
+              AudioEngine.play('click');
+              if (typeof ShopV6Engine !== 'undefined') {
+                  ShopV6Engine.open(tab || ShopV6Engine.activeTab || 'powerup');
+              }
+          },
 
             equipOrBuyItem(frameClass, cost, isOwned) {
                 AudioEngine.play('click');
@@ -2564,19 +2918,21 @@
             },
             
             setExamMode(mode) {
-                AudioEngine.play('click');
-                this.selectedExamMode = mode;
-                ['15p', 'mid', 'all', 'survival'].forEach(m => {
-                    const btn = document.getElementById(`mode-${m}`);
-                    if(btn) {
-                        if(m === 'survival') {
-                            btn.className = (m === mode) ? "exam-btn py-3 px-1 rounded-xl border-2 border-orange-500 bg-orange-50 text-rose-700 transition" : "exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-gradient-to-br from-rose-50 to-orange-50 text-rose-600 transition";
-                        } else {
-                            btn.className = (m === mode) ? "exam-btn py-3 px-1 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-800 transition" : "exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-white/60 text-slate-600 transition backdrop-blur-sm";
-                        }
-                    }
-                });
-            },
+              AudioEngine.play('click');
+              this.selectedExamMode = mode;
+              ['15p', 'mid', 'all', 'survival', 'blitz'].forEach(m => {
+                  const btn = document.getElementById(`mode-${m}`);
+                  if (btn) {
+                      if (m === 'survival') {
+                          btn.className = (m === mode) ? "exam-btn py-3 px-1 rounded-xl border-2 border-orange-500 bg-orange-50 text-rose-700 transition" : "exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-gradient-to-br from-rose-50 to-orange-50 text-rose-600 transition";
+                      } else if (m === 'blitz') {
+                          btn.className = (m === mode) ? "exam-btn py-3 px-1 rounded-xl border-2 border-amber-500 bg-amber-100 text-amber-800 transition shadow-sm" : "exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-gradient-to-br from-amber-50 to-yellow-50 text-amber-700 transition";
+                      } else {
+                          btn.className = (m === mode) ? "exam-btn py-3 px-1 rounded-xl border-2 border-blue-500 bg-blue-50 text-blue-800 transition" : "exam-btn py-3 px-1 rounded-xl border-2 border-slate-200 bg-white/60 text-slate-600 transition backdrop-blur-sm";
+                      }
+                  }
+              });
+          },
 
             findGradeData(inputGrade) {
                 if (this.database[inputGrade]) return this.database[inputGrade];
@@ -2722,6 +3078,9 @@
             listenSpeed: 0.85,
             isMistakeMode: false,
             isSurvival: false,
+            isBlitz: false,
+            shieldActive: false,
+            freezeSeconds: 0,
             hearts: 5,
             examCode: "000",
             pendingExamData: null,
@@ -2791,6 +3150,7 @@
                 AudioEngine.play('click'); 
                 this.isMistakeMode = false;
                 this.isSurvival = (AppCore.selectedExamMode === 'survival');
+                this.isBlitz = (AppCore.selectedExamMode === 'blitz');
                 this.hearts = 5;
 
                 const gradeData = AppCore.findGradeData(AppCore.studentInfo.grade);
@@ -2853,10 +3213,15 @@
 
                 if (!this.pendingExamData) return;
                 
-                let pool = Utils.shuffle(this.pendingExamData.pool);
-                const preset = this.pendingExamData.preset;
-                
-                let sliceCount = this.isSurvival ? pool.length : Math.min(preset.count, pool.length);
+                let rawPool = this.pendingExamData.pool;
+              if (this.isBlitz) {
+                  const quickPool = rawPool.filter(item => item && item.skill !== 'noi' && item.skill !== 'viet' && item.skill !== 'nghe' && Array.isArray(item.a) && item.a.filter(x => String(x || '').trim() !== '').length >= 2);
+                  if (quickPool.length > 0) rawPool = quickPool;
+              }
+              let pool = Utils.shuffle(rawPool);
+              const preset = this.pendingExamData.preset;
+
+              let sliceCount = (this.isSurvival || this.isBlitz) ? pool.length : Math.min(preset.count, pool.length);
                 
                 this.quizData = pool.slice(0, sliceCount).map(item => {
                     const rawAns = (Array.isArray(item.a) ? item.a : []).map(a => (a || "").toString().trim());
@@ -3204,10 +3569,15 @@
                 const oldLevelInfo = this.getCurrentLevel(oldTotalCorrect);
                 
                 AudioEngine.play('correct');
-                q.status = 'correct';
-                this.streakCount++;
-                this.removeMistake(q);
-                
+              q.status = 'correct';
+              this.streakCount++;
+              this.removeMistake(q);
+              if (typeof DailyRankEngine !== 'undefined') {
+                  DailyRankEngine.addCorrect(1);
+                  if (this.isMistakeMode) DailyRankEngine.trackQuest('srs', 1);
+              }
+                if (typeof SeasonPassEngine !== 'undefined') SeasonPassEngine.addXP(10);
+                if (typeof BossRaidEngine !== 'undefined') BossRaidEngine.dealDamage(this.streakCount >= 3 ? 20 : 10, this.streakCount >= 3);
                 const newTotalCorrect = this.quizData.filter(x => x.status === 'correct').length;
                 const newLevelInfo = this.getCurrentLevel(newTotalCorrect);
                 
@@ -3242,50 +3612,85 @@
                     }, 3500);
                 } 
                 else {
-                    if (this.isSurvival) {
-                        this.renderUI();
-                        setTimeout(() => {
-                            if (this.currentIdx < this.quizData.length - 1) {
-                                this.nextQuestion();
-                            } else {
-                                this.finishQuiz(); 
-                            }
-                        }, 1200);
-                    } else {
-                        this.loadQuestion();
-                    }
+                    if (this.isBlitz) {
+                      this.timeLeft += 3;
+                      this.updateTimerDisplay();
+                      Utils.toast('⚡ +3 giây!', 'success');
+                      this.loadQuestion();
+                      setTimeout(() => {
+                          if (this.currentIdx < this.quizData.length - 1) this.nextQuestion();
+                          else this.finishQuiz();
+                      }, 450);
+                  } else if (this.isSurvival) {
+                      this.renderUI();
+                      setTimeout(() => {
+                          if (this.currentIdx < this.quizData.length - 1) {
+                              this.nextQuestion();
+                          } else {
+                              this.finishQuiz(); 
+                          }
+                      }, 1200);
+                  } else {
+                      this.loadQuestion();
+                  }
                 }
             },
 
             handleWrong(q) {
-                AudioEngine.play('wrong');
-                q.status = 'wrong';
-                this.streakCount = 0;
-                document.getElementById('quiz-screen').classList.remove('fire-mode');
-                
-                this.recordMistake(q);
-                this.updateMascot('wrong');
-                AppCore.saveSession();
+              AudioEngine.play('wrong');
+              q.status = 'wrong';
+              this.recordMistake(q);
 
-                if (this.isSurvival) { 
-                    this.hearts--; 
-                    this.renderUI(); 
-                    if (this.hearts <= 0) { 
-                        Utils.toast("Hết sinh mệnh! Game Over 💔", "error"); 
-                        setTimeout(() => this.finishQuiz(), 1500); 
-                    } else {
-                        setTimeout(() => {
-                            if (this.currentIdx < this.quizData.length - 1) {
-                                this.nextQuestion();
-                            } else {
-                                this.finishQuiz();
-                            }
-                        }, 2500); 
-                    }
-                } else {
-                    this.loadQuestion();
-                }
-            },
+              if (this.shieldActive) {
+                  this.shieldActive = false;
+                  Utils.toast('🛡️ Khiên đã đỡ đòn! Không mất tim/giây & giữ nguyên Combo!', 'success');
+                  if (typeof PowerupEngine !== 'undefined') PowerupEngine.renderBar();
+                  AppCore.saveSession();
+                  if (this.isBlitz || this.isSurvival) {
+                      this.loadQuestion();
+                      setTimeout(() => {
+                          if (this.currentIdx < this.quizData.length - 1) this.nextQuestion();
+                          else this.finishQuiz();
+                      }, 900);
+                  } else {
+                      this.loadQuestion();
+                  }
+                  return;
+              }
+
+              this.streakCount = 0;
+              document.getElementById('quiz-screen').classList.remove('fire-mode');
+              this.updateMascot('wrong');
+              AppCore.saveSession();
+
+              if (this.isBlitz) {
+                  this.timeLeft = Math.max(0, this.timeLeft - 2);
+                  this.updateTimerDisplay();
+                  Utils.toast('⚡ Sai rồi! -2 giây', 'error');
+                  this.loadQuestion();
+                  setTimeout(() => {
+                      if (this.timeLeft <= 0 || this.currentIdx >= this.quizData.length - 1) this.finishQuiz();
+                      else this.nextQuestion();
+                  }, 700);
+              } else if (this.isSurvival) { 
+                  this.hearts--; 
+                  this.renderUI(); 
+                  if (this.hearts <= 0) { 
+                      Utils.toast("Hết sinh mệnh! Game Over 💔", "error"); 
+                      setTimeout(() => this.finishQuiz(), 1500); 
+                  } else {
+                      setTimeout(() => {
+                          if (this.currentIdx < this.quizData.length - 1) {
+                              this.nextQuestion();
+                          } else {
+                              this.finishQuiz();
+                          }
+                      }, 2500); 
+                  }
+              } else {
+                  this.loadQuestion();
+              }
+          },
 
             syncMistakesToCloud(mistakesArr) {
                 try {
@@ -3344,6 +3749,7 @@
                         // Đúng 3 lần liên tiếp -> Đã nắm vững hoàn toàn, xóa khỏi sổ lỗi
                         mistakes.splice(idx, 1);
                         Utils.toast("🎓 Đã thuộc vững (3/3 lần đúng)! Đã gỡ câu này khỏi Sổ tay lỗi.", "success");
+                      if (typeof AchievementEngine !== 'undefined') AchievementEngine.onSrsCleared();
                     } else {
                         const waitDays = nextStreak === 1 ? 1 : 3;
                         mistakes[idx].srsStreak = nextStreak;
@@ -3416,9 +3822,14 @@
                         if (this.timeUsed % 5 === 0) AppCore.saveSession();
                     } else {
                         if (this.timeLeft > 0) {
-                            this.timeLeft--;
-                            this.timeUsed++;
-                            this.updateTimerDisplay();
+                          if (this.freezeSeconds > 0) {
+                              this.freezeSeconds--;
+                              if (typeof PowerupEngine !== 'undefined') PowerupEngine.renderBar();
+                          } else {
+                              this.timeLeft--;
+                              this.timeUsed++;
+                          }
+                          this.updateTimerDisplay();
                             if (this.timeUsed % 5 === 0) AppCore.saveSession();
                         } else {
                             clearInterval(this.timerInterval);
@@ -3470,32 +3881,41 @@
             },
 
             updateMascot(type) {
-                const b = document.getElementById('mascot-box');
-                const m = document.getElementById('mascot-message');
-                const emojiBox = document.getElementById('mascot-emoji');
-                
-                if (type === 'correct') {
-                    emojiBox.innerHTML = '<span class="text-4xl pop-in">🤩</span>';
-                    b.className = "flex items-center space-x-3 mb-4 bg-emerald-50/90 backdrop-blur-sm p-2.5 rounded-2xl border border-emerald-100 shadow-sm z-20 relative";
-                    m.className = "text-[11px] font-bold text-emerald-800";
-                    m.innerText = "Tuyệt vời! Chính xác hoàn toàn ✨";
-                } else if (type === 'wrong') {
-                    emojiBox.innerHTML = '<span class="text-4xl shake">😭</span>';
-                    b.className = "flex items-center space-x-3 mb-4 bg-rose-50/90 backdrop-blur-sm p-2.5 rounded-2xl border border-rose-100 shadow-sm z-20 relative";
-                    m.className = "text-[11px] font-bold text-rose-800";
-                    m.innerText = "Chưa đúng rồi, câu này đã lưu vào Sổ tay để bạn luyện lại!";
-                } else if (type === 'combo') {
-                    emojiBox.innerHTML = '<span class="text-4xl pop-in">😎</span>';
-                    b.className = "flex items-center space-x-3 mb-4 bg-orange-50/90 backdrop-blur-sm p-2.5 rounded-2xl border border-orange-200 shadow-[0_5px_15px_rgba(249,115,22,0.2)] z-20 relative";
-                    m.className = "text-[11px] font-black text-orange-700 uppercase tracking-wide";
-                    m.innerText = `Xuất thần! Chuỗi ${this.streakCount} đúng! 🔥`;
-                } else {
-                    emojiBox.innerHTML = '<span class="text-4xl animate-bounce">🦉</span>';
-                    b.className = "flex items-center space-x-3 mb-4 bg-white/80 dark:bg-indigo-950/40 backdrop-blur-sm p-2.5 rounded-2xl border border-indigo-100 shadow-sm z-20 relative";
-                    m.className = "text-[11px] font-bold text-indigo-800 dark:text-indigo-300";
-                    m.innerText = "Bình tĩnh đọc kỹ đề nhé, chúc làm tốt!";
-                }
-            },
+              const b = document.getElementById('mascot-box');
+              const m = document.getElementById('mascot-message');
+              const emojiBox = document.getElementById('mascot-emoji');
+              if (!b || !m || !emojiBox) return;
+
+              const pet = (typeof ShopV6Engine !== 'undefined')
+                  ? ShopV6Engine.getActiveMascot()
+                  : { emoji: '🦉', name: 'Cú Tri Thức', lines: { start: 'Bình tĩnh đọc kỹ đề nhé!', correct: 'Tuyệt vời! Chính xác hoàn toàn ✨', wrong: 'Chưa đúng rồi, đã lưu vào Sổ tay!', combo: 'Xuất thần! Chuỗi đúng rực cháy! 🔥' } };
+
+              const badgeHTML = (typeof ShopV6Engine !== 'undefined' && ShopV6Engine.renderMascotBadge)
+                  ? ShopV6Engine.renderMascotBadge(pet, 42)
+                  : ('<span class="text-4xl">' + pet.emoji + '</span>');
+
+              if (type === 'correct') {
+                  emojiBox.innerHTML = '<div class="pop-in">' + badgeHTML + '</div>';
+                  b.className = "flex items-center space-x-3 mb-4 bg-emerald-50/90 backdrop-blur-sm p-2.5 rounded-2xl border border-emerald-100 shadow-sm z-20 relative";
+                  m.className = "text-[11px] font-bold text-emerald-800";
+                  m.innerText = pet.name + ': "' + pet.lines.correct + '"';
+              } else if (type === 'wrong') {
+                  emojiBox.innerHTML = '<div class="shake">' + badgeHTML + '</div>';
+                  b.className = "flex items-center space-x-3 mb-4 bg-rose-50/90 backdrop-blur-sm p-2.5 rounded-2xl border border-rose-100 shadow-sm z-20 relative";
+                  m.className = "text-[11px] font-bold text-rose-800";
+                  m.innerText = pet.name + ': "' + pet.lines.wrong + '"';
+              } else if (type === 'combo') {
+                  emojiBox.innerHTML = '<div class="pop-in">' + badgeHTML + '</div>';
+                  b.className = "flex items-center space-x-3 mb-4 bg-orange-50/90 backdrop-blur-sm p-2.5 rounded-2xl border border-orange-200 shadow-[0_5px_15px_rgba(249,115,22,0.2)] z-20 relative";
+                  m.className = "text-[11px] font-black text-orange-700 uppercase tracking-wide";
+                  m.innerText = pet.name + ': "Chuỗi x' + this.streakCount + '! ' + pet.lines.combo + '"';
+              } else {
+                  emojiBox.innerHTML = badgeHTML;
+                  b.className = "flex items-center space-x-3 mb-4 bg-white/80 dark:bg-indigo-950/40 backdrop-blur-sm p-2.5 rounded-2xl border border-indigo-100 shadow-sm z-20 relative";
+                  m.className = "text-[11px] font-bold text-indigo-800 dark:text-indigo-300";
+                  m.innerText = pet.name + ': "' + pet.lines.start + '"';
+              }
+          },
             finishQuiz() {
                 clearInterval(this.timerInterval);
                 AudioEngine.play('click');
@@ -3519,6 +3939,9 @@
                 const time = `${Math.floor(this.timeUsed / 60)}p ${this.timeUsed % 60}s`;
                 
                 PvPEngine.triggerEndGame();
+              if (!this.isMistakeMode && typeof DailyRankEngine !== 'undefined') DailyRankEngine.trackQuest('exam', 1);
+              if (typeof AchievementEngine !== 'undefined') AchievementEngine.onExamFinish(this.isBlitz, cor);
+              if (typeof SeasonPassEngine !== 'undefined') SeasonPassEngine.addXP(30);
 
                 let earnedCoins = 0;
                 if (this.isMistakeMode) {
@@ -3526,14 +3949,16 @@
                 } else if (PvPEngine.isPvPMode) {
                     earnedCoins = 0;
                 } else {
-                    if (this.isSurvival) {
-                        earnedCoins = cor; 
-                    } else {
-                        if (sc >= 5) {
-                            earnedCoins = cor;
-                            if (sc === 10) earnedCoins += 5;
-                        }
-                    }
+                    if (this.isBlitz) {
+                      earnedCoins = cor * 2;
+                  } else if (this.isSurvival) {
+                      earnedCoins = cor; 
+                  } else {
+                      if (sc >= 5) {
+                          earnedCoins = cor;
+                          if (sc === 10) earnedCoins += 5;
+                      }
+                  }
                 }
 
                 if (earnedCoins > 0 && !PvPEngine.isPvPMode) {
@@ -3561,7 +3986,18 @@
 
                 let title = "Sổ tay Ôn tập Câu sai";
                 
-                if (this.isSurvival) {
+                if (this.isBlitz) {
+                  const pid = AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
+                  const oldBest = Number(localStorage.getItem('eduMasterBlitzBest_' + pid) || 0);
+                  const newBest = Math.max(oldBest, cor);
+                  try { localStorage.setItem('eduMasterBlitzBest_' + pid, String(newBest)); } catch (e) {}
+                  title = `⚡ Chớp Nhoáng 60s (Kỷ lục: ${newBest} câu)`;
+                  document.getElementById('res-score-label').innerText = "Thành tích Chớp Nhoáng 60s";
+                  document.getElementById('final-scale-score').innerText = cor;
+                  document.getElementById('res-score-max').innerText = " câu";
+                  document.getElementById('res-stats-grid').classList.remove('hidden');
+                  document.getElementById('radar-container').classList.add('hidden');
+              } else if (this.isSurvival) {
                     const finalLevel = this.getCurrentLevel(cor).level;
                     title = `Sinh Tồn (Đạt Level ${finalLevel})`;
                     document.getElementById('res-score-label').innerText = "Thành tích Sinh Tồn (Số câu)";
@@ -3841,8 +4277,1908 @@
             }
         };
 
-        // KICK-START HỆ THỐNG
-        document.addEventListener("DOMContentLoaded", () => AppCore.init());
+        /* =========================================================
+         8. BỘ MÁY VÒNG QUAY MAY MẮN (10 LƯỢT/NGÀY - IOS 12 SAFE)
+         ========================================================= */
+      const LuckyWheelEngine = {
+          MAX_SPINS: 10,
+          slices: [],
+          currentDeg: 0,
+          isSpinning: false,
+          isDouble: false,
+          activeQuestions: [],
+          activeSubjectTitle: '',
+          qIdx: 0,
+          correctCount: 0,
+          answeredCurrent: false,
+
+          getTodayKey: function() {
+              var d = new Date();
+              var pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
+              return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+          },
+
+          getSpinState: function() {
+              var pid = AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
+              var today = this.getTodayKey();
+              var raw = {};
+              try { raw = JSON.parse(localStorage.getItem('eduMasterWheel_' + pid) || '{}'); } catch (e) { raw = {}; }
+              if (!raw || raw.date !== today) {
+                  return { date: today, used: 0 };
+              }
+              return { date: today, used: Number(raw.used) || 0 };
+          },
+
+          saveSpinUsed: function(usedCount) {
+              var pid = AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
+              try {
+                  localStorage.setItem('eduMasterWheel_' + pid, JSON.stringify({
+                      date: this.getTodayKey(),
+                      used: usedCount
+                  }));
+              } catch (e) {}
+              this.updateBadge();
+          },
+
+          updateBadge: function() {
+              var st = this.getSpinState();
+              var remain = Math.max(0, this.MAX_SPINS - st.used);
+              var badge = document.getElementById('lw-badge-remain');
+              if (badge) badge.innerText = remain;
+              var sub = document.getElementById('lw-subtitle');
+              if (sub) sub.innerText = 'Còn ' + remain + '/' + this.MAX_SPINS + ' lượt hôm nay • Đúng 3/3 thưởng 50 Vàng!';
+          },
+
+          getEligibleQuestions: function(subjObj) {
+              if (!subjObj || !Array.isArray(subjObj.questions)) return [];
+              return subjObj.questions.filter(function(item) {
+                  if (!item || !item.q) return false;
+                  if (item.skill === 'noi' || item.skill === 'viet' || item.skill === 'nghe') return false;
+                  var rawAns = (Array.isArray(item.a) ? item.a : []).map(function(a) { return String(a || '').trim(); });
+                  var validAns = rawAns.filter(function(a) { return a !== ''; });
+                  return validAns.length >= 2;
+              });
+          },
+
+          buildSlices: function() {
+              var gradeData = AppCore.findGradeData(AppCore.studentInfo.grade) || {};
+              var validSubjects = [];
+              for (var key in gradeData) {
+                  var qList = this.getEligibleQuestions(gradeData[key]);
+                  if (qList.length > 0) {
+                      validSubjects.push({ key: key, title: gradeData[key].title || key, icon: gradeData[key].icon || '📚' });
+                  }
+              }
+              if (validSubjects.length === 0) return [];
+
+              var palette = ['#3b82f6', '#10b981', '#8b5cf6', '#f43f5e', '#06b6d4', '#ec4899', '#6366f1'];
+              var list = [];
+              var targetSubjSlices = validSubjects.length < 5 ? 5 : Math.min(validSubjects.length, 7);
+              for (var i = 0; i < targetSubjSlices; i++) {
+                  var s = validSubjects[i % validSubjects.length];
+                  list.push({
+                      type: 'subject',
+                      key: s.key,
+                      title: s.title,
+                      label: s.title.length > 10 ? (s.title.slice(0, 9) + '.') : s.title,
+                      color: palette[i % palette.length]
+                  });
+              }
+              list.push({
+                  type: 'double',
+                  key: 'X2',
+                  title: 'x2 Vàng',
+                  label: '⚡ x2 VÀNG',
+                  color: '#f59e0b'
+              });
+              return list;
+          },
+
+          renderWheelSVG: function() {
+              var svg = document.getElementById('lw-wheel-svg');
+              if (!svg || this.slices.length === 0) return;
+
+              var n = this.slices.length;
+              var angleStep = 360 / n;
+              var cx = 100, cy = 100, r = 100;
+              var html = '';
+
+              for (var i = 0; i < n; i++) {
+                  var startAngle = (i * angleStep - 90) * Math.PI / 180;
+                  var endAngle = ((i + 1) * angleStep - 90) * Math.PI / 180;
+                  var x1 = cx + r * Math.cos(startAngle);
+                  var y1 = cy + r * Math.sin(startAngle);
+                  var x2 = cx + r * Math.cos(endAngle);
+                  var y2 = cy + r * Math.sin(endAngle);
+                  var largeArc = angleStep > 180 ? 1 : 0;
+
+                  var d = 'M ' + cx + ' ' + cy + ' L ' + x1.toFixed(2) + ' ' + y1.toFixed(2) +
+                          ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + ' Z';
+
+                  var midDeg = i * angleStep + angleStep / 2;
+                  var midRad = (midDeg - 90) * Math.PI / 180;
+                  var tx = cx + 62 * Math.cos(midRad);
+                  var ty = cy + 62 * Math.sin(midRad);
+
+                  html += '<path d="' + d + '" fill="' + this.slices[i].color + '" stroke="#ffffff" stroke-width="1.5"></path>';
+                  html += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" fill="#ffffff" font-size="9" font-weight="900" text-anchor="middle" dominant-baseline="middle" transform="rotate(' + (midDeg - 90).toFixed(1) + ' ' + tx.toFixed(1) + ' ' + ty.toFixed(1) + ')">' + Utils.escapeHTML(this.slices[i].label) + '</text>';
+              }
+              svg.innerHTML = html;
+          },
+
+          openModal: function() {
+              AudioEngine.play('click');
+              this.slices = this.buildSlices();
+              if (this.slices.length === 0) {
+                  return Utils.toast('Chưa có câu hỏi trắc nghiệm nào trong Khối của bạn!', 'error');
+              }
+              this.renderWheelSVG();
+              this.resetToSpin();
+
+              var modal = document.getElementById('lucky-wheel-modal');
+              modal.classList.remove('hidden');
+              modal.classList.add('flex');
+          },
+
+          closeModal: function() {
+              if (this.isSpinning) return;
+              AudioEngine.play('click');
+              var modal = document.getElementById('lucky-wheel-modal');
+              if (modal) {
+                  modal.classList.add('hidden');
+                  modal.classList.remove('flex');
+              }
+          },
+
+          resetToSpin: function() {
+              this.updateBadge();
+              document.getElementById('lw-spin-stage').classList.remove('hidden');
+              document.getElementById('lw-quiz-stage').classList.add('hidden');
+              document.getElementById('lw-result-stage').classList.add('hidden');
+
+              var st = this.getSpinState();
+              var btn = document.getElementById('lw-spin-btn');
+              var msg = document.getElementById('lw-spin-msg');
+              if (st.used >= this.MAX_SPINS) {
+                  btn.disabled = true;
+                  btn.className = 'w-full py-3.5 bg-slate-300 text-slate-500 font-black rounded-2xl text-sm uppercase cursor-not-allowed';
+                  btn.innerText = 'Hết 10 lượt hôm nay (Hẹn 00:00)';
+                  msg.innerText = 'Bạn đã hoàn thành đủ 10 lượt quay hôm nay. Hãy quay lại vào ngày mai nhé!';
+              } else {
+                  btn.disabled = false;
+                  btn.className = 'w-full py-3.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 text-white font-black rounded-2xl shadow-lg text-sm uppercase tracking-wider transition active:scale-95';
+                  btn.innerText = '🎡 QUAY NGAY (' + (this.MAX_SPINS - st.used) + ' lượt)';
+                  msg.innerText = 'Bấm Quay để chọn ngẫu nhiên 1 môn (3 câu hỏi nhanh)!';
+              }
+          },
+
+          spin: function() {
+              if (this.isSpinning) return;
+              var st = this.getSpinState();
+              if (st.used >= this.MAX_SPINS) {
+                  return Utils.toast('Bạn đã dùng hết 10 lượt quay hôm nay!', 'error');
+              }
+
+              AudioEngine.play('click');
+              this.isSpinning = true;
+              this.saveSpinUsed(st.used + 1);
+
+              var btn = document.getElementById('lw-spin-btn');
+              btn.disabled = true;
+              btn.innerText = '🌀 Đang quay...';
+              document.getElementById('lw-spin-msg').innerText = 'Chúc bạn may mắn...';
+
+              var n = this.slices.length;
+              var winIdx = Math.floor(Math.random() * n);
+              var angleStep = 360 / n;
+              var targetSliceCenter = winIdx * angleStep + angleStep / 2;
+              var stopMod = (360 - targetSliceCenter) % 360;
+              var curMod = this.currentDeg % 360;
+              var delta = (stopMod - curMod + 360) % 360;
+              this.currentDeg += (5 * 360) + delta;
+
+              var rotor = document.getElementById('lw-wheel-rotor');
+              rotor.style.transform = 'rotate(' + this.currentDeg.toFixed(1) + 'deg)';
+
+              var self = this;
+              setTimeout(function() {
+                  self.isSpinning = false;
+                  self.prepareMiniQuiz(self.slices[winIdx]);
+              }, 3900);
+          },
+
+          prepareMiniQuiz: function(slice) {
+              var gradeData = AppCore.findGradeData(AppCore.studentInfo.grade) || {};
+              this.isDouble = (slice.type === 'double');
+
+              var chosenKey = slice.key;
+              if (this.isDouble) {
+                  var subjSlices = this.slices.filter(function(s) { return s.type === 'subject'; });
+                  var rnd = subjSlices[Math.floor(Math.random() * subjSlices.length)];
+                  chosenKey = rnd.key;
+              }
+
+              var subjObj = gradeData[chosenKey];
+              this.activeSubjectTitle = (subjObj ? subjObj.title : chosenKey) + (this.isDouble ? ' (⚡ x2 Vàng)' : '');
+
+              var pool = this.getEligibleQuestions(subjObj);
+              if (pool.length < 3) {
+                  for (var k in gradeData) {
+                      if (k !== chosenKey) {
+                          pool = pool.concat(this.getEligibleQuestions(gradeData[k]));
+                      }
+                  }
+              }
+
+              var picked = Utils.shuffle(pool).slice(0, 3);
+              this.activeQuestions = picked.map(function(item) {
+                  var rawAns = (Array.isArray(item.a) ? item.a : []).map(function(a) { return String(a || '').trim(); });
+                  var valid = rawAns.length === 4 ? rawAns : ['A', 'B', 'C', 'D'];
+                  var correctStr = valid[parseInt(item.correct) || 0] || valid[0];
+                  var shuf = Utils.shuffle(valid);
+                  var cIdx = shuf.indexOf(correctStr);
+                  if (cIdx === -1) cIdx = 0;
+                  return {
+                      chuong: Utils.cleanChapter(item.chuong),
+                      q: item.q,
+                      a: shuf,
+                      correct: cIdx,
+                      skill: item.skill || 'doc',
+                      resource: item.resource || '',
+                      image: item.image || '',
+                      isEnglish: item.isEnglish
+                  };
+              });
+
+              this.qIdx = 0;
+              this.correctCount = 0;
+
+              if (this.isDouble) {
+                  AudioEngine.play('win');
+                  Utils.toast('⚡ TRÚNG Ô x2 VÀNG! Thử thách: ' + (subjObj ? subjObj.title : chosenKey), 'success');
+              } else {
+                  Utils.toast('🎯 Môn thử thách: ' + this.activeSubjectTitle, 'info');
+              }
+
+              document.getElementById('lw-spin-stage').classList.add('hidden');
+              document.getElementById('lw-quiz-stage').classList.remove('hidden');
+              this.renderQuestion();
+          },
+
+          renderQuestion: function() {
+              var q = this.activeQuestions[this.qIdx];
+              if (!q) return this.finishRound();
+              this.answeredCurrent = false;
+
+              document.getElementById('lw-q-subject').innerText = this.activeSubjectTitle;
+              document.getElementById('lw-q-progress').innerText = 'Câu ' + (this.qIdx + 1) + ' / ' + this.activeQuestions.length;
+              document.getElementById('lw-q-text').innerHTML = Utils.escapeHTML(q.q.replace(/\[(NÓI|NGHE|VIẾT|ĐỌC)\]/gi, '').trim());
+              document.getElementById('lw-q-exp').classList.add('hidden');
+              document.getElementById('lw-next-btn').classList.add('hidden');
+
+              var optBox = document.getElementById('lw-q-options');
+              optBox.innerHTML = q.a.map(function(ans, idx) {
+                  return '<button type="button" onclick="LuckyWheelEngine.selectOption(' + idx + ')" id="lw-opt-' + idx + '" class="w-full text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-xs font-bold text-slate-700 transition active:scale-[0.98]">' +
+                      Utils.escapeHTML(ans) +
+                  '</button>';
+              }).join('');
+
+              window.renderMathJax(document.getElementById('lw-quiz-stage'));
+          },
+
+          selectOption: function(idx) {
+              if (this.answeredCurrent) return;
+              this.answeredCurrent = true;
+
+              var q = this.activeQuestions[this.qIdx];
+              var isRight = (idx === q.correct);
+
+              for (var i = 0; i < q.a.length; i++) {
+                  var btn = document.getElementById('lw-opt-' + i);
+                  if (!btn) continue;
+                  btn.disabled = true;
+                  if (i === q.correct) {
+                      btn.className = 'w-full text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-xs font-black text-emerald-800';
+                  } else if (i === idx && !isRight) {
+                      btn.className = 'w-full text-left p-3 rounded-xl border-2 border-rose-400 bg-rose-50 text-xs font-black text-rose-800';
+                  }
+              }
+
+              if (isRight) {
+                  this.correctCount++;
+                  AudioEngine.play('correct');
+                  QuizEngine.removeMistake(q);
+                  if (typeof BossRaidEngine !== 'undefined') BossRaidEngine.dealDamage(10, false);
+              } else {
+                  AudioEngine.play('wrong');
+                  QuizEngine.recordMistake(q);
+                  AppCore.updateMistakeBadge();
+              }
+
+              if (q.resource) {
+                  var expEl = document.getElementById('lw-q-exp');
+                  expEl.innerHTML = '💡 <b>Giải thích:</b> ' + Utils.escapeHTML(q.resource);
+                  expEl.classList.remove('hidden');
+                  window.renderMathJax(expEl);
+              }
+
+              var nextBtn = document.getElementById('lw-next-btn');
+              nextBtn.innerText = (this.qIdx < this.activeQuestions.length - 1) ? 'Câu tiếp theo →' : '🎁 Nhận Thưởng Vàng';
+              nextBtn.classList.remove('hidden');
+          },
+
+          nextQuestion: function() {
+              AudioEngine.play('click');
+              this.qIdx++;
+              if (this.qIdx < this.activeQuestions.length) {
+                  this.renderQuestion();
+              } else {
+                  this.finishRound();
+              }
+          },
+
+          finishRound: function() {
+              var baseCoins = (this.correctCount * 10) + (this.correctCount === this.activeQuestions.length ? 20 : 0);
+              var totalCoins = this.isDouble ? (baseCoins * 2) : baseCoins;
+
+              if (totalCoins > 0) {
+                  AppCore.studentInfo.coins += totalCoins;
+                  AppCore.saveProfileMeta();
+              }
+              if (totalCoins > 0) {
+                  AppCore.studentInfo.coins += totalCoins;
+                  AppCore.saveProfileMeta();
+              }
+              if (typeof DailyRankEngine !== 'undefined') {
+                  if (this.correctCount > 0) DailyRankEngine.addCorrect(this.correctCount);
+                  DailyRankEngine.trackQuest('wheel', 1);
+                  if (typeof AchievementEngine !== 'undefined') AchievementEngine.onWheelSpin();
+                  if (typeof SeasonPassEngine !== 'undefined') SeasonPassEngine.addXP(30 + (this.correctCount * 10));
+              }
+
+              if (this.correctCount === this.activeQuestions.length) {
+                  AudioEngine.play('win');
+                  try { confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } }); } catch (e) {}
+              }
+
+              try {
+                  var dNow = new Date();
+                  var dateStr = dNow.getHours() + ':' + String(dNow.getMinutes()).padStart(2, '0') + ' - ' + dNow.getDate() + '/' + (dNow.getMonth() + 1);
+                  var pid = AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
+                  var history = JSON.parse(localStorage.getItem('eduMasterHistory_' + pid) || '[]');
+                  history.unshift({
+                      date: dateStr,
+                      subject: '🎡 Vòng Quay: ' + this.activeSubjectTitle,
+                      score: this.correctCount + '/' + this.activeQuestions.length,
+                      coins: totalCoins,
+                      time: 'Nhanh'
+                  });
+                  if (history.length > 20) history = history.slice(0, 20);
+                  localStorage.setItem('eduMasterHistory_' + pid, JSON.stringify(history));
+                  AppCore.renderHistory();
+              } catch (e) {}
+
+              document.getElementById('lw-quiz-stage').classList.add('hidden');
+              document.getElementById('lw-result-stage').classList.remove('hidden');
+
+              document.getElementById('lw-res-icon').innerText = (this.correctCount === this.activeQuestions.length) ? '🏆' : (this.correctCount > 0 ? '🎉' : '💪');
+              document.getElementById('lw-res-title').innerText = (this.correctCount === this.activeQuestions.length) ? 'Nổ Hũ! Đúng Trọn 3/3!' : 'Hoàn thành lượt quay!';
+              document.getElementById('lw-res-detail').innerText = 'Đúng ' + this.correctCount + '/' + this.activeQuestions.length + ' câu' + (this.isDouble ? ' • Đã nhân đôi ⚡ x2 Vàng!' : '');
+              document.getElementById('lw-res-coins').innerText = '+' + totalCoins + ' 💰';
+
+              var st = this.getSpinState();
+              var againBtn = document.getElementById('lw-again-btn');
+              if (st.used >= this.MAX_SPINS) {
+                  againBtn.disabled = true;
+                  againBtn.className = 'py-3 bg-slate-200 text-slate-400 font-black rounded-xl text-xs uppercase cursor-not-allowed';
+                  againBtn.innerText = 'Hết lượt hôm nay';
+              } else {
+                  againBtn.disabled = false;
+                  againBtn.className = 'py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-black rounded-xl text-xs uppercase shadow';
+                  againBtn.innerText = '🎡 Quay tiếp (' + (this.MAX_SPINS - st.used) + ')';
+              }
+          }
+      };
+
+      /* =========================================================
+         9. HỆ THỐNG BẬC XẾP HẠNG (RANK) + ĐIỂM DANH & NHIỆM VỤ NGÀY
+         ========================================================= */
+      const DailyRankEngine = {
+          RANKS: [
+              { name: 'Đồng', icon: '🥉', min: 0, cls: 'bg-amber-100 text-amber-800 border-amber-300' },
+              { name: 'Bạc', icon: '🥈', min: 20, cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+              { name: 'Vàng', icon: '🥇', min: 50, cls: 'bg-yellow-100 text-yellow-800 border-yellow-400' },
+              { name: 'Bạch Kim', icon: '💎', min: 100, cls: 'bg-cyan-100 text-cyan-800 border-cyan-300' },
+              { name: 'Kim Cương', icon: '👑', min: 200, cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' },
+              { name: 'Cao Thủ', icon: '🔥', min: 400, cls: 'bg-rose-100 text-rose-700 border-rose-400' }
+          ],
+          STREAK_REWARDS: [10, 15, 20, 30, 40, 60, 100],
+          QUEST_DEFS: [
+              { id: 'wheel', title: 'Quay 2 lượt Vòng Quay', target: 2, reward: 20 },
+              { id: 'exam', title: 'Hoàn thành 1 bài luyện tập', target: 1, reward: 30 },
+              { id: 'srs', title: 'Đúng 3 câu Sổ tay SRS', target: 3, reward: 25 }
+          ],
+
+          getDateKey: function(offsetDays) {
+              var d = new Date(Date.now() + (offsetDays || 0) * 86400000);
+              var pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
+              return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+          },
+
+          getStorageKey: function() {
+              var pid = AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
+              return 'eduMasterDaily_' + pid;
+          },
+
+          loadState: function() {
+              var today = this.getDateKey(0);
+              var raw = {};
+              try { raw = JSON.parse(localStorage.getItem(this.getStorageKey()) || '{}'); } catch (e) { raw = {}; }
+              if (!raw || typeof raw !== 'object') raw = {};
+              if (raw.questDate !== today) {
+                  raw.questDate = today;
+                  raw.quests = { wheel: 0, exam: 0, srs: 0 };
+                  raw.claimed = {};
+              }
+              if (!raw.quests) raw.quests = { wheel: 0, exam: 0, srs: 0 };
+              if (!raw.claimed) raw.claimed = {};
+              if (typeof raw.streak !== 'number') raw.streak = 0;
+              return raw;
+          },
+
+          saveState: function(st) {
+              try { localStorage.setItem(this.getStorageKey(), JSON.stringify(st)); } catch (e) {}
+          },
+
+          getRankInfo: function(totalCorrect) {
+              var n = Number(totalCorrect) || 0;
+              var cur = this.RANKS[0];
+              var next = this.RANKS[1] || null;
+              for (var i = 0; i < this.RANKS.length; i++) {
+                  if (n >= this.RANKS[i].min) {
+                      cur = this.RANKS[i];
+                      next = this.RANKS[i + 1] || null;
+                  }
+              }
+              return { current: cur, next: next, total: n };
+          },
+
+          addCorrect: function(count) {
+              var add = Number(count) || 0;
+              if (add <= 0) return;
+              AppCore.studentInfo.totalCorrect = (Number(AppCore.studentInfo.totalCorrect) || 0) + add;
+              AppCore.saveProfileMeta();
+              this.renderRank();
+          },
+
+          renderRank: function() {
+              var info = this.getRankInfo(AppCore.studentInfo.totalCorrect);
+              var badge = document.getElementById('player-rank-badge');
+              var txt = document.getElementById('rank-progress-text');
+              var nextLbl = document.getElementById('rank-next-label');
+              var bar = document.getElementById('rank-progress-bar');
+
+              if (badge) {
+                  badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black border ' + info.current.cls;
+                  badge.innerText = info.current.icon + ' ' + info.current.name;
+              }
+              if (info.next) {
+                  var span = info.next.min - info.current.min;
+                  var pct = Math.min(100, Math.max(0, Math.round(((info.total - info.current.min) / span) * 100)));
+                  if (txt) txt.innerText = info.total + ' / ' + info.next.min + ' câu đúng';
+                  if (nextLbl) nextLbl.innerText = 'Lên ' + info.next.name + ' ' + info.next.icon;
+                  if (bar) bar.style.width = pct + '%';
+              } else {
+                  if (txt) txt.innerText = info.total + ' câu đúng (Tối đa)';
+                  if (nextLbl) nextLbl.innerText = '🔥 Đỉnh Cao Thủ';
+                  if (bar) bar.style.width = '100%';
+              }
+          },
+
+          checkIn: function() {
+              var st = this.loadState();
+              var today = this.getDateKey(0);
+              var yesterday = this.getDateKey(-1);
+
+              if (st.lastCheckIn === today) {
+                  return Utils.toast('Hôm nay bạn đã điểm danh rồi!', 'info');
+              }
+
+              if (st.lastCheckIn === yesterday) {
+                  st.streak = (st.streak % 7) + 1;
+              } else {
+                  st.streak = 1;
+              }
+              st.lastCheckIn = today;
+              this.saveState(st);
+
+              var reward = this.STREAK_REWARDS[Math.min(st.streak - 1, this.STREAK_REWARDS.length - 1)];
+              AppCore.studentInfo.coins += reward;
+              AppCore.saveProfileMeta();
+              AudioEngine.play('win');
+              Utils.toast('🔥 Điểm danh ngày ' + st.streak + ' thành công! Nhận +' + reward + ' Vàng!', 'success');
+              this.renderDailyHub();
+          },
+
+          trackQuest: function(questId, delta) {
+              var st = this.loadState();
+              st.quests[questId] = (Number(st.quests[questId]) || 0) + (Number(delta) || 1);
+              this.saveState(st);
+              this.renderDailyHub();
+          },
+
+          claimQuest: function(questId) {
+              var def = this.QUEST_DEFS.find(function(q) { return q.id === questId; });
+              if (!def) return;
+              var st = this.loadState();
+              var prog = Number(st.quests[questId]) || 0;
+              if (prog < def.target || st.claimed[questId]) return;
+
+              st.claimed[questId] = true;
+              this.saveState(st);
+
+              AppCore.studentInfo.coins += def.reward;
+              AppCore.saveProfileMeta();
+              AudioEngine.play('correct');
+              Utils.toast('🎁 Hoàn thành nhiệm vụ! Nhận +' + def.reward + ' Vàng!', 'success');
+              this.renderDailyHub();
+          },
+
+          renderDailyHub: function() {
+              var st = this.loadState();
+              var today = this.getDateKey(0);
+              var checkedToday = (st.lastCheckIn === today);
+              var nextDayIdx = checkedToday ? Math.min(st.streak - 1, 6) : (st.lastCheckIn === this.getDateKey(-1) ? (st.streak % 7) : 0);
+              var nextReward = this.STREAK_REWARDS[nextDayIdx];
+
+              var streakEl = document.getElementById('daily-streak-num');
+              var hintEl = document.getElementById('daily-checkin-hint');
+              var btnEl = document.getElementById('btn-daily-checkin');
+
+              if (streakEl) streakEl.innerText = st.streak + ' ngày';
+              if (hintEl) hintEl.innerText = checkedToday ? 'Đã nhận quà hôm nay! Hẹn gặp lại ngày mai.' : ('Hôm nay nhận ngay +' + nextReward + ' Vàng!');
+              if (btnEl) {
+                  if (checkedToday) {
+                      btnEl.disabled = true;
+                      btnEl.className = 'px-3 py-1.5 bg-emerald-100 text-emerald-700 border border-emerald-300 font-black rounded-xl text-[10px] uppercase cursor-default shrink-0';
+                      btnEl.innerText = '✓ Đã điểm danh';
+                  } else {
+                      btnEl.disabled = false;
+                      btnEl.className = 'px-3 py-1.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 text-white font-black rounded-xl text-[10px] uppercase tracking-wider shadow-sm transition active:scale-95 shrink-0';
+                      btnEl.innerText = '🎁 +' + nextReward + ' Vàng';
+                  }
+              }
+
+              var listEl = document.getElementById('daily-quests-list');
+              if (!listEl) return;
+              listEl.innerHTML = this.QUEST_DEFS.map(function(q) {
+                  var cur = Math.min(q.target, Number(st.quests[q.id]) || 0);
+                  var isDone = cur >= q.target;
+                  var isClaimed = Boolean(st.claimed[q.id]);
+
+                  var rightHtml = '';
+                  if (isClaimed) {
+                      rightHtml = '<span class="text-[10px] font-black text-emerald-600 px-2 py-0.5 bg-emerald-50 rounded-lg border border-emerald-200">✓ Đã nhận</span>';
+                  } else if (isDone) {
+                      rightHtml = '<button type="button" onclick="DailyRankEngine.claimQuest(\'' + q.id + '\')" class="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-lg text-[10px] uppercase shadow-sm animate-pulse">Nhận +' + q.reward + ' 💰</button>';
+                  } else {
+                      rightHtml = '<span class="text-[10px] font-black text-slate-400">' + cur + '/' + q.target + ' (+' + q.reward + ' 💰)</span>';
+                  }
+
+                  return '<div class="flex items-center justify-between bg-slate-50/80 dark:bg-slate-700/40 px-2.5 py-1.5 rounded-xl border border-slate-100 dark:border-slate-600">' +
+                      '<span class="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate pr-2">' + Utils.escapeHTML(q.title) + '</span>' +
+                      '<div class="shrink-0">' + rightHtml + '</div>' +
+                  '</div>';
+              }).join('');
+          },
+
+          renderAll: function() {
+              this.renderRank();
+              this.renderDailyHub();
+          }
+      };
+      /* =========================================================
+         10. HỆ THỐNG VẬT PHẨM TRỢ GIÚP (POWER-UPS - IOS 12 SAFE)
+         ========================================================= */
+      const PowerupEngine = {
+          ITEMS: [
+              { id: 'fifty', icon: '✂️', name: 'Trợ giúp 50/50', desc: 'Ẩn ngay 2 đáp án sai của câu trắc nghiệm', price: 30 },
+              { id: 'shield', icon: '🛡️', name: 'Khiên Bảo Vệ', desc: 'Đỡ 1 lần trả lời sai, giữ nguyên Tim/Giây/Combo', price: 40 },
+              { id: 'freeze', icon: '❄️', name: 'Đóng Băng 15s', desc: 'Tạm dừng đồng hồ đếm ngược 15 giây', price: 35 }
+          ],
+
+          getInv: function() {
+              if (!AppCore.studentInfo.inventory) {
+                  AppCore.studentInfo.inventory = { fifty: 0, shield: 0, freeze: 0 };
+              }
+              return AppCore.studentInfo.inventory;
+          },
+
+          renderShopSection: function() {
+              var inv = this.getInv();
+              var html = '<p class="text-[10px] font-black uppercase tracking-widest text-indigo-500 pb-1">⚡ Vật Phẩm Trợ Giúp (Dùng khi thi)</p>';
+              html += this.ITEMS.map(function(it) {
+                  var cnt = Number(inv[it.id]) || 0;
+                  return '<div class="flex items-center justify-between p-3 rounded-2xl bg-indigo-50/70 dark:bg-slate-700/60 border border-indigo-200 dark:border-slate-600">' +
+                      '<div class="flex items-center space-x-3">' +
+                          '<div class="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-2xl shadow-sm shrink-0">' + it.icon + '</div>' +
+                          '<div>' +
+                              '<p class="font-bold text-xs text-slate-800 dark:text-slate-100">' + it.name + ' <span class="text-[10px] text-indigo-600 font-black">(Có: ' + cnt + ')</span></p>' +
+                              '<p class="text-[10px] text-slate-500">' + it.desc + '</p>' +
+                          '</div>' +
+                      '</div>' +
+                      '<button type="button" onclick="PowerupEngine.buy(\'' + it.id + '\')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 font-black text-[10px] rounded-lg border border-amber-300 transition active:scale-95 shrink-0">+1 (' + it.price + ' 💰)</button>' +
+                  '</div>';
+              }).join('');
+              return html;
+          },
+
+          buy: function(id) {
+              var item = this.ITEMS.find(function(x) { return x.id === id; });
+              if (!item) return;
+              if (AppCore.studentInfo.coins < item.price) {
+                  AudioEngine.play('wrong');
+                  return Utils.toast('Bạn không đủ Vàng! Cần ' + item.price + ' 💰', 'error');
+              }
+              AudioEngine.play('correct');
+              AppCore.studentInfo.coins -= item.price;
+              var inv = this.getInv();
+              inv[id] = (Number(inv[id]) || 0) + 1;
+              AppCore.saveProfileMeta();
+              Utils.toast('Đã mua ' + item.icon + ' ' + item.name + '!', 'success');
+              AppCore.openShop();
+          },
+
+          renderBar: function() {
+              var bar = document.getElementById('powerup-bar');
+              if (!bar) return;
+              if (PvPEngine.isPvPMode) {
+                  bar.classList.add('hidden');
+                  return;
+              }
+              bar.classList.remove('hidden');
+              var inv = this.getInv();
+              var fEl = document.getElementById('pu-cnt-fifty');
+              var sEl = document.getElementById('pu-cnt-shield');
+              var zEl = document.getElementById('pu-cnt-freeze');
+              if (fEl) fEl.innerText = Number(inv.fifty) || 0;
+              if (sEl) sEl.innerText = QuizEngine.shieldActive ? 'BẬT' : (Number(inv.shield) || 0);
+              if (zEl) zEl.innerText = QuizEngine.freezeSeconds > 0 ? (QuizEngine.freezeSeconds + 's') : (Number(inv.freeze) || 0);
+          },
+
+          useFifty: function() {
+              var inv = this.getInv();
+              var q = QuizEngine.quizData[QuizEngine.currentIdx];
+              if (!q || q.status !== 'unanswered' || q.isEssay || q.skill === 'noi' || q.skill === 'viet') {
+                  return Utils.toast('50/50 chỉ dùng cho câu trắc nghiệm chưa trả lời!', 'info');
+              }
+              if ((Number(inv.fifty) || 0) <= 0) {
+                  return Utils.toast('Bạn đã hết ✂️ 50/50! Vào Cửa Hàng mua thêm nhé.', 'error');
+              }
+              var btns = document.querySelectorAll('#answers-container button');
+              var wrongBtns = [];
+              for (var i = 0; i < btns.length; i++) {
+                  if (i !== q.correct && !btns[i].disabled) wrongBtns.push(btns[i]);
+              }
+              if (wrongBtns.length < 2) return Utils.toast('Câu này đã được lọc bớt đáp án rồi!', 'info');
+
+              inv.fifty--;
+              AppCore.saveProfileMeta();
+              AudioEngine.play('click');
+              Utils.shuffle(wrongBtns).slice(0, 2).forEach(function(b) {
+                  b.disabled = true;
+                  b.style.opacity = '0.25';
+                  b.style.textDecoration = 'line-through';
+              });
+              Utils.toast('✂️ Đã loại bỏ 2 đáp án sai!', 'success');
+              this.renderBar();
+          },
+
+          useShield: function() {
+              if (QuizEngine.shieldActive) return Utils.toast('🛡️ Khiên Bảo Vệ đang được bật sẵn!', 'info');
+              var inv = this.getInv();
+              if ((Number(inv.shield) || 0) <= 0) {
+                  return Utils.toast('Bạn đã hết 🛡️ Khiên! Vào Cửa Hàng mua thêm nhé.', 'error');
+              }
+              inv.shield--;
+              QuizEngine.shieldActive = true;
+              AppCore.saveProfileMeta();
+              AudioEngine.play('correct');
+              Utils.toast('🛡️ Đã bật Khiên! Lần sai tiếp theo sẽ được miễn phạt.', 'success');
+              this.renderBar();
+          },
+
+          useFreeze: function() {
+              if (QuizEngine.isSurvival) return Utils.toast('Chế độ Sinh Tồn không giới hạn thời gian!', 'info');
+              var inv = this.getInv();
+              if ((Number(inv.freeze) || 0) <= 0) {
+                  return Utils.toast('Bạn đã hết ❄️ Đóng Băng! Vào Cửa Hàng mua thêm nhé.', 'error');
+              }
+              inv.freeze--;
+              QuizEngine.freezeSeconds += 15;
+              AppCore.saveProfileMeta();
+              AudioEngine.play('correct');
+              Utils.toast('❄️ Đã đóng băng đồng hồ trong 15 giây!', 'success');
+              this.renderBar();
+          }
+      };
+      /* =========================================================
+         11. CỬA HÀNG VIP V6 (4 TAB + RƯƠNG BÍ ẨN + LINH VẬT)
+         ========================================================= */
+      const ShopV6Engine = {
+          activeTab: 'powerup',
+          isOpeningChest: false,
+
+          MASCOTS: [
+              { id: 'owl', emoji: '🦉', name: 'Cú Đêm Học Giả', rarity: 'Thường', rCls: 'bg-slate-100 text-slate-600', price: 0, desc: 'Cú 3D thông thái, đồng hành mọi kỳ thi',
+                bg: 'linear-gradient(135deg, #312e81, #4f46e5)', ring: '0 0 12px rgba(99,102,241,0.55)',
+                img: 'https://cdn-icons-png.flaticon.com/128/4144/4144118.png',
+                lines: { start: 'Bình tĩnh đọc kỹ đề nhé, chúc làm tốt!', correct: 'Tuyệt vời! Chính xác hoàn toàn ✨', wrong: 'Chưa đúng rồi, đã lưu vào Sổ tay ôn lại!', combo: 'Đang cháy cực mạnh! 🔥' } },
+              { id: 'cat', emoji: '🐺', name: 'Sói Bạc Lãnh Huyết', rarity: 'Hiếm', rCls: 'bg-blue-100 text-blue-700', price: 300, desc: 'Sắc bén, lạnh lùng chốt điểm 10',
+                bg: 'linear-gradient(135deg, #0f172a, #0284c7)', ring: '0 0 14px rgba(56,189,248,0.65)',
+                svg: '<svg viewBox="0 0 64 64" class="w-8 h-8 avatar-alive"><path d="M12 14 L24 24 L32 20 L40 24 L52 14 L48 36 L32 54 L16 36 Z" fill="#e2e8f0" stroke="#38bdf8" stroke-width="2.5"/><path d="M22 31 L28 34 L23 36 Z M42 31 L36 34 L41 36 Z" fill="#0ea5e9"/><path d="M28 43 L32 47 L36 43 Z" fill="#0f172a"/></svg>',
+                lines: { start: 'Tập trung tối đa, săn trọn điểm 10 nào!', correct: 'Chuẩn xác như sói săn mồi! ❄️', wrong: 'Sai một nhịp không sao, câu sau gỡ lại ngay!', combo: 'Lạnh lùng quét sạch bảng điểm! 🐺' } },
+              { id: 'fox', emoji: '⚡', name: 'Lôi Ưng Tốc Độ', rarity: 'Hiếm', rCls: 'bg-purple-100 text-purple-700', price: 600, desc: 'Phản xạ tia chớp, bắt bài mọi bẫy đề',
+                bg: 'linear-gradient(135deg, #3b0764, #7c3aed)', ring: '0 0 14px rgba(168,85,247,0.7)',
+                svg: '<svg viewBox="0 0 64 64" class="w-8 h-8 avatar-alive"><path d="M36 8 L16 36 L30 36 L24 56 L48 26 L34 26 Z" fill="#fde047" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg>',
+                lines: { start: 'Tốc độ và chính xác — xuất kích thôi!', correct: 'Nhanh như chớp! Bẫy này quá dễ! ⚡', wrong: 'Chậm lại 1 giây soi kỹ lời giải nhé!', combo: 'Tốc độ ánh sáng! Không gì cản nổi! ⚡' } },
+              { id: 'robot', emoji: '🤖', name: 'Chiến Giáp Cyber AI', rarity: 'Sử Thi', rCls: 'bg-cyan-100 text-cyan-800', price: 1200, desc: 'Mecha công nghệ cao, phân tích 99.9%',
+                bg: 'linear-gradient(135deg, #090d16, #0891b2)', ring: '0 0 15px rgba(6,182,212,0.75)',
+                svg: '<svg viewBox="0 0 64 64" class="w-8 h-8 avatar-alive"><rect x="14" y="16" width="36" height="32" rx="8" fill="#1e293b" stroke="#22d3ee" stroke-width="2.5"/><rect x="20" y="25" width="24" height="8" rx="4" fill="#22d3ee"/><circle cx="27" cy="29" r="2.2" fill="#0f172a"/><circle cx="37" cy="29" r="2.2" fill="#0f172a"/><path d="M32 8 L32 16 M24 41 L40 41" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/></svg>',
+                lines: { start: 'Hệ thống Cyber sẵn sàng! Kích hoạt tư duy!', correct: 'Xác nhận: Đáp án chuẩn xác 100% 🤖', wrong: 'Phát hiện lỗi nhỏ. Đã đồng bộ Sổ tay SRS!', combo: 'Hiệu suất vượt ngưỡng! Quá bá đạo! 🚀' } },
+              { id: 'dragon', emoji: '🐉', name: 'Hỏa Long Chiến Thần', rarity: 'Huyền Thoại', rCls: 'bg-amber-100 text-amber-800', price: 2500, desc: 'Linh thú tối thượng của các Thủ khoa',
+                bg: 'linear-gradient(135deg, #450a0a, #ea580c)', ring: '0 0 16px rgba(249,115,22,0.8)',
+                svg: '<svg viewBox="0 0 64 64" class="w-8 h-8 avatar-alive"><path d="M32 8 C42 20 50 26 48 40 C46 50 38 56 32 56 C26 56 18 50 16 40 C14 28 24 22 24 14 C27 18 30 14 32 8 Z" fill="#f97316" stroke="#fde047" stroke-width="2"/><path d="M32 24 C37 30 40 36 38 44 C36 49 34 51 32 51 C30 51 28 49 26 44 C24 36 27 30 32 24 Z" fill="#fef08a"/></svg>',
+                lines: { start: 'Bùng cháy hết mình, quét sạch đề thi!', correct: 'Uy lực tuyệt đối! Một phát ăn ngay 🔥', wrong: 'Chiến thần cũng có lúc sẩy chân, đứng dậy ngay!', combo: 'Bất khả chiến bại! Thống trị đấu trường! 👑' } },
+              { id: 'unicorn', emoji: '🔥', name: 'Phượng Hoàng Bất Tử', rarity: 'Độc Quyền', rCls: 'bg-rose-100 text-rose-700', price: 3500, desc: 'Hào quang hoàng kim — Trúng sớm từ Rương!',
+                bg: 'linear-gradient(135deg, #78350f, #f59e0b, #ef4444)', ring: '0 0 18px rgba(251,191,36,0.9)',
+                svg: '<svg viewBox="0 0 64 64" class="w-8 h-8 avatar-alive"><path d="M32 10 L38 24 L56 18 L44 34 L52 46 L36 42 L32 56 L28 42 L12 46 L20 34 L8 18 L26 24 Z" fill="#fef08a" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/></svg>',
+                lines: { start: 'Hào quang tri thức đang tỏa sáng cùng bạn ✨', correct: 'Rực rỡ tuyệt đối! Đẳng cấp Thủ khoa! 🌟', wrong: 'Tái sinh từ mỗi câu sai — lần sau chắc chắn đúng!', combo: 'Hào quang bất tử! Đỉnh cao tri thức! 👑' } }
+          ],
+
+          renderMascotBadge: function(pet, sizePx) {
+              var sz = sizePx || 44;
+              var inner = pet.img
+                  ? '<img src="' + pet.img + '" class="w-4/5 h-4/5 object-contain avatar-alive" alt="' + pet.name + '">'
+                  : (pet.svg || '<span class="text-2xl">' + pet.emoji + '</span>');
+              return '<div style="width:' + sz + 'px;height:' + sz + 'px;background:' + (pet.bg || '#4f46e5') + ';box-shadow:' + (pet.ring || 'none') + ';" class="rounded-2xl flex items-center justify-center shrink-0 border-2 border-white/60 overflow-hidden">' + inner + '</div>';
+          },
+
+          getAvatarRarity: function(price) {
+              if (price >= 5500) return { label: 'Huyền Thoại', cls: 'bg-rose-100 text-rose-700' };
+              if (price >= 2000) return { label: 'Sử Thi', cls: 'bg-purple-100 text-purple-700' };
+              if (price >= 500) return { label: 'Hiếm', cls: 'bg-blue-100 text-blue-700' };
+              return { label: 'Thường', cls: 'bg-slate-100 text-slate-600' };
+          },
+
+          open: function(tab) {
+              this.activeTab = tab || 'powerup';
+              var coinEl = document.getElementById('shop-coin-display');
+              if (coinEl) coinEl.innerText = AppCore.studentInfo.coins || 0;
+
+              var modal = document.getElementById('shop-modal');
+              if (modal) {
+                  modal.classList.remove('hidden');
+                  modal.classList.add('flex');
+              }
+              this.switchTab(this.activeTab);
+          },
+
+          switchTab: function(tab) {
+              this.activeTab = tab;
+              var tabs = ['powerup', 'avatar', 'mascot', 'chest', 'style'];
+              for (var i = 0; i < tabs.length; i++) {
+                  var t = tabs[i];
+                  var btn = document.getElementById('shop-tab-' + t);
+                  if (!btn) continue;
+                  if (t === tab) {
+                      btn.className = 'py-2 px-1 rounded-xl text-[10px] font-black uppercase border-2 border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm transition';
+                  } else {
+                      btn.className = 'py-2 px-1 rounded-xl text-[10px] font-black uppercase border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 transition';
+                  }
+              }
+              this.renderCurrentTab();
+          },
+
+          renderCurrentTab: function() {
+              var container = document.getElementById('shop-items-container');
+              var coinEl = document.getElementById('shop-coin-display');
+              if (coinEl) coinEl.innerText = AppCore.studentInfo.coins || 0;
+              if (!container) return;
+
+              if (this.activeTab === 'powerup') {
+                  container.innerHTML = (typeof PowerupEngine !== 'undefined') ? PowerupEngine.renderShopSection() : '';
+              } else if (this.activeTab === 'avatar') {
+                  container.innerHTML = this.renderAvatarTab();
+              } else if (this.activeTab === 'mascot') {
+                  container.innerHTML = this.renderMascotTab();
+              } else if (this.activeTab === 'chest') {
+                  container.innerHTML = this.renderChestTab();
+              } else if (this.activeTab === 'style') {
+                  container.innerHTML = (typeof StyleV6Engine !== 'undefined') ? StyleV6Engine.renderShopTab() : '';
+              }
+          },
+
+          renderAvatarTab: function() {
+              var self = this;
+              return AppCore.shopItems.map(function(item) {
+                  var isOwned = AppCore.studentInfo.unlockedFrames.indexOf(item.id) !== -1;
+                  var isEquipped = AppCore.studentInfo.frame === item.id;
+                  var rar = self.getAvatarRarity(item.price);
+                  var btnHTML = '';
+                  if (isEquipped) {
+                      btnHTML = '<button disabled class="px-3 py-1.5 bg-emerald-100 text-emerald-700 font-black text-[10px] rounded-lg border border-emerald-300 cursor-default shrink-0">Đang dùng</button>';
+                  } else if (isOwned) {
+                      btnHTML = '<button type="button" onclick="AppCore.equipOrBuyItem(\'' + item.id + '\', 0, true)" class="px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-black text-[10px] rounded-lg border border-blue-300 transition active:scale-95 shrink-0">Sử dụng</button>';
+                  } else {
+                      btnHTML = '<button type="button" onclick="AppCore.equipOrBuyItem(\'' + item.id + '\', ' + item.price + ', false)" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 font-black text-[10px] rounded-lg border border-amber-300 transition active:scale-95 shrink-0">' + item.price + ' 💰</button>';
+                  }
+
+                  return '<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600">' +
+                      '<div class="flex items-center space-x-3 min-w-0 pr-2">' +
+                          '<div class="w-13 h-13 rounded-full bg-slate-900/5 flex items-center justify-center shadow-md shrink-0 p-[3px] ' + item.id + '" style="width:52px;height:52px;">' +
+                              '<img src="' + item.icon + '" class="w-full h-full rounded-full object-cover avatar-alive">' +
+                          '</div>' +
+                          '<div class="min-w-0">' +
+                              '<div class="flex items-center space-x-1.5 flex-wrap"><p class="font-bold text-xs text-slate-800 dark:text-slate-100 truncate">' + item.name + '</p><span class="text-[9px] font-black px-1.5 py-0.5 rounded ' + rar.cls + '">' + rar.label + '</span></div>' +
+                              '<p class="text-[10px] text-slate-500 mt-0.5">' + item.desc + '</p>' +
+                          '</div>' +
+                      '</div>' +
+                      btnHTML +
+                  '</div>';
+              }).join('');
+          },
+
+          renderMascotTab: function() {
+              var ownedList = AppCore.studentInfo.unlockedMascots || ['owl'];
+              var activeId = AppCore.studentInfo.mascot || 'owl';
+
+              return this.MASCOTS.map(function(m) {
+                  var isOwned = ownedList.indexOf(m.id) !== -1;
+                  var isEquipped = activeId === m.id;
+                  var btnHTML = '';
+                  if (isEquipped) {
+                      btnHTML = '<button disabled class="px-3 py-1.5 bg-emerald-100 text-emerald-700 font-black text-[10px] rounded-lg border border-emerald-300 cursor-default shrink-0">Đang đi cùng</button>';
+                  } else if (isOwned) {
+                      btnHTML = '<button type="button" onclick="ShopV6Engine.buyOrEquipMascot(\'' + m.id + '\')" class="px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-black text-[10px] rounded-lg border border-blue-300 transition active:scale-95 shrink-0">Chọn</button>';
+                  } else {
+                      btnHTML = '<button type="button" onclick="ShopV6Engine.buyOrEquipMascot(\'' + m.id + '\')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 font-black text-[10px] rounded-lg border border-amber-300 transition active:scale-95 shrink-0">' + m.price + ' 💰</button>';
+                  }
+
+                  return '<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600">' +
+                      '<div class="flex items-center space-x-3 min-w-0 pr-2">' +
+                          ShopV6Engine.renderMascotBadge(m, 48) +
+                          '<div class="min-w-0">' +
+                              '<div class="flex items-center space-x-1.5 flex-wrap"><p class="font-bold text-xs text-slate-800 dark:text-slate-100">' + m.name + '</p><span class="text-[9px] font-black px-1.5 py-0.5 rounded ' + m.rCls + '">' + m.rarity + '</span></div>' +
+                              '<p class="text-[10px] text-slate-500 mt-0.5">' + m.desc + '</p>' +
+                          '</div>' +
+                      '</div>' +
+                      btnHTML +
+                  '</div>';
+              }).join('');
+          },
+
+          buyOrEquipMascot: function(id) {
+              var pet = this.MASCOTS.find(function(m) { return m.id === id; });
+              if (!pet) return;
+              if (!Array.isArray(AppCore.studentInfo.unlockedMascots)) AppCore.studentInfo.unlockedMascots = ['owl'];
+
+              var isOwned = AppCore.studentInfo.unlockedMascots.indexOf(id) !== -1;
+              if (isOwned) {
+                  AudioEngine.play('click');
+                  AppCore.studentInfo.mascot = id;
+                  AppCore.saveProfileMeta();
+                  Utils.toast('Đã chọn ' + pet.emoji + ' ' + pet.name + ' đồng hành!', 'success');
+                  this.renderCurrentTab();
+              } else {
+                  if (AppCore.studentInfo.coins < pet.price) {
+                      AudioEngine.play('wrong');
+                      return Utils.toast('Cần thêm ' + (pet.price - AppCore.studentInfo.coins) + ' Vàng nữa!', 'error');
+                  }
+                  AudioEngine.play('win');
+                  AppCore.studentInfo.coins -= pet.price;
+                  AppCore.studentInfo.unlockedMascots.push(id);
+                  AppCore.studentInfo.mascot = id;
+                  AppCore.saveProfileMeta();
+                  Utils.toast('🎉 Mở khóa thành công ' + pet.emoji + ' ' + pet.name + '!', 'success');
+                  this.renderCurrentTab();
+              }
+          },
+
+          renderChestTab: function() {
+              return '' +
+              '<div id="chest-result-banner" class="hidden p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-400 text-center shadow-sm"></div>' +
+              '<div class="p-4 rounded-2xl bg-gradient-to-br from-slate-50 to-blue-50 dark:from-slate-700/60 dark:to-slate-800 border-2 border-blue-200 dark:border-slate-600 shadow-sm">' +
+                  '<div class="flex items-center justify-between mb-2">' +
+                      '<div class="flex items-center space-x-2.5"><span class="text-3xl">🧰</span><div><p class="font-black text-sm text-slate-800 dark:text-slate-100">Rương Bạc May Mắn</p><span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">HIẾM</span></div></div>' +
+                      '<button type="button" onclick="ShopV6Engine.openChest(\'silver\')" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow transition active:scale-95">Mở 100 💰</button>' +
+                  '</div>' +
+                  '<p class="text-[11px] font-semibold text-slate-500">Mở ngẫu nhiên gói 2–4 Vật phẩm Trợ giúp (50/50, Khiên, Đóng băng) hoặc túi Vàng 80–180 💰!</p>' +
+              '</div>' +
+              '<div class="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/30 dark:to-orange-900/20 border-2 border-amber-400 shadow-md">' +
+                  '<div class="flex items-center justify-between mb-2">' +
+                      '<div class="flex items-center space-x-2.5"><span class="text-3xl">👑</span><div><p class="font-black text-sm text-amber-800 dark:text-amber-300">Rương Huyền Thoại</p><span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">HUYỀN THOẠI</span></div></div>' +
+                      '<button type="button" onclick="ShopV6Engine.openChest(\'legend\')" class="px-3.5 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 text-white font-black text-xs rounded-xl shadow-md transition active:scale-95">Mở 300 💰</button>' +
+                  '</div>' +
+                  '<p class="text-[11px] font-semibold text-amber-900/80 dark:text-amber-200/80">Cơ hội nổ hũ trúng thẳng <b>Khung Avatar VIP</b>, <b>Linh Vật Hiếm / Kỳ Lân 🦄</b>, gói 6 Power-ups hoặc 500 💰!</p>' +
+              '</div>';
+          },
+
+          openChest: function(type) {
+              if (this.isOpeningChest) return;
+              var cost = (type === 'legend') ? 300 : 100;
+              if (AppCore.studentInfo.coins < cost) {
+                  AudioEngine.play('wrong');
+                  return Utils.toast('Bạn cần ' + cost + ' Vàng để mở rương này!', 'error');
+              }
+
+              this.isOpeningChest = true;
+              AppCore.studentInfo.coins -= cost;
+              AppCore.saveProfileMeta();
+              AudioEngine.play('click');
+
+              var banner = document.getElementById('chest-result-banner');
+              if (banner) {
+                  banner.classList.remove('hidden');
+                  banner.innerHTML = '<p class="text-xs font-black text-amber-700 animate-pulse">✨ Đang mở rương bí ẩn...</p>';
+              }
+
+              var self = this;
+              setTimeout(function() {
+                  self.isOpeningChest = false;
+                  var roll = Math.random();
+                  var inv = PowerupEngine.getInv();
+                  var rewardText = '';
+                  var isJackpot = false;
+
+                  if (type === 'silver') {
+                      if (roll < 0.40) {
+                          inv.fifty = (Number(inv.fifty) || 0) + 2;
+                          inv.shield = (Number(inv.shield) || 0) + 1;
+                          rewardText = '✂️ x2 Trợ giúp 50/50 + 🛡️ x1 Khiên Bảo Vệ';
+                      } else if (roll < 0.75) {
+                          inv.freeze = (Number(inv.freeze) || 0) + 2;
+                          inv.shield = (Number(inv.shield) || 0) + 1;
+                          rewardText = '❄️ x2 Đóng Băng 15s + 🛡️ x1 Khiên Bảo Vệ';
+                      } else {
+                          var goldBack = (Math.floor(Math.random() * 11) + 8) * 10; // 80 - 180 Vàng
+                          AppCore.studentInfo.coins += goldBack;
+                          rewardText = '💰 Túi Vàng May Mắn +' + goldBack + ' Vàng!';
+                          if (goldBack >= 150) isJackpot = true;
+                      }
+                  } else {
+                      if (roll < 0.22) {
+                          // Trúng Linh vật hiếm chưa sở hữu
+                          var poolPets = self.MASCOTS.filter(function(m) { return m.price > 0; });
+                          var winPet = poolPets[Math.floor(Math.random() * poolPets.length)];
+                          if (!Array.isArray(AppCore.studentInfo.unlockedMascots)) AppCore.studentInfo.unlockedMascots = ['owl'];
+                          if (AppCore.studentInfo.unlockedMascots.indexOf(winPet.id) === -1) {
+                              AppCore.studentInfo.unlockedMascots.push(winPet.id);
+                              rewardText = '🎉 NỔ HŨ LINH VẬT: ' + winPet.emoji + ' ' + winPet.name + '!';
+                              isJackpot = true;
+                          } else {
+                              AppCore.studentInfo.coins += 350;
+                              rewardText = 'Trùng ' + winPet.emoji + ' ' + winPet.name + ' → Hoàn nóng +350 💰!';
+                          }
+                      } else if (roll < 0.42) {
+                          // Trúng Khung Avatar VIP
+                          var poolFrames = AppCore.shopItems.filter(function(f) { return f.price > 0; });
+                          var winFrame = poolFrames[Math.floor(Math.random() * poolFrames.length)];
+                          if (AppCore.studentInfo.unlockedFrames.indexOf(winFrame.id) === -1) {
+                              AppCore.studentInfo.unlockedFrames.push(winFrame.id);
+                              rewardText = '👑 NỔ HŨ AVATAR VIP: ' + winFrame.name + '!';
+                              isJackpot = true;
+                          } else {
+                              AppCore.studentInfo.coins += 400;
+                              rewardText = 'Trùng Avatar ' + winFrame.name + ' → Hoàn nóng +400 💰!';
+                          }
+                      } else if (roll < 0.72) {
+                          inv.fifty = (Number(inv.fifty) || 0) + 2;
+                          inv.shield = (Number(inv.shield) || 0) + 2;
+                          inv.freeze = (Number(inv.freeze) || 0) + 2;
+                          rewardText = '⚡ Gói Siêu Trợ Giúp: x2 50/50 + x2 Khiên + x2 Đóng Băng!';
+                      } else {
+                          AppCore.studentInfo.coins += 500;
+                          rewardText = '💎 NỔ HŨ TÚI VÀNG KHỔNG LỒ +500 💰!';
+                          isJackpot = true;
+                      }
+                  }
+
+                  AppCore.saveProfileMeta();
+                  var coinEl = document.getElementById('shop-coin-display');
+                  if (coinEl) coinEl.innerText = AppCore.studentInfo.coins || 0;
+
+                  AudioEngine.play(isJackpot ? 'win' : 'correct');
+                  if (isJackpot) {
+                      try { confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, zIndex: 1000 }); } catch (e) {}
+                  }
+                  if (banner) {
+                      banner.innerHTML = '<p class="text-[10px] font-black uppercase tracking-widest text-amber-600 mb-1">🎁 Chúc mừng bạn nhận được</p><p class="text-xs font-black text-slate-800">' + rewardText + '</p>';
+                  }
+                  Utils.toast(rewardText, 'success');
+              }, 700);
+          }
+      };
+
+      /* =========================================================
+         12. PHONG CÁCH VIP (GIAO DIỆN NỀN + HÀO QUANG TÊN)
+         ========================================================= */
+      const StyleV6Engine = {
+          THEMES: [
+              { id: 'default', icon: '🌤️', name: 'Sáng Mặc Định', desc: 'Nền chuyển sắc dịu mắt tiêu chuẩn', price: 0, preview: 'linear-gradient(135deg,#e0e7ff,#fce7f3)' },
+              { id: 'space', icon: '🌌', name: 'Vũ Trụ Đêm', desc: 'Không gian thiên hà tập trung sâu', price: 400, preview: 'linear-gradient(135deg,#090d16,#312e81)' },
+              { id: 'cyber', icon: '⚡', name: 'Cyber Neon', desc: 'Phong cách Esports công nghệ tương lai', price: 700, preview: 'linear-gradient(135deg,#0f172a,#164e63,#4c1d95)' },
+              { id: 'ice', icon: '🏔️', name: 'Tuyết Băng', desc: 'Mát lạnh, tỉnh táo khi ôn thi', price: 500, preview: 'linear-gradient(135deg,#bae6fd,#e0f2fe)' }
+          ],
+          AURAS: [
+              { id: 'default', name: 'Tên Mặc Định', desc: 'Màu xanh tiêu chuẩn', price: 0, cls: 'text-blue-600' },
+              { id: 'gold', name: '✨ Ánh Kim Hoàng Gia', desc: 'Tên phát sáng ánh vàng rực rỡ', price: 350, cls: 'aura-gold' },
+              { id: 'fire', name: '🔥 Hỏa Diệm Chiến Thần', desc: 'Tên rực lửa nổi bật', price: 600, cls: 'aura-fire' },
+              { id: 'rainbow', name: '🌈 Hào Quang Cầu Vồng', desc: 'Hiệu ứng đa sắc độc quyền', price: 1200, cls: 'aura-rainbow' }
+          ],
+
+          applyAll: function() {
+              var th = (AppCore.studentInfo && AppCore.studentInfo.theme) || 'default';
+              document.body.classList.remove('theme-space', 'theme-cyber', 'theme-ice');
+              if (th !== 'default') document.body.classList.add('theme-' + th);
+
+              var au = (AppCore.studentInfo && AppCore.studentInfo.nameAura) || 'default';
+              var nameEl = document.getElementById('display-name');
+              if (nameEl) {
+                  nameEl.classList.remove('aura-gold', 'aura-fire', 'aura-rainbow');
+                  if (au !== 'default') nameEl.classList.add('aura-' + au);
+              }
+
+              var titleEl = document.getElementById('player-title');
+              if (titleEl && AppCore.studentInfo && AppCore.studentInfo.activeTitle) {
+                  titleEl.innerText = '🎖️ ' + AppCore.studentInfo.activeTitle;
+                  titleEl.className = 'mt-1.5 text-[10px] px-2.5 py-0.5 rounded-full w-max font-black bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-sm';
+              }
+          },
+
+          renderShopTab: function() {
+              var ownedTh = AppCore.studentInfo.unlockedThemes || ['default'];
+              var activeTh = AppCore.studentInfo.theme || 'default';
+              var ownedAu = AppCore.studentInfo.unlockedAuras || ['default'];
+              var activeAu = AppCore.studentInfo.nameAura || 'default';
+
+              var html = '<p class="text-[10px] font-black uppercase tracking-widest text-indigo-500 pb-1">🌌 Giao Diện Nền Phòng Thi</p>';
+              html += this.THEMES.map(function(t) {
+                  var isOwned = ownedTh.indexOf(t.id) !== -1;
+                  var isEq = activeTh === t.id;
+                  var btn = isEq
+                      ? '<button disabled class="px-3 py-1.5 bg-emerald-100 text-emerald-700 font-black text-[10px] rounded-lg border border-emerald-300 shrink-0">Đang dùng</button>'
+                      : (isOwned
+                          ? '<button type="button" onclick="StyleV6Engine.buyOrEquipTheme(\'' + t.id + '\')" class="px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-black text-[10px] rounded-lg border border-blue-300 shrink-0">Áp dụng</button>'
+                          : '<button type="button" onclick="StyleV6Engine.buyOrEquipTheme(\'' + t.id + '\')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 font-black text-[10px] rounded-lg border border-amber-300 shrink-0">' + t.price + ' 💰</button>');
+                  return '<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600">' +
+                      '<div class="flex items-center space-x-3 min-w-0 pr-2">' +
+                          '<div class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shadow-sm shrink-0 border-2 border-white" style="background:' + t.preview + ';">' + t.icon + '</div>' +
+                          '<div class="min-w-0"><p class="font-bold text-xs text-slate-800 dark:text-slate-100">' + t.name + '</p><p class="text-[10px] text-slate-500">' + t.desc + '</p></div>' +
+                      '</div>' + btn + '</div>';
+              }).join('');
+
+              html += '<p class="text-[10px] font-black uppercase tracking-widest text-purple-500 pt-2 pb-1">✨ Hào Quang Tên VIP</p>';
+              html += this.AURAS.map(function(a) {
+                  var isOwned = ownedAu.indexOf(a.id) !== -1;
+                  var isEq = activeAu === a.id;
+                  var btn = isEq
+                      ? '<button disabled class="px-3 py-1.5 bg-emerald-100 text-emerald-700 font-black text-[10px] rounded-lg border border-emerald-300 shrink-0">Đang dùng</button>'
+                      : (isOwned
+                          ? '<button type="button" onclick="StyleV6Engine.buyOrEquipAura(\'' + a.id + '\')" class="px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-700 font-black text-[10px] rounded-lg border border-blue-300 shrink-0">Áp dụng</button>'
+                          : '<button type="button" onclick="StyleV6Engine.buyOrEquipAura(\'' + a.id + '\')" class="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 font-black text-[10px] rounded-lg border border-amber-300 shrink-0">' + a.price + ' 💰</button>');
+                  return '<div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200 dark:border-slate-600">' +
+                      '<div class="min-w-0 pr-2"><p class="font-black text-xs ' + a.cls + '">' + a.name + '</p><p class="text-[10px] text-slate-500 mt-0.5">' + a.desc + '</p></div>' + btn + '</div>';
+              }).join('');
+              return html;
+          },
+
+          buyOrEquipTheme: function(id) {
+              var item = this.THEMES.find(function(x) { return x.id === id; });
+              if (!item) return;
+              if (!Array.isArray(AppCore.studentInfo.unlockedThemes)) AppCore.studentInfo.unlockedThemes = ['default'];
+              if (AppCore.studentInfo.unlockedThemes.indexOf(id) === -1) {
+                  if (AppCore.studentInfo.coins < item.price) { AudioEngine.play('wrong'); return Utils.toast('Cần ' + item.price + ' Vàng!', 'error'); }
+                  AppCore.studentInfo.coins -= item.price;
+                  AppCore.studentInfo.unlockedThemes.push(id);
+                  AudioEngine.play('win');
+                  Utils.toast('🎉 Đã mở khóa nền ' + item.name + '!', 'success');
+              } else { AudioEngine.play('click'); Utils.toast('Đã đổi nền ' + item.name + '!', 'success'); }
+              AppCore.studentInfo.theme = id;
+              AppCore.saveProfileMeta();
+              this.applyAll();
+              ShopV6Engine.renderCurrentTab();
+          },
+
+          buyOrEquipAura: function(id) {
+              var item = this.AURAS.find(function(x) { return x.id === id; });
+              if (!item) return;
+              if (!Array.isArray(AppCore.studentInfo.unlockedAuras)) AppCore.studentInfo.unlockedAuras = ['default'];
+              if (AppCore.studentInfo.unlockedAuras.indexOf(id) === -1) {
+                  if (AppCore.studentInfo.coins < item.price) { AudioEngine.play('wrong'); return Utils.toast('Cần ' + item.price + ' Vàng!', 'error'); }
+                  AppCore.studentInfo.coins -= item.price;
+                  AppCore.studentInfo.unlockedAuras.push(id);
+                  AudioEngine.play('win');
+                  Utils.toast('🎉 Đã mở khóa ' + item.name + '!', 'success');
+              } else { AudioEngine.play('click'); Utils.toast('Đã bật ' + item.name + '!', 'success'); }
+              AppCore.studentInfo.nameAura = id;
+              AppCore.saveProfileMeta();
+              this.applyAll();
+              ShopV6Engine.renderCurrentTab();
+          }
+      };
+
+      /* =========================================================
+         13. TỦ HUY CHƯƠNG & DANH HIỆU ẨN (ACHIEVEMENTS)
+         ========================================================= */
+      const AchievementEngine = {
+          LIST: [
+              { id: 'first_exam', icon: '🎯', name: 'Bước Chân Đầu Tiên', title: 'Tân Binh Chăm Chỉ', desc: 'Hoàn thành bài luyện tập đầu tiên', reward: 30, check: function(s, st) { return (st.exams || 0) >= 1; } },
+              { id: 'blitz_15', icon: '⚡', name: 'Tia Chớp 60 Giây', title: 'Tia Chớp Siêu Tốc', desc: 'Đạt từ 15 câu đúng trong Chớp Nhoáng 60s', reward: 100, check: function(s, st) { return (st.blitzBest || 0) >= 15; } },
+              { id: 'wheel_5', icon: '🎡', name: 'Thánh Quay Số', title: 'Thần Tài Vòng Quay', desc: 'Hoàn thành 5 lượt Vòng Quay May Mắn', reward: 60, check: function(s, st) { return (st.wheels || 0) >= 5; } },
+              { id: 'srs_10', icon: '🧠', name: 'Bậc Thầy Ghi Nhớ', title: 'Kẻ Diệt Lỗi Sai', desc: 'Dọn sạch 10 câu khỏi Sổ tay SRS', reward: 120, check: function(s, st) { return (st.srsCleared || 0) >= 10; } },
+              { id: 'night_owl', icon: '🦉', name: 'Cú Đêm Chăm Chỉ', title: 'Cú Đêm Tri Thức', desc: 'Hoàn thành 1 bài luyện tập sau 21h tối', reward: 50, check: function(s, st) { return (st.nightOwl || 0) >= 1; } },
+              { id: 'rank_gold', icon: '🥇', name: 'Chiến Binh Hạng Vàng', title: 'Cao Thủ Hạng Vàng', desc: 'Đạt tổng 50 câu trả lời đúng', reward: 80, check: function(s) { return (Number(s.totalCorrect) || 0) >= 50; } },
+              { id: 'rich_1000', icon: '💰', name: 'Đại Gia Tri Thức', title: 'Triệu Phú Vàng', desc: 'Tích lũy từ 1.000 Vàng trở lên', reward: 100, check: function(s) { return (Number(s.coins) || 0) >= 1000; } },
+              { id: 'collector', icon: '👑', name: 'Nhà Sưu Tầm VIP', title: 'Trùm Sưu Tầm', desc: 'Sở hữu ít nhất 2 Linh vật hoặc 2 Khung Avatar', reward: 90, check: function(s) { return ((s.unlockedMascots || []).length >= 2) || ((s.unlockedFrames || []).length >= 2); } }
+          ],
+
+          getStats: function() {
+              if (!AppCore.studentInfo.achStats) {
+                  AppCore.studentInfo.achStats = { exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 };
+              }
+              return AppCore.studentInfo.achStats;
+          },
+
+          onExamFinish: function(isBlitz, correctCount) {
+              var st = this.getStats();
+              st.exams = (Number(st.exams) || 0) + 1;
+              if (isBlitz) st.blitzBest = Math.max(Number(st.blitzBest) || 0, Number(correctCount) || 0);
+              var hr = new Date().getHours();
+              if (hr >= 21 || hr < 5) st.nightOwl = (Number(st.nightOwl) || 0) + 1;
+              this.checkAll();
+          },
+
+          onSrsCleared: function() {
+              var st = this.getStats();
+              st.srsCleared = (Number(st.srsCleared) || 0) + 1;
+              this.checkAll();
+          },
+
+          onWheelSpin: function() {
+              var st = this.getStats();
+              st.wheels = (Number(st.wheels) || 0) + 1;
+              this.checkAll();
+          },
+
+          checkAll: function() {
+              if (!Array.isArray(AppCore.studentInfo.achievements)) AppCore.studentInfo.achievements = [];
+              var st = this.getStats();
+              var newlyUnlocked = [];
+              for (var i = 0; i < this.LIST.length; i++) {
+                  var a = this.LIST[i];
+                  if (AppCore.studentInfo.achievements.indexOf(a.id) === -1 && a.check(AppCore.studentInfo, st)) {
+                      AppCore.studentInfo.achievements.push(a.id);
+                      newlyUnlocked.push(a);
+                  }
+              }
+              if (newlyUnlocked.length > 0) {
+                  AppCore.saveProfileMeta();
+                  AudioEngine.play('win');
+                  Utils.toast('🎖️ Mở khóa Huy Chương: ' + newlyUnlocked[0].name + '! Vào Tủ Huy Chương nhận Vàng!', 'success');
+              }
+              this.updateBadge();
+          },
+
+          updateBadge: function() {
+              var unlocked = AppCore.studentInfo.achievements || [];
+              var claimed = AppCore.studentInfo.claimedAchievements || [];
+              var unclaimed = unlocked.filter(function(id) { return claimed.indexOf(id) === -1; }).length;
+              var badge = document.getElementById('ach-unclaimed-badge');
+              if (badge) {
+                  if (unclaimed > 0) { badge.innerText = unclaimed; badge.classList.remove('hidden'); }
+                  else { badge.classList.add('hidden'); }
+              }
+          },
+
+          openModal: function() {
+              AudioEngine.play('click');
+              this.checkAll();
+              this.renderList();
+              var m = document.getElementById('achievement-modal');
+              if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+          },
+
+          closeModal: function() {
+              AudioEngine.play('click');
+              var m = document.getElementById('achievement-modal');
+              if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+          },
+
+          claim: function(id) {
+              var a = this.LIST.find(function(x) { return x.id === id; });
+              if (!a) return;
+              if (!Array.isArray(AppCore.studentInfo.claimedAchievements)) AppCore.studentInfo.claimedAchievements = [];
+              if (AppCore.studentInfo.claimedAchievements.indexOf(id) !== -1) return;
+              AppCore.studentInfo.claimedAchievements.push(id);
+              AppCore.studentInfo.coins += a.reward;
+              AppCore.saveProfileMeta();
+              AudioEngine.play('win');
+              Utils.toast('🎁 Nhận thưởng Huy Chương +' + a.reward + ' 💰!', 'success');
+              this.updateBadge();
+              this.renderList();
+          },
+
+          equipTitle: function(titleText) {
+              AudioEngine.play('click');
+              AppCore.studentInfo.activeTitle = (AppCore.studentInfo.activeTitle === titleText) ? '' : titleText;
+              AppCore.saveProfileMeta();
+              StyleV6Engine.applyAll();
+              Utils.toast(AppCore.studentInfo.activeTitle ? ('Đã gắn danh hiệu: ' + AppCore.studentInfo.activeTitle) : 'Đã gỡ danh hiệu!', 'success');
+              this.renderList();
+          },
+
+          renderList: function() {
+              var unlocked = AppCore.studentInfo.achievements || [];
+              var claimed = AppCore.studentInfo.claimedAchievements || [];
+              var activeTitle = AppCore.studentInfo.activeTitle || '';
+
+              var sumEl = document.getElementById('ach-summary-text');
+              if (sumEl) sumEl.innerText = 'Đã mở khóa ' + unlocked.length + ' / ' + this.LIST.length + ' huy chương';
+
+              var box = document.getElementById('achievement-list-container');
+              if (!box) return;
+              box.innerHTML = this.LIST.map(function(a) {
+                  var isUnl = unlocked.indexOf(a.id) !== -1;
+                  var isClm = claimed.indexOf(a.id) !== -1;
+                  var isEq = activeTitle === a.title;
+
+                  var rightHtml = '';
+                  if (!isUnl) {
+                      rightHtml = '<span class="text-[10px] font-black text-slate-400 px-2 py-1 rounded-lg bg-slate-100">🔒 Chưa đạt</span>';
+                  } else if (!isClm) {
+                      rightHtml = '<button type="button" onclick="AchievementEngine.claim(\'' + a.id + '\')" class="px-2.5 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-[10px] rounded-lg shadow animate-pulse">Nhận +' + a.reward + ' 💰</button>';
+                  } else {
+                      rightHtml = '<button type="button" onclick="AchievementEngine.equipTitle(\'' + Utils.escapeHTML(a.title) + '\')" class="px-2.5 py-1.5 ' + (isEq ? 'bg-indigo-600 text-white' : 'bg-indigo-100 text-indigo-700') + ' font-black text-[10px] rounded-lg">' + (isEq ? '✓ Đang gắn' : 'Gắn danh hiệu') + '</button>';
+                  }
+
+                  return '<div class="flex items-center justify-between p-3 rounded-2xl border ' + (isUnl ? 'bg-amber-50/60 dark:bg-slate-700/60 border-amber-200 dark:border-slate-600' : 'bg-slate-50/70 dark:bg-slate-800/60 border-slate-200 opacity-75') + '">' +
+                      '<div class="flex items-center space-x-3 min-w-0 pr-2">' +
+                          '<div class="w-11 h-11 rounded-2xl bg-white dark:bg-slate-800 flex items-center justify-center text-2xl shadow-sm shrink-0">' + a.icon + '</div>' +
+                          '<div class="min-w-0"><p class="font-bold text-xs text-slate-800 dark:text-slate-100">' + a.name + '</p><p class="text-[10px] text-slate-500">' + a.desc + '</p><p class="text-[9px] font-black text-indigo-600 mt-0.5">Danh hiệu: ' + a.title + '</p></div>' +
+                      '</div>' +
+                      '<div class="shrink-0">' + rightHtml + '</div>' +
+                  '</div>';
+              }).join('');
+          }
+      };
+
+      /* =========================================================
+         14. LEO THÁP TRI THỨC 10 TẦNG (TOWER ENGINE - IOS 12 SAFE)
+         ========================================================= */
+      const TowerEngine = {
+          MAX_RUNS: 3,
+          POT_TABLE: [15, 30, 50, 80, 120, 180, 260, 360, 500, 750],
+          questions: [],
+          floor: 0,
+          pot: 0,
+          answered: false,
+
+          getTodayKey: function() {
+              var d = new Date();
+              var pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
+              return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+          },
+
+          getRunState: function() {
+              var pid = AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
+              var today = this.getTodayKey();
+              var raw = {};
+              try { raw = JSON.parse(localStorage.getItem('eduMasterTower_' + pid) || '{}'); } catch (e) { raw = {}; }
+              if (!raw || raw.date !== today) return { date: today, used: 0 };
+              return { date: today, used: Number(raw.used) || 0 };
+          },
+
+          saveRunUsed: function(used) {
+              var pid = AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
+              try { localStorage.setItem('eduMasterTower_' + pid, JSON.stringify({ date: this.getTodayKey(), used: used })); } catch (e) {}
+              this.updateBadge();
+          },
+
+          updateBadge: function() {
+              var st = this.getRunState();
+              var rem = Math.max(0, this.MAX_RUNS - st.used);
+              var b = document.getElementById('tower-remain-badge');
+              if (b) b.innerText = rem;
+          },
+
+          openModal: function() {
+              AudioEngine.play('click');
+              this.showStage('intro');
+              var st = this.getRunState();
+              var rem = Math.max(0, this.MAX_RUNS - st.used);
+
+              var sub = document.getElementById('tower-sub-info');
+              if (sub) sub.innerText = 'Còn ' + rem + '/' + this.MAX_RUNS + ' lượt hôm nay • Chạm đỉnh nhận 750 💰';
+
+              var lad = document.getElementById('tower-ladder-preview');
+              if (lad) {
+                  lad.innerHTML = this.POT_TABLE.map(function(v, i) {
+                      var isTop = (i === 9);
+                      return '<div class="p-1.5 rounded-xl border ' + (isTop ? 'bg-amber-100 border-amber-400 text-amber-800' : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-200') + '">T' + (i + 1) + '<br><span class="text-amber-600">' + v + '💰</span></div>';
+                  }).join('');
+              }
+
+              var btn = document.getElementById('tower-start-btn');
+              if (btn) {
+                  if (rem <= 0) {
+                      btn.disabled = true;
+                      btn.className = 'w-full py-3.5 bg-slate-300 text-slate-500 font-black rounded-2xl text-sm uppercase cursor-not-allowed';
+                      btn.innerText = 'Hết 3 lượt hôm nay (Hẹn 00:00)';
+                  } else {
+                      btn.disabled = false;
+                      btn.className = 'w-full py-3.5 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 text-white font-black rounded-2xl shadow-lg text-sm uppercase tracking-wider transition active:scale-95';
+                      btn.innerText = '🗼 Bắt Đầu Leo Tháp (' + rem + ' lượt)';
+                  }
+              }
+
+              var m = document.getElementById('tower-modal');
+              if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+          },
+
+          closeModal: function() {
+              AudioEngine.play('click');
+              var m = document.getElementById('tower-modal');
+              if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+          },
+
+          showStage: function(name) {
+              ['intro', 'play', 'decision', 'end'].forEach(function(s) {
+                  var el = document.getElementById('tower-' + s + '-stage');
+                  if (el) {
+                      if (s === name) el.classList.remove('hidden');
+                      else el.classList.add('hidden');
+                  }
+              });
+          },
+
+          startRun: function() {
+              var st = this.getRunState();
+              if (st.used >= this.MAX_RUNS) return Utils.toast('Bạn đã dùng hết 3 lượt Leo Tháp hôm nay!', 'error');
+
+              var gradeData = AppCore.findGradeData(AppCore.studentInfo.grade) || {};
+              var pool = [];
+              for (var k in gradeData) {
+                  var subj = gradeData[k];
+                  var qs = LuckyWheelEngine.getEligibleQuestions(subj);
+                  for (var i = 0; i < qs.length; i++) {
+                      pool.push({ raw: qs[i], subjTitle: subj.title || k });
+                  }
+              }
+              if (pool.length < 3) return Utils.toast('Chưa đủ câu hỏi trắc nghiệm để Leo Tháp!', 'error');
+
+              this.saveRunUsed(st.used + 1);
+              var picked = Utils.shuffle(pool).slice(0, Math.min(10, pool.length));
+              this.questions = picked.map(function(p) {
+                  var item = p.raw;
+                  var rawAns = (Array.isArray(item.a) ? item.a : []).map(function(a) { return String(a || '').trim(); });
+                  var valid = rawAns.length === 4 ? rawAns : ['A', 'B', 'C', 'D'];
+                  var correctStr = valid[parseInt(item.correct) || 0] || valid[0];
+                  var shuf = Utils.shuffle(valid);
+                  var cIdx = shuf.indexOf(correctStr);
+                  if (cIdx === -1) cIdx = 0;
+                  return { chuong: Utils.cleanChapter(item.chuong), q: item.q, a: shuf, correct: cIdx, skill: item.skill || 'doc', resource: item.resource || '', subjTitle: p.subjTitle };
+              });
+
+              this.floor = 1;
+              this.pot = 0;
+              AudioEngine.play('click');
+              this.renderFloor();
+          },
+
+          renderFloor: function() {
+              var q = this.questions[this.floor - 1];
+              if (!q) return this.finishRun(true, 'Chạm đỉnh Tháp Tri Thức!');
+              this.answered = false;
+              this.showStage('play');
+
+              document.getElementById('tower-floor-badge').innerText = 'Tầng ' + this.floor + ' / ' + this.questions.length;
+              document.getElementById('tower-pot-badge').innerText = 'Kho: ' + this.pot + ' 💰';
+              document.getElementById('tower-subj-tag').innerText = '📚 Môn: ' + q.subjTitle + ' • Đúng tầng này lên ' + this.POT_TABLE[this.floor - 1] + ' 💰';
+              document.getElementById('tower-q-text').innerHTML = Utils.escapeHTML(q.q.replace(/\[(NÓI|NGHE|VIẾT|ĐỌC)\]/gi, '').trim());
+
+              var optBox = document.getElementById('tower-q-options');
+              optBox.innerHTML = q.a.map(function(ans, idx) {
+                  return '<button type="button" onclick="TowerEngine.selectAns(' + idx + ')" id="tw-opt-' + idx + '" class="w-full text-left p-3 rounded-xl border-2 border-slate-200 bg-white hover:border-indigo-400 text-xs font-bold text-slate-700 transition active:scale-[0.98]">' + Utils.escapeHTML(ans) + '</button>';
+              }).join('');
+              window.renderMathJax(document.getElementById('tower-play-stage'));
+          },
+
+          selectAns: function(idx) {
+              if (this.answered) return;
+              this.answered = true;
+              var q = this.questions[this.floor - 1];
+              var isRight = (idx === q.correct);
+
+              for (var i = 0; i < q.a.length; i++) {
+                  var btn = document.getElementById('tw-opt-' + i);
+                  if (!btn) continue;
+                  btn.disabled = true;
+                  if (i === q.correct) btn.className = 'w-full text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-xs font-black text-emerald-800';
+                  else if (i === idx && !isRight) btn.className = 'w-full text-left p-3 rounded-xl border-2 border-rose-400 bg-rose-50 text-xs font-black text-rose-800';
+              }
+
+              var self = this;
+              if (isRight) {
+                  AudioEngine.play('correct');
+                  this.pot = this.POT_TABLE[this.floor - 1] || (this.pot + 50);
+                  if (typeof DailyRankEngine !== 'undefined') DailyRankEngine.addCorrect(1);
+                  if (typeof SeasonPassEngine !== 'undefined') SeasonPassEngine.addXP(10);
+                  QuizEngine.removeMistake(q);
+                  if (typeof BossRaidEngine !== 'undefined') BossRaidEngine.dealDamage(15, false);
+
+                  setTimeout(function() {
+                      if (self.floor >= self.questions.length) {
+                          self.finishRun(true, '🏆 CHINH PHỤC ĐỈNH THÁP TẦNG ' + self.floor + '!');
+                      } else {
+                          self.showDecision();
+                      }
+                  }, 650);
+              } else {
+                  AudioEngine.play('wrong');
+                  QuizEngine.recordMistake(q);
+                  AppCore.updateMistakeBadge();
+                  var savedPot = Math.floor(this.pot / 2);
+                  this.pot = savedPot;
+                  setTimeout(function() {
+                      self.finishRun(false, 'Trượt chân ở Tầng ' + self.floor + '! Bạn giữ lại 50% kho Vàng.');
+                  }, 1000);
+              }
+          },
+
+          showDecision: function() {
+              this.showStage('decision');
+              var nextPot = this.POT_TABLE[this.floor] || (this.pot + 50);
+              document.getElementById('tower-dec-title').innerText = 'Vượt qua Tầng ' + this.floor + '!';
+              document.getElementById('tower-dec-pot').innerText = this.pot + ' 💰';
+              document.getElementById('tower-climb-btn').innerText = '🔥 Leo Tầng ' + (this.floor + 1) + ' (' + nextPot + '💰)';
+          },
+
+          climbNext: function() {
+              AudioEngine.play('click');
+              this.floor++;
+              this.renderFloor();
+          },
+
+          cashOut: function() {
+              this.finishRun(true, '🛡️ An toàn dừng bước tại Tầng ' + this.floor + '!');
+          },
+
+          finishRun: function(isSuccess, desc) {
+              if (this.pot > 0) {
+                  AppCore.studentInfo.coins += this.pot;
+                  AppCore.saveProfileMeta();
+              }
+              if (typeof SeasonPassEngine !== 'undefined') SeasonPassEngine.addXP(30);
+              if (isSuccess && this.pot >= 120) {
+                  AudioEngine.play('win');
+                  try { confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, zIndex: 1000 }); } catch (e) {}
+              }
+              this.showStage('end');
+              document.getElementById('tower-end-icon').innerText = isSuccess ? '🏆' : '💔';
+              document.getElementById('tower-end-title').innerText = isSuccess ? 'Chiến Thắng Trở Về!' : 'Rơi Khỏi Tháp!';
+              document.getElementById('tower-end-desc').innerText = desc;
+              document.getElementById('tower-end-coins').innerText = '+' + this.pot + ' 💰';
+              Utils.toast('🗼 Leo Tháp kết thúc: +' + this.pot + ' 💰', isSuccess ? 'success' : 'info');
+          }
+      };
+
+      /* =========================================================
+         15. SỔ SỨ MỆNH THEO THÁNG (SEASON PASS - IOS 12 SAFE)
+         ========================================================= */
+      const SeasonPassEngine = {
+          TIERS: [
+              { lvl: 1, xp: 100, icon: '💰', label: '+30 Vàng', type: 'coins', val: 30 },
+              { lvl: 2, xp: 200, icon: '✂️', label: 'x2 Trợ giúp 50/50', type: 'item', key: 'fifty', val: 2 },
+              { lvl: 3, xp: 300, icon: '💰', label: '+50 Vàng', type: 'coins', val: 50 },
+              { lvl: 4, xp: 400, icon: '🛡️', label: 'x2 Khiên Bảo Vệ', type: 'item', key: 'shield', val: 2 },
+              { lvl: 5, xp: 500, icon: '💎', label: '+100 Vàng (Mốc Giữa Mùa)', type: 'coins', val: 100 },
+              { lvl: 6, xp: 600, icon: '❄️', label: 'x2 Đóng Băng 15s', type: 'item', key: 'freeze', val: 2 },
+              { lvl: 7, xp: 700, icon: '💰', label: '+150 Vàng', type: 'coins', val: 150 },
+              { lvl: 8, xp: 800, icon: '⚡', label: 'Combo x2 Tất Cả Trợ Giúp', type: 'combo', val: 2 },
+              { lvl: 9, xp: 900, icon: '💰', label: '+200 Vàng', type: 'coins', val: 200 },
+              { lvl: 10, xp: 1000, icon: '👑', label: 'SIÊU QUÀ MÙA GIẢI +400 💰', type: 'coins', val: 400 }
+          ],
+
+          getCurrentSeasonId: function() {
+              var d = new Date();
+              var m = d.getMonth() + 1;
+              return d.getFullYear() + '-' + (m < 10 ? ('0' + m) : String(m));
+          },
+
+          getState: function() {
+              var sid = this.getCurrentSeasonId();
+              var sp = AppCore.studentInfo.seasonPass;
+              if (!sp || typeof sp !== 'object' || sp.id !== sid) {
+                  sp = { id: sid, xp: 0, claimed: [] };
+                  AppCore.studentInfo.seasonPass = sp;
+              }
+              if (!Array.isArray(sp.claimed)) sp.claimed = [];
+              return sp;
+          },
+
+          addXP: function(amount) {
+              var add = Number(amount) || 0;
+              if (add <= 0) return;
+              var sp = this.getState();
+              sp.xp = (Number(sp.xp) || 0) + add;
+              AppCore.saveProfileMeta();
+              this.updateBadge();
+          },
+
+          updateBadge: function() {
+              var sp = this.getState();
+              var unclaimed = this.TIERS.filter(function(t) {
+                  return sp.xp >= t.xp && sp.claimed.indexOf(t.lvl) === -1;
+              }).length;
+              var b = document.getElementById('sp-unclaimed-badge');
+              if (b) {
+                  if (unclaimed > 0) { b.innerText = unclaimed; b.classList.remove('hidden'); }
+                  else { b.classList.add('hidden'); }
+              }
+          },
+
+          openModal: function() {
+              AudioEngine.play('click');
+              this.renderModal();
+              var m = document.getElementById('season-pass-modal');
+              if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+          },
+
+          closeModal: function() {
+              AudioEngine.play('click');
+              var m = document.getElementById('season-pass-modal');
+              if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+          },
+
+          claimTier: function(lvl) {
+              var tier = this.TIERS.find(function(t) { return t.lvl === lvl; });
+              if (!tier) return;
+              var sp = this.getState();
+              if (sp.xp < tier.xp || sp.claimed.indexOf(lvl) !== -1) return;
+
+              sp.claimed.push(lvl);
+              var inv = PowerupEngine.getInv();
+              if (tier.type === 'coins') {
+                  AppCore.studentInfo.coins += tier.val;
+              } else if (tier.type === 'item') {
+                  inv[tier.key] = (Number(inv[tier.key]) || 0) + tier.val;
+              } else if (tier.type === 'combo') {
+                  inv.fifty = (Number(inv.fifty) || 0) + tier.val;
+                  inv.shield = (Number(inv.shield) || 0) + tier.val;
+                  inv.freeze = (Number(inv.freeze) || 0) + tier.val;
+              }
+
+              AppCore.saveProfileMeta();
+              AudioEngine.play('win');
+              if (lvl === 10) {
+                  try { confetti({ particleCount: 150, spread: 90, origin: { y: 0.6 }, zIndex: 1000 }); } catch (e) {}
+              }
+              Utils.toast('🏆 Đã nhận Mốc ' + lvl + ': ' + tier.label + '!', 'success');
+              this.updateBadge();
+              this.renderModal();
+          },
+
+          renderModal: function() {
+              var sp = this.getState();
+              var parts = sp.id.split('-');
+              var titleEl = document.getElementById('sp-season-title');
+              if (titleEl) titleEl.innerText = 'Sổ Sứ Mệnh Tháng ' + parts[1] + '/' + parts[0];
+
+              var sumEl = document.getElementById('sp-xp-summary');
+              if (sumEl) sumEl.innerText = sp.xp + ' / 1000 XP Mùa Giải';
+
+              var bar = document.getElementById('sp-progress-bar');
+              if (bar) bar.style.width = Math.min(100, Math.round((sp.xp / 1000) * 100)) + '%';
+
+              var box = document.getElementById('sp-tiers-container');
+              if (!box) return;
+              box.innerHTML = this.TIERS.map(function(t) {
+                  var reached = sp.xp >= t.xp;
+                  var claimed = sp.claimed.indexOf(t.lvl) !== -1;
+                  var btnHtml = '';
+                  if (claimed) {
+                      btnHtml = '<span class="text-[10px] font-black text-emerald-600 px-2 py-1 bg-emerald-50 rounded-lg border border-emerald-200">✓ Đã nhận</span>';
+                  } else if (reached) {
+                      btnHtml = '<button type="button" onclick="SeasonPassEngine.claimTier(' + t.lvl + ')" class="px-3 py-1.5 bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black text-[10px] rounded-lg shadow animate-pulse">Nhận Quà</button>';
+                  } else {
+                      btnHtml = '<span class="text-[10px] font-black text-slate-400">' + t.xp + ' XP</span>';
+                  }
+
+                  return '<div class="flex items-center justify-between p-3 rounded-2xl border ' + (reached ? 'bg-amber-50/70 dark:bg-slate-700/60 border-amber-300' : 'bg-slate-50/70 dark:bg-slate-800/60 border-slate-200 opacity-80') + '">' +
+                      '<div class="flex items-center space-x-3 min-w-0 pr-2">' +
+                          '<div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center text-xl shadow-sm shrink-0 font-black">' + t.icon + '</div>' +
+                          '<div class="min-w-0"><p class="text-[10px] font-black uppercase text-indigo-600">Mốc ' + t.lvl + '</p><p class="font-bold text-xs text-slate-800 dark:text-slate-100 truncate">' + t.label + '</p></div>' +
+                      '</div>' +
+                      '<div class="shrink-0">' + btnHtml + '</div>' +
+                  '</div>';
+              }).join('');
+          }
+      };
+
+      /* =========================================================
+         16. SĂN BOSS CHUNG CỦA LỚP REALTIME (FIREBASE TRANSACTION)
+         ========================================================= */
+      const BossRaidEngine = {
+          BOSS_CATALOG: [
+              { icon: '🐉', name: 'Hắc Long Học Kỳ' },
+              { icon: '👹', name: 'Ác Quỷ Đề Thi Khó' },
+              { icon: '🤖', name: 'Siêu Robot Đánh Giá' },
+              { icon: '🦂', name: 'Bọ Cạp Bẫy Trắc Nghiệm' },
+              { icon: '👾', name: 'Trùm Cuối Vũ Trụ Tri Thức' }
+          ],
+          _watchingKey: null,
+          currentData: null,
+
+          getClassKey: function() {
+              var raw = (AppCore.studentInfo && AppCore.studentInfo.class) ? String(AppCore.studentInfo.class) : 'chung';
+              var clean = raw.toLowerCase().replace(/[^a-z0-9]/g, '');
+              return clean || 'chung';
+          },
+
+          getMyUid: function() {
+              return AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class);
+          },
+
+          getBossMeta: function(level) {
+              var idx = Math.max(0, (Number(level) || 1) - 1) % this.BOSS_CATALOG.length;
+              return this.BOSS_CATALOG[idx];
+          },
+
+          init: function() {
+              if (!dbRef || !AppCore.studentInfo || !AppCore.studentInfo.name) return;
+              var cKey = this.getClassKey();
+              if (this._watchingKey === cKey) return;
+              if (this._watchingKey) {
+                  try { dbRef.ref('boss_raid/' + this._watchingKey).off(); } catch (e) {}
+              }
+              this._watchingKey = cKey;
+
+              var self = this;
+              var ref = dbRef.ref('boss_raid/' + cKey);
+              ref.on('value', function(snap) {
+                  var val = snap.val();
+                  if (!val) {
+                      ref.transaction(function(cur) {
+                          if (cur) return cur;
+                          return { level: 1, hp: 1000, maxHp: 1000, dmg: {}, claimed: {} };
+                      });
+                      return;
+                  }
+                  self.currentData = val;
+                  self.renderCard();
+                  var modal = document.getElementById('boss-raid-modal');
+                  if (modal && !modal.classList.contains('hidden')) {
+                      self.renderModal();
+                  }
+              });
+          },
+
+          dealDamage: function(amount, isCrit) {
+              if (!dbRef || !AppCore.studentInfo || !AppCore.studentInfo.name) return;
+              var cKey = this.getClassKey();
+              var uid = this.getMyUid();
+              var myName = AppCore.studentInfo.name || 'Học sinh';
+              var dmgVal = Number(amount) || 10;
+
+              dbRef.ref('boss_raid/' + cKey).transaction(function(cur) {
+                  if (!cur) cur = { level: 1, hp: 1000, maxHp: 1000, dmg: {}, claimed: {} };
+                  if ((Number(cur.hp) || 0) <= 0) return cur; // Boss đã bị hạ, chờ nhận quà & triệu hồi mới
+
+                  cur.hp = Math.max(0, (Number(cur.hp) || 0) - dmgVal);
+                  if (!cur.dmg) cur.dmg = {};
+                  if (!cur.dmg[uid]) cur.dmg[uid] = { name: myName, val: 0 };
+                  cur.dmg[uid].name = myName;
+                  cur.dmg[uid].val = (Number(cur.dmg[uid].val) || 0) + dmgVal;
+                  return cur;
+              }, function(err, committed, snap) {
+                  if (!err && committed && snap && snap.val()) {
+                      var v = snap.val();
+                      if (isCrit) {
+                          Utils.toast('💥 CHÍ MẠNG! Gây -' + dmgVal + ' HP lên Boss lớp!', 'success');
+                      }
+                      if ((Number(v.hp) || 0) === 0) {
+                          Utils.toast('🎉 CẢ LỚP ĐÃ HẠ GỤC BOSS! Vào thẻ Săn Boss nhận Rương Chiến Lợi Phẩm!', 'success');
+                      }
+                  }
+              });
+          },
+
+          getSortedMvp: function(data) {
+              var dmgObj = (data && data.dmg) ? data.dmg : {};
+              var arr = [];
+              for (var k in dmgObj) {
+                  if (dmgObj[k] && (Number(dmgObj[k].val) || 0) > 0) {
+                      arr.push({ uid: k, name: dmgObj[k].name || 'Học sinh', val: Number(dmgObj[k].val) || 0 });
+                  }
+              }
+              arr.sort(function(a, b) { return b.val - a.val; });
+              return arr;
+          },
+
+          renderCard: function() {
+              var d = this.currentData;
+              if (!d) return;
+              var lvl = Number(d.level) || 1;
+              var hp = Math.max(0, Number(d.hp) || 0);
+              var maxHp = Math.max(1, Number(d.maxHp) || 1000);
+              var pct = Math.min(100, Math.round((hp / maxHp) * 100));
+              var meta = this.getBossMeta(lvl);
+              var uid = this.getMyUid();
+              var myDmg = (d.dmg && d.dmg[uid]) ? (Number(d.dmg[uid].val) || 0) : 0;
+              var hasClaimed = Boolean(d.claimed && d.claimed[uid]);
+
+              var iconEl = document.getElementById('boss-card-icon');
+              var clsEl = document.getElementById('boss-card-class');
+              var lvlEl = document.getElementById('boss-card-lvl');
+              var nameEl = document.getElementById('boss-card-name');
+              var stEl = document.getElementById('boss-card-status');
+              var barEl = document.getElementById('boss-card-hp-bar');
+              var hpTxt = document.getElementById('boss-card-hp-text');
+              var dmgTxt = document.getElementById('boss-card-my-dmg');
+
+              if (iconEl) iconEl.innerText = meta.icon;
+              if (clsEl) clsEl.innerText = AppCore.studentInfo.class || 'Chung';
+              if (lvlEl) lvlEl.innerText = 'LV.' + lvl;
+              if (nameEl) nameEl.innerText = meta.name;
+              if (barEl) barEl.style.width = pct + '%';
+              if (hpTxt) hpTxt.innerText = hp + ' / ' + maxHp + ' HP (' + pct + '%)';
+              if (dmgTxt) dmgTxt.innerText = 'Sát thương của bạn: ' + myDmg;
+
+              if (stEl) {
+                  if (hp <= 0 && myDmg > 0 && !hasClaimed) {
+                      stEl.className = 'px-2.5 py-1 rounded-lg bg-amber-400 text-slate-900 text-[10px] font-black uppercase shrink-0 animate-pulse';
+                      stEl.innerText = '🎁 Nhận Quà!';
+                  } else if (hp <= 0) {
+                      stEl.className = 'px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-black uppercase shrink-0';
+                      stEl.innerText = '🔥 Triệu Hồi';
+                  } else {
+                      stEl.className = 'px-2.5 py-1 rounded-lg bg-rose-500 text-white text-[10px] font-black uppercase shrink-0';
+                      stEl.innerText = '⚔️ Săn Boss';
+                  }
+              }
+          },
+
+          openModal: function() {
+              AudioEngine.play('click');
+              if (!this._watchingKey) this.init();
+              this.renderModal();
+              var m = document.getElementById('boss-raid-modal');
+              if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+          },
+
+          closeModal: function() {
+              AudioEngine.play('click');
+              var m = document.getElementById('boss-raid-modal');
+              if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+          },
+
+          renderModal: function() {
+              var d = this.currentData || { level: 1, hp: 1000, maxHp: 1000, dmg: {}, claimed: {} };
+              var lvl = Number(d.level) || 1;
+              var hp = Math.max(0, Number(d.hp) || 0);
+              var maxHp = Math.max(1, Number(d.maxHp) || 1000);
+              var pct = Math.min(100, Math.round((hp / maxHp) * 100));
+              var meta = this.getBossMeta(lvl);
+              var uid = this.getMyUid();
+              var myDmg = (d.dmg && d.dmg[uid]) ? (Number(d.dmg[uid].val) || 0) : 0;
+              var hasClaimed = Boolean(d.claimed && d.claimed[uid]);
+
+              document.getElementById('boss-modal-icon').innerText = meta.icon;
+              document.getElementById('boss-stage-avatar').innerText = hp > 0 ? meta.icon : '💥';
+              document.getElementById('boss-modal-name').innerText = meta.name;
+              document.getElementById('boss-modal-sub').innerText = 'Boss Chung Lớp ' + (AppCore.studentInfo.class || '') + ' • LV.' + lvl;
+              document.getElementById('boss-hp-label').innerText = hp > 0 ? (hp + ' / ' + maxHp + ' HP (' + pct + '%)') : '🏆 BOSS ĐÃ BỊ TIÊU DIỆT!';
+              document.getElementById('boss-modal-hp-bar').style.width = pct + '%';
+
+              var actionEl = document.getElementById('boss-action-area');
+              if (actionEl) {
+                  if (hp <= 0) {
+                      var btns = '';
+                      if (myDmg > 0 && !hasClaimed) {
+                          btns += '<button type="button" onclick="BossRaidEngine.claimLoot()" class="w-full py-3.5 bg-gradient-to-r from-amber-400 to-orange-500 text-white font-black rounded-2xl shadow-lg text-xs uppercase tracking-wider animate-pulse">🎁 Mở Rương Chiến Lợi Phẩm</button>';
+                      } else if (myDmg > 0 && hasClaimed) {
+                          btns += '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-black text-center">✓ Bạn đã nhận Rương Chiến Lợi Phẩm Boss LV.' + lvl + '</div>';
+                      } else {
+                          btns += '<div class="p-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold text-center">Bạn chưa gây sát thương lên Boss này. Hãy tham gia đánh Boss tiếp theo nhé!</div>';
+                      }
+                      btns += '<button type="button" onclick="BossRaidEngine.spawnNextBoss()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow text-xs uppercase tracking-wider">🔥 Triệu Hồi Boss LV.' + (lvl + 1) + '</button>';
+                      actionEl.innerHTML = btns;
+                  } else {
+                      actionEl.innerHTML = '<button type="button" onclick="BossRaidEngine.closeModal()" class="w-full py-3.5 bg-gradient-to-r from-rose-500 to-orange-500 text-white font-black rounded-2xl shadow-md text-xs uppercase tracking-wider">⚔️ Chọn Môn Ôn Bài Để Đánh Boss Ngay</button>';
+                  }
+              }
+
+              var mvpList = this.getSortedMvp(d).slice(0, 5);
+              var mvpBox = document.getElementById('boss-mvp-list');
+              if (mvpBox) {
+                  if (mvpList.length === 0) {
+                      mvpBox.innerHTML = '<p class="text-[11px] text-slate-400 font-semibold text-center py-3">Chưa có ai tấn công Boss này. Hãy là người nổ phát súng đầu tiên!</p>';
+                  } else {
+                      mvpBox.innerHTML = mvpList.map(function(u, idx) {
+                          var medal = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : ('#' + (idx + 1))));
+                          var isMe = (u.uid === uid);
+                          return '<div class="flex items-center justify-between px-3 py-2 rounded-xl ' + (isMe ? 'bg-indigo-50 border border-indigo-200' : 'bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700') + '">' +
+                              '<div class="flex items-center space-x-2 min-w-0 pr-2"><span class="text-sm font-black w-6 text-center shrink-0">' + medal + '</span><span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">' + Utils.escapeHTML(u.name) + (isMe ? ' (Bạn)' : '') + '</span></div>' +
+                              '<span class="text-xs font-black text-rose-600 shrink-0">' + u.val + ' DMG</span>' +
+                          '</div>';
+                      }).join('');
+                  }
+              }
+          },
+
+          claimLoot: function() {
+              var d = this.currentData;
+              if (!d || (Number(d.hp) || 0) > 0) return;
+              var uid = this.getMyUid();
+              var myDmg = (d.dmg && d.dmg[uid]) ? (Number(d.dmg[uid].val) || 0) : 0;
+              if (myDmg <= 0) return Utils.toast('Bạn cần gây sát thương lên Boss để nhận rương!', 'error');
+              if (d.claimed && d.claimed[uid]) return Utils.toast('Bạn đã nhận rương của Boss này rồi!', 'info');
+
+              var mvp = this.getSortedMvp(d);
+              var myRank = mvp.findIndex(function(u) { return u.uid === uid; });
+              var mvpBonus = myRank === 0 ? 100 : (myRank === 1 ? 60 : (myRank === 2 ? 40 : 0));
+              var totalGold = 80 + mvpBonus;
+
+              var cKey = this.getClassKey();
+              var self = this;
+              dbRef.ref('boss_raid/' + cKey + '/claimed/' + uid).set(true).then(function() {
+                  AppCore.studentInfo.coins += totalGold;
+                  var inv = PowerupEngine.getInv();
+                  inv.fifty = (Number(inv.fifty) || 0) + 1;
+                  inv.shield = (Number(inv.shield) || 0) + 1;
+                  AppCore.saveProfileMeta();
+
+                  AudioEngine.play('win');
+                  try { confetti({ particleCount: 150, spread: 90, origin: { y: 0.6 }, zIndex: 1000 }); } catch (e) {}
+                  Utils.toast('🎁 Mở Rương Boss: +' + totalGold + ' 💰 + x1 50/50 + x1 Khiên' + (mvpBonus > 0 ? (' (Thưởng Top ' + (myRank + 1) + ' MVP!)') : '!'), 'success');
+                  self.renderModal();
+              });
+          },
+
+          spawnNextBoss: function() {
+              var d = this.currentData;
+              if (!d || (Number(d.hp) || 0) > 0) return;
+              var curLvl = Number(d.level) || 1;
+              var cKey = this.getClassKey();
+
+              dbRef.ref('boss_raid/' + cKey).transaction(function(cur) {
+                  if (!cur || (Number(cur.hp) || 0) > 0 || (Number(cur.level) || 1) !== curLvl) return cur;
+                  var nextLvl = curLvl + 1;
+                  var nextHp = 1000 + (nextLvl - 1) * 500;
+                  return { level: nextLvl, hp: nextHp, maxHp: nextHp, dmg: {}, claimed: {} };
+              }, function(err, committed) {
+                  if (!err && committed) {
+                      AudioEngine.play('win');
+                      Utils.toast('🔥 Boss LV.' + (curLvl + 1) + ' đã xuất hiện! Cả lớp chuẩn bị chiến đấu!', 'success');
+                  }
+              });
+          }
+      };
+
+      // KICK-START HỆ THỐNG
+      document.addEventListener("DOMContentLoaded", () => {
+          AppCore.init();
+          setTimeout(() => {
+              LuckyWheelEngine.updateBadge();
+              DailyRankEngine.renderAll();
+              StyleV6Engine.applyAll();
+              AchievementEngine.checkAll();
+              TowerEngine.updateBadge();
+              SeasonPassEngine.updateBadge();
+              BossRaidEngine.init();
+          }, 900);
+      });
     </script>
     <!-- POPUP PHÓNG TO AVATAR -->
 <div id="avatar-zoom-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="AppCore.closeAvatarModal()">
