@@ -268,7 +268,7 @@
 
         <!-- BÊN PHẢI: Trực tuyến, Bảng Vàng & Tiện ích -->
       <div class="flex items-center space-x-1.5 md:space-x-2 pointer-events-auto">
-          <div onclick="AppCore.openOnlineUsers()"
+          <div onclick="AppCore.openOnlineUsers()" class="h-9 md:h-10 px-3 glass-panel rounded-full shadow-sm flex items-center justify-center text-xs font-black text-emerald-700 dark:text-emerald-400 space-x-1.5 cursor-pointer transition-transform hover:scale-105" title="Xem danh sách đang trực tuyến">
                 <span class="relative flex h-2 w-2 md:h-2.5 md:w-2.5">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-2 w-2 md:h-2.5 md:w-2.5 bg-emerald-500"></span>
@@ -743,6 +743,7 @@
                   <div class="flex items-center flex-wrap space-x-1.5">
                       <p class="font-black text-blue-600 dark:text-blue-400 text-lg truncate" id="display-name">Tên</p>
                       <span id="player-rank-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300">🥉 Đồng</span>
+                      <span id="exam-laurel-badge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-300" title="Vòng Nguyệt Quế Thủ khoa Live Arena">🌿 0</span>
                   </div>
                   <p class="text-[11px] font-semibold text-slate-500 mt-0.5">Lớp: <span id="display-class" class="text-indigo-500 font-bold"></span> • <span id="display-grade"></span></p>
                   <div id="player-title" class="hidden"></div>
@@ -980,9 +981,6 @@
 
               <!-- ĐÁP ÁN (RENDER TỰ ĐỘNG) -->
               <div id="answers-container" class="space-y-3 mb-5"></div>
-                
-                <!-- ĐÁP ÁN (RENDER TỰ ĐỘNG) -->
-                <div id="answers-container" class="space-y-3 mb-5"></div>
 
                 <!-- LỜI GIẢI -->
                 <div id="explanation-container" class="hidden mb-5 p-4 bg-emerald-50/90 rounded-2xl border border-emerald-100 shadow-sm">
@@ -1483,6 +1481,13 @@
                                 score: 0,
                                 frame: (AppCore.studentInfo && AppCore.studentInfo.frame) || "frame-default"
                             });
+                            if (window._examPresenceBeat) clearInterval(window._examPresenceBeat);
+                            var selfRef = this.myUserRef;
+                            window._examPresenceBeat = setInterval(function() {
+                                if (selfRef) {
+                                    try { selfRef.update({ onlineAt: firebase.database.ServerValue.TIMESTAMP }); } catch (e) {}
+                                }
+                            }, 60000);
                         }
                     });
 
@@ -2121,20 +2126,29 @@
                                   }
 
                                   if (typeof cloud.coins === 'number') this.studentInfo.coins = cloud.coins;
+                                  var laurelEl = document.getElementById('exam-laurel-badge');
+                                  if (laurelEl && Number(cloud.laurels) > 0) {
+                                      laurelEl.innerText = '🌿 ' + Number(cloud.laurels);
+                                      laurelEl.classList.remove('hidden');
+                                  }
                                   if (typeof cloud.totalCorrect === 'number') this.studentInfo.totalCorrect = Math.max(this.studentInfo.totalCorrect || 0, cloud.totalCorrect);
-                                  if (cloud.inventory && typeof cloud.inventory === 'object') this.studentInfo.inventory = Object.assign({ fifty: 0, shield: 0, freeze: 0 }, prof.inventory || {});
-                                                                                              this.studentInfo.mascot = prof.mascot || "owl";
-                                                                                              this.studentInfo.unlockedMascots = Array.isArray(prof.unlockedMascots) ? prof.unlockedMascots : ["owl"];
-                                                                                              this.studentInfo.unlockedMascots = Array.isArray(prof.unlockedMascots) ? prof.unlockedMascots : ["owl"];
-                                                                                              this.studentInfo.theme = prof.theme || "default";
-                                                                                              this.studentInfo.unlockedThemes = Array.isArray(prof.unlockedThemes) ? prof.unlockedThemes : ["default"];
-                                                                                              this.studentInfo.nameAura = prof.nameAura || "default";
-                                                                                              this.studentInfo.unlockedAuras = Array.isArray(prof.unlockedAuras) ? prof.unlockedAuras : ["default"];
-                                                                                              this.studentInfo.achievements = Array.isArray(prof.achievements) ? prof.achievements : [];
-                                                                                              this.studentInfo.claimedAchievements = Array.isArray(prof.claimedAchievements) ? prof.claimedAchievements : [];
-                                                                                              this.studentInfo.activeTitle = prof.activeTitle || "";
-                                                                                              this.studentInfo.achStats = Object.assign({ exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 }, prof.achStats || {});
-                                                                                              this.studentInfo.seasonPass = (prof.seasonPass && typeof prof.seasonPass === 'object') ? prof.seasonPass : { id: "", xp: 0, claimed: [] };
+                                  var baseInv = Object.assign({ fifty: 0, shield: 0, freeze: 0 }, prof.inventory || {});
+                                  if (cloud.inventory && typeof cloud.inventory === 'object') {
+                                      this.studentInfo.inventory = Object.assign(baseInv, cloud.inventory);
+                                  } else {
+                                      this.studentInfo.inventory = baseInv;
+                                  }
+                                  this.studentInfo.mascot = prof.mascot || "owl";
+                                  this.studentInfo.unlockedMascots = Array.isArray(prof.unlockedMascots) ? prof.unlockedMascots : ["owl"];
+                                  this.studentInfo.theme = prof.theme || "default";
+                                  this.studentInfo.unlockedThemes = Array.isArray(prof.unlockedThemes) ? prof.unlockedThemes : ["default"];
+                                  this.studentInfo.nameAura = prof.nameAura || "default";
+                                  this.studentInfo.unlockedAuras = Array.isArray(prof.unlockedAuras) ? prof.unlockedAuras : ["default"];
+                                  this.studentInfo.achievements = Array.isArray(prof.achievements) ? prof.achievements : [];
+                                  this.studentInfo.claimedAchievements = Array.isArray(prof.claimedAchievements) ? prof.claimedAchievements : [];
+                                  this.studentInfo.activeTitle = prof.activeTitle || "";
+                                  this.studentInfo.achStats = Object.assign({ exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 }, prof.achStats || {});
+                                  this.studentInfo.seasonPass = (prof.seasonPass && typeof prof.seasonPass === 'object') ? prof.seasonPass : { id: "", xp: 0, claimed: [] };
                                   
                                   if (cloud.frame) this.studentInfo.frame = cloud.frame;
                                   if (Array.isArray(cloud.unlockedFrames)) this.studentInfo.unlockedFrames = cloud.unlockedFrames;
