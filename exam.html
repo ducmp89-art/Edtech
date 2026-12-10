@@ -5043,6 +5043,10 @@
                   : (pet.svg || '<span class="text-2xl">' + pet.emoji + '</span>');
               return '<div style="width:' + sz + 'px;height:' + sz + 'px;background:' + (pet.bg || '#4f46e5') + ';box-shadow:' + (pet.ring || 'none') + ';" class="rounded-2xl flex items-center justify-center shrink-0 border-2 border-white/60 overflow-hidden">' + inner + '</div>';
           },
+          getActiveMascot: function() {
+              var id = (AppCore.studentInfo && AppCore.studentInfo.mascot) || 'owl';
+              return this.MASCOTS.find(function(m) { return m.id === id; }) || this.MASCOTS[0];
+          },
 
           getAvatarRarity: function(price) {
               if (price >= 5500) return { label: 'Huyền Thoại', cls: 'bg-rose-100 text-rose-700' };
@@ -6035,8 +6039,10 @@
               if (hpTxt) hpTxt.innerText = hp + ' / ' + maxHp + ' HP (' + pct + '%)';
               if (dmgTxt) dmgTxt.innerText = 'Sát thương của bạn: ' + myDmg;
 
+              var myPending = (d.pendingLoot && d.pendingLoot[uid]) ? d.pendingLoot[uid] : null;
+              var hasPending = Boolean(myPending && (Number(myPending.count) || 0) > 0);
               if (stEl) {
-                  if (hp <= 0 && myDmg > 0 && !hasClaimed) {
+                  if ((hp <= 0 && myDmg > 0 && !hasClaimed) || hasPending) {
                       stEl.className = 'px-2.5 py-1 rounded-lg bg-amber-400 text-slate-900 text-[10px] font-black uppercase shrink-0 animate-pulse';
                       stEl.innerText = '🎁 Nhận Quà!';
                   } else if (hp <= 0) {
@@ -6081,6 +6087,12 @@
               document.getElementById('boss-hp-label').innerText = hp > 0 ? (hp + ' / ' + maxHp + ' HP (' + pct + '%)') : '🏆 BOSS ĐÃ BỊ TIÊU DIỆT!';
               document.getElementById('boss-modal-hp-bar').style.width = pct + '%';
 
+              var myPending = (d.pendingLoot && d.pendingLoot[uid]) ? d.pendingLoot[uid] : null;
+              var pendingBanner = '';
+              if (myPending && (Number(myPending.count) || 0) > 0) {
+                  pendingBanner = '<button type="button" onclick="BossRaidEngine.claimPendingLoot()" class="w-full py-3 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-900 font-black rounded-2xl shadow-md text-xs uppercase tracking-wider animate-pulse">🎁 Nhận ' + myPending.count + ' Rương Boss Cũ (+' + myPending.gold + ' 💰 & x' + myPending.packs + ' Trợ Giúp)</button>';
+              }
+
               var actionEl = document.getElementById('boss-action-area');
               if (actionEl) {
                   if (hp <= 0) {
@@ -6093,9 +6105,24 @@
                           btns += '<div class="p-2.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold text-center">Bạn chưa gây sát thương lên Boss này. Hãy tham gia đánh Boss tiếp theo nhé!</div>';
                       }
                       btns += '<button type="button" onclick="BossRaidEngine.spawnNextBoss()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow text-xs uppercase tracking-wider">🔥 Triệu Hồi Boss LV.' + (lvl + 1) + '</button>';
-                      actionEl.innerHTML = btns;
+                      actionEl.innerHTML = pendingBanner + btns;
                   } else {
-                      actionEl.innerHTML = '<button type="button" onclick="BossRaidEngine.closeModal()" class="w-full py-3.5 bg-gradient-to-r from-rose-500 to-orange-500 text-white font-black rounded-2xl shadow-md text-xs uppercase tracking-wider">⚔️ Chọn Môn Ôn Bài Để Đánh Boss Ngay</button>';
+                      var gradeData = AppCore.findGradeData(AppCore.studentInfo.grade) || {};
+                      var subjOpts = '';
+                      for (var sk in gradeData) {
+                          var sel = (sk === AppCore.selectedSubjectKey) ? ' selected' : '';
+                          subjOpts += '<option value="' + Utils.escapeHTML(sk) + '"' + sel + '>' + Utils.escapeHTML(gradeData[sk].title || sk) + '</option>';
+                      }
+                      actionEl.innerHTML = pendingBanner +
+                          '<div class="grid grid-cols-2 gap-2">' +
+                              '<select id="boss-subj-select" class="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl font-bold text-xs text-slate-800 dark:text-slate-100 outline-none">' + subjOpts + '</select>' +
+                              '<select id="boss-mode-select" class="w-full px-3 py-2.5 bg-amber-50 dark:bg-slate-700 border border-amber-200 dark:border-slate-600 rounded-xl font-bold text-xs text-amber-800 dark:text-amber-300 outline-none">' +
+                                  '<option value="blitz">⚡ Chớp Nhoáng 60s</option>' +
+                                  '<option value="15p">📝 Luyện 15 Phút</option>' +
+                                  '<option value="survival">💖 Sinh Tồn</option>' +
+                              '</select>' +
+                          '</div>' +
+                          '<button type="button" onclick="BossRaidEngine.startBossBattle()" class="w-full py-3.5 bg-gradient-to-r from-rose-500 to-orange-500 hover:from-rose-600 text-white font-black rounded-2xl shadow-md text-xs uppercase tracking-wider transition active:scale-95">⚔️ Vào Trận Đánh Boss Ngay</button>';
                   }
               }
 
@@ -6115,6 +6142,18 @@
                       }).join('');
                   }
               }
+          },
+          startBossBattle: function() {
+              var subjEl = document.getElementById('boss-subj-select');
+              var modeEl = document.getElementById('boss-mode-select');
+              var subjKey = subjEl ? subjEl.value : AppCore.selectedSubjectKey;
+              var mode = modeEl ? modeEl.value : 'blitz';
+              if (!subjKey) return Utils.toast('Chưa có môn học nào trong Khối của bạn!', 'error');
+
+              this.closeModal();
+              AppCore.setExamMode(mode);
+              AppCore.chooseSubject(subjKey);
+              QuizEngine.startExam();
           },
 
           claimLoot: function() {
@@ -6146,21 +6185,65 @@
               });
           },
 
+          claimPendingLoot: function() {
+              var uid = this.getMyUid();
+              var cKey = this.getClassKey();
+              var self = this;
+              var claimedData = null;
+
+              dbRef.ref('boss_raid/' + cKey + '/pendingLoot/' + uid).transaction(function(cur) {
+                  if (!cur || (Number(cur.count) || 0) <= 0) return;
+                  claimedData = { gold: Number(cur.gold) || 0, packs: Number(cur.packs) || 0, count: Number(cur.count) || 0 };
+                  return null;
+              }, function(err, committed) {
+                  if (!err && committed && claimedData) {
+                      AppCore.studentInfo.coins += claimedData.gold;
+                      var inv = PowerupEngine.getInv();
+                      inv.fifty = (Number(inv.fifty) || 0) + claimedData.packs;
+                      inv.shield = (Number(inv.shield) || 0) + claimedData.packs;
+                      AppCore.saveProfileMeta();
+
+                      AudioEngine.play('win');
+                      try { confetti({ particleCount: 150, spread: 90, origin: { y: 0.6 }, zIndex: 1000 }); } catch (e) {}
+                      Utils.toast('🎁 Đã nhận ' + claimedData.count + ' Rương Boss cũ: +' + claimedData.gold + ' 💰 + x' + claimedData.packs + ' (50/50 & Khiên)!', 'success');
+                      self.renderModal();
+                  }
+              });
+          },
+
           spawnNextBoss: function() {
               var d = this.currentData;
               if (!d || (Number(d.hp) || 0) > 0) return;
               var curLvl = Number(d.level) || 1;
               var cKey = this.getClassKey();
+              var self = this;
 
               dbRef.ref('boss_raid/' + cKey).transaction(function(cur) {
                   if (!cur || (Number(cur.hp) || 0) > 0 || (Number(cur.level) || 1) !== curLvl) return cur;
+
+                  // Bảo lưu toàn bộ Rương chưa nhận của các bạn đã tham gia đánh Boss cũ
+                  var nextPending = cur.pendingLoot ? JSON.parse(JSON.stringify(cur.pendingLoot)) : {};
+                  var mvp = self.getSortedMvp(cur);
+                  var claimedMap = cur.claimed || {};
+                  for (var i = 0; i < mvp.length; i++) {
+                      var u = mvp[i];
+                      if (!claimedMap[u.uid]) {
+                          var bonus = i === 0 ? 100 : (i === 1 ? 60 : (i === 2 ? 40 : 0));
+                          var goldAdd = 80 + bonus;
+                          if (!nextPending[u.uid]) nextPending[u.uid] = { gold: 0, packs: 0, count: 0 };
+                          nextPending[u.uid].gold = (Number(nextPending[u.uid].gold) || 0) + goldAdd;
+                          nextPending[u.uid].packs = (Number(nextPending[u.uid].packs) || 0) + 1;
+                          nextPending[u.uid].count = (Number(nextPending[u.uid].count) || 0) + 1;
+                      }
+                  }
+
                   var nextLvl = curLvl + 1;
                   var nextHp = 1000 + (nextLvl - 1) * 500;
-                  return { level: nextLvl, hp: nextHp, maxHp: nextHp, dmg: {}, claimed: {} };
+                  return { level: nextLvl, hp: nextHp, maxHp: nextHp, dmg: {}, claimed: {}, pendingLoot: nextPending };
               }, function(err, committed) {
                   if (!err && committed) {
                       AudioEngine.play('win');
-                      Utils.toast('🔥 Boss LV.' + (curLvl + 1) + ' đã xuất hiện! Cả lớp chuẩn bị chiến đấu!', 'success');
+                      Utils.toast('🔥 Boss LV.' + (curLvl + 1) + ' đã xuất hiện! Quà của các bạn chưa nhận đã được bảo lưu an toàn!', 'success');
                   }
               });
           }
