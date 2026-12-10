@@ -5371,7 +5371,7 @@ var ArenaSimilarDrill = {
                   return Utils.toast('Không tìm thấy thông tin lịch ca thi!', 'error');
               }
 
-              var toICSDate = function(ms) {
+              var toUTCDate = function(ms) {
                   var d = new Date(Number(ms));
                   var pad = function(n) { return n < 10 ? ('0' + n) : String(n); };
                   return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' +
@@ -5382,39 +5382,50 @@ var ArenaSimilarDrill = {
                   ? (window.location.origin + '/arena.html?room=' + encodeURIComponent(roomId))
                   : ('https://edtech.ducmp89.workers.dev/arena.html?room=' + encodeURIComponent(roomId));
 
-              var desc = 'Ma phong: ' + roomId + '\\nLink vao thi: ' + linkUrl + (info.schedule.note ? ('\\nLuu y: ' + info.schedule.note) : '');
-              var icsLines = [
-                  'BEGIN:VCALENDAR',
-                  'VERSION:2.0',
-                  'PRODID:-//EduMaster 2026//Exam Schedule//VI',
-                  'BEGIN:VEVENT',
-                  'UID:' + roomId + '_' + info.schedule.startAt + '@edumaster2026',
-                  'DTSTAMP:' + toICSDate(Date.now()),
-                  'DTSTART:' + toICSDate(info.schedule.startAt),
-                  'DTEND:' + toICSDate(info.schedule.endAt),
-                  'SUMMARY:[Ca Thi] ' + String(room.roomName || roomId).replace(/[\r\n]+/g, ' '),
-                  'DESCRIPTION:' + desc.replace(/[\r\n]+/g, ' '),
-                  'URL:' + linkUrl,
-                  'BEGIN:VALARM',
-                  'TRIGGER:-PT15M',
-                  'ACTION:DISPLAY',
-                  'DESCRIPTION:Sap den gio thi ' + String(room.roomName || roomId),
-                  'END:VALARM',
-                  'END:VEVENT',
-                  'END:VCALENDAR'
-              ].join('\r\n');
+              var titleStr = '[Ca Thi] ' + String(room.roomName || roomId).replace(/[\r\n]+/g, ' ');
+              var startUTC = toUTCDate(info.schedule.startAt);
+              var endUTC = toUTCDate(info.schedule.endAt);
+              var noteText = info.schedule.note ? ('\nLuu y: ' + info.schedule.note) : '';
 
-              var blob = new Blob([icsLines], { type: 'text/calendar;charset=utf-8' });
-              var url = URL.createObjectURL(blob);
-              var a = document.createElement('a');
-              a.href = url;
-              a.download = 'LichThi_' + roomId + '.ics';
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+              var ua = navigator.userAgent || '';
+              var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-              Utils.toast('📅 Đã tải tệp lịch (.ics)! Mở tệp để máy tự báo chuông trước 15 phút.', 'success');
+              if (isIOS) {
+                  var descICS = 'Ma phong: ' + roomId + '\\nLink vao thi: ' + linkUrl + (info.schedule.note ? ('\\nLuu y: ' + info.schedule.note) : '');
+                  var icsLines = [
+                      'BEGIN:VCALENDAR',
+                      'VERSION:2.0',
+                      'PRODID:-//EduMaster 2026//Exam Schedule//VI',
+                      'BEGIN:VEVENT',
+                      'UID:' + roomId + '_' + info.schedule.startAt + '@edumaster2026',
+                      'DTSTAMP:' + toUTCDate(Date.now()),
+                      'DTSTART:' + startUTC,
+                      'DTEND:' + endUTC,
+                      'SUMMARY:' + titleStr,
+                      'DESCRIPTION:' + descICS.replace(/[\r\n]+/g, ' '),
+                      'URL:' + linkUrl,
+                      'BEGIN:VALARM',
+                      'TRIGGER:-PT15M',
+                      'ACTION:DISPLAY',
+                      'DESCRIPTION:Sap den gio thi ' + String(room.roomName || roomId),
+                      'END:VALARM',
+                      'END:VEVENT',
+                      'END:VCALENDAR'
+                  ].join('\r\n');
+
+                  window.location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsLines);
+                  Utils.toast('📅 Đang mở Lịch iOS! Bấm "Thêm" để máy tự báo chuông trước 15 phút.', 'success');
+              } else {
+                  var detailsGCal = 'Mã phòng: ' + roomId + '\nLink vào thẳng phòng thi: ' + linkUrl + noteText;
+                  var gcalUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+                      '&text=' + encodeURIComponent(titleStr) +
+                      '&dates=' + startUTC + '/' + endUTC +
+                      '&details=' + encodeURIComponent(detailsGCal);
+
+                  var win = window.open(gcalUrl, '_blank');
+                  if (!win) window.location.href = gcalUrl;
+                  Utils.toast('📅 Đang mở Google Calendar! Bấm "Lưu" để đặt chuông nhắc giờ thi.', 'success');
+              }
           }
       };
         // ====================================================================
