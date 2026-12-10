@@ -5922,7 +5922,15 @@
               { icon: '👾', name: 'Trùm Cuối Vũ Trụ Tri Thức' }
           ],
           _watchingKey: null,
+          _retryCount: 0,
           currentData: null,
+
+          getDb: function() {
+              if (typeof dbRef !== 'undefined' && dbRef && typeof dbRef.ref === 'function') return dbRef;
+              if (typeof db !== 'undefined' && db && typeof db.ref === 'function') return db;
+              if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length) return firebase.database();
+              return null;
+          },
 
           getClassKey: function() {
               var raw = (AppCore.studentInfo && AppCore.studentInfo.class) ? String(AppCore.studentInfo.class) : 'chung';
@@ -5940,16 +5948,33 @@
           },
 
           init: function() {
-              if (!dbRef || !AppCore.studentInfo || !AppCore.studentInfo.name) return;
+              var fdb = this.getDb();
+              if (!fdb || !AppCore.studentInfo || !AppCore.studentInfo.name) {
+                  if (this._retryCount < 6) {
+                      this._retryCount++;
+                      var selfRetry = this;
+                      setTimeout(function() { selfRetry.init(); }, 1000);
+                  }
+                  return;
+              }
               var cKey = this.getClassKey();
               if (this._watchingKey === cKey) return;
               if (this._watchingKey) {
-                  try { dbRef.ref('boss_raid/' + this._watchingKey).off(); } catch (e) {}
+                  try { fdb.ref('boss_raid/' + this._watchingKey).off(); } catch (e) {}
               }
               this._watchingKey = cKey;
 
+              // Hiện ngay dữ liệu đệm để không bị nháy về 1000/1000 HP lúc vừa F5
+              try {
+                  var cached = JSON.parse(localStorage.getItem('eduMasterBoss_' + cKey) || 'null');
+                  if (cached && typeof cached.hp !== 'undefined') {
+                      this.currentData = cached;
+                      this.renderCard();
+                  }
+              } catch (e) {}
+
               var self = this;
-              var ref = dbRef.ref('boss_raid/' + cKey);
+              var ref = fdb.ref('boss_raid/' + cKey);
               ref.on('value', function(snap) {
                   var val = snap.val();
                   if (!val) {
@@ -5960,11 +5985,14 @@
                       return;
                   }
                   self.currentData = val;
+                  try { localStorage.setItem('eduMasterBoss_' + cKey, JSON.stringify(val)); } catch (e) {}
                   self.renderCard();
                   var modal = document.getElementById('boss-raid-modal');
                   if (modal && !modal.classList.contains('hidden')) {
                       self.renderModal();
                   }
+              }, function(err) {
+                  console.warn('BossRaid Firebase error:', err);
               });
           },
 
