@@ -1193,7 +1193,7 @@
                             <div class="absolute -right-4 -bottom-4 opacity-10 pointer-events-none"><img src="https://cdn-icons-png.flaticon.com/128/3501/3501063.png" class="w-24 h-24"></div>
                             <div class="relative z-10">
                                 <p class="text-[10px] text-rose-500 font-bold uppercase tracking-wider mb-1 flex items-center space-x-1"><img src="https://cdn-icons-png.flaticon.com/128/426/426833.png" class="w-3 h-3"> Từ: ${Utils.escapeHTML(chal.challenger)}</p>
-                                <p class="text-sm font-black text-slate-800">${Utils.escapeHTML(chal.subjectTitle)}</p>
+                                <p class="text-sm font-black text-slate-800">⚔️ ${Utils.escapeHTML(chal.subjectTitle)}${chal.grade ? ' (' + Utils.escapeHTML(chal.grade) + ')' : ''}</p>
                                 
                                 <div class="flex items-start gap-2 mt-3 bg-amber-50 p-2.5 rounded-xl border border-amber-100 shadow-inner">
                                     <img src="${tauntImg}" class="w-8 h-8 icon-3d flex-shrink-0 animate-bounce">
@@ -1259,6 +1259,7 @@
                 const chalData = {
                     challenger: AppCore.studentInfo.name,
                     challenged: targetName,
+                    grade: AppCore.studentInfo.grade,
                     subjectKey: subjKey,
                     subjectTitle: gradeData[subjKey].title,
                     bet: bet,
@@ -2173,7 +2174,9 @@
                                   if (coinBadge) coinBadge.innerText = this.studentInfo.coins;
 
                                   this.applyFrame();
-                                  if (needRerenderSubjects) this.renderSubjectScreen();
+                                  if (needRerenderSubjects) {
+                                      this.loadGradeData(this.studentInfo.grade).then(() => this.renderSubjectScreen());
+                                  }
                               }
                               if (shouldAutoMistakes) {
                                   setTimeout(() => { QuizEngine.startMistakeExam(); }, 120);
@@ -2815,102 +2818,164 @@
                 }
             },
             
+            _loadedScripts: {},
+
+            loadScriptOnce(src) {
+                var self = this;
+                return new Promise(function(resolve, reject) {
+                    if (self._loadedScripts[src]) return resolve(true);
+                    var s = document.createElement('script');
+                    s.src = src;
+                    s.async = true;
+                    s.onload = function() { self._loadedScripts[src] = true; resolve(true); };
+                    s.onerror = function() { reject(new Error('Không tải được: ' + src)); };
+                    document.head.appendChild(s);
+                });
+            },
+
+            resolveGradeKey(inputGrade) {
+                if (!inputGrade) return this.availableGrades[0] || "Lớp 8";
+                if (this.database[inputGrade]) return inputGrade;
+                var num = String(inputGrade).replace(/\D/g, '');
+                for (var i = 0; i < this.availableGrades.length; i++) {
+                    if (num && this.availableGrades[i].replace(/\D/g, '') === num) return this.availableGrades[i];
+                }
+                return this.availableGrades[0] || inputGrade;
+            },
+
+            convertStaticQuestions(monKey, rawList) {
+                var isEng = (monKey.toLowerCase().indexOf('anh') !== -1 || monKey.toLowerCase().indexOf('eng') !== -1);
+                return (rawList || []).map(function(item) {
+                    var chuong = (item.chuong || "Chung").toString().trim();
+                    var rawImg = (item.img || item.image || "").toString().trim();
+                    var cleanQ = (item.q || "").toString();
+
+                    var imgLink = (rawImg && !Utils.isAudioUrl(rawImg)) ? Utils.extractDriveLink(rawImg, true) : "";
+                    var audLink = Utils.isAudioUrl(rawImg) ? rawImg : (item.audio ? Utils.extractDriveLink(item.audio, false) : "");
+
+                    if (!imgLink && !audLink) {
+                        var inlineMedia = Utils.extractDriveLink(cleanQ, !Utils.isAudioUrl(cleanQ));
+                        if (Utils.isAudioUrl(inlineMedia)) audLink = inlineMedia;
+                        else imgLink = inlineMedia;
+                    }
+                    cleanQ = cleanQ.replace(/<img[^>]*>/gi, '').replace(/https:\/\/drive\.google\.com\/[^\s'"]+/gi, '').trim();
+
+                    var skill = "doc";
+                    var checkStr = (chuong + " " + cleanQ).toLowerCase();
+                    if (checkStr.indexOf("speaking") !== -1 || checkStr.indexOf("nói") !== -1 || checkStr.indexOf("phát âm") !== -1 || checkStr.indexOf("[nói]") !== -1) skill = "noi";
+                    else if (audLink || checkStr.indexOf("listening") !== -1 || checkStr.indexOf("nghe") !== -1 || checkStr.indexOf("[nghe]") !== -1) skill = "nghe";
+                    else if (checkStr.indexOf("writing") !== -1 || checkStr.indexOf("viết") !== -1 || checkStr.indexOf("[viết]") !== -1) skill = "viet";
+
+                    return {
+                        id: item.id || "",
+                        chuong: chuong,
+                        q: cleanQ,
+                        a: Array.isArray(item.a) ? item.a : ["", "", "", ""],
+                        correct: item.correct,
+                        resource: (item.explain || item.resource || "").toString(),
+                        image: imgLink,
+                        audio: audLink,
+                        skill: skill,
+                        level: item.level || 1,
+                        quick: item.quick !== false,
+                        isEnglish: isEng
+                    };
+                });
+            },
+
+            async loadGradeData(targetGrade) {
+                var manifest = window.EDU_EXAM_MANIFEST;
+                if (!manifest || !manifest.grades) return;
+                var gKey = this.resolveGradeKey(targetGrade);
+                var gMeta = manifest.grades[gKey];
+                if (!gMeta) return;
+
+                var ver = manifest.version || Date.now();
+                var self = this;
+                var tasks = Object.keys(gMeta).map(function(monKey) {
+                    var info = gMeta[monKey];
+                    if (self.database[gKey] && self.database[gKey][monKey] && self.database[gKey][monKey]._loaded) {
+                        return Promise.resolve();
+                    }
+                    var fileUrl = "data_exam/" + info.file + "?v=" + encodeURIComponent(ver);
+                    return self.loadScriptOnce(fileUrl).then(function() {
+                        var bankGrade = window.EDU_EXAM_BANK && window.EDU_EXAM_BANK[gKey];
+                        var rawSubj = bankGrade && bankGrade[monKey];
+                        if (rawSubj && Array.isArray(rawSubj.questions)) {
+                            self.database[gKey][monKey] = {
+                                title: rawSubj.title || info.title || monKey,
+                                icon: rawSubj.icon || info.icon || "📚",
+                                questions: self.convertStaticQuestions(monKey, rawSubj.questions),
+                                _loaded: true
+                            };
+                        }
+                    }).catch(function(err) {
+                        console.warn("Bỏ qua file lỗi:", fileUrl, err);
+                    });
+                });
+
+                await Promise.all(tasks);
+            },
+
             async fetchData() {
-                const loadingEl = document.getElementById('loading-screen');
-                const mainAppEl = document.getElementById('main-app');
+                var loadingEl = document.getElementById('loading-screen');
+                var mainAppEl = document.getElementById('main-app');
                 loadingEl.classList.remove('hidden');
 
                 try {
-                    const res = await fetch(`${API_URL}?v=${Date.now()}`);
-                    const rawData = await res.json();
+                    await this.loadScriptOnce("data_exam/_manifest.js?v=" + Date.now());
+                    var manifest = window.EDU_EXAM_MANIFEST;
 
-                    if (rawData && Array.isArray(rawData) && rawData.length > 0) {
+                    if (manifest && manifest.grades && Object.keys(manifest.grades).length > 0) {
                         this.database = {};
-                        this.availableGrades = [];
+                        this.availableGrades = Object.keys(manifest.grades).sort();
 
-                        rawData.forEach(row => {
-                            if (!row.Khoi || !row.Mon || !row.CauHoi) return;
-                            const khoi = row.Khoi.toString().trim();
-                            const monKey = row.Mon.toString().trim();
-                            const chuong = (row.Chuong || "Chung").toString().trim();
-
-                            if (!this.database[khoi]) {
-                                this.database[khoi] = {};
-                                if (!this.availableGrades.includes(khoi)) this.availableGrades.push(khoi);
-                            }
-                            if (!this.database[khoi][monKey]) {
-                                this.database[khoi][monKey] = { 
-                                    title: row.TenMon || monKey, 
-                                    icon: row.Icon || "📚", 
-                                    questions: [] 
+                        for (var i = 0; i < this.availableGrades.length; i++) {
+                            var k = this.availableGrades[i];
+                            this.database[k] = {};
+                            var mons = manifest.grades[k];
+                            for (var m in mons) {
+                                this.database[k][m] = {
+                                    title: mons[m].title || m,
+                                    icon: mons[m].icon || "📚",
+                                    questions: [],
+                                    _loaded: false
                                 };
                             }
-                            
-                            let ansArray = [row.A || "", row.B || "", row.C || "", row.D || ""];
-                          let rawImgField = (row.Hinh_Anh || row.HinhAnh || "").toString().trim();
-                          let rawAudField = (row.Audio || "").toString().trim();
-                          let cleanQ = (row.CauHoi || "").toString();
+                        }
 
-                          let imgLink = rawImgField && !Utils.isAudioUrl(rawImgField)
-                              ? Utils.extractDriveLink(rawImgField, true)
-                              : "";
-                          let audLink = rawAudField
-                              ? Utils.extractDriveLink(rawAudField, false)
-                              : (Utils.isAudioUrl(rawImgField) ? rawImgField : "");
-
-                          if (!imgLink && !audLink) {
-                              let inlineMedia = Utils.extractDriveLink(cleanQ, !Utils.isAudioUrl(cleanQ));
-                              if (Utils.isAudioUrl(inlineMedia)) audLink = inlineMedia;
-                              else imgLink = inlineMedia;
-                          }
-                          cleanQ = cleanQ.replace(/<img[^>]*>/gi, '').replace(/https:\/\/drive\.google\.com\/[^\s'"]+/gi, '').trim();
-
-                          let skill = "doc";
-                          const checkStr = `${chuong} ${cleanQ}`.toLowerCase();
-                          if (checkStr.includes("speaking") || checkStr.includes("nói") || checkStr.includes("phát âm") || checkStr.includes("[nói]")) skill = "noi";
-                          else if (audLink || checkStr.includes("listening") || checkStr.includes("nghe") || checkStr.includes("[nghe]")) skill = "nghe";
-                          else if (checkStr.includes("writing") || checkStr.includes("viết") || checkStr.includes("[viết]")) skill = "viet";
-
-                          this.database[khoi][monKey].questions.push({
-                              chuong: chuong,
-                              q: cleanQ,
-                              a: ansArray,
-                              correct: row.DapAnDung,
-                              resource: (row.GiaiThich || "").toString(),
-                              image: imgLink,
-                              audio: audLink,
-                                skill: skill,
-                                isEnglish: (monKey.toLowerCase().includes('anh') || monKey.toLowerCase().includes('eng'))
-                            });
-                        });
-                        
-                        this.availableGrades.sort();
-                        const gs = document.getElementById('student-grade');
-                        const currentVal = gs.value;
+                        var gs = document.getElementById('student-grade');
+                        var currentVal = gs.value;
                         gs.innerHTML = '';
-                        this.availableGrades.forEach(g => {
-                            const label = g.toLowerCase().includes('lớp') || g.toLowerCase().includes('khối') ? g : `Khối ${g}`;
-                            gs.innerHTML += `<option value="${g}">${label}</option>`;
+                        this.availableGrades.forEach(function(g) {
+                            var label = (g.toLowerCase().indexOf('lớp') !== -1 || g.toLowerCase().indexOf('khối') !== -1) ? g : ('Khối ' + g);
+                            gs.innerHTML += '<option value="' + g + '">' + label + '</option>';
                         });
-                        if (currentVal && this.availableGrades.includes(currentVal)) gs.value = currentVal;
+                        if (currentVal && this.availableGrades.indexOf(currentVal) !== -1) gs.value = currentVal;
+
+                        // Chỉ tải trước đúng Khối của học sinh hiện tại (siêu tốc ~0.1s)
+                        var lastUser = {};
+                        try { lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}'); } catch (e) {}
+                        var initGrade = lastUser.grade || this.studentInfo.grade || this.availableGrades[0];
+                        await this.loadGradeData(initGrade);
+                    } else {
+                        throw new Error("Manifest rỗng");
                     }
                 } catch (e) {
-                    console.log("Dùng CSDL dự phòng offline");
+                    console.log("Dùng CSDL dự phòng offline:", e);
                     this.database = JSON.parse(JSON.stringify(DEFAULT_DATABASE));
                     this.availableGrades = Object.keys(this.database);
-                    
-                    const gs = document.getElementById('student-grade');
-                    gs.innerHTML = '';
-                    this.availableGrades.forEach(g => {
-                        const label = g.toLowerCase().includes('lớp') || g.toLowerCase().includes('khối') ? g : `Khối ${g}`;
-                        gs.innerHTML += `<option value="${g}">${label}</option>`;
+
+                    var gsFb = document.getElementById('student-grade');
+                    gsFb.innerHTML = '';
+                    this.availableGrades.forEach(function(g) {
+                        var label = (g.toLowerCase().indexOf('lớp') !== -1 || g.toLowerCase().indexOf('khối') !== -1) ? g : ('Khối ' + g);
+                        gsFb.innerHTML += '<option value="' + g + '">' + label + '</option>';
                     });
-                    
                 } finally {
                     loadingEl.classList.add('hidden');
-                    
                     mainAppEl.classList.remove('hidden');
-                    if (document.getElementById('subject-screen').classList.contains('hidden') && 
+                    if (document.getElementById('subject-screen').classList.contains('hidden') &&
                         document.getElementById('quiz-screen').classList.contains('hidden')) {
                         document.getElementById('info-screen').classList.remove('hidden');
                     }
