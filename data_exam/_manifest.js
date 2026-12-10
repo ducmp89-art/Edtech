@@ -1,6 +1,6 @@
 window.EDU_EXAM_MANIFEST = {
-  "version": "20261210_131846",
-  "total": 2705,
+  "version": "20261210_134258",
+  "total": 3310,
   "grades": {
     "Lớp 10": {
       "ANH": {
@@ -93,7 +93,7 @@ window.EDU_EXAM_MANIFEST = {
         "title": "Tiếng Anh",
         "icon": "🌍",
         "file": "lop_8_anh.js",
-        "count": 149
+        "count": 563
       },
       "LY": {
         "title": "Vật lí",
@@ -106,6 +106,12 @@ window.EDU_EXAM_MANIFEST = {
         "icon": "📐",
         "file": "lop_8_toan.js",
         "count": 324
+      },
+      "VAN": {
+        "title": "Ngữ văn",
+        "icon": "📖",
+        "file": "lop_8_van.js",
+        "count": 189
       }
     },
     "Lớp 9": {
@@ -132,6 +138,14 @@ window.EDU_EXAM_MANIFEST = {
         "icon": "📖",
         "file": "lop_9_van.js",
         "count": 9
+      }
+    },
+    "Khoi": {
+      "ANH": {
+        "title": "Tiếng Anh",
+        "icon": "🌍",
+        "file": "khoi_anh.js",
+        "count": 2
       }
     }
   }
