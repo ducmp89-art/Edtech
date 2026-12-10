@@ -184,6 +184,7 @@
         .ios12-fallback .flex.gap-2 > * { margin-right: 8px; margin-bottom: 8px; }
         .ios12-fallback .flex.gap-3 > * { margin-right: 12px; margin-bottom: 12px; }
         .ios12-fallback input, .ios12-fallback textarea, .ios12-fallback select { font-size: 16px !important; }
+        select option { color: #0f172a !important; background-color: #ffffff !important; }
 
         html, body { height: 100%; height: -webkit-fill-available; }
         * { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; -webkit-font-smoothing: antialiased; box-sizing: border-box; }
@@ -1405,6 +1406,10 @@
                       <input type="text" id="sch-note-input" placeholder="Ghi chú nhắc học sinh (VD: Chuẩn bị máy tính bỏ túi & giấy nháp)..." class="flex-1 px-3 py-2 bg-white border border-slate-300 rounded-xl font-medium text-slate-800 outline-none focus:border-blue-500">
                       <button type="button" onclick="RoomScheduleAdmin.saveSchedule()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-sm transition shrink-0">💾 Lưu Ca Thi</button>
                   </div>
+                  <label class="flex items-start space-x-2 pt-1 cursor-pointer select-none">
+                      <input type="checkbox" id="sch-lobby-chk" class="mt-0.5 w-4 h-4 rounded text-indigo-600 shrink-0">
+                      <span class="text-[11px] font-bold text-indigo-900 leading-snug">🏛️ <b>Bật Phòng Chờ Khai Mạc (Ca thi tập trung):</b> Cho phép HS vào sảnh chờ trước 15 phút để khoe Avatar VIP / Vòng Nguyệt Quế, bấm Sẵn sàng &amp; đồng loạt phát đề.</span>
+                  </label>
               </div>
 
               <div>
@@ -1420,6 +1425,136 @@
           </div>
       </div>
   </div>
+
+    <!-- MODAL DỌN BÀN CHẤM ADMIN & LƯU TRỮ AN TOÀN (KHÔNG MẤT BÀI THI CỦA HỌC SINH) -->
+    <div id="clean-submissions-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden border border-slate-200 flex flex-col" style="max-height: 90vh;">
+            <div class="px-6 py-4 border-b border-slate-200 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <div>
+                    <h3 class="font-black text-sm sm:text-base uppercase tracking-wider">📦 Dọn Gọn Bàn Chấm &amp; Quản Lý Dữ Liệu Thi</h3>
+                    <p class="text-[11px] text-emerald-400 font-bold mt-0.5">🛡️ Làm sạch danh sách trên Admin nhưng GIỮ NGUYÊN 100% bài thi &amp; điểm cho Học sinh</p>
+                </div>
+                <button type="button" onclick="ExamCleanupAdmin.closeModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white font-bold text-xs flex items-center justify-center transition shrink-0">✕</button>
+            </div>
+
+            <div class="p-5 space-y-4 overflow-y-auto custom-scrollbar text-xs" style="min-height: 0;">
+                <!-- 3 Tab chế độ rõ ràng -->
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" id="cln-tab-archive" onclick="ExamCleanupAdmin.setMode('archive')" class="py-2.5 px-2 rounded-xl font-black text-[11px] border-2 border-emerald-600 bg-emerald-50 text-emerald-800 transition">📦 Cất gọn Admin<br><span class="text-[9px] font-bold">(Giữ điểm HS)</span></button>
+                    <button type="button" id="cln-tab-scoped" onclick="ExamCleanupAdmin.setMode('scoped')" class="py-2.5 px-2 rounded-xl font-bold text-[11px] border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">🎯 Hủy bài thi thử<br><span class="text-[9px] font-normal">(Xóa theo phòng)</span></button>
+                    <button type="button" id="cln-tab-all" onclick="ExamCleanupAdmin.setMode('all')" class="py-2.5 px-2 rounded-xl font-bold text-[11px] border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">⚠️ Reset Năm học<br><span class="text-[9px] font-normal">(Xóa toàn trường)</span></button>
+                </div>
+
+                <!-- CHẾ ĐỘ MẶC ĐỊNH: CẤT GỌN BÀN CHẤM ADMIN (KHÔNG MẤT BÀI THI CỦA HỌC SINH) -->
+                <div id="cln-panel-archive" class="p-4 rounded-2xl bg-emerald-50/60 border-2 border-emerald-200 space-y-3">
+                    <div class="p-3 rounded-xl bg-white border border-emerald-200 text-slate-700 leading-relaxed text-[11px]">
+                        <b class="text-emerald-700 uppercase block mb-0.5">✅ Chế độ an toàn dành cho chấm phúc khảo hàng ngày:</b>
+                        Bài nộp được cất khỏi <b>Bàn chấm &amp; Giám sát của Admin</b> cho gọn nhẹ, nhưng <b>Học sinh vẫn giữ nguyên 100% điểm số, lời phê giáo viên, Bảng điểm Arena, Lộ trình Roadmap và Hồ sơ 360°</b>!
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-600 uppercase mb-1">Phạm Vi Phòng Thi</label>
+                            <select id="cln-arch-room" onchange="ExamCleanupAdmin.updatePreviewCount()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-emerald-600"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-600 uppercase mb-1">Phạm Vi Lớp</label>
+                            <select id="cln-arch-class" onchange="ExamCleanupAdmin.updatePreviewCount()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-emerald-600"></select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-600 uppercase mb-1">Loại Bài Muốn Cất Khỏi Bàn Chấm</label>
+                        <select id="cln-arch-filter" onchange="ExamCleanupAdmin.updatePreviewCount()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-emerald-600">
+                            <option value="done_only">✅ Chỉ cất bài ĐÃ CÔNG BỐ ĐIỂM &amp; bài thuần Trắc nghiệm (Giữ lại bài chờ chấm)</option>
+                            <option value="all_matching">📋 Cất toàn bộ bài nộp thuộc Phòng / Lớp đã chọn</option>
+                        </select>
+                    </div>
+
+                    <label class="flex items-start space-x-2 cursor-pointer pt-1">
+                        <input type="checkbox" id="cln-arch-slim" checked class="mt-0.5 w-4 h-4 rounded text-emerald-600 shrink-0">
+                        <span class="font-semibold text-slate-700 text-[11px] leading-snug">Tối ưu dung lượng Firebase: Đồng bộ điểm + lời phê sang Hồ sơ học sinh, dọn nhánh chờ <code class="text-emerald-700">arena_submissions</code> và lược bỏ file ảnh nháp Base64 nặng của các bài <b>đã chấm xong</b>.</span>
+                    </label>
+
+                    <div id="cln-archive-summary" class="p-3 rounded-xl bg-emerald-100/80 border border-emerald-300 text-emerald-900 font-bold text-[11px]">
+                        Đang thống kê số bài sẽ cất gọn...
+                    </div>
+                </div>
+
+                <!-- CHẾ ĐỘ 2: HỦY BÀI THI THỬ THEO PHÒNG / LỚP (XÓA CẢ 2 PHÍA) -->
+                <div id="cln-panel-scoped" class="hidden p-4 rounded-2xl bg-amber-50/70 border-2 border-amber-200 space-y-3">
+                    <p class="text-[11px] font-bold text-amber-900 bg-white p-2.5 rounded-xl border border-amber-200">
+                        ⚠️ <b>Lưu ý:</b> Chế độ này dùng khi <b>thi nháp / đề lỗi</b> — sẽ xóa kết quả phòng này khỏi cả Admin lẫn Lịch sử của Học sinh để tổ chức thi lại. (Các đề thi khác của HS giữ nguyên).
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Chọn Phòng Thi Cần Hủy</label>
+                            <select id="cln-room-select" onchange="ExamCleanupAdmin.updatePreviewCount()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-blue-500"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">Phạm Vi Lớp</label>
+                            <select id="cln-class-select" onchange="ExamCleanupAdmin.updatePreviewCount()" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-blue-500"></select>
+                        </div>
+                    </div>
+                    <label class="flex items-center space-x-2 cursor-pointer pt-1">
+                        <input type="checkbox" id="cln-reset-leaderboard" checked class="w-4 h-4 rounded text-blue-600">
+                        <span class="font-bold text-slate-700 text-[11px]">Xóa luôn Bảng xếp hạng Top 10 &amp; Mở lại lượt thi (<code class="text-blue-600">1 Lượt</code>) của phòng này</span>
+                    </label>
+                    <div id="cln-scoped-summary" class="p-3 rounded-xl bg-white border border-amber-300 text-amber-900 font-bold text-[11px]">
+                        Đang tính số bài nộp khớp bộ lọc...
+                    </div>
+                </div>
+
+                <!-- CHẾ ĐỘ 3: RESET CUỐI NĂM HỌC (XÓA TOÀN BỘ LỊCH SỬ BÀI THI, GIỮ TÀI KHOẢN) -->
+                <div id="cln-panel-all" class="hidden p-4 rounded-2xl bg-rose-50/70 border-2 border-rose-200 space-y-3">
+                    <p class="text-[11px] font-bold text-rose-800 leading-relaxed">
+                        🚨 <b>Cảnh báo:</b> Chỉ dùng khi kết thúc năm học! Thao tác này xóa trắng lịch sử bài thi trên cả Admin lẫn Học sinh (Tài khoản, Mật khẩu, Vàng, Linh vật, SRS vẫn giữ nguyên).
+                    </p>
+                    <label class="flex items-center space-x-2 cursor-pointer">
+                        <input type="checkbox" id="cln-also-edumaster" class="w-4 h-4 rounded text-rose-600">
+                        <span class="font-bold text-rose-900 text-[11px]">Dọn luôn bảng Kết quả tự luyện EduMaster (<code class="font-mono">exam_results</code>)</span>
+                    </label>
+                    <div>
+                        <label class="block text-[10px] font-black text-rose-700 uppercase mb-1">Nhập chữ <span class="underline">XOA</span> để mở khóa:</label>
+                        <input type="text" id="cln-confirm-input" placeholder="Gõ chữ XOA (viết hoa)..." class="w-full px-3.5 py-2 bg-white border-2 border-rose-300 rounded-xl font-mono font-black uppercase text-rose-700 outline-none focus:border-rose-600">
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between shrink-0">
+                <div class="flex items-center space-x-2 mb-1.5 sm:mb-0">
+                    <button type="button" onclick="AdminEngine.exportSubmissionsCSV(true)" class="px-3 py-2 bg-slate-800 hover:bg-black text-white font-black rounded-xl text-[11px] uppercase tracking-wider shadow-sm transition" title="Xuất toàn bộ điểm kể cả bài đã cất lưu trữ">
+                        📥 Xuất Đủ Điểm (.CSV)
+                    </button>
+                    <button type="button" id="cln-btn-restore-all" onclick="ExamCleanupAdmin.unarchiveAll()" class="hidden px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-black rounded-xl text-[11px] transition">
+                        ↩️ Hiện lại tất cả
+                    </button>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button type="button" onclick="ExamCleanupAdmin.closeModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition">Đóng</button>
+                    <button type="button" id="cln-btn-execute" onclick="ExamCleanupAdmin.execute()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-md transition">📦 Cất Gọn Bàn Chấm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX SOI ẢNH BÀI TỰ LUẬN VIẾT TAY NỘI TUYẾN (CHUẨN IOS 12 - KHÔNG BỊ CHẶN BASE64) -->
+    <div id="admin-img-lightbox" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/95 z-[9999] hidden flex-col">
+        <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between text-white shrink-0">
+            <span class="text-xs font-black uppercase tracking-wider text-emerald-400">🔍 Soi Bài Viết Tay Học Sinh</span>
+            <div class="flex flex-wrap items-center space-x-1.5 mt-1 sm:mt-0">
+                <button type="button" onclick="AdminImageZoom.setScale(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-black">1x</button>
+                <button type="button" onclick="AdminImageZoom.setScale(1.75)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-black">1.75x</button>
+                <button type="button" onclick="AdminImageZoom.setScale(2.5)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-black">2.5x</button>
+                <button type="button" onclick="AdminImageZoom.rotate()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-[11px] font-black">↻ Xoay 90°</button>
+                <button type="button" onclick="AdminImageZoom.toggleContrast()" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 text-[11px] font-black">☀️ Nét chữ</button>
+                <button type="button" onclick="AdminImageZoom.close()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-black">Đóng ✕</button>
+            </div>
+        </div>
+        <div class="flex-1 overflow-auto custom-scrollbar flex items-center justify-center p-4" onclick="if(event.target===this) AdminImageZoom.close()">
+            <img id="admin-img-lightbox-target" src="" alt="Bài làm phóng to" style="display:block; max-width:100%; height:auto; transform-origin:center center; transition:transform 0.2s ease;">
+        </div>
+    </div>
 
     <!-- LOGIC TOÀN CỤC -->
     <script>
@@ -1790,6 +1925,7 @@
                 this.listenToOnlinePresence();
                 this.listenToExamResults();
                 this.listenToRoomSettings();
+                this.listenToArchivedWorkspace();
                 DynamicBlueprintAdmin.init();
                 SnoteAdminQA.init();
 
@@ -2062,34 +2198,8 @@
             },
 
             clearAllSubmissions() {
-                if (!confirm("Bạn muốn dọn dẹp dữ liệu lịch sử bài nộp của thí sinh?\n(Lưu ý: Vàng, Avatar và Thống kê tổng lượt thi của học sinh vẫn được giữ nguyên)")) {
-                    return;
-                }
-
-                try { localStorage.removeItem('ARENA_SUBMISSIONS'); } catch(e) {}
-
-                if (window.firebase && firebase.database && confirm("Bạn có muốn xóa luôn danh sách bài nộp lưu trên Đám mây (Firebase) của tất cả học sinh để làm sạch ca thi mới không?\n\n- Bấm OK: Xóa sạch cả Đám mây + Máy này.\n- Bấm Hủy (Cancel): Chỉ xóa bộ nhớ tạm trên máy này.")) {
-                    const updates = {};
-                    (this.usersList || []).forEach(u => {
-                        if (u && u.uid) {
-                            updates['users/' + u.uid + '/history'] = null;
-                        }
-                    });
-                    firebase.database().ref().update(updates).then(() => {
-                        this.cloudSubmissions = [];
-                        this.submissions = [];
-                        this.refreshAllData();
-                        Utils.toast("Đã dọn sạch toàn bộ bài nộp trên cả Đám mây và Cục bộ!");
-                    }).catch(err => {
-                        Utils.toast("Lỗi khi xóa trên Firebase: " + err.message, "error");
-                    });
-                } else {
-                    this.loadSubmissionsFromStorage();
-                    this.renderDashboardStats();
-                    this.renderCharts();
-                    this.renderProctorCards();
-                    this.renderGradingTab();
-                    Utils.toast("Đã dọn dẹp bộ nhớ bài thi cục bộ trên trình duyệt này.");
+                if (typeof ExamCleanupAdmin !== 'undefined') {
+                    ExamCleanupAdmin.openModal();
                 }
             },
 
@@ -2267,12 +2377,35 @@
 
             dashFilterRoom: 'all',
             dashFilterClass: 'all',
+            archivedSubsMap: {},
+            showArchivedInDash: false,
 
-            getFilteredSubmissions() {
+            isSubArchived(sub) {
+                if (!sub || !sub.id) return false;
+                return Boolean(this.archivedSubsMap && this.archivedSubsMap[String(sub.id)]);
+            },
+
+            listenToArchivedWorkspace() {
+                if (!window.firebase || !firebase.database) return;
+                firebase.database().ref('admin_workspace/archived_subs').on('value', (snap) => {
+                    this.archivedSubsMap = snap.val() || {};
+                    this.renderDashboardStats();
+                    this.renderProctorCards();
+                    this.renderGradingTab();
+                    if (document.getElementById('tab-dashboard').classList.contains('active')) {
+                        this.renderCharts();
+                    }
+                });
+            },
+
+            getFilteredSubmissions(includeArchived) {
                 const roomVal = this.dashFilterRoom || 'all';
                 const clsVal = this.dashFilterClass || 'all';
+                const allowArch = Boolean(includeArchived || this.showArchivedInDash);
+                const self = this;
                 return (this.submissions || []).filter(function(s) {
                     if (!s) return false;
+                    if (!allowArch && self.isSubArchived(s)) return false;
                     if (roomVal !== 'all' && String(s.roomId || '') !== roomVal) return false;
                     if (clsVal !== 'all' && String(s.className || '').trim().toUpperCase() !== clsVal) return false;
                     return true;
@@ -2452,8 +2585,8 @@
                 } catch (e) {}
             },
 
-            exportSubmissionsCSV() {
-                const subs = this.getFilteredSubmissions();
+            exportSubmissionsCSV(includeArchived) {
+                const subs = this.getFilteredSubmissions(Boolean(includeArchived));
                 if (subs.length === 0) {
                     Utils.toast('Không có dữ liệu bài nộp nào để xuất!', 'error');
                     return;
@@ -2517,12 +2650,14 @@
                 document.getElementById('stat-exams').innerText = this.database.length;
                 document.getElementById('stat-submissions').innerText = filteredSubs.length;
 
-                // Huy hiệu Sidebar luôn giữ tổng toàn hệ thống
-                const globalPending = this.submissions.filter(function(s) {
+                // Huy hiệu Sidebar chỉ đếm các bài đang nằm trên bàn làm việc (chưa cất lưu trữ)
+                const self = this;
+                const activeWorkspaceSubs = (this.submissions || []).filter(function(s) { return s && !self.isSubArchived(s); });
+                const globalPending = activeWorkspaceSubs.filter(function(s) {
                     const hasReviewable = s.essayTotal > 0 || (s.examQuestions || []).some(function(q) { return q.type === 'short'; });
                     return hasReviewable && s.status !== 'PUBLISHED';
                 }).length;
-                const globalCheats = this.submissions.filter(function(s) { return s.cheatCount > 0; }).length;
+                const globalCheats = activeWorkspaceSubs.filter(function(s) { return s.cheatCount > 0; }).length;
                 document.getElementById('badge-pending').innerText = globalPending;
                 document.getElementById('badge-cheat').innerText = globalCheats;
 
@@ -2898,7 +3033,7 @@
 
             renderProctorCards() {
                 const container = document.getElementById('proctor-cards-container');
-                const flaggedSubs = this.submissions.filter(s => s.cheatCount > 0);
+                const flaggedSubs = (this.submissions || []).filter(s => s && !this.isSubArchived(s) && s.cheatCount > 0);
 
                 if (flaggedSubs.length === 0) {
                     container.innerHTML = `
@@ -2953,18 +3088,28 @@
                 const container = document.getElementById('grading-list');
                 if (!container) return;
 
-                const allSubs = this.submissions || [];
-                const pendingSubs = allSubs.filter(s => s.status !== 'PUBLISHED' && (s.essayTotal > 0 || (s.examQuestions || []).some(q => q.type === 'short')));
-                const publishedSubs = allSubs.filter(s => s.status === 'PUBLISHED');
+                const self = this;
+                const rawAll = this.submissions || [];
+                const activeSubs = rawAll.filter(s => s && !self.isSubArchived(s));
+                const archivedSubs = rawAll.filter(s => s && self.isSubArchived(s));
 
-                let filteredSubs = allSubs;
+                const pendingSubs = activeSubs.filter(s => s.status !== 'PUBLISHED' && (s.essayTotal > 0 || (s.examQuestions || []).some(q => q.type === 'short')));
+                const publishedSubs = activeSubs.filter(s => s.status === 'PUBLISHED');
+                const archivableDoneCount = activeSubs.filter(s => s.status === 'PUBLISHED' || !(s.essayTotal > 0 || (s.examQuestions || []).some(q => q.type === 'short'))).length;
+
+                let filteredSubs = activeSubs;
                 if (this.gradingTabFilter === 'pending') filteredSubs = pendingSubs;
                 else if (this.gradingTabFilter === 'published') filteredSubs = publishedSubs;
+                else if (this.gradingTabFilter === 'archived') filteredSubs = archivedSubs;
+
+                const quickArchiveBtn = archivableDoneCount > 0
+                    ? `<button type="button" onclick="ExamCleanupAdmin.quickArchiveCompleted()" class="ml-auto px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition" title="Cất các bài Đã công bố/Trắc nghiệm khỏi bàn chấm, giữ nguyên 100% điểm trên máy Học sinh">📦 Cất gọn bài Đã chấm (${archivableDoneCount})</button>`
+                    : '';
 
                 const filterBarHTML = `
                     <div class="col-span-full flex flex-wrap items-center gap-2 mb-2">
                         <button type="button" onclick="AdminEngine.setGradingTabFilter('all')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition border ${this.gradingTabFilter === 'all' ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">
-                            📋 Tất cả bài nộp (${allSubs.length})
+                            📋 Bàn chấm (${activeSubs.length})
                         </button>
                         <button type="button" onclick="AdminEngine.setGradingTabFilter('pending')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition border ${this.gradingTabFilter === 'pending' ? 'bg-amber-500 text-white border-amber-500 shadow-sm' : 'bg-white text-amber-700 border-amber-200 hover:bg-amber-50'}">
                             ⏳ Cần chấm / Duyệt (${pendingSubs.length})
@@ -2972,15 +3117,19 @@
                         <button type="button" onclick="AdminEngine.setGradingTabFilter('published')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition border ${this.gradingTabFilter === 'published' ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50'}">
                             ✅ Đã công bố (${publishedSubs.length})
                         </button>
+                        <button type="button" onclick="AdminEngine.setGradingTabFilter('archived')" class="px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition border ${this.gradingTabFilter === 'archived' ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-indigo-700 border-indigo-200 hover:bg-indigo-50'}">
+                            📦 Kho lưu trữ (${archivedSubs.length})
+                        </button>
+                        ${quickArchiveBtn}
                     </div>
                 `;
 
                 if (filteredSubs.length === 0) {
                     container.innerHTML = filterBarHTML + `
                         <div class="col-span-full bg-white p-12 text-center rounded-2xl border border-slate-200">
-                            <span class="text-4xl mb-3 block">✍️</span>
-                            <p class="font-bold text-slate-700 text-sm">Chưa có bài thi nào trong mục lọc này.</p>
-                            <p class="text-xs text-slate-400 mt-1">Khi thí sinh nộp bài trên Arena, toàn bộ đề và đáp án chi tiết sẽ hiển thị tại đây.</p>
+                            <span class="text-4xl mb-3 block">${this.gradingTabFilter === 'archived' ? '📦' : '✍️'}</span>
+                            <p class="font-bold text-slate-700 text-sm">${this.gradingTabFilter === 'archived' ? 'Kho lưu trữ đang trống.' : 'Bàn chấm hiện tại đã sạch gọn!'}</p>
+                            <p class="text-xs text-slate-400 mt-1">Toàn bộ bài thi đã lưu trữ vẫn được giữ nguyên 100% trong Hồ sơ 360° và trên tài khoản của Học sinh.</p>
                         </div>
                     `;
                     return;
@@ -2988,6 +3137,7 @@
 
                 container.innerHTML = filterBarHTML + filteredSubs.map(s => {
                     const isPublished = s.status === 'PUBLISHED';
+                    const isArch = self.isSubArchived(s);
                     const hasEssayOrShort = s.essayTotal > 0 || (s.examQuestions || []).some(q => q.type === 'short');
                     const totalQCount = (s.examQuestions || []).length || ((Number(s.objTotal) || 0) + (Number(s.essayTotal) || 0));
 
@@ -3000,8 +3150,12 @@
                         statusBadge = `<span class="bg-blue-50 text-blue-700 font-black px-2.5 py-1 rounded-lg text-[10px] uppercase">Trắc nghiệm (${s.objCorrect}/${s.objTotal})</span>`;
                     }
 
+                    const sideBtn = isArch
+                        ? `<button type="button" onclick="ExamCleanupAdmin.unarchiveSingle('${s.id}')" class="px-3 py-2.5 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 rounded-xl text-xs font-black transition shrink-0" title="Đưa bài này quay lại bàn chấm">↩️</button>`
+                        : `<button type="button" onclick="ExamCleanupAdmin.archiveSingle('${s.id}')" class="px-3 py-2.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 rounded-xl text-xs font-black transition shrink-0" title="Cất gọn khỏi bàn chấm Admin (Học sinh vẫn giữ nguyên bài & điểm)">📦</button>`;
+
                     return `
-                    <div class="bg-white border ${isPublished ? 'border-slate-200' : (hasEssayOrShort ? 'border-amber-300 shadow-sm' : 'border-blue-200')} rounded-2xl p-5 hover:border-blue-400 transition flex flex-col justify-between">
+                    <div class="bg-white border ${isArch ? 'border-indigo-200 opacity-90' : (isPublished ? 'border-slate-200' : (hasEssayOrShort ? 'border-amber-300 shadow-sm' : 'border-blue-200'))} rounded-2xl p-5 hover:border-blue-400 transition flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-3">
                                 <div>
@@ -3017,9 +3171,15 @@
                             </div>
                             ${isPublished && s.finalScore ? `<p class="text-xs text-slate-600 font-semibold mb-4">Điểm Tổng công bố: <span class="font-black text-blue-600">${s.finalScore}đ</span></p>` : `<p class="text-[11px] text-slate-400 mb-4">Nộp lúc: ${Utils.escapeHTML(s.submittedAt || '---')}</p>`}
                         </div>
-                        <button onclick="AdminEngine.openGradingModal('${s.id}')" class="w-full bg-slate-900 hover:bg-blue-600 text-white font-black py-2.5 rounded-xl text-xs uppercase tracking-wider transition shadow-sm">
-                            👁️ Xem Toàn Bộ Bài Thi & Chấm Điểm →
-                        </button>
+                        <div class="flex items-center space-x-2">
+                            <button type="button" onclick="AdminEngine.openGradingModal('${s.id}')" class="flex-1 bg-slate-900 hover:bg-blue-600 text-white font-black py-2.5 px-3 rounded-xl text-xs uppercase tracking-wider transition shadow-sm">
+                                👁️ Xem &amp; Chấm Điểm →
+                            </button>
+                            ${sideBtn}
+                            <button type="button" onclick="ExamCleanupAdmin.deleteSingleSubmission('${s.id}')" class="px-2.5 py-2.5 bg-rose-50 hover:bg-rose-600 text-rose-500 hover:text-white border border-rose-200 rounded-xl text-xs font-black transition shrink-0" title="Hủy hẳn bài nộp sai/nháp này & cho thi lại">
+                                🗑️
+                            </button>
+                        </div>
                     </div>
                     `;
                 }).join('');
@@ -3380,11 +3540,11 @@
                                         <div class="flex items-center space-x-1.5">
                                             <button type="button" onclick="AdminEngine.transformStudentImg('${imgDomId}', 'rotate')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-black transition" title="Xoay ảnh 90 độ">↻ Xoay 90°</button>
                                             <button type="button" onclick="AdminEngine.transformStudentImg('${imgDomId}', 'contrast')" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-black transition" title="Tăng độ nét chữ mờ">☀️ Nét chữ</button>
-                                            <button type="button" onclick="window.open(document.getElementById('${imgDomId}').src, '_blank')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-black transition">🔍 Mở gốc</button>
+                                            <button type="button" onclick="AdminImageZoom.openFromEl('${imgDomId}')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-black transition">🔍 Phóng to</button>
                                         </div>
                                     </div>
-                                    <div class="overflow-hidden flex justify-center bg-slate-50 rounded-lg p-2 border border-slate-200">
-                                        <img id="${imgDomId}" loading="lazy" decoding="async" data-rot="0" data-contrast="0" src="${studentImg}" onclick="window.open(this.src, '_blank')" class="max-h-80 object-contain cursor-pointer transition-transform duration-200" title="Bấm để phóng to">
+                                    <div class="overflow-hidden block text-center bg-slate-50 rounded-lg p-2 border border-slate-200">
+                                        <img id="${imgDomId}" loading="lazy" decoding="async" data-rot="0" data-contrast="0" src="${studentImg}" onclick="AdminImageZoom.openFromEl('${imgDomId}')" style="display:block; margin:0 auto; max-width:100%; max-height:320px; height:auto;" class="cursor-pointer transition-transform duration-200" title="Bấm để soi phóng to rõ nét">
                                     </div>
                                </div>`
                             : '';
@@ -4924,6 +5084,531 @@
             }
         };
         // ====================================================================
+      // MODULE SOI ẢNH BÀI VIẾT TAY NỘI TUYẾN & DỌN DẸP DỮ LIỆU THI AN TOÀN
+      // ====================================================================
+      const AdminImageZoom = {
+          scale: 1,
+          rot: 0,
+          contrast: false,
+
+          openFromEl: function(imgId) {
+              const el = document.getElementById(imgId);
+              if (!el || !el.src) return;
+              this.scale = 1;
+              this.rot = parseInt(el.getAttribute('data-rot') || '0', 10) || 0;
+              this.contrast = (el.getAttribute('data-contrast') === '1');
+              const target = document.getElementById('admin-img-lightbox-target');
+              const modal = document.getElementById('admin-img-lightbox');
+              if (!target || !modal) return;
+              target.src = el.src;
+              this.applyTransform();
+              modal.classList.remove('hidden');
+              modal.classList.add('flex');
+          },
+
+          setScale: function(s) {
+              this.scale = s;
+              this.applyTransform();
+          },
+
+          rotate: function() {
+              this.rot = (this.rot + 90) % 360;
+              this.applyTransform();
+          },
+
+          toggleContrast: function() {
+              this.contrast = !this.contrast;
+              this.applyTransform();
+          },
+
+          applyTransform: function() {
+              const target = document.getElementById('admin-img-lightbox-target');
+              if (!target) return;
+              const tf = 'scale(' + this.scale + ') rotate(' + this.rot + 'deg)';
+              target.style.webkitTransform = tf;
+              target.style.transform = tf;
+              target.style.filter = this.contrast ? 'contrast(1.5) brightness(1.08)' : 'none';
+          },
+
+          close: function() {
+              const modal = document.getElementById('admin-img-lightbox');
+              if (modal) {
+                  modal.classList.add('hidden');
+                  modal.classList.remove('flex');
+              }
+          }
+      };
+
+      const ExamCleanupAdmin = {
+          mode: 'archive',
+
+          openModal: function() {
+              this.populateSelectors();
+              this.setMode('archive');
+              const inp = document.getElementById('cln-confirm-input');
+              if (inp) inp.value = '';
+              const restoreBtn = document.getElementById('cln-btn-restore-all');
+              const archCnt = Object.keys(AdminEngine.archivedSubsMap || {}).length;
+              if (restoreBtn) {
+                  restoreBtn.classList.toggle('hidden', archCnt === 0);
+                  restoreBtn.innerText = '↩️ Hiện lại Kho lưu trữ (' + archCnt + ')';
+              }
+              const modal = document.getElementById('clean-submissions-modal');
+              if (modal) {
+                  modal.classList.remove('hidden');
+                  modal.classList.add('flex');
+              }
+          },
+
+          closeModal: function() {
+              const modal = document.getElementById('clean-submissions-modal');
+              if (modal) {
+                  modal.classList.add('hidden');
+                  modal.classList.remove('flex');
+              }
+          },
+
+          setMode: function(m) {
+              this.mode = (m === 'scoped' || m === 'all') ? m : 'archive';
+              document.getElementById('cln-panel-archive').classList.toggle('hidden', this.mode !== 'archive');
+              document.getElementById('cln-panel-scoped').classList.toggle('hidden', this.mode !== 'scoped');
+              document.getElementById('cln-panel-all').classList.toggle('hidden', this.mode !== 'all');
+
+              const idleCls = 'py-2.5 px-2 rounded-xl font-bold text-[11px] border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+              document.getElementById('cln-tab-archive').className = (this.mode === 'archive')
+                  ? 'py-2.5 px-2 rounded-xl font-black text-[11px] border-2 border-emerald-600 bg-emerald-50 text-emerald-800 transition'
+                  : idleCls;
+              document.getElementById('cln-tab-scoped').className = (this.mode === 'scoped')
+                  ? 'py-2.5 px-2 rounded-xl font-black text-[11px] border-2 border-amber-500 bg-amber-50 text-amber-800 transition'
+                  : idleCls;
+              document.getElementById('cln-tab-all').className = (this.mode === 'all')
+                  ? 'py-2.5 px-2 rounded-xl font-black text-[11px] border-2 border-rose-600 bg-rose-50 text-rose-700 transition'
+                  : idleCls;
+
+              const execBtn = document.getElementById('cln-btn-execute');
+              if (execBtn) {
+                  if (this.mode === 'archive') {
+                      execBtn.className = 'px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-md transition';
+                      execBtn.innerText = '📦 Cất Gọn Bàn Chấm';
+                  } else if (this.mode === 'scoped') {
+                      execBtn.className = 'px-5 py-2 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-md transition';
+                      execBtn.innerText = '🗑️ Hủy Kết Quả Phòng Này';
+                  } else {
+                      execBtn.className = 'px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-md transition';
+                      execBtn.innerText = '🚨 Xóa Toàn Trường';
+                  }
+              }
+              this.updatePreviewCount();
+          },
+
+          populateSelectors: function() {
+              const roomMap = {};
+              const clsSet = {};
+              (AdminEngine.database || []).forEach(function(ex) {
+                  if (ex && ex.roomId) roomMap[String(ex.roomId)] = ex.roomName || ex.roomId;
+              });
+              (AdminEngine.submissions || []).forEach(function(s) {
+                  if (!s) return;
+                  if (s.roomId && !roomMap[String(s.roomId)]) roomMap[String(s.roomId)] = s.roomName || s.roomId;
+                  const c = String(s.className || '').trim().toUpperCase();
+                  if (c && c !== '---') clsSet[c] = true;
+              });
+
+              const rKeys = Object.keys(roomMap);
+              const roomOptsHtml = rKeys.map(function(rid) {
+                  return '<option value="' + Utils.escapeHTML(rid) + '">' + Utils.escapeHTML(rid + ' - ' + roomMap[rid]) + '</option>';
+              }).join('');
+
+              const archRoomSel = document.getElementById('cln-arch-room');
+              if (archRoomSel) {
+                  archRoomSel.innerHTML = '<option value="ALL">🏫 Tất cả các phòng thi</option>' + roomOptsHtml;
+                  if (AdminEngine.dashFilterRoom && AdminEngine.dashFilterRoom !== 'all' && roomMap[AdminEngine.dashFilterRoom]) {
+                      archRoomSel.value = AdminEngine.dashFilterRoom;
+                  }
+              }
+
+              const scopedRoomSel = document.getElementById('cln-room-select');
+              if (scopedRoomSel) {
+                  scopedRoomSel.innerHTML = rKeys.length > 0 ? roomOptsHtml : '<option value="">-- Chưa có phòng thi --</option>';
+                  if (AdminEngine.dashFilterRoom && AdminEngine.dashFilterRoom !== 'all' && roomMap[AdminEngine.dashFilterRoom]) {
+                      scopedRoomSel.value = AdminEngine.dashFilterRoom;
+                  }
+              }
+
+              let clsHtml = '<option value="ALL">🏫 Tất cả các lớp</option>';
+              Object.keys(clsSet).sort().forEach(function(c) {
+                  clsHtml += '<option value="' + Utils.escapeHTML(c) + '">Lớp ' + Utils.escapeHTML(c) + '</option>';
+              });
+              const archCls = document.getElementById('cln-arch-class');
+              const scopedCls = document.getElementById('cln-class-select');
+              if (archCls) archCls.innerHTML = clsHtml;
+              if (scopedCls) scopedCls.innerHTML = clsHtml;
+          },
+
+          isCompletedSub: function(s) {
+              if (!s) return false;
+              const needReview = (Number(s.essayTotal) > 0) || (s.examQuestions || []).some(function(q) { return q && q.type === 'short'; });
+              return (s.status === 'PUBLISHED') || !needReview;
+          },
+
+          matchTarget: function(sub, roomId, classVal) {
+              if (!sub) return false;
+              if (roomId && roomId !== 'ALL' && String(sub.roomId || '').trim() !== String(roomId).trim()) return false;
+              if (classVal && classVal !== 'ALL') {
+                  if (String(sub.className || '').trim().toUpperCase() !== classVal) return false;
+              }
+              return true;
+          },
+
+          getArchiveCandidates: function() {
+              const roomId = document.getElementById('cln-arch-room') ? document.getElementById('cln-arch-room').value : 'ALL';
+              const clsVal = document.getElementById('cln-arch-class') ? document.getElementById('cln-arch-class').value : 'ALL';
+              const filterMode = document.getElementById('cln-arch-filter') ? document.getElementById('cln-arch-filter').value : 'done_only';
+              const self = this;
+              return (AdminEngine.submissions || []).filter(function(s) {
+                  if (!s || !s.id || AdminEngine.isSubArchived(s)) return false;
+                  if (!self.matchTarget(s, roomId, clsVal)) return false;
+                  if (filterMode === 'done_only' && !self.isCompletedSub(s)) return false;
+                  return true;
+              });
+          },
+
+          updatePreviewCount: function() {
+              if (this.mode === 'archive') {
+                  const archBox = document.getElementById('cln-archive-summary');
+                  if (!archBox) return;
+                  const list = this.getArchiveCandidates();
+                  archBox.innerHTML = '📦 Sẽ cất gọn <b>' + list.length + ' bài nộp</b> khỏi Bàn chấm Admin. <b>100% điểm số &amp; bài thi của Học sinh vẫn được bảo toàn nguyên vẹn!</b>';
+                  return;
+              }
+              const box = document.getElementById('cln-scoped-summary');
+              if (!box) return;
+              const roomId = document.getElementById('cln-room-select').value;
+              const clsVal = document.getElementById('cln-class-select').value;
+              if (!roomId) {
+                  box.innerText = 'Chưa có phòng thi nào để chọn.';
+                  return;
+              }
+              const self = this;
+              const matched = (AdminEngine.submissions || []).filter(function(s) {
+                  return self.matchTarget(s, roomId, clsVal);
+              });
+              box.innerHTML = '⚠️ Sẽ hủy vĩnh viễn <b>' + matched.length + ' bài nộp</b> của phòng <b class="font-mono">' + Utils.escapeHTML(roomId) + '</b> khỏi cả Admin lẫn Học sinh.';
+          },
+
+          // Làm gọn ảnh nháp Base64 nặng cho bài ĐÃ CHẤM XONG khi lưu vào Hồ sơ dài hạn của Học sinh
+          buildSafeStudentRecord: function(sub, slimImages) {
+              const copy = JSON.parse(JSON.stringify(sub));
+              if (slimImages && copy.answers && typeof copy.answers === 'object' && this.isCompletedSub(copy)) {
+                  Object.keys(copy.answers).forEach(function(k) {
+                      if (k.indexOf('__img_') === 0) delete copy.answers[k];
+                  });
+              }
+              return copy;
+          },
+
+          // Đẩy cất gọn danh sách bài nộp trên Admin mà KHÔNG làm mất bài thi của Học sinh
+          archiveSubmissionList: async function(subsToArchive, slimFirebase) {
+              if (!window.firebase || !firebase.database) return Utils.toast('Chưa kết nối Firebase!', 'error');
+              if (!Array.isArray(subsToArchive) || subsToArchive.length === 0) {
+                  return Utils.toast('Không có bài nộp nào cần cất gọn!', 'info');
+              }
+
+              const db = firebase.database();
+              const nowMs = Date.now();
+              const updates = {};
+              const userHistoryWorkMap = {};
+              const self = this;
+
+              // Gom nhóm người dùng để đảm bảo bài thi chắc chắn đã nằm trong users/{uid}/history của Học sinh trước khi dọn nhánh tạm Admin
+              subsToArchive.forEach(function(sub) {
+                  if (!sub || !sub.id || /[.#$\[\]\/]/.test(String(sub.id))) return;
+                  updates['admin_workspace/archived_subs/' + sub.id] = nowMs;
+
+                  const matchedUser = (AdminEngine.usersList || []).find(function(u) {
+                      if (!u || !u.uid) return false;
+                      if (sub._ownerUid && u.uid === sub._ownerUid) return true;
+                      return String(u.name || '').trim().toLowerCase() === String(sub.studentName || '').trim().toLowerCase() &&
+                             String(u.class || u.className || '').trim().toLowerCase() === String(sub.className || '').trim().toLowerCase();
+                  });
+
+                  if (matchedUser && matchedUser.uid) {
+                      const uid = matchedUser.uid;
+                      if (!userHistoryWorkMap[uid]) {
+                          const rawH = Array.isArray(matchedUser.history) ? matchedUser.history : Object.values(matchedUser.history || {});
+                          userHistoryWorkMap[uid] = rawH.filter(function(x) { return x && x.id; }).map(function(x) { return JSON.parse(JSON.stringify(x)); });
+                      }
+                      const hArr = userHistoryWorkMap[uid];
+                      const safeRec = self.buildSafeStudentRecord(sub, Boolean(slimFirebase));
+                      const exIdx = hArr.findIndex(function(h) { return h && h.id === sub.id; });
+                      if (exIdx !== -1) {
+                          hArr[exIdx] = Object.assign({}, hArr[exIdx], safeRec);
+                          if (slimFirebase && self.isCompletedSub(hArr[exIdx]) && hArr[exIdx].answers) {
+                              Object.keys(hArr[exIdx].answers).forEach(function(k) {
+                                  if (k.indexOf('__img_') === 0) delete hArr[exIdx].answers[k];
+                              });
+                          }
+                      } else {
+                          hArr.unshift(safeRec);
+                      }
+
+                      // Chỉ xóa bản trùng trên nhánh chờ arena_submissions khi bài đã chấm xong VÀ đã nằm an toàn trong users/{uid}/history
+                      if (slimFirebase && self.isCompletedSub(sub)) {
+                          updates['arena_submissions/' + sub.id] = null;
+                      }
+                  }
+              });
+
+              Object.keys(userHistoryWorkMap).forEach(function(uid) {
+                  const sortedH = userHistoryWorkMap[uid].sort(function(a, b) {
+                      const tA = parseInt(String(a.id || '').replace(/\D/g, ''), 10) || 0;
+                      const tB = parseInt(String(b.id || '').replace(/\D/g, ''), 10) || 0;
+                      return tB - tA;
+                  }).slice(0, 80);
+                  updates['users/' + uid + '/history'] = JSON.parse(JSON.stringify(sortedH));
+              });
+
+              // Dọn bản tạm trên trình duyệt máy Admin cho nhẹ
+              if (slimFirebase) {
+                  try {
+                      const archivedSet = {};
+                      subsToArchive.forEach(function(s) { if (s && s.id && self.isCompletedSub(s)) archivedSet[s.id] = true; });
+                      const localArr = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                      const nextLocal = (Array.isArray(localArr) ? localArr : []).filter(function(x) { return x && !archivedSet[x.id]; });
+                      localStorage.setItem('ARENA_SUBMISSIONS', JSON.stringify(nextLocal));
+                  } catch (e) {}
+              }
+
+              await db.ref().update(updates);
+              Utils.toast('📦 Đã cất gọn ' + subsToArchive.length + ' bài khỏi Bàn chấm! (Học sinh vẫn giữ nguyên 100% thành tích)', 'success');
+          },
+
+          archiveSingle: async function(subId) {
+              const sub = (AdminEngine.submissions || []).find(function(s) { return s && s.id === subId; });
+              if (!sub) return;
+              await this.archiveSubmissionList([sub], true);
+          },
+
+          quickArchiveCompleted: async function() {
+              const self = this;
+              const doneList = (AdminEngine.submissions || []).filter(function(s) {
+                  return s && !AdminEngine.isSubArchived(s) && self.isCompletedSub(s);
+              });
+              if (doneList.length === 0) return Utils.toast('Không có bài đã chấm xong nào trên bàn chấm!', 'info');
+              if (!confirm('Cất gọn ' + doneList.length + ' bài đã có điểm khỏi Bàn chấm Admin?\n\n✅ Học sinh vẫn giữ nguyên 100% bài thi, điểm số, lời phê & tổng hợp thành tích!\n✅ Bạn có thể mở lại bất cứ lúc nào ở mục "📦 Kho lưu trữ".')) return;
+              await this.archiveSubmissionList(doneList, true);
+          },
+
+          unarchiveSingle: async function(subId) {
+              if (!subId || !window.firebase || !firebase.database) return;
+              await firebase.database().ref('admin_workspace/archived_subs/' + subId).remove();
+              Utils.toast('↩️ Đã đưa bài thi quay lại Bàn chấm!', 'info');
+          },
+
+          unarchiveAll: async function() {
+              if (!window.firebase || !firebase.database) return;
+              if (!confirm('Đưa toàn bộ các bài trong Kho lưu trữ hiển thị lại trên Bàn chấm Admin?')) return;
+              await firebase.database().ref('admin_workspace/archived_subs').remove();
+              this.closeModal();
+              Utils.toast('↩️ Đã khôi phục hiển thị toàn bộ bài lưu trữ!', 'success');
+          },
+
+          deleteSingleSubmission: async function(subId) {
+              if (!subId) return;
+              const sub = (AdminEngine.submissions || []).find(function(s) { return s && s.id === subId; });
+              if (!sub) return;
+              const msg = '⚠️ HỦY HẲN BÀI NỘP của "' + (sub.studentName || 'Thí sinh') + '" tại phòng ' + (sub.roomId || '') + '?\n\n- Chỉ bấm OK nếu bạn muốn hủy bài lỗi này ở cả phía Học sinh và mở lại lượt thi.\n- Nếu chỉ muốn ẩn khỏi bàn chấm Admin mà giữ điểm cho HS, hãy bấm Hủy (Cancel) rồi chọn nút 📦 bên cạnh!';
+              if (!confirm(msg)) return;
+
+              try {
+                  const localArr = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                  const nextLocal = (Array.isArray(localArr) ? localArr : []).filter(function(x) { return x && x.id !== subId; });
+                  localStorage.setItem('ARENA_SUBMISSIONS', JSON.stringify(nextLocal));
+              } catch (e) {}
+
+              if (window.firebase && firebase.database) {
+                  const db = firebase.database();
+                  const updates = {};
+                  if (!/[.#$\[\]\/]/.test(String(subId))) {
+                      updates['arena_submissions/' + subId] = null;
+                      updates['admin_workspace/archived_subs/' + subId] = null;
+                  }
+
+                  const safeRoom = AdminEngine.safeRoomKey(sub.roomId);
+                  const targetUsers = (AdminEngine.usersList || []).filter(function(u) {
+                      if (!u || !u.uid) return false;
+                      if (sub._ownerUid && u.uid === sub._ownerUid) return true;
+                      return String(u.name || '').trim().toLowerCase() === String(sub.studentName || '').trim().toLowerCase() &&
+                             String(u.class || u.className || '').trim().toLowerCase() === String(sub.className || '').trim().toLowerCase();
+                  });
+
+                  targetUsers.forEach(function(u) {
+                      const rawH = Array.isArray(u.history) ? u.history : Object.values(u.history || {});
+                      const keptH = rawH.filter(function(h) { return h && h.id && h.id !== subId; });
+                      updates['users/' + u.uid + '/history'] = keptH.length > 0 ? JSON.parse(JSON.stringify(keptH)) : null;
+                      if (safeRoom) {
+                          const remainRoom = keptH.filter(function(h) { return String(h.roomId || '') === String(sub.roomId || ''); }).length;
+                          updates['users/' + u.uid + '/attempts/' + safeRoom] = remainRoom > 0 ? remainRoom : null;
+                      }
+                  });
+
+                  await db.ref().update(updates);
+              }
+
+              AdminEngine.cloudSubmissions = (AdminEngine.cloudSubmissions || []).filter(function(s) { return s && s.id !== subId; });
+              AdminEngine.directSubmissions = (AdminEngine.directSubmissions || []).filter(function(s) { return s && s.id !== subId; });
+              AdminEngine.syncSubmissionsMerger();
+              AdminEngine.renderDashboardStats();
+              AdminEngine.renderCharts();
+              AdminEngine.renderGradingTab();
+              AdminEngine.renderProctorCards();
+              Utils.toast('🗑️ Đã hủy bài nộp & mở lại lượt thi cho ' + (sub.studentName || 'học sinh') + '!', 'success');
+          },
+
+          execute: async function() {
+              if (!window.firebase || !firebase.database) {
+                  return Utils.toast('Chưa kết nối Firebase!', 'error');
+              }
+              const btn = document.getElementById('cln-btn-execute');
+              const db = firebase.database();
+              const nowMs = Date.now();
+
+              // CHẾ ĐỘ 1 (MẶC ĐỊNH): CẤT GỌN BÀN CHẤM ADMIN - GIỮ NGUYÊN 100% THÀNH TÍCH HỌC SINH
+              if (this.mode === 'archive') {
+                  const list = this.getArchiveCandidates();
+                  if (list.length === 0) return Utils.toast('Không có bài nộp nào khớp điều kiện để cất gọn!', 'info');
+                  const slimFb = document.getElementById('cln-arch-slim').checked;
+                  if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang cất gọn...'; }
+                  try {
+                      await this.archiveSubmissionList(list, slimFb);
+                      this.closeModal();
+                  } catch (err) {
+                      Utils.toast('Lỗi lưu trữ: ' + err.message, 'error');
+                  } finally {
+                      if (btn) { btn.disabled = false; btn.innerText = '📦 Cất Gọn Bàn Chấm'; }
+                  }
+                  return;
+              }
+
+              // CHẾ ĐỘ 2: HỦY KẾT QUẢ THI THỬ THEO PHÒNG & LỚP
+              if (this.mode === 'scoped') {
+                  const roomId = document.getElementById('cln-room-select').value;
+                  const clsVal = document.getElementById('cln-class-select').value;
+                  const resetLb = document.getElementById('cln-reset-leaderboard').checked;
+                  if (!roomId) return Utils.toast('Vui lòng chọn phòng thi cần hủy!', 'error');
+
+                  const scopeLabel = roomId + (clsVal === 'ALL' ? ' (Tất cả lớp)' : (' (Lớp ' + clsVal + ')'));
+                  if (!confirm('⚠️ XÁC NHẬN HỦY KẾT QUẢ: Xóa bài nộp phòng ' + scopeLabel + ' ở cả phía Học sinh?\n(Nếu bạn chỉ muốn dọn gọn Admin mà giữ điểm cho HS, hãy bấm Hủy và chọn Tab "📦 Cất gọn Admin"!)')) return;
+
+                  if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang hủy phòng...'; }
+                  try {
+                      const self = this;
+                      const updates = {};
+                      const safeRoom = AdminEngine.safeRoomKey(roomId);
+
+                      const directSnap = await db.ref('arena_submissions').once('value');
+                      directSnap.forEach(function(child) {
+                          const val = child.val();
+                          if (self.matchTarget(val, roomId, clsVal)) {
+                              updates['arena_submissions/' + child.key] = null;
+                              updates['admin_workspace/archived_subs/' + child.key] = null;
+                          }
+                      });
+
+                      (AdminEngine.usersList || []).forEach(function(u) {
+                          if (!u || !u.uid) return;
+                          const uCls = String(u.class || u.className || '').trim().toUpperCase();
+                          const classMatched = (clsVal === 'ALL' || uCls === clsVal);
+
+                          if (u.history) {
+                              const rawH = Array.isArray(u.history) ? u.history : Object.values(u.history || {});
+                              const keptH = rawH.filter(function(h) { return h && !self.matchTarget(h, roomId, clsVal); });
+                              if (keptH.length !== rawH.length) {
+                                  updates['users/' + u.uid + '/history'] = keptH.length > 0 ? JSON.parse(JSON.stringify(keptH)) : null;
+                              }
+                          }
+                          if (resetLb && classMatched && safeRoom && u.attempts && u.attempts[safeRoom] !== undefined) {
+                              updates['users/' + u.uid + '/attempts/' + safeRoom] = null;
+                          }
+                      });
+
+                      if (resetLb && safeRoom) {
+                          if (clsVal === 'ALL') {
+                              updates['arena_leaderboards/' + safeRoom] = null;
+                              updates['room_settings/' + safeRoom + '/resetAt'] = nowMs;
+                          } else {
+                              updates['room_settings/' + safeRoom + '/classResetAt/' + RoomScheduleAdmin.safeClassKey(clsVal)] = nowMs;
+                          }
+                      }
+
+                      try {
+                          const localArr = JSON.parse(localStorage.getItem('ARENA_SUBMISSIONS') || '[]');
+                          const keptLocal = (Array.isArray(localArr) ? localArr : []).filter(function(s) {
+                              return !self.matchTarget(s, roomId, clsVal);
+                          });
+                          localStorage.setItem('ARENA_SUBMISSIONS', JSON.stringify(keptLocal));
+                      } catch (e) {}
+
+                      await db.ref().update(updates);
+                      this.closeModal();
+                      AdminEngine.syncSubmissionsMerger();
+                      AdminEngine.renderDashboardStats();
+                      AdminEngine.renderCharts();
+                      AdminEngine.renderGradingTab();
+                      AdminEngine.renderProctorCards();
+                      Utils.toast('🗑️ Đã hủy kết quả phòng ' + scopeLabel + ' & mở lại lượt thi!', 'success');
+                  } catch (err) {
+                      Utils.toast('Lỗi hủy phòng: ' + err.message, 'error');
+                  } finally {
+                      if (btn) { btn.disabled = false; btn.innerText = '🗑️ Hủy Kết Quả Phòng Này'; }
+                  }
+                  return;
+              }
+
+              // CHẾ ĐỘ 3: RESET CUỐI NĂM HỌC
+              const confirmTxt = String(document.getElementById('cln-confirm-input').value || '').trim().toUpperCase();
+              if (confirmTxt !== 'XOA') {
+                  return Utils.toast('Vui lòng gõ đúng chữ XOA để xác nhận!', 'error');
+              }
+              const alsoEdu = document.getElementById('cln-also-edumaster').checked;
+
+              if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang reset...'; }
+              try {
+                  const updates = {
+                      'arena_submissions': null,
+                      'arena_leaderboards': null,
+                      'admin_workspace/archived_subs': null,
+                      'system_meta/arenaGlobalResetAt': nowMs
+                  };
+                  if (alsoEdu) updates['exam_results'] = null;
+                  (AdminEngine.usersList || []).forEach(function(u) {
+                      if (u && u.uid) {
+                          updates['users/' + u.uid + '/history'] = null;
+                          updates['users/' + u.uid + '/attempts'] = null;
+                      }
+                  });
+
+                  try { localStorage.removeItem('ARENA_SUBMISSIONS'); } catch (e) {}
+                  await db.ref().update(updates);
+
+                  AdminEngine.cloudSubmissions = [];
+                  AdminEngine.directSubmissions = [];
+                  AdminEngine.submissions = [];
+                  this.closeModal();
+                  AdminEngine.renderDashboardStats();
+                  AdminEngine.renderCharts();
+                  AdminEngine.renderGradingTab();
+                  AdminEngine.renderProctorCards();
+                  if (typeof ClassHeatmapAdmin !== 'undefined') ClassHeatmapAdmin.render();
+                  Utils.toast('🎉 Đã reset dữ liệu năm học mới! Tài khoản & Vàng giữ nguyên.', 'success');
+              } catch (err) {
+                  Utils.toast('Lỗi reset: ' + err.message, 'error');
+              } finally {
+                  if (btn) { btn.disabled = false; btn.innerText = '🚨 Xóa Toàn Trường'; }
+              }
+          }
+      };
+        // ====================================================================
       // MODULE XẾP LỊCH CA THI & NHẮC HẸN THEO LỚP (IOS 12 SAFE)
       // ====================================================================
       const RoomScheduleAdmin = {
@@ -4996,25 +5681,34 @@
                   .sort(function(a, b) { return (Number(a.startAt) || 0) - (Number(b.startAt) || 0); });
 
               box.innerHTML = sorted.map(function(sc) {
+                  const isLaunched = Boolean(sc.forceStartAt && Number(sc.forceStartAt) > 0);
                   let stBadge = '<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-black">⏳ Sắp diễn ra</span>';
-                  if (now >= sc.startAt && now <= sc.endAt) {
+                  if ((isLaunched || now >= sc.startAt) && now <= sc.endAt) {
                       stBadge = '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black animate-pulse">⚡ Đang mở ca</span>';
                   } else if (now > sc.endAt) {
                       stBadge = '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-black">🔒 Đã kết thúc</span>';
                   }
+                  const lobbyTag = sc.useLobby
+                      ? '<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-black">🏛️ Phòng chờ</span>'
+                      : '';
 
                   const safeK = sc._key.replace(/'/g, "\\'");
                   const safeR = self.currentRoomId.replace(/'/g, "\\'");
+                  const launchBtn = (sc.useLobby && now <= sc.endAt && !isLaunched)
+                      ? '<button type="button" onclick="RoomScheduleAdmin.launchNow(\'' + safeR + '\', \'' + safeK + '\')" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-black shadow-sm transition">🚀 Phát đề ngay</button>'
+                      : '';
+
                   return '<div class="p-3.5 rounded-2xl bg-white border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between space-y-2 sm:space-y-0">' +
                       '<div class="min-w-0 pr-2">' +
-                          '<div class="flex flex-wrap items-center space-x-2 mb-1">' +
+                          '<div class="flex flex-wrap items-center space-x-1.5 mb-1">' +
                               '<span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white font-black text-[11px]">Lớp ' + Utils.escapeHTML(sc.className || sc._key) + '</span>' +
-                              stBadge +
+                              stBadge + lobbyTag +
                           '</div>' +
                           '<p class="text-[11px] font-bold text-slate-700">🕒 ' + self.formatVNTime(sc.startAt) + ' → ' + self.formatVNTime(sc.endAt) + '</p>' +
                           (sc.note ? '<p class="text-[11px] text-slate-500 italic mt-0.5">💬 ' + Utils.escapeHTML(sc.note) + '</p>' : '') +
                       '</div>' +
-                      '<div class="flex items-center space-x-1.5 shrink-0">' +
+                      '<div class="flex flex-wrap items-center space-x-1.5 shrink-0">' +
+                          launchBtn +
                           '<button type="button" onclick="RoomScheduleAdmin.copyZalo(\'' + safeR + '\', \'' + safeK + '\')" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 rounded-xl text-[11px] font-black transition">📋 Copy Zalo</button>' +
                           '<button type="button" onclick="RoomScheduleAdmin.deleteSchedule(\'' + safeR + '\', \'' + safeK + '\')" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 rounded-xl text-[11px] font-black transition">✕</button>' +
                       '</div>' +
@@ -5042,17 +5736,37 @@
               const clsKey = this.safeClassKey(clsRaw);
               const self = this;
 
+              const useLobbyChk = document.getElementById('sch-lobby-chk');
+              const useLobbyVal = Boolean(useLobbyChk && useLobbyChk.checked);
+
               firebase.database().ref('room_settings/' + safeRoom + '/schedules/' + clsKey).set({
                   className: clsRaw,
                   startAt: startMs,
                   endAt: endMs,
                   note: noteVal,
+                  useLobby: useLobbyVal,
+                  forceStartAt: 0,
                   updatedAt: Date.now()
               }).then(function() {
+                  if (useLobbyChk) useLobbyChk.checked = false;
                   Utils.toast('✅ Đã lưu lịch ca thi cho lớp ' + clsRaw + '!', 'success');
                   setTimeout(function() { self.renderList(); }, 150);
               }).catch(function(err) {
                   Utils.toast('Lỗi lưu lịch: ' + err.message, 'error');
+              });
+          },
+          launchNow: function(roomId, classKey) {
+              if (!window.firebase || !firebase.database) return;
+              if (!confirm('Phát đề ĐỒNG LOẠT ngay bây giờ cho tất cả thí sinh đang chờ của lớp ' + classKey + '?')) return;
+              const safeRoom = AdminEngine.safeRoomKey(roomId);
+              const self = this;
+              firebase.database().ref('room_settings/' + safeRoom + '/schedules/' + classKey).update({
+                  forceStartAt: Date.now()
+              }).then(function() {
+                  Utils.toast('🚀 Đã phát lệnh mở đề đồng loạt cho lớp ' + classKey + '!', 'success');
+                  setTimeout(function() { self.renderList(); }, 150);
+              }).catch(function(err) {
+                  Utils.toast('Lỗi phát đề: ' + err.message, 'error');
               });
           },
 
@@ -7128,6 +7842,7 @@
                     cls: uClass,
                     grade: uGrade,
                     coins: Number(u.coins) || 0,
+                    laurels: Number(u.laurels) || 0,
                     approvalStatus: u.approvalStatus || 'approved',
                     onlineInfo: onlineInfo,
                     arenaSubs: arenaSubs,
@@ -7355,7 +8070,10 @@
                         '<td class="px-5 py-3.5 font-bold text-slate-600">' + Utils.escapeHTML(p.cls) + ' • Khối ' + Utils.escapeHTML(p.grade) + '</td>' +
                         '<td class="px-5 py-3.5">' + statusBadge + '</td>' +
                         '<td class="px-5 py-3.5">' + multiDomainHTML + '</td>' +
-                        '<td class="px-5 py-3.5 font-black text-amber-500">' + p.coins + ' 💰</td>' +
+                        '<td class="px-5 py-3.5">' +
+                            '<p class="font-black text-amber-500">' + p.coins + ' 💰</p>' +
+                            (p.laurels > 0 ? '<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black" title="Số lần đạt Thủ khoa Live Arena">🌿 ' + p.laurels + '</span>' : '') +
+                        '</td>' +
                         '<td class="px-5 py-3.5 text-right">' + actionBtns + '</td>' +
                     '</tr>';
                 }).join('');
@@ -7394,7 +8112,7 @@
                     'STT', 'Ho va Ten', 'Tai Khoan', 'Lop', 'Khoi', 'Trang Thai',
                     'So De Arena', 'Diem TB Arena', 'Cao Nhat Arena', 'Luot Luyen EduMaster',
                     'Cau Sai SRS Ton Dong', 'SRS Den Han Hom Nay', 'S-Note Do', 'S-Note Vang', 'S-Note Xanh',
-                    'Canh Bao Chuyen Tab', 'Vang (Coins)'
+                    'Canh Bao Chuyen Tab', 'Vang (Coins)', 'Vong Nguyet Que'
                 ];
                 var rows = [headers.map(esc).join(',')];
 
@@ -7404,7 +8122,7 @@
                         idx + 1, p.name, p.username || p.uid, p.cls, p.grade, p.approvalStatus,
                         p.arenaCount, p.avgArena !== null ? p.avgArena.toFixed(2) : '', p.maxArena || '',
                         p.practiceCount, p.mistakesCount, p.srsDueCount,
-                        p.redCnt, p.yellowCnt, p.greenCnt, p.totalCheats, p.coins
+                        p.redCnt, p.yellowCnt, p.greenCnt, p.totalCheats, p.coins, p.laurels
                     ].map(esc).join(','));
                 });
 
