@@ -806,9 +806,10 @@
                         <h3 class="font-black text-slate-800 text-lg uppercase tracking-wide">Kiểm Duyệt S-Note & Bản Đồ Lỗ Hổng</h3>
                         <p class="text-xs text-slate-500 font-medium">Duyệt khóa chuẩn bài giảng AI (SGK Kết nối tri thức 2026–2027) và theo dõi điểm yếu tự đánh giá của học sinh.</p>
                     </div>
-                    <div class="flex items-center space-x-2">
-                        <button type="button" id="snote-subtab-qa" onclick="SnoteAdminQA.switchSubTab('qa')" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-slate-900 text-white shadow-sm transition">🛡️ Duyệt Bài AI (<span id="snote-cnt-qa-tab">0</span>)</button>
-                        <button type="button" id="snote-subtab-gaps" onclick="SnoteAdminQA.switchSubTab('gaps')" class="px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">🚦 Lỗ Hổng Lớp (<span id="snote-cnt-gaps-tab">0</span>)</button>
+                    <div class="flex flex-wrap items-center space-x-2">
+                        <button type="button" id="snote-subtab-qa" onclick="SnoteResultsAdmin.hideScoresSubTab(); SnoteAdminQA.switchSubTab('qa')" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-slate-900 text-white shadow-sm transition">🛡️ Duyệt Bài AI (<span id="snote-cnt-qa-tab">0</span>)</button>
+                        <button type="button" id="snote-subtab-gaps" onclick="SnoteResultsAdmin.hideScoresSubTab(); SnoteAdminQA.switchSubTab('gaps')" class="px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">🚦 Lỗ Hổng Lớp (<span id="snote-cnt-gaps-tab">0</span>)</button>
+                        <button type="button" id="snote-subtab-scores" onclick="SnoteResultsAdmin.openScoresSubTab()" class="px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">📊 Điểm &amp; Bài Làm (<span id="snote-cnt-scores-tab">0</span>)</button>
                     </div>
                 </div>
 
@@ -867,6 +868,45 @@
                                 </thead>
                                 <tbody id="snote-gaps-table-body" class="divide-y divide-slate-100 font-semibold text-slate-700">
                                     <tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">Chưa có dữ liệu tự đánh giá nào từ S-Note.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHU VỰC 3: KẾT QUẢ ĐIỂM, THỜI GIAN HỌC & BÀI LÀM CHI TIẾT S-NOTE -->
+                <div id="snote-panel-scores" class="hidden space-y-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between space-y-2.5 lg:space-y-0">
+                        <div class="flex flex-wrap items-center">
+                            <input type="text" id="snote-scores-search" oninput="SnoteResultsAdmin.renderTable()" placeholder="🔍 Tìm tên HS, lớp, môn, bài..." class="mr-2 mb-1.5 sm:mb-0 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-blue-500 w-56">
+                            <select id="snote-scores-mode" onchange="SnoteResultsAdmin.renderTable()" class="mr-2 mb-1.5 sm:mb-0 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
+                                <option value="all">📋 Tất cả chế độ</option>
+                                <option value="exam_15p">🎯 Thi 15p (Qua bài)</option>
+                                <option value="exam_45p">🏆 Thi 45p (Qua chương)</option>
+                                <option value="practice_local">🏋️ Ôn luyện Hybrid</option>
+                                <option value="essay_ai">✍️ Tự luận AI</option>
+                            </select>
+                        </div>
+                        <button type="button" onclick="SnoteResultsAdmin.clearAll()" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-[11px] font-black uppercase transition shrink-0">
+                            🗑️ Dọn bảng điểm S-Note
+                        </button>
+                    </div>
+
+                    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-black tracking-wider text-slate-400">
+                                    <tr>
+                                        <th class="px-4 py-3.5">Học Sinh / Lớp</th>
+                                        <th class="px-4 py-3.5">Bài Học / Chế Độ</th>
+                                        <th class="px-4 py-3.5">Điểm Số</th>
+                                        <th class="px-4 py-3.5">Tự Học Hôm Nay</th>
+                                        <th class="px-4 py-3.5">Thời Điểm Nộp</th>
+                                        <th class="px-4 py-3.5 text-right">Bài Làm</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="snote-scores-table-body" class="divide-y divide-slate-100 font-semibold text-slate-700">
+                                    <tr><td colspan="6" class="px-6 py-10 text-center text-slate-400">Chưa có kết quả bài làm nào từ S-Note.</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -1134,26 +1174,29 @@
     </div>
 
     <!-- MODAL CHẤM THI VÀ PHÚC KHẢO -->
-    <div id="grading-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[100] hidden items-center justify-center p-2 sm:p-4">
-        <div class="bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
-            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
-                <div>
-                    <h3 class="font-black text-slate-800 text-base">Chấm & Phúc Khảo: <span id="grad-student-name" class="text-blue-600">...</span></h3>
+    <div id="grading-modal" class="fixed top-0 right-0 bottom-0 left-0 hidden items-center justify-center p-2 sm:p-4" style="z-index: 100; background-color: rgba(15, 23, 42, 0.82);">
+        <div class="bg-white rounded-3xl w-full max-w-4xl flex flex-col shadow-2xl overflow-hidden border border-slate-200" style="max-height: 90vh; height: 90vh; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;">
+            <!-- Header khóa cứng -->
+            <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-slate-50" style="flex-shrink: 0; -webkit-flex-shrink: 0; position: relative; z-index: 20;">
+                <div class="pr-3">
+                    <h3 class="font-black text-slate-800 text-base leading-tight">Chấm & Phúc Khảo: <span id="grad-student-name" class="text-blue-600">...</span></h3>
                     <p class="text-xs text-slate-500 font-semibold mt-0.5">Phòng thi: <span id="grad-room-name" class="font-bold text-slate-700">...</span></p>
                 </div>
-                <button onclick="document.getElementById('grading-modal').classList.add('hidden'); document.getElementById('grading-modal').classList.remove('flex');" class="w-8 h-8 bg-slate-200 hover:bg-rose-500 hover:text-white rounded-full font-bold transition flex items-center justify-center">✕</button>
+                <button type="button" onclick="document.getElementById('grading-modal').classList.add('hidden'); document.getElementById('grading-modal').classList.remove('flex');" class="w-8 h-8 bg-slate-200 hover:bg-rose-500 hover:text-white rounded-full font-bold transition flex items-center justify-center" style="flex-shrink: 0;">✕</button>
             </div>
             
-            <div class="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar" id="grad-content">
+            <!-- Vùng cuộn độc lập chống tràn & chống lag iOS 12 -->
+            <div class="p-5 sm:p-6 space-y-6 custom-scrollbar bg-white" id="grad-content" style="flex: 1 1 0%; -webkit-flex: 1 1 0%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; transform: translateZ(0); position: relative; z-index: 10;">
                 <!-- Render từ JS -->
             </div>
 
-            <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-col lg:flex-row items-center justify-between space-y-3 lg:space-y-0 lg:space-x-3">
-                <div class="flex flex-wrap items-center justify-center lg:justify-start space-x-2">
-                    <button type="button" onclick="AdminEngine.triggerAIGrading()" id="btn-ai-grade" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider transition shadow-md flex items-center space-x-1.5">
-                        <span>✨</span><span>AI Đọc & Chấm</span>
+            <!-- Footer khóa cứng, chống đè nút trên iPad -->
+            <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-col lg:flex-row items-center justify-between" style="flex-shrink: 0; -webkit-flex-shrink: 0; position: relative; z-index: 20;">
+                <div class="flex flex-wrap items-center justify-center lg:justify-start mb-2.5 lg:mb-0">
+                    <button type="button" onclick="AdminEngine.triggerAIGrading()" id="btn-ai-grade" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black py-2 px-4 rounded-xl text-xs uppercase tracking-wider transition shadow-md flex items-center mr-2 mb-1 sm:mb-0">
+                        <span class="mr-1.5">✨</span><span>AI Đọc & Chấm</span>
                     </button>
-                    <select id="grad-weight-mode" onchange="AdminEngine.updateFinalScorePreview()" class="px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-[11px] font-black text-slate-700 outline-none focus:border-blue-500" title="Chọn công thức tính điểm tổng kết">
+                    <select id="grad-weight-mode" onchange="AdminEngine.updateFinalScorePreview()" class="px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-black text-slate-700 outline-none focus:border-blue-500" title="Chọn công thức tính điểm tổng kết">
                         <option value="auto">⚖️ Theo trọng số đề</option>
                         <option value="70_30">📊 Tỉ lệ 70% TN - 30% TL</option>
                         <option value="50_50">📊 Tỉ lệ 50% TN - 50% TL</option>
@@ -1161,20 +1204,20 @@
                     </select>
                 </div>
 
-                <div class="flex flex-wrap items-center justify-center lg:justify-end space-x-3">
-                    <div class="flex items-center space-x-1.5">
-                        <label class="text-[10px] font-black text-slate-500 uppercase tracking-wider text-right">Điểm TN<br><span class="text-emerald-600">(Thang 10)</span>:</label>
-                        <input type="number" step="0.1" min="0" max="10" id="grad-obj-input" oninput="AdminEngine.updateFinalScorePreview()" class="w-20 px-2 py-1.5 border-2 border-slate-300 rounded-lg font-black text-emerald-600 text-sm outline-none focus:border-emerald-500 text-center shadow-inner transition">
+                <div class="flex flex-wrap items-center justify-center lg:justify-end">
+                    <div class="flex items-center mr-3 mb-1 sm:mb-0">
+                        <label class="text-xs font-black text-slate-500 uppercase tracking-wider text-right mr-1.5" style="font-size: 10px; line-height: 1.2;">Điểm TN<br><span class="text-emerald-600">(Thang 10)</span>:</label>
+                        <input type="number" step="0.1" min="0" max="10" id="grad-obj-input" oninput="AdminEngine.updateFinalScorePreview()" class="w-16 sm:w-20 px-2 py-1.5 border-2 border-slate-300 rounded-lg font-black text-emerald-600 text-sm outline-none focus:border-emerald-500 text-center shadow-inner transition bg-white">
                     </div>
-                    <div class="flex items-center space-x-1.5" id="grad-essay-wrapper">
-                        <label class="text-[10px] font-black text-slate-500 uppercase tracking-wider text-right">Điểm TL<br><span id="grad-essay-max-lbl" class="text-blue-600">(Tổng TL)</span>:</label>
-                        <input type="number" step="0.25" min="0" max="10" id="grad-input-score" oninput="AdminEngine.updateFinalScorePreview()" placeholder="0.0" class="w-20 px-2 py-1.5 border-2 border-slate-300 rounded-lg font-black text-blue-600 text-sm outline-none focus:border-blue-500 text-center shadow-inner transition">
+                    <div class="flex items-center mr-3 mb-1 sm:mb-0" id="grad-essay-wrapper">
+                        <label class="text-xs font-black text-slate-500 uppercase tracking-wider text-right mr-1.5" style="font-size: 10px; line-height: 1.2;">Điểm TL<br><span id="grad-essay-max-lbl" class="text-blue-600">(Tổng TL)</span>:</label>
+                        <input type="number" step="0.25" min="0" max="10" id="grad-input-score" oninput="AdminEngine.updateFinalScorePreview()" placeholder="0.0" class="w-16 sm:w-20 px-2 py-1.5 border-2 border-slate-300 rounded-lg font-black text-blue-600 text-sm outline-none focus:border-blue-500 text-center shadow-inner transition bg-white">
                     </div>
-                    <div class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-center min-w-[76px]">
-                        <span class="block text-[9px] font-bold uppercase text-slate-400 leading-none">Tổng kết</span>
+                    <div class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-center mr-2.5 mb-1 sm:mb-0" style="min-width: 76px;">
+                        <span class="block font-bold uppercase text-slate-400 leading-none" style="font-size: 9px;">Tổng kết</span>
                         <span id="grad-final-preview" class="text-sm font-black text-emerald-400">--</span>
                     </div>
-                    <button type="button" onclick="AdminEngine.saveGradeToSystem()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black py-2.5 px-5 rounded-xl shadow-lg transition active:scale-95 uppercase tracking-wide text-xs">
+                    <button type="button" onclick="AdminEngine.saveGradeToSystem()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black py-2.5 px-4 sm:px-5 rounded-xl shadow-lg transition active:scale-95 uppercase tracking-wide text-xs mb-1 sm:mb-0">
                         Lưu & Công Bố
                     </button>
                 </div>
@@ -1534,6 +1577,22 @@
                     <button type="button" onclick="ExamCleanupAdmin.closeModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition">Đóng</button>
                     <button type="button" id="cln-btn-execute" onclick="ExamCleanupAdmin.execute()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-md transition">📦 Cất Gọn Bàn Chấm</button>
                 </div>
+            </div>
+        </div>
+    </div>
+    <!-- MODAL XEM CHI TIẾT BÀI LÀM S-NOTE (TRẮC NGHIỆM & TỰ LUẬN KÈM ẢNH VỞ) -->
+    <div id="snote-work-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[100] hidden items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-3xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <div class="min-w-0 pr-3">
+                    <h3 id="snw-title" class="font-black text-sm sm:text-base truncate">👁️ Chi Tiết Bài Làm S-Note</h3>
+                    <p id="snw-meta" class="text-[11px] text-slate-300 font-semibold mt-0.5 truncate">...</p>
+                </div>
+                <button type="button" onclick="SnoteResultsAdmin.closeModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white font-bold text-xs flex items-center justify-center transition shrink-0">✕</button>
+            </div>
+            <div id="snw-body" class="flex-1 overflow-y-auto p-5 bg-slate-50/80 space-y-3 custom-scrollbar text-xs"></div>
+            <div class="px-5 py-3 border-t border-slate-200 bg-white flex justify-end shrink-0">
+                <button type="button" onclick="SnoteResultsAdmin.closeModal()" class="px-5 py-2 bg-slate-900 hover:bg-black text-white font-black rounded-xl text-xs transition">Đóng</button>
             </div>
         </div>
     </div>
@@ -1928,6 +1987,7 @@
                 this.listenToArchivedWorkspace();
                 DynamicBlueprintAdmin.init();
                 SnoteAdminQA.init();
+                SnoteResultsAdmin.init();
 
                 setInterval(() => {
                     const d = new Date();
@@ -5083,6 +5143,210 @@
                 }
             }
         };
+        // ====================================================================
+      // MODULE THEO DÕI ĐIỂM SỐ, THỜI GIAN HỌC & SOI BÀI LÀM TỪ S-NOTE
+      // ====================================================================
+      const SnoteResultsAdmin = {
+          results: [],
+
+          init: function() {
+              if (!window.firebase || !firebase.database) return;
+              const self = this;
+              firebase.database().ref('snote_results').limitToLast(200).on('value', function(snap) {
+                  const list = [];
+                  snap.forEach(function(child) {
+                      const v = child.val();
+                      if (v && typeof v === 'object') {
+                          v._key = child.key;
+                          list.push(v);
+                      }
+                  });
+                  list.sort(function(a, b) { return (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0); });
+                  self.results = list;
+
+                  const cntEl = document.getElementById('snote-cnt-scores-tab');
+                  if (cntEl) cntEl.innerText = list.length;
+
+                  const panel = document.getElementById('snote-panel-scores');
+                  if (panel && !panel.classList.contains('hidden')) {
+                      self.renderTable();
+                  }
+              });
+          },
+
+          openScoresSubTab: function() {
+              const pQa = document.getElementById('snote-panel-qa');
+              const pGaps = document.getElementById('snote-panel-gaps');
+              const pScores = document.getElementById('snote-panel-scores');
+              if (pQa) pQa.classList.add('hidden');
+              if (pGaps) pGaps.classList.add('hidden');
+              if (pScores) pScores.classList.remove('hidden');
+
+              const idleCls = 'px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+              const activeCls = 'px-4 py-2 rounded-xl text-xs font-black uppercase bg-slate-900 text-white shadow-sm transition';
+              const bQa = document.getElementById('snote-subtab-qa');
+              const bGaps = document.getElementById('snote-subtab-gaps');
+              const bScores = document.getElementById('snote-subtab-scores');
+              if (bQa) bQa.className = idleCls;
+              if (bGaps) bGaps.className = idleCls;
+              if (bScores) bScores.className = activeCls;
+
+              this.renderTable();
+          },
+
+          hideScoresSubTab: function() {
+              const pScores = document.getElementById('snote-panel-scores');
+              const bScores = document.getElementById('snote-subtab-scores');
+              if (pScores) pScores.classList.add('hidden');
+              if (bScores) bScores.className = 'px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+          },
+
+          formatDur: function(sec) {
+              const s = Number(sec) || 0;
+              if (s <= 0) return '--';
+              if (s < 60) return s + 's';
+              const m = Math.floor(s / 60);
+              const r = s % 60;
+              if (m < 60) return m + 'p' + (r > 0 ? (' ' + r + 's') : '');
+              const h = Math.floor(m / 60);
+              return h + 'g ' + (m % 60) + 'p';
+          },
+
+          renderTable: function() {
+              const tbody = document.getElementById('snote-scores-table-body');
+              if (!tbody) return;
+
+              const kw = String((document.getElementById('snote-scores-search') || {}).value || '').toLowerCase().trim();
+              const modeVal = String((document.getElementById('snote-scores-mode') || {}).value || 'all');
+
+              const filtered = (this.results || []).filter(function(r) {
+                  if (modeVal !== 'all' && r.mode !== modeVal) return false;
+                  if (!kw) return true;
+                  const hay = (String(r.name || '') + ' ' + String(r.className || '') + ' ' + String(r.subjectName || '') + ' ' + String(r.title || '') + ' ' + String(r.lessonTitle || '')).toLowerCase();
+                  return hay.indexOf(kw) !== -1;
+              });
+
+              if (filtered.length === 0) {
+                  tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-10 text-center text-slate-400">Chưa có bài làm S-Note nào khớp bộ lọc.</td></tr>';
+                  return;
+              }
+
+              const modeBadges = {
+                  exam_15p: '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-black">🎯 Thi 15p</span>',
+                  exam_45p: '<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black">🏆 Thi 45p</span>',
+                  practice_local: '<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">🏋️ Tự luyện</span>',
+                  essay_ai: '<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-black">✍️ Tự luận AI</span>'
+              };
+
+              const self = this;
+              tbody.innerHTML = filtered.map(function(r) {
+                  const sc = Number(r.score) || 0;
+                  const scCls = sc >= 8 ? 'text-emerald-600' : (sc >= 5 ? 'text-blue-600' : 'text-rose-600');
+                  const dt = r.timestamp ? new Date(r.timestamp) : null;
+                  const timeStr = dt ? (dt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + dt.toLocaleDateString('vi-VN')) : '--';
+                  const subDetail = (r.mode === 'essay_ai') ? 'AI chấm' : ((r.correct || 0) + '/' + (r.total || 0) + ' câu');
+                  const safeKeyJs = Utils.escapeHTML(String(r._key || r.id || '')).replace(/'/g, "\\'");
+
+                  return '<tr class="hover:bg-slate-50/80 transition">' +
+                      '<td class="px-4 py-3.5"><p class="font-bold text-slate-800">' + Utils.escapeHTML(r.name || 'Học sinh') + '</p><p class="text-[10px] text-slate-400 font-bold">Lớp ' + Utils.escapeHTML(r.className || '---') + ' • Khối ' + Utils.escapeHTML(r.grade || '---') + '</p></td>' +
+                      '<td class="px-4 py-3.5"><div class="mb-1">' + (modeBadges[r.mode] || modeBadges.exam_15p) + ' <span class="text-[10px] font-bold text-slate-500 ml-1">' + Utils.escapeHTML(r.subjectName || '') + '</span></div><p class="font-bold text-slate-700 text-xs max-w-xs truncate" title="' + Utils.escapeHTML(r.title || '') + '">' + Utils.escapeHTML(r.title || r.lessonTitle || '---') + '</p></td>' +
+                      '<td class="px-4 py-3.5"><span class="text-sm font-black ' + scCls + '">' + sc.toFixed(1) + 'đ</span><span class="block text-[10px] text-slate-400 font-bold">' + subDetail + '</span></td>' +
+                      '<td class="px-4 py-3.5"><span class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-[11px]">⏱️ ' + self.formatDur(r.studySecToday) + '</span>' + (r.durationSec > 0 ? '<span class="block text-[10px] text-slate-400 mt-0.5">Làm bài: ' + self.formatDur(r.durationSec) + '</span>' : '') + '</td>' +
+                      '<td class="px-4 py-3.5 text-[11px] font-mono text-slate-500">' + timeStr + '</td>' +
+                      '<td class="px-4 py-3.5 text-right whitespace-nowrap">' +
+                          '<button type="button" onclick="SnoteResultsAdmin.openWorkModal(\'' + safeKeyJs + '\')" class="px-3 py-1.5 bg-slate-900 hover:bg-blue-600 text-white rounded-xl text-[11px] font-black transition mr-1">👁️ Xem bài</button>' +
+                          '<button type="button" onclick="SnoteResultsAdmin.deleteSingle(\'' + safeKeyJs + '\')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-500 hover:text-white border border-rose-200 rounded-xl text-[11px] font-black transition" title="Xóa dòng này">🗑️</button>' +
+                      '</td>' +
+                  '</tr>';
+              }).join('');
+          },
+
+          openWorkModal: function(key) {
+              const rec = (this.results || []).find(function(r) { return String(r._key || r.id) === String(key); });
+              if (!rec) return;
+
+              const modal = document.getElementById('snote-work-modal');
+              const titleEl = document.getElementById('snw-title');
+              const metaEl = document.getElementById('snw-meta');
+              const bodyEl = document.getElementById('snw-body');
+              if (!modal || !bodyEl) return;
+
+              if (titleEl) titleEl.innerText = '👁️ ' + (rec.name || 'Học sinh') + ' (' + (rec.className || '---') + ') — ' + (Number(rec.score) || 0).toFixed(1) + 'đ';
+              if (metaEl) metaEl.innerText = (rec.title || rec.lessonTitle || '') + ' • Tự học hôm nay: ' + this.formatDur(rec.studySecToday);
+
+              const det = rec.details;
+              if (!det) {
+                  bodyEl.innerHTML = '<div class="p-8 text-center text-slate-400 font-bold bg-white rounded-2xl border border-slate-200">Bài nộp cũ này chỉ lưu điểm tổng kết (chưa có dữ liệu chi tiết từng câu).</div>';
+              } else if (det.type === 'essay') {
+                  const imgDomId = 'snw-essay-img-' + Date.now();
+                  bodyEl.innerHTML =
+                      '<div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">' +
+                          '<p class="text-[10px] font-black uppercase text-slate-400">📌 Đề bài / Ngữ cảnh:</p>' +
+                          '<div class="text-slate-800 font-semibold leading-relaxed whitespace-pre-wrap">' + Utils.escapeHTML(det.question || '(Không có đề bài)') + '</div>' +
+                      '</div>' +
+                      '<div class="bg-white p-4 rounded-2xl border-2 border-blue-200 space-y-2">' +
+                          '<p class="text-[10px] font-black uppercase text-blue-700">✍️ Bài làm học sinh gõ:</p>' +
+                          '<div class="text-slate-800 leading-relaxed whitespace-pre-wrap">' + (det.studentText ? Utils.escapeHTML(det.studentText) : '<i class="text-slate-400">Học sinh nộp bằng ảnh viết tay bên dưới.</i>') + '</div>' +
+                          (det.studentImg
+                              ? '<div class="pt-2 border-t border-slate-100">' +
+                                  '<p class="text-[10px] font-black uppercase text-emerald-700 mb-2">📷 Ảnh vở viết tay (Bấm vào ảnh để phóng to &amp; xoay):</p>' +
+                                  '<img id="' + imgDomId + '" src="' + det.studentImg + '" onclick="AdminImageZoom.openFromEl(\'' + imgDomId + '\')" style="display:block; max-width:100%; max-height:360px; height:auto; margin:0 auto;" class="rounded-xl border border-slate-200 cursor-pointer">' +
+                                '</div>'
+                              : '') +
+                      '</div>' +
+                      '<div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-200 space-y-1.5">' +
+                          '<p class="text-[10px] font-black uppercase text-indigo-700">🤖 Nhận xét &amp; Chấm điểm của AI:</p>' +
+                          '<div class="text-slate-800 leading-relaxed whitespace-pre-wrap">' + Utils.escapeHTML(det.aiFeedback || 'Không có nhận xét.') + '</div>' +
+                      '</div>';
+              } else if (det.type === 'quiz' && Array.isArray(det.items)) {
+                  bodyEl.innerHTML = det.items.map(function(it) {
+                      const ok = Boolean(it.isCorrect);
+                      return '<div class="bg-white p-4 rounded-2xl border-2 ' + (ok ? 'border-emerald-200' : 'border-rose-200') + ' space-y-2">' +
+                          '<div class="flex items-center justify-between">' +
+                              '<span class="px-2 py-0.5 rounded bg-slate-800 text-white text-[10px] font-black">Câu ' + (it.idx || '') + '</span>' +
+                              (ok ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-black">✓ Đúng</span>' : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-black">✗ Sai</span>') +
+                          '</div>' +
+                          '<div class="font-bold text-slate-800 leading-relaxed">' + Utils.escapeHTML(it.q || '') + '</div>' +
+                          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">' +
+                              '<div class="p-2.5 rounded-xl border ' + (ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900') + '"><b>HS chọn:</b> ' + Utils.escapeHTML(it.chosen || '(Bỏ trống)') + '</div>' +
+                              '<div class="p-2.5 rounded-xl border bg-slate-50 border-slate-200 text-slate-800"><b>Đáp án đúng:</b> ' + Utils.escapeHTML(it.correct || '') + '</div>' +
+                          '</div>' +
+                      '</div>';
+                  }).join('');
+              } else {
+                  bodyEl.innerHTML = '<div class="p-6 text-center text-slate-400 font-bold">Không có dữ liệu chi tiết.</div>';
+              }
+
+              modal.classList.remove('hidden');
+              modal.classList.add('flex');
+
+              if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                  window.MathJax.typesetPromise([bodyEl]).catch(function() {});
+              }
+          },
+
+          closeModal: function() {
+              const modal = document.getElementById('snote-work-modal');
+              if (modal) {
+                  modal.classList.add('hidden');
+                  modal.classList.remove('flex');
+              }
+          },
+
+          deleteSingle: function(key) {
+              if (!key || !window.firebase || !firebase.database) return;
+              if (!confirm('Xóa kết quả S-Note này khỏi bảng theo dõi Admin?')) return;
+              firebase.database().ref('snote_results/' + key).remove()
+                  .then(function() { Utils.toast('Đã xóa dòng kết quả S-Note!', 'success'); });
+          },
+
+          clearAll: function() {
+              if (!window.firebase || !firebase.database) return;
+              if (!confirm('Dọn sạch toàn bộ bảng Điểm & Bài Làm S-Note trên Admin?\n(Hồ sơ cá nhân trên Roadmap của học sinh vẫn được giữ nguyên)')) return;
+              firebase.database().ref('snote_results').remove()
+                  .then(function() { Utils.toast('Đã dọn sạch bảng điểm S-Note!', 'success'); });
+          }
+      };
         // ====================================================================
       // MODULE SOI ẢNH BÀI VIẾT TAY NỘI TUYẾN & DỌN DẸP DỮ LIỆU THI AN TOÀN
       // ====================================================================
