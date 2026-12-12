@@ -806,12 +806,40 @@
                         <h3 class="font-black text-slate-800 text-lg uppercase tracking-wide">Kiểm Duyệt S-Note & Bản Đồ Lỗ Hổng</h3>
                         <p class="text-xs text-slate-500 font-medium">Duyệt khóa chuẩn bài giảng AI (SGK Kết nối tri thức 2026–2027) và theo dõi điểm yếu tự đánh giá của học sinh.</p>
                     </div>
-                    <div class="flex flex-wrap items-center space-x-2">
-                        <button type="button" id="snote-subtab-qa" onclick="SnoteResultsAdmin.hideScoresSubTab(); SnoteAdminQA.switchSubTab('qa')" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-slate-900 text-white shadow-sm transition">🛡️ Duyệt Bài AI (<span id="snote-cnt-qa-tab">0</span>)</button>
-                        <button type="button" id="snote-subtab-gaps" onclick="SnoteResultsAdmin.hideScoresSubTab(); SnoteAdminQA.switchSubTab('gaps')" class="px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">🚦 Lỗ Hổng Lớp (<span id="snote-cnt-gaps-tab">0</span>)</button>
-                        <button type="button" id="snote-subtab-scores" onclick="SnoteResultsAdmin.openScoresSubTab()" class="px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">📊 Điểm &amp; Bài Làm (<span id="snote-cnt-scores-tab">0</span>)</button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="snote-subtab-qa" onclick="AdminSmartFC.hideTab(); SnoteResultsAdmin.hideScoresSubTab(); SnoteAdminQA.switchSubTab('qa')" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-slate-900 text-white shadow-sm transition">🛡️ Duyệt Bài AI (<span id="snote-cnt-qa-tab">0</span>)</button>
+                        <button type="button" id="snote-subtab-gaps" onclick="AdminSmartFC.hideTab(); SnoteResultsAdmin.hideScoresSubTab(); SnoteAdminQA.switchSubTab('gaps')" class="px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">🚦 Lỗ Hổng Lớp (<span id="snote-cnt-gaps-tab">0</span>)</button>
+                        <button type="button" id="snote-subtab-scores" onclick="AdminSmartFC.hideTab(); SnoteResultsAdmin.openScoresSubTab()" class="px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">📊 Điểm &amp; Bài Làm (<span id="snote-cnt-scores-tab">0</span>)</button>
+                        <button type="button" id="snote-subtab-fc" onclick="AdminSmartFC.openTab()" class="px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">🗂️ Flashcard 2.0 (<span id="snote-cnt-fc-tab">0</span>)</button>
+                        <button type="button" id="admin-snote-mode-btn" onclick="AdminSnoteMode.openModal()" class="px-4 py-2 rounded-xl text-xs font-black uppercase bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">⚙️ Phân quyền Lộ trình</button>
                     </div>
                 </div>
+                <!-- BẢNG THEO DÕI TIẾN ĐỘ SMART FLASHCARD 2.0 (TAB CON THỨ 4) -->
+                <section id="admin-smart-fc-panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div>
+                            <h3 class="font-extrabold text-slate-800 text-sm">🗂️ Báo Cáo Smart Flashcard 2.0 (Realtime)</h3>
+                            <p class="text-[11px] text-slate-500">Hiển thị tiến độ xác thực giọng nói / từ khóa của học sinh (Đạt ≥ 80% để mở khóa bài)</p>
+                        </div>
+                        <button type="button" onclick="AdminSmartFC.load()" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition">🔄 Làm mới</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                                    <th class="py-2 px-3 font-bold">Học sinh</th>
+                                    <th class="py-2 px-3 font-bold">Bài học</th>
+                                    <th class="py-2 px-3 font-bold text-center">Tiến độ thẻ</th>
+                                    <th class="py-2 px-3 font-bold text-center">Trạng thái</th>
+                                    <th class="py-2 px-3 font-bold text-right">Cập nhật</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-smart-fc-tbody">
+                                <tr><td colspan="5" class="py-4 text-center text-slate-400">Đang tải dữ liệu Smart Flashcard...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
 
                 <!-- KHU VỰC 1: TRẠM KIỂM DUYỆT BÀI GIẢNG AI -->
                 <div id="snote-panel-qa" class="space-y-4">
@@ -6827,22 +6855,50 @@
                     return rName === normName && (rCls === normCls || normCls === '---');
                 });
 
-                // 3. Tổng hợp tự đánh giá & lỗ hổng S-Note
+                // 3. Tổng hợp tự đánh giá, Smart Flashcard 2.0 & Điểm thi S-Note
                 const redList = [], yellowList = [], greenList = [];
+                let fcPassedCnt = 0, fcPracticedCnt = 0;
                 if (user.self_assessment && typeof user.self_assessment === 'object') {
                     Object.keys(user.self_assessment).forEach(function(k) {
                         const rec = user.self_assessment[k];
                         if (!rec || typeof rec !== 'object') return;
                         const item = {
-                            title: rec.title || k,
+                            title: rec.title || (rec.flashcard && rec.flashcard.lessonTitle) || k,
                             subject: rec.subject || '',
                             note: rec.note || ''
                         };
                         if (rec.status === 'red') redList.push(item);
                         else if (rec.status === 'yellow') yellowList.push(item);
                         else if (rec.status === 'green') greenList.push(item);
+
+                        if (rec.flashcardPassed || (rec.flashcard && rec.flashcard.passed)) {
+                            fcPassedCnt++;
+                            fcPracticedCnt++;
+                        } else if (rec.flashcard && Number(rec.flashcard.done) > 0) {
+                            fcPracticedCnt++;
+                        }
                     });
                 }
+
+                let snoteExams = [];
+                if (typeof Admin360SnotePro !== 'undefined' && Admin360SnotePro.cacheResults) {
+                    snoteExams = Admin360SnotePro.getStudentExamList(uid, user, String(user.username || '').toLowerCase(), name);
+                }
+                let snoteSum = 0, snoteScoredCnt = 0, snoteMaxScore = 0;
+                snoteExams.forEach(function(sx) {
+                    if (sx.score !== null && !isNaN(sx.score)) {
+                        snoteSum += sx.score;
+                        snoteScoredCnt++;
+                        if (sx.score > snoteMaxScore) snoteMaxScore = sx.score;
+                    }
+                });
+                const snoteAvgScore = snoteScoredCnt > 0 ? (snoteSum / snoteScoredCnt) : null;
+                const recentSnoteExams = snoteExams.slice(0, 3).map(function(sx) {
+                    return {
+                        title: sx.title,
+                        scoreText: (sx.score !== null && !isNaN(sx.score)) ? (sx.score.toFixed(1) + 'đ') : 'Đã nộp'
+                    };
+                });
 
                 // 4. Phân tầng năng lực 3 mức
                 let tierLabel = 'Tầng 2 • Tăng tốc (Khá ổn định)';
@@ -6883,6 +6939,12 @@
                     redList: redList,
                     yellowList: yellowList,
                     greenList: greenList,
+                    fcPassedCnt: fcPassedCnt,
+                    fcPracticedCnt: fcPracticedCnt,
+                    snoteExamCount: snoteExams.length,
+                    snoteAvgScore: snoteAvgScore,
+                    snoteMaxScore: snoteMaxScore,
+                    recentSnoteExams: recentSnoteExams,
                     planDone: planDone,
                     planTotal: planTotal,
                     examGoal: examGoal,
@@ -6912,8 +6974,18 @@
                     lines.push('• ⚠️ Lưu ý ý thức thi: Hệ thống ghi nhận ' + d.totalCheats + ' lần thoát/chuyển màn hình khi đang làm bài.');
                 }
 
-                lines.push('');
-                lines.push('2️⃣ THEO DÕI LỖ HỔNG KIẾN THỨC (S-NOTE):');
+                lines.push('2️⃣ TIẾN ĐỘ TỰ HỌC & KIỂM TRA S-NOTE:');
+                lines.push('• Tự đánh giá: Đã vững ' + d.greenList.length + ' bài 🟢 | Hay sai ' + d.yellowList.length + ' bài 🟡 | Chưa nắm ' + d.redList.length + ' bài 🔴');
+                lines.push('• Smart Flashcard 2.0: Đạt chuẩn (≥80%) ' + (d.fcPassedCnt || 0) + ' bài' + ((d.fcPracticedCnt > d.fcPassedCnt) ? (' | Đang luyện ' + (d.fcPracticedCnt - d.fcPassedCnt) + ' bài') : ''));
+                if (d.snoteExamCount > 0) {
+                    lines.push('• Thi & Luyện bài S-Note: ' + d.snoteExamCount + ' lượt' + (d.snoteAvgScore !== null ? (' | Điểm TB: ' + d.snoteAvgScore.toFixed(1) + '/10 (Cao nhất: ' + d.snoteMaxScore.toFixed(1) + 'đ)') : ''));
+                    lines.push('• Bài kiểm tra S-Note gần nhất:');
+                    d.recentSnoteExams.forEach(function(sx) {
+                        lines.push('   - ' + sx.title + ': ' + sx.scoreText);
+                    });
+                } else {
+                    lines.push('• Thi & Luyện bài S-Note: Chưa có lượt nộp bài');
+                }
                 lines.push('• Đã nắm vững: ' + d.greenList.length + ' bài 🟢 | Hay sai: ' + d.yellowList.length + ' bài 🟡 | Chưa nắm: ' + d.redList.length + ' bài 🔴');
                 if (d.redList.length > 0) {
                     lines.push('• Bài cần ưu tiên ôn lại ngay (🔴):');
@@ -6951,7 +7023,18 @@
                 document.getElementById('pr-stat-exams').innerText = data.arenaCount + ' bài thi';
                 document.getElementById('pr-stat-practice').innerText = data.practiceCount;
                 document.getElementById('pr-stat-gaps').innerText = data.redList.length + ' 🔴 / ' + data.yellowList.length + ' 🟡';
-                document.getElementById('pr-stat-green').innerText = data.greenList.length + ' bài đã vững';
+                let snoteStatTxt = data.greenList.length + ' vững 🟢 • FC: ' + (data.fcPassedCnt || 0) + ' đạt';
+             if (data.snoteAvgScore !== null) {
+                 snoteStatTxt += ' • TB Thi: ' + data.snoteAvgScore.toFixed(1) + 'đ (' + data.snoteExamCount + ')';
+             }
+             document.getElementById('pr-stat-green').innerText = snoteStatTxt;
+
+             if (typeof Admin360SnotePro !== 'undefined' && !Admin360SnotePro.cacheResults) {
+                 const self = this;
+                 Admin360SnotePro.ensureData(function() {
+                     if (self.currentData && self.currentData.uid === uid) self.open(uid);
+                 });
+             }
                 document.getElementById('pr-stat-tier').innerText = data.tierLabel;
 
                 document.getElementById('pr-zalo-text').value = this.buildZaloMessage(data);
@@ -6997,6 +7080,9 @@
                     baiChuaNamDo: d.redList.map(function(x) { return x.title + (x.note ? ' (' + x.note + ')' : ''); }),
                     baiHaySaiVang: d.yellowList.map(function(x) { return x.title; }),
                     soBaiDaVungXanh: d.greenList.length,
+                    soBaiDatSmartFlashcard: d.fcPassedCnt || 0,
+                    soLuotThiSnote: d.snoteExamCount || 0,
+                    diemTBSnote: d.snoteAvgScore !== null ? d.snoteAvgScore.toFixed(1) : 'Chưa có điểm',
                     phanTang: d.tierLabel
                 };
 
@@ -9112,6 +9198,892 @@
                 }
             }
         };
+        // --- PHÂN QUYỀN MỞ KHÓA S-NOTE 3 CẤP (TOÀN HỆ THỐNG / KHỐI / TÀI KHOẢN) ---
+        var AdminSnoteMode = {
+            config: { global: 'locked', grades: {}, users: {} },
+            allUsers: [],
+            gradesList: ['6', '7', '8', '9', '10', '11', '12'],
+
+            init: function() {
+                if (typeof firebase === 'undefined' || !firebase.database) return;
+                var self = this;
+                firebase.database().ref('system_config/snote_access').on('value', function(snap) {
+                    var val = snap.val() || {};
+                    self.config = {
+                        global: (val.global === 'free') ? 'free' : 'locked',
+                        grades: val.grades || {},
+                        users: val.users || {}
+                    };
+                    self.renderBtn();
+                    self.renderModalState();
+                });
+            },
+
+            renderBtn: function() {
+                var btn = document.getElementById('admin-snote-mode-btn');
+                if (!btn) return;
+                var freeGrades = Object.keys(this.config.grades).filter(function(g) { return AdminSnoteMode.config.grades[g]; });
+                var freeUsers = Object.keys(this.config.users).filter(function(u) { return AdminSnoteMode.config.users[u]; });
+
+                if (this.config.global === 'free') {
+                    btn.innerHTML = '🔓 Tự do: Toàn trường';
+                    btn.className = 'px-4 py-2 rounded-xl text-xs font-black uppercase bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition';
+                } else if (freeGrades.length || freeUsers.length) {
+                    btn.innerHTML = '⚙️ Lộ trình (Mở ' + freeGrades.length + ' khối • ' + freeUsers.length + ' TK)';
+                    btn.className = 'px-4 py-2 rounded-xl text-xs font-black uppercase bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition';
+                } else {
+                    btn.innerHTML = '🔒 Chế độ: Lộ trình (Khóa)';
+                    btn.className = 'px-4 py-2 rounded-xl text-xs font-black uppercase bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition';
+                }
+            },
+
+            openModal: function() {
+                var m = document.getElementById('admin-snote-mode-modal');
+                if (!m) return;
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+                this.renderModalState();
+                this.loadUsers();
+            },
+
+            closeModal: function() {
+                var m = document.getElementById('admin-snote-mode-modal');
+                if (!m) return;
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            },
+
+            renderModalState: function() {
+                var gBtn = document.getElementById('asm-global-btn');
+                if (gBtn) {
+                    if (this.config.global === 'free') {
+                        gBtn.innerHTML = '🔓 Đang mở Tự do';
+                        gBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white';
+                    } else {
+                        gBtn.innerHTML = '🔒 Đang khóa Lộ trình';
+                        gBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white';
+                    }
+                }
+                var wrap = document.getElementById('asm-grades-wrap');
+                if (wrap) {
+                    var html = '';
+                    for (var i = 0; i < this.gradesList.length; i++) {
+                        var g = this.gradesList[i];
+                        var on = !!this.config.grades[g];
+                        var cls = on
+                            ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300 transition'
+                            : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+                        html += '<button type="button" onclick="AdminSnoteMode.toggleGrade(\'' + g + '\')" class="' + cls + '">' + (on ? '🔓 ' : '🔒 ') + 'Khối ' + g + '</button>';
+                    }
+                    wrap.innerHTML = html;
+                }
+                this.renderUsers();
+            },
+
+            loadUsers: function() {
+                if (typeof firebase === 'undefined' || !firebase.database) return;
+                var self = this;
+                firebase.database().ref('users').once('value').then(function(snap) {
+                    var data = snap.val() || {};
+                    var list = [];
+                    Object.keys(data).forEach(function(uid) {
+                        var u = data[uid] || {};
+                        var name = (u.profile && (u.profile.name || u.profile.fullName)) || u.name || u.email || uid.slice(0, 8);
+                        var cls = (u.profile && u.profile.className) || u.className || '';
+                        list.push({ uid: uid, name: name, cls: cls, email: u.email || '' });
+                    });
+                    list.sort(function(a, b) { return a.name.localeCompare(b.name); });
+                    self.allUsers = list;
+                    self.renderUsers();
+                });
+            },
+
+            renderUsers: function() {
+                var box = document.getElementById('asm-users-list');
+                if (!box) return;
+                if (!this.allUsers.length) {
+                    box.innerHTML = '<div class="p-3 text-center text-slate-400">Chưa có tài khoản nào trên Firebase.</div>';
+                    return;
+                }
+                var q = (document.getElementById('asm-user-search') && document.getElementById('asm-user-search').value || '').toLowerCase().trim();
+                var html = '';
+                for (var i = 0; i < this.allUsers.length; i++) {
+                    var u = this.allUsers[i];
+                    var label = (u.name + ' ' + u.cls + ' ' + u.email).toLowerCase();
+                    if (q && label.indexOf(q) === -1) continue;
+                    var on = !!this.config.users[u.uid];
+                    html += '<div class="flex items-center justify-between px-3 py-2 hover:bg-slate-50">' +
+                        '<div class="min-w-0 pr-2">' +
+                            '<div class="font-bold text-slate-800 truncate">' + u.name + (u.cls ? ' <span class="text-slate-400">(' + u.cls + ')</span>' : '') + '</div>' +
+                            '<div class="text-[10px] text-slate-400 truncate">' + (u.email || u.uid) + '</div>' +
+                        '</div>' +
+                        '<button type="button" onclick="AdminSnoteMode.toggleUser(\'' + u.uid + '\')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 ' + (on ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">' + (on ? '🔓 Tự do' : '🔒 Theo khối') + '</button>' +
+                    '</div>';
+                }
+                box.innerHTML = html || '<div class="p-3 text-center text-slate-400">Không tìm thấy tài khoản phù hợp.</div>';
+            },
+
+            toggleGlobal: function() {
+                var next = (this.config.global === 'free') ? 'locked' : 'free';
+                firebase.database().ref('system_config/snote_access/global').set(next);
+            },
+
+            toggleGrade: function(grade) {
+                var next = !this.config.grades[grade];
+                firebase.database().ref('system_config/snote_access/grades/' + grade).set(next ? true : null);
+            },
+
+            toggleUser: function(uid) {
+                var next = !this.config.users[uid];
+                firebase.database().ref('system_config/snote_access/users/' + uid).set(next ? true : null);
+            }
+        };
+        setTimeout(function() { AdminSnoteMode.init(); }, 1000);
+        var AdminSmartFC = {
+            openTab: function() {
+                // Ẩn các bảng con khác trong S-Note QA
+                var tabRoot = document.getElementById('tab-snote-qa');
+                if (tabRoot) {
+                    var children = tabRoot.children;
+                    for (var i = 1; i < children.length; i++) {
+                        children[i].classList.add('hidden');
+                    }
+                }
+                if (typeof SnoteResultsAdmin !== 'undefined' && SnoteResultsAdmin.hideScoresSubTab) {
+                    SnoteResultsAdmin.hideScoresSubTab();
+                }
+                // Hiện bảng Flashcard 2.0
+                var panel = document.getElementById('admin-smart-fc-panel');
+                if (panel) panel.classList.remove('hidden');
+
+                // Đổi màu nút đang chọn
+                var ids = ['snote-subtab-qa', 'snote-subtab-gaps', 'snote-subtab-scores', 'snote-subtab-fc'];
+                for (var j = 0; j < ids.length; j++) {
+                    var b = document.getElementById(ids[j]);
+                    if (!b) continue;
+                    if (ids[j] === 'snote-subtab-fc') {
+                        b.className = 'px-4 py-2 rounded-xl text-xs font-black uppercase bg-slate-900 text-white shadow-sm transition';
+                    } else {
+                        b.className = 'px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+                    }
+                }
+                this.load();
+            },
+
+            hideTab: function() {
+                var panel = document.getElementById('admin-smart-fc-panel');
+                if (panel) panel.classList.add('hidden');
+                var btn = document.getElementById('snote-subtab-fc');
+                if (btn) btn.className = 'px-4 py-2 rounded-xl text-xs font-bold uppercase bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+            },
+            formatTime: function(ts) {
+                if (!ts) return '—';
+                var d = new Date(ts);
+                var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+                return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+            },
+
+            load: function() {
+                var tbody = document.getElementById('admin-smart-fc-tbody');
+                if (!tbody || typeof firebase === 'undefined' || !firebase.database) return;
+                tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-indigo-500 font-semibold">⏳ Đang đồng bộ từ Firebase...</td></tr>';
+
+                var self = this;
+                firebase.database().ref('users').once('value').then(function(snap) {
+                    var users = snap.val() || {};
+                    var rows = [];
+
+                    Object.keys(users).forEach(function(uid) {
+                        var u = users[uid] || {};
+                        var sa = u.self_assessment || {};
+                        var stuName = (u.profile && (u.profile.name || u.profile.fullName)) || u.name || u.email || uid.slice(0, 8);
+                        var stuClass = (u.profile && u.profile.className) || u.className || '';
+
+                        Object.keys(sa).forEach(function(lessonId) {
+                            var item = sa[lessonId] || {};
+                            if (item.flashcard || item.flashcardPassed) {
+                                var fc = item.flashcard || { done: 8, total: 8, pct: 100, passed: true, lessonTitle: lessonId, updatedAt: 0 };
+                                rows.push({
+                                    name: stuName + (stuClass ? ' (' + stuClass + ')' : ''),
+                                    title: fc.lessonTitle || lessonId,
+                                    done: fc.done || 0,
+                                    total: fc.total || 0,
+                                    pct: fc.pct || 0,
+                                    passed: !!(fc.passed || item.flashcardPassed),
+                                    updatedAt: fc.updatedAt || 0
+                                });
+                            }
+                        });
+                    });
+
+                    rows.sort(function(a, b) { return b.updatedAt - a.updatedAt; });
+                    var cntEl = document.getElementById('snote-cnt-fc-tab');
+                    if (cntEl) cntEl.innerText = rows.length;
+
+                    if (!rows.length) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Chưa có học sinh nào làm Smart Flashcard.</td></tr>';
+                        return;
+                    }
+
+                    var html = '';
+                    for (var i = 0; i < rows.length; i++) {
+                        var r = rows[i];
+                        var badge = r.passed
+                            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-[10px]">✅ Đã qua ải</span>'
+                            : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-extrabold text-[10px]">⏳ Đang học</span>';
+                        html += '<tr class="border-b border-slate-100 hover:bg-slate-50">' +
+                            '<td class="py-2 px-3 font-bold text-slate-800">' + r.name + '</td>' +
+                            '<td class="py-2 px-3 text-slate-600">' + r.title + '</td>' +
+                            '<td class="py-2 px-3 text-center font-mono font-bold text-indigo-700">' + r.done + '/' + r.total + ' (' + r.pct + '%)</td>' +
+                            '<td class="py-2 px-3 text-center">' + badge + '</td>' +
+                            '<td class="py-2 px-3 text-right text-slate-400 font-mono">' + self.formatTime(r.updatedAt) + '</td>' +
+                        '</tr>';
+                    }
+                    tbody.innerHTML = html;
+                }).catch(function(err) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-rose-500">Lỗi tải dữ liệu: ' + err.message + '</td></tr>';
+                });
+            }
+        };
+
+        setTimeout(function() { AdminSmartFC.load(); }, 1200);
         </script>
+        <!-- MODAL PHÂN QUYỀN MỞ KHÓA S-NOTE (TOÀN HỆ THỐNG / KHỐI / TÀI KHOẢN) -->
+    <div id="admin-snote-mode-modal" class="fixed inset-0 bg-slate-900/60 z-[120] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col" style="max-height: 85vh;">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm">⚙️ Phân Quyền Mở Khóa S-Note (Lộ Trình / Tự Do)</h3>
+                    <p class="text-[11px] text-slate-300">Đồng bộ Realtime xuống toàn bộ máy học sinh</p>
+                </div>
+                <button type="button" onclick="AdminSnoteMode.closeModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 font-bold text-sm">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5 flex-1">
+                <!-- 1. Toàn hệ thống -->
+                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div>
+                        <div class="font-extrabold text-xs text-slate-800">🌐 Chế độ Toàn hệ thống</div>
+                        <div class="text-[11px] text-slate-500">Bật Tự do sẽ mở khóa tất cả các khối và mọi tài khoản</div>
+                    </div>
+                    <button type="button" id="asm-global-btn" onclick="AdminSnoteMode.toggleGlobal()" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-indigo-600 text-white">🔒 Đang khóa</button>
+                </div>
+
+                <!-- 2. Theo từng Khối -->
+                <div>
+                    <div class="font-extrabold text-xs text-slate-800 mb-2">🎓 Mở Tự do theo từng Khối (khi toàn hệ thống đang khóa)</div>
+                    <div id="asm-grades-wrap" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- 3. Theo từng Tài khoản -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-extrabold text-xs text-slate-800">👤 Mở Tự do riêng cho từng Tài khoản</span>
+                        <input type="text" id="asm-user-search" oninput="AdminSnoteMode.renderUsers()" placeholder="Tìm tên / lớp / email..." class="border border-slate-200 rounded-lg px-2.5 py-1 text-xs outline-none focus:border-indigo-500 w-44">
+                    </div>
+                    <div id="asm-users-list" class="max-h-52 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-xs">
+                        <div class="p-3 text-center text-slate-400">Đang tải danh sách tài khoản...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+<script>
+    // --- NÂNG CẤP HỒ SƠ 360: BIỂU ĐỒ + TỔNG QUAN + TIẾN ĐỘ S-NOTE + LỊCH SỬ ---
+        var Admin360SnotePro = {
+            cacheUsers: null,
+            cacheResults: null,
+            lastFetchTs: 0,
+            isFetching: false,
+
+            formatTime: function(ts) {
+                if (!ts) return '—';
+                var d = new Date(ts);
+                var pad = function(n) { return n < 10 ? '0' + n : '' + n; };
+                return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' ' + pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+            },
+
+            norm: function(s) {
+                return String(s || '').toLowerCase().replace(/[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/g, '');
+            },
+
+            ensureData: function(cb) {
+                if (typeof firebase === 'undefined' || !firebase.database) return;
+                var now = Date.now();
+                if (this.cacheUsers && this.cacheResults && (now - this.lastFetchTs < 8000)) {
+                    if (cb) cb();
+                    return;
+                }
+                if (this.isFetching) return;
+                this.isFetching = true;
+                var self = this;
+                Promise.all([
+                    firebase.database().ref('users').once('value'),
+                    firebase.database().ref('snote_results').once('value')
+                ]).then(function(snaps) {
+                    self.cacheUsers = snaps[0].val() || {};
+                    self.cacheResults = snaps[1].val() || {};
+                    self.lastFetchTs = Date.now();
+                    self.isFetching = false;
+                    if (cb) cb();
+                }).catch(function(err) {
+                    self.isFetching = false;
+                    console.warn('Admin360SnotePro fetch error:', err);
+                });
+            },
+
+            getActiveModal: function() {
+                var modals = document.querySelectorAll('.fixed');
+                for (var m = 0; m < modals.length; m++) {
+                    var st = window.getComputedStyle(modals[m]);
+                    var visible = (st.display !== 'none' && st.visibility !== 'hidden' && modals[m].getBoundingClientRect().height > 100);
+                    var txt = modals[m].innerText || '';
+                    if (visible && txt.indexOf('Tài khoản:') !== -1 && txt.indexOf('S-NOTE TỰ ĐG') !== -1) {
+                        return modals[m];
+                    }
+                }
+                return null;
+            },
+
+            findStudentInModal: function(modalEl) {
+                var text = modalEl ? (modalEl.innerText || '') : '';
+                var accMatch = text.match(/Tài khoản:\s*@?([^\s•]+)/i);
+                var acc = accMatch ? accMatch[1].trim().toLowerCase() : '';
+
+                var headerEl = modalEl ? modalEl.querySelector('h2, h3, .text-xl, .text-lg') : null;
+                var displayName = headerEl ? (headerEl.innerText || '').split('\n')[0].replace(/TẦNG.*/i, '').trim() : '';
+                var normDisplay = this.norm(displayName);
+
+                var users = this.cacheUsers || {};
+                var foundUid = null;
+                var foundUser = null;
+
+                Object.keys(users).forEach(function(uid) {
+                    if (foundUid) return;
+                    var u = users[uid] || {};
+                    var uAcc = String((u.profile && (u.profile.username || u.profile.account || u.profile.email)) || u.username || u.email || uid).toLowerCase();
+                    var uName = Admin360SnotePro.norm((u.profile && (u.profile.name || u.profile.fullName)) || u.name || u.fullName || '');
+                    var matchAcc = acc && (uAcc === acc || uAcc.indexOf(acc) !== -1 || uid.toLowerCase().indexOf(acc) !== -1);
+                    var matchName = normDisplay && uName && (uName === normDisplay || uName.indexOf(normDisplay) !== -1);
+                    if (matchAcc || matchName) {
+                        foundUid = uid;
+                        foundUser = u;
+                    }
+                });
+                return { uid: foundUid, user: foundUser, acc: acc, displayName: displayName };
+            },
+
+            getStudentExamList: function(uid, userObj, acc, displayName) {
+                var resObj = this.cacheResults || {};
+                var list = [];
+                var stuName = displayName || (userObj ? ((userObj.profile && (userObj.profile.name || userObj.profile.fullName)) || userObj.name || '') : '');
+                var normName = this.norm(stuName);
+
+                Object.keys(resObj).forEach(function(k) {
+                    var r = resObj[k] || {};
+                    var rUid = String(r.uid || r.userId || r.studentId || '').toLowerCase();
+                    var rAcc = String(r.username || r.account || r.user || r.email || '').toLowerCase();
+                    var rName = Admin360SnotePro.norm(r.studentName || r.fullName || r.name || r.student || r.hsName || '');
+
+                    var matchUid = uid && rUid && (rUid === uid.toLowerCase());
+                    var matchAcc = acc && ((rAcc && rAcc.indexOf(acc) !== -1) || (rUid && rUid.indexOf(acc) !== -1));
+                    var matchName = normName && rName && (rName === normName || rName.indexOf(normName) !== -1 || normName.indexOf(rName) !== -1);
+
+                    if (matchUid || matchAcc || matchName) {
+                        var rawScore = (r.score !== undefined && r.score !== null) ? r.score : ((r.point !== undefined) ? r.point : r.diem);
+                        var numScore = (rawScore !== undefined && rawScore !== null && rawScore !== '') ? Number(rawScore) : null;
+                        list.push({
+                            lessonId: r.lessonId || r.id || '',
+                            title: r.lessonTitle || r.lessonName || r.title || r.lesson || r.lessonId || 'Bài kiểm tra S-Note',
+                            score: isNaN(numScore) ? null : numScore,
+                            type: r.examType || r.mode || r.type || r.category || 'Luyện tập',
+                            ts: r.timestamp || r.updatedAt || r.createdAt || r.time || 0
+                        });
+                    }
+                });
+                list.sort(function(a, b) { return b.ts - a.ts; });
+                return list;
+            },
+
+            openHistoryPopup: function(title, rows) {
+                var old = document.getElementById('a360-history-popup');
+                if (old) old.remove();
+
+                var htmlRows = '';
+                if (!rows.length) {
+                    htmlRows = '<tr><td colspan="4" class="py-6 text-center text-slate-400">Chưa có lượt thi S-Note nào được ghi nhận.</td></tr>';
+                } else {
+                    for (var i = 0; i < rows.length; i++) {
+                        var r = rows[i];
+                        var sc = (r.score !== null && !isNaN(r.score)) ? r.score.toFixed(1) + 'đ' : '—';
+                        var scCls = (r.score >= 8) ? 'bg-emerald-100 text-emerald-700' : (r.score >= 5 ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700');
+                        htmlRows += '<tr class="border-b border-slate-100 hover:bg-slate-50">' +
+                            '<td class="py-2 px-3 font-bold text-slate-700">' + r.title + '</td>' +
+                            '<td class="py-2 px-3 text-center text-slate-500">' + r.type + '</td>' +
+                            '<td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded-full font-extrabold text-[11px] ' + scCls + '">' + sc + '</span></td>' +
+                            '<td class="py-2 px-3 text-right font-mono text-slate-400">' + this.formatTime(r.ts) + '</td>' +
+                        '</tr>';
+                    }
+                }
+
+                var wrap = document.createElement('div');
+                wrap.id = 'a360-history-popup';
+                wrap.className = 'fixed inset-0 bg-slate-900/60 z-[200] flex items-center justify-center p-4';
+                wrap.innerHTML =
+                    '<div class="bg-white rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col" style="max-height:80vh;">' +
+                        '<div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">' +
+                            '<h4 class="font-extrabold text-xs uppercase tracking-wide">📜 Lịch Sử Thi S-Note: ' + title + '</h4>' +
+                            '<button type="button" onclick="document.getElementById(\'a360-history-popup\').remove()" class="w-7 h-7 rounded-lg bg-white/15 hover:bg-white/25 font-bold text-xs">✕</button>' +
+                        '</div>' +
+                        '<div class="overflow-y-auto flex-1">' +
+                            '<table class="w-full text-left border-collapse text-xs">' +
+                                '<thead><tr class="bg-slate-50 text-slate-500 border-b border-slate-200">' +
+                                    '<th class="py-2 px-3 font-bold">Bài học</th>' +
+                                    '<th class="py-2 px-3 font-bold text-center">Hình thức</th>' +
+                                    '<th class="py-2 px-3 font-bold text-center">Điểm</th>' +
+                                    '<th class="py-2 px-3 font-bold text-right">Thời gian</th>' +
+                                '</tr></thead>' +
+                                '<tbody>' + htmlRows + '</tbody>' +
+                            '</table>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(wrap);
+            },
+
+            hookChartConstructor: function() {
+                if (!window.Chart || window.Chart._a360Hooked) return;
+                var OrigChart = window.Chart;
+                var WrappedChart = function(item, config) {
+                    var inst = new OrigChart(item, config);
+                    try {
+                        var cv = inst && inst.canvas;
+                        if (!cv && typeof item === 'string') cv = document.getElementById(item);
+                        if (!cv && item && item.canvas) cv = item.canvas;
+                        if (!cv && item && item.tagName === 'CANVAS') cv = item;
+                        if (cv) cv._a360ChartInst = inst;
+                    } catch (e) {}
+                    return inst;
+                };
+                // Giữ nguyên toàn bộ static methods & prototype của Chart.js 3.9.1
+                Object.keys(OrigChart).forEach(function(k) { WrappedChart[k] = OrigChart[k]; });
+                WrappedChart.prototype = OrigChart.prototype;
+                WrappedChart._a360Hooked = true;
+                window.Chart = WrappedChart;
+            },
+
+            findChartInstance: function(canvas) {
+                if (!canvas || !window.Chart) return null;
+                if (typeof Student360Admin !== 'undefined' && Student360Admin.chartInstance) {
+                 return Student360Admin.chartInstance;
+             }
+                // 1. Lấy trực tiếp từ hook khi tạo biểu đồ
+                if (canvas._a360ChartInst && canvas._a360ChartInst.data) return canvas._a360ChartInst;
+
+                // 2. Thử qua Chart.getChart (theo cả element lẫn id)
+                if (typeof Chart.getChart === 'function') {
+                    var c1 = Chart.getChart(canvas) || (canvas.id ? Chart.getChart(canvas.id) : null);
+                    if (c1) return c1;
+                }
+
+                // 3. Quét Chart.instances (Chart.js v2 / v3)
+                if (Chart.instances) {
+                    var vals = Object.values ? Object.values(Chart.instances) : [];
+                    for (var i = 0; i < vals.length; i++) {
+                        if (vals[i] && (vals[i].canvas === canvas || (canvas.id && vals[i].canvas && vals[i].canvas.id === canvas.id))) {
+                            return vals[i];
+                        }
+                    }
+                }
+
+                // 4. Quét các biến toàn cục lưu instance Chart của admin.html (vd: student360Chart, profileChart...)
+                var winKeys = Object.keys(window);
+                for (var w = 0; w < winKeys.length; w++) {
+                    try {
+                        var obj = window[winKeys[w]];
+                        if (obj && typeof obj === 'object' && obj.canvas === canvas && obj.data && typeof obj.update === 'function') {
+                            return obj;
+                        }
+                    } catch (e) {}
+                }
+                return null;
+            },
+
+            enhanceScoreChart: function(modalRoot, stuKey, exams) {
+                try {
+                    if (!modalRoot) return;
+                    var validSnote = exams.filter(function(ex) {
+                        return ex.score !== null && !isNaN(ex.score);
+                    }).slice(0, 5).reverse();
+                    if (!validSnote.length) return;
+
+                    // 1. Tìm đúng khung chứa "BIỂU ĐỒ DIỄN BIẾN ĐIỂM SỐ"
+                    var chartBox = null;
+                    var els = modalRoot.querySelectorAll('div');
+                    for (var d = 0; d < els.length; d++) {
+                        var t = els[d].innerText || '';
+                        if (t.indexOf('BIỂU ĐỒ DIỄN BIẾN ĐIỂM SỐ') !== -1 && (els[d].querySelector('svg') || els[d].querySelector('canvas'))) {
+                            chartBox = els[d];
+                        }
+                    }
+                    if (!chartBox) return;
+
+                    // Tìm thẻ SVG biểu đồ chính (bỏ qua các icon SVG nhỏ)
+                    var svgs = chartBox.querySelectorAll('svg');
+                    var targetSvg = null;
+                    for (var s = 0; s < svgs.length; s++) {
+                        var r = svgs[s].getBoundingClientRect();
+                        if (r.width > 180 && r.height > 80) {
+                            targetSvg = svgs[s];
+                            break;
+                        }
+                    }
+
+                    // Nếu là Canvas (Chart.js) thì cập nhật qua Chart instance
+                    if (!targetSvg) {
+                        var cv = chartBox.querySelector('canvas');
+                        var chart = cv && this.findChartInstance ? this.findChartInstance(cv) : null;
+                        if (chart && cv.getAttribute('data-a360-ckey') !== stuKey) {
+                            cv.setAttribute('data-a360-ckey', stuKey);
+                            var cLabels = (chart.data.labels || []).slice();
+                            var cData = (chart.data.datasets[0].data || []).slice();
+                            if (!cLabels.some(function(l) { return String(l).indexOf('📘') === 0; })) {
+                                var pColors = cData.map(function() { return '#4f46e5'; });
+                                validSnote.forEach(function(ex) {
+                                    cLabels.push('📘 ' + ex.title.slice(0, 13));
+                                    cData.push(Number(ex.score.toFixed(1)));
+                                    pColors.push('#10b981');
+                                });
+                                if (cLabels.length > 15) {
+                                    var cut0 = cLabels.length - 15;
+                                    cLabels = cLabels.slice(cut0);
+                                    cData = cData.slice(cut0);
+                                    pColors = pColors.slice(cut0);
+                                }
+                                chart.data.labels = cLabels;
+                                chart.data.datasets[0].data = cData;
+                                chart.data.datasets[0].pointBackgroundColor = pColors;
+                                chart.data.datasets[0].pointBorderColor = pColors;
+                                chart.update();
+                                var subC = chartBox.querySelectorAll('p, div, span');
+                             for (var pc = 0; pc < subC.length; pc++) {
+                                 if (subC[pc].children.length === 0 && (subC[pc].innerText || '').indexOf('Live Arena') !== -1) {
+                                     subC[pc].innerHTML = 'Kết hợp <span class="text-indigo-600 font-bold">● Arena / EduMaster</span> &amp; <span class="text-emerald-600 font-bold">● S-Note</span> (thang 10)';
+                                     break;
+                                 }
+                             }
+                            }
+                        }
+                        return;
+                    }
+
+                    // 2. Xử lý biểu đồ SVG nội tuyến của Hồ sơ 360
+                    if (targetSvg.getAttribute('data-a360-ckey') === stuKey) return;
+
+                    // Trích xuất điểm gốc (Arena & EduMaster) từ các thẻ <circle> và đường lưới ngang <line>
+                    var lines = targetSvg.querySelectorAll('line');
+                    var yGrid = [];
+                    for (var l = 0; l < lines.length; l++) {
+                        var x1 = parseFloat(lines[l].getAttribute('x1') || 0);
+                        var x2 = parseFloat(lines[l].getAttribute('x2') || 0);
+                        var y1 = parseFloat(lines[l].getAttribute('y1') || 0);
+                        var y2 = parseFloat(lines[l].getAttribute('y2') || 0);
+                        if (Math.abs(y1 - y2) < 0.5 && Math.abs(x2 - x1) > 150) {
+                            yGrid.push(y1);
+                        }
+                    }
+                    var yTop = yGrid.length >= 2 ? Math.min.apply(null, yGrid) : 15;
+                    var yBot = yGrid.length >= 2 ? Math.max.apply(null, yGrid) : 135;
+
+                    var circles = Array.prototype.slice.call(targetSvg.querySelectorAll('circle'));
+                    circles.sort(function(a, b) {
+                        return parseFloat(a.getAttribute('cx') || 0) - parseFloat(b.getAttribute('cx') || 0);
+                    });
+
+                    var yAxisSet = { '0': 1, '2': 1, '4': 1, '6': 1, '8': 1, '10': 1 };
+                    var texts = targetSvg.querySelectorAll('text');
+                    var xLabels = [];
+                    for (var tx = 0; tx < texts.length; tx++) {
+                        var rawTxt = (texts[tx].textContent || '').trim();
+                        var tf = texts[tx].getAttribute('transform') || '';
+                        if (yAxisSet[rawTxt] && tf.indexOf('rotate') === -1) continue;
+                        if (rawTxt) xLabels.push(rawTxt);
+                    }
+
+                    var points = [];
+                    for (var c = 0; c < circles.length; c++) {
+                        // Bỏ qua nếu đã là điểm S-Note được vẽ từ lần trước
+                        if (circles[c].getAttribute('data-snote-pt') === '1') continue;
+                        var cy = parseFloat(circles[c].getAttribute('cy') || yBot);
+                        var sc = (yBot > yTop) ? ((yBot - cy) / (yBot - yTop)) * 10 : 0;
+                        sc = Math.max(0, Math.min(10, Math.round(sc * 10) / 10));
+                        points.push({
+                            label: xLabels[c] || ('Bài ' + (c + 1)),
+                            score: sc,
+                            isSnote: false
+                        });
+                    }
+
+                    // Nối các lượt thi S-Note mới nhất vào biểu đồ
+                    for (var j = 0; j < validSnote.length; j++) {
+                        var ex = validSnote[j];
+                        var cleanTitle = String(ex.title || 'S-Note').replace(/^⭐\s*/, '');
+                        var shortLbl = cleanTitle.length > 13 ? cleanTitle.slice(0, 13) + '…' : cleanTitle;
+                        points.push({
+                            label: '📘 ' + shortLbl,
+                            fullTitle: cleanTitle,
+                            score: Math.max(0, Math.min(10, Number(ex.score.toFixed(1)))),
+                            isSnote: true
+                        });
+                    }
+
+                    // Giữ đúng 15 bài gần nhất
+                    if (points.length > 15) {
+                        points = points.slice(points.length - 15);
+                    }
+
+                    // 3. Vẽ lại SVG đồng bộ giao diện gốc + đánh dấu xanh ngọc cho S-Note
+                    var vb = (targetSvg.getAttribute('viewBox') || '').trim().split(/[\s,]+/);
+                    var W = (vb.length === 4 && parseFloat(vb[2]) > 100) ? parseFloat(vb[2]) : Math.max(560, Math.round(targetSvg.getBoundingClientRect().width));
+                    var H = (vb.length === 4 && parseFloat(vb[3]) > 80) ? parseFloat(vb[3]) : Math.max(210, Math.round(targetSvg.getBoundingClientRect().height));
+                    targetSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+                    var padL = 32, padR = 22, padT = 18, padB = 68;
+                    var plotW = W - padL - padR;
+                    var plotH = H - padT - padB;
+                    var n = points.length;
+                    var stepX = n > 1 ? (plotW / (n - 1)) : 0;
+
+                    var svgHtml = '<defs>' +
+                        '<linearGradient id="a360GradMix" x1="0" y1="0" x2="0" y2="1">' +
+                            '<stop offset="0%" stop-color="#6366f1" stop-opacity="0.22"/>' +
+                            '<stop offset="100%" stop-color="#10b981" stop-opacity="0.03"/>' +
+                        '</linearGradient>' +
+                    '</defs>';
+
+                    // Lưới ngang & số trục Y (0 -> 10)
+                    var yTicks = [0, 2, 4, 6, 8, 10];
+                    for (var yt = 0; yt < yTicks.length; yt++) {
+                        var val = yTicks[yt];
+                        var py = padT + plotH - (val / 10) * plotH;
+                        svgHtml += '<line x1="' + padL + '" y1="' + py.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + py.toFixed(1) + '" stroke="#e2e8f0" stroke-width="1"/>';
+                        svgHtml += '<text x="' + (padL - 8) + '" y="' + (py + 3.5).toFixed(1) + '" text-anchor="end" fill="#64748b" font-size="10" font-family="sans-serif">' + val + '</text>';
+                    }
+
+                    // Tính tọa độ từng điểm & lưới dọc
+                    var coords = [];
+                    for (var i = 0; i < n; i++) {
+                        var px = n > 1 ? (padL + i * stepX) : (padL + plotW / 2);
+                        var py2 = padT + plotH - (points[i].score / 10) * plotH;
+                        coords.push({ x: px, y: py2, pt: points[i] });
+                        svgHtml += '<line x1="' + px.toFixed(1) + '" y1="' + padT + '" x2="' + px.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#f1f5f9" stroke-width="1"/>';
+                    }
+
+                    // Đường cong mượt Bezier không vượt ngưỡng 0..10
+                    if (coords.length > 0) {
+                        var dPath = 'M ' + coords[0].x.toFixed(1) + ' ' + coords[0].y.toFixed(1);
+                        for (var k = 1; k < coords.length; k++) {
+                            var p0 = coords[k - 1], p1 = coords[k];
+                            var dx = (p1.x - p0.x) * 0.4;
+                            dPath += ' C ' + (p0.x + dx).toFixed(1) + ' ' + p0.y.toFixed(1) + ', ' + (p1.x - dx).toFixed(1) + ' ' + p1.y.toFixed(1) + ', ' + p1.x.toFixed(1) + ' ' + p1.y.toFixed(1);
+                        }
+                        var areaPath = dPath + ' L ' + coords[coords.length - 1].x.toFixed(1) + ' ' + (padT + plotH).toFixed(1) + ' L ' + coords[0].x.toFixed(1) + ' ' + (padT + plotH).toFixed(1) + ' Z';
+                        svgHtml += '<path d="' + areaPath + '" fill="url(#a360GradMix)"/>';
+                        svgHtml += '<path d="' + dPath + '" fill="none" stroke="#4f46e5" stroke-width="2.2"/>';
+                    }
+
+                    // Vẽ các chấm điểm & nhãn trục X
+                    for (var m = 0; m < coords.length; m++) {
+                        var cObj = coords[m];
+                        var isSn = cObj.pt.isSnote;
+                        var dotColor = isSn ? '#10b981' : '#4f46e5';
+                        var dotRadius = isSn ? '4.8' : '3.8';
+                        var tip = (isSn ? '[S-Note] ' + (cObj.pt.fullTitle || cObj.pt.label) : '[Arena/EduMaster] ' + cObj.pt.label) + ': ' + cObj.pt.score + 'đ';
+
+                        if (isSn) {
+                            svgHtml += '<circle cx="' + cObj.x.toFixed(1) + '" cy="' + cObj.y.toFixed(1) + '" r="8" fill="#10b981" fill-opacity="0.18"/>';
+                            svgHtml += '<text x="' + cObj.x.toFixed(1) + '" y="' + Math.max(11, cObj.y - 8).toFixed(1) + '" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="800" font-family="sans-serif">' + cObj.pt.score.toFixed(1) + '</text>';
+                        }
+                        svgHtml += '<circle data-snote-pt="' + (isSn ? '1' : '0') + '" cx="' + cObj.x.toFixed(1) + '" cy="' + cObj.y.toFixed(1) + '" r="' + dotRadius + '" fill="' + dotColor + '" stroke="#ffffff" stroke-width="1.8"><title>' + tip.replace(/"/g, '&quot;') + '</title></circle>';
+
+                        var lblY = padT + plotH + 14;
+                        var lblColor = isSn ? '#059669' : '#64748b';
+                        var lblWeight = isSn ? '700' : '500';
+                        svgHtml += '<text x="' + cObj.x.toFixed(1) + '" y="' + lblY.toFixed(1) + '" text-anchor="end" fill="' + lblColor + '" font-size="9.5" font-weight="' + lblWeight + '" font-family="sans-serif" transform="rotate(-32 ' + cObj.x.toFixed(1) + ' ' + lblY.toFixed(1) + ')">' + cObj.pt.label + '</text>';
+                    }
+
+                    targetSvg.innerHTML = svgHtml;
+                    targetSvg.setAttribute('data-a360-ckey', stuKey);
+
+                    // Cập nhật dòng chú thích dưới tiêu đề biểu đồ
+                    var subEls = chartBox.querySelectorAll('p, div, span');
+                    for (var p = 0; p < subEls.length; p++) {
+                        if (subEls[p].children.length === 0 && (subEls[p].innerText || '').indexOf('Live Arena') !== -1) {
+                            subEls[p].innerHTML = 'Kết hợp <span class="text-indigo-600 font-bold">● Arena / EduMaster</span> &amp; <span class="text-emerald-600 font-bold">● S-Note</span> (thang 10)';
+                            break;
+                        }
+                    }
+                } catch (e) { console.warn('enhanceScoreChart:', e); }
+            },
+
+            enhanceOverviewTab: function(modalRoot, stu, exams) {
+                try {
+                    var stuKey = (stu.acc || stu.displayName || 'u') + '_' + exams.length;
+                    this.enhanceScoreChart(modalRoot, stuKey, exams);
+
+                    var sa = (stu.user && stu.user.self_assessment) || {};
+                    var scoreSum = 0, scoreCnt = 0;
+                    for (var i = 0; i < exams.length; i++) {
+                        if (exams[i].score !== null && !isNaN(exams[i].score)) {
+                            scoreSum += exams[i].score;
+                            scoreCnt++;
+                        }
+                    }
+                    var avgScore = scoreCnt > 0 ? (scoreSum / scoreCnt).toFixed(1) + 'đ' : '—';
+
+                    var fcPassedCnt = 0;
+                    Object.keys(sa).forEach(function(lid) {
+                        var item = sa[lid] || {};
+                        if (item.flashcardPassed || (item.flashcard && item.flashcard.passed)) fcPassedCnt++;
+                    });
+
+                    // Gắn thêm dòng TB S-Note & FC vào thẻ KPI "S-NOTE TỰ ĐG"
+                    var allEls = modalRoot.querySelectorAll('div');
+                    for (var k = 0; k < allEls.length; k++) {
+                        var el = allEls[k];
+                        if (el.children.length >= 2 && el.children.length <= 5 && (el.innerText || '').indexOf('S-NOTE TỰ ĐG') !== -1 && (el.innerText || '').indexOf('ĐIỂM TB ARENA') === -1) {
+                            if (el.getAttribute('data-a360-kpi') !== stuKey) {
+                                el.setAttribute('data-a360-kpi', stuKey);
+                                var oldKpi = el.querySelector('.a360-kpi-extra');
+                                if (oldKpi) oldKpi.remove();
+                                var extra = document.createElement('div');
+                                extra.className = 'a360-kpi-extra mt-1 pt-1 border-t border-slate-100 text-[10px] font-bold text-indigo-600 truncate';
+                                extra.innerHTML = '📝 TB: ' + avgScore + ' (' + exams.length + ') • 🗂️ FC: ' + fcPassedCnt + ' đạt';
+                                el.appendChild(extra);
+                            }
+                            break;
+                        }
+                    }
+                } catch (e) { console.warn('enhanceOverviewTab:', e); }
+            },
+
+            enhanceActiveTable: function(modalRoot, stu, exams) {
+                try {
+                    var tables = modalRoot.querySelectorAll('table');
+                    var targetTable = null;
+                    for (var t = 0; t < tables.length; t++) {
+                        var thText = (tables[t].querySelector('thead') && tables[t].querySelector('thead').innerText) || '';
+                        if (thText.indexOf('BÀI HỌC TỰ ĐÁNH GIÁ') !== -1 && tables[t].offsetParent !== null) {
+                            targetTable = tables[t];
+                            break;
+                        }
+                    }
+                    if (!targetTable || targetTable.getAttribute('data-a360-enhanced') === '1') return;
+                    targetTable.setAttribute('data-a360-enhanced', '1');
+
+                    var self = this;
+                    var sa = (stu.user && stu.user.self_assessment) || {};
+
+                    var oldBar = targetTable.parentNode.querySelector('.a360-hist-bar');
+                    if (oldBar) oldBar.remove();
+
+                    var bar = document.createElement('div');
+                    bar.className = 'a360-hist-bar flex flex-wrap items-center justify-between gap-2 mb-2 px-1';
+                    bar.innerHTML =
+                        '<span class="text-[11px] font-bold text-slate-500">Hiển thị gộp: Tự đánh giá • Smart Flashcard 2.0 • Điểm thi vượt bài</span>' +
+                        '<button type="button" class="a360-btn-all-hist px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold transition">📜 Xem toàn bộ lịch sử thi S-Note (' + exams.length + ')</button>';
+                    targetTable.parentNode.insertBefore(bar, targetTable);
+                    bar.querySelector('.a360-btn-all-hist').onclick = function() {
+                        self.openHistoryPopup('Tất cả các bài (' + exams.length + ' lượt)', exams);
+                    };
+
+                    var rows = targetTable.querySelectorAll('tbody tr');
+                    for (var i = 0; i < rows.length; i++) {
+                        var cells = rows[i].querySelectorAll('td');
+                        if (cells.length < 4) continue;
+                        var lessonTitle = (cells[1].innerText || '').trim();
+                        var normTitle = self.norm(lessonTitle);
+
+                        var fcData = null;
+                        Object.keys(sa).forEach(function(lid) {
+                            var item = sa[lid] || {};
+                            var t2 = self.norm((item.flashcard && item.flashcard.lessonTitle) || item.title || lid);
+                            if (t2 && (t2.indexOf(normTitle) !== -1 || normTitle.indexOf(t2) !== -1)) {
+                                if (item.flashcard || item.flashcardPassed) {
+                                    fcData = item.flashcard || { done: 8, total: 8, passed: true };
+                                }
+                            }
+                        });
+
+                        var lessonExams = exams.filter(function(ex) {
+                            var t2 = self.norm(ex.title);
+                            return t2 && (t2.indexOf(normTitle) !== -1 || normTitle.indexOf(t2) !== -1);
+                        });
+                        var bestScore = null;
+                        for (var k = 0; k < lessonExams.length; k++) {
+                            if (lessonExams[k].score !== null && (bestScore === null || lessonExams[k].score > bestScore)) {
+                                bestScore = lessonExams[k].score;
+                            }
+                        }
+
+                        var badgesHtml = '<div class="flex flex-wrap items-center gap-1.5 mt-1">';
+                        if (fcData) {
+                            var fcCls = fcData.passed ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+                            badgesHtml += '<span class="px-1.5 py-0.5 rounded border text-[10px] font-extrabold ' + fcCls + '">🗂️ FC: ' + (fcData.done || 0) + '/' + (fcData.total || 8) + (fcData.passed ? ' ✅' : ' ⏳') + '</span>';
+                        } else {
+                            badgesHtml += '<span class="px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-400 text-[10px] font-bold">🗂️ FC: Chưa làm</span>';
+                        }
+
+                        if (lessonExams.length > 0) {
+                            var scText = (bestScore !== null) ? (bestScore.toFixed(1) + 'đ') : 'Đã nộp';
+                            var exCls = (bestScore >= 8) ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-rose-50 text-rose-700 border-rose-200';
+                            badgesHtml += '<span class="px-1.5 py-0.5 rounded border text-[10px] font-extrabold ' + exCls + '">📝 Cao nhất: ' + scText + ' (' + lessonExams.length + ' lượt)</span>';
+                            badgesHtml += '<button type="button" class="a360-row-hist px-1.5 py-0.5 rounded bg-slate-800 hover:bg-black text-white text-[10px] font-bold transition">📜 Lịch sử</button>';
+                        }
+                        badgesHtml += '</div>';
+
+                        var box = document.createElement('div');
+                        box.innerHTML = badgesHtml;
+                        cells[1].appendChild(box);
+
+                        var histBtn = box.querySelector('.a360-row-hist');
+                        if (histBtn) {
+                            (function(lt, le) {
+                                histBtn.onclick = function() { self.openHistoryPopup(lt, le); };
+                            })(lessonTitle, lessonExams);
+                        }
+                    }
+                } catch (e) { console.warn('enhanceActiveTable:', e); }
+            },
+
+            tick: function() {
+                var modalRoot = this.getActiveModal();
+                if (!modalRoot) return;
+
+                var allBtns = modalRoot.querySelectorAll('button');
+                for (var b = 0; b < allBtns.length; b++) {
+                    if (allBtns[b].innerText && allBtns[b].innerText.indexOf('Lỗ Hổng S-Note') !== -1) {
+                        allBtns[b].innerHTML = allBtns[b].innerHTML.replace('Lỗ Hổng S-Note', 'Tiến Độ S-Note');
+                    }
+                }
+
+                var self = this;
+                this.ensureData(function() {
+                    var stu = self.findStudentInModal(modalRoot);
+                    var exams = self.getStudentExamList(stu.uid, stu.user, stu.acc, stu.displayName);
+                    self.enhanceOverviewTab(modalRoot, stu, exams);
+                    self.enhanceActiveTable(modalRoot, stu, exams);
+                });
+            },
+
+            init: function() {
+                var self = this;
+                this.hookChartConstructor();
+                setInterval(function() {
+                    self.hookChartConstructor();
+                    self.tick();
+                }, 600);
+            }
+        };
+        Admin360SnotePro.init();
+    </script>
 </body>
 </html>
