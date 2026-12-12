@@ -770,9 +770,9 @@
                     </div>
                     <div class="flex items-center space-x-2">
                         <input type="text" id="exam-results-search" oninput="AdminEngine.renderExamResultsTable()" placeholder="Tìm tên, lớp, môn..." class="px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-blue-500 shadow-sm">
-                        <button type="button" onclick="AdminEngine.clearExamResults()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-black py-2 px-3.5 rounded-xl text-[11px] uppercase tracking-wider transition shrink-0">
+                        <button type="button" onclick="ScopedResultsCleaner.open('edumaster')" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-black py-2 px-3.5 rounded-xl text-[11px] uppercase tracking-wider transition shrink-0">
                             🗑️ Xóa Dữ Liệu
-                        </button>
+                        </button>>
                     </div>
                 </div>
 
@@ -915,7 +915,7 @@
                                 <option value="essay_ai">✍️ Tự luận AI</option>
                             </select>
                         </div>
-                        <button type="button" onclick="SnoteResultsAdmin.clearAll()" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-[11px] font-black uppercase transition shrink-0">
+                        <button type="button" onclick="ScopedResultsCleaner.open('snote')" class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-[11px] font-black uppercase transition shrink-0">
                             🗑️ Dọn bảng điểm S-Note
                         </button>
                     </div>
@@ -1621,6 +1621,45 @@
             <div id="snw-body" class="flex-1 overflow-y-auto p-5 bg-slate-50/80 space-y-3 custom-scrollbar text-xs"></div>
             <div class="px-5 py-3 border-t border-slate-200 bg-white flex justify-end shrink-0">
                 <button type="button" onclick="SnoteResultsAdmin.closeModal()" class="px-5 py-2 bg-slate-900 hover:bg-black text-white font-black rounded-xl text-xs transition">Đóng</button>
+            </div>
+        </div>
+    </div>
+    <!-- MODAL XÓA DỮ LIỆU THEO KHỐI / LỚP / TÀI KHOẢN (S-NOTE & EDUMASTER) -->
+    <div id="scoped-results-cleaner-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[100] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden border border-slate-200 flex flex-col" style="max-height: 88vh;">
+            <div class="px-6 py-4 border-b border-slate-200 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <div class="min-w-0 pr-3">
+                    <h3 id="src-modal-title" class="font-black text-sm sm:text-base uppercase tracking-wider truncate">🗑️ Dọn Dữ Liệu Theo Phạm Vi</h3>
+                    <p id="src-modal-sub" class="text-[11px] text-amber-300 font-bold mt-0.5 truncate">Chọn Khối, Lớp hoặc Tài khoản học sinh cần xóa</p>
+                </div>
+                <button type="button" onclick="ScopedResultsCleaner.close()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white font-bold text-xs flex items-center justify-center transition shrink-0">✕</button>
+            </div>
+
+            <div class="p-5 space-y-3.5 overflow-y-auto custom-scrollbar text-xs" style="min-height: 0;">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">1. Chọn Khối Lớp</label>
+                        <select id="src-filter-grade" onchange="ScopedResultsCleaner.onFilterChange()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-rose-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">2. Chọn Lớp</label>
+                        <select id="src-filter-class" onchange="ScopedResultsCleaner.onFilterChange()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-rose-500"></select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black text-slate-500 uppercase mb-1">3. Chọn Tài Khoản / Học Sinh</label>
+                    <select id="src-filter-student" onchange="ScopedResultsCleaner.updatePreview()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 outline-none focus:border-rose-500"></select>
+                </div>
+
+                <div id="src-preview-box" class="p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-200 text-rose-900 font-bold text-[11px] leading-relaxed">
+                    Đang tính số dòng khớp bộ lọc...
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end space-x-2 shrink-0">
+                <button type="button" onclick="ScopedResultsCleaner.close()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition">Đóng</button>
+                <button type="button" id="src-btn-exec" onclick="ScopedResultsCleaner.execute()" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-black rounded-xl text-xs uppercase tracking-wider shadow-md transition">🗑️ Xóa Dữ Liệu Đã Chọn</button>
             </div>
         </div>
     </div>
@@ -5172,6 +5211,235 @@
             }
         };
         // ====================================================================
+      // MODULE XÓA KẾT QUẢ THEO KHỐI / LỚP / TÀI KHOẢN (S-NOTE & EDUMASTER)
+      // ====================================================================
+      const ScopedResultsCleaner = {
+          target: 'snote',
+
+          normGrade: function(g) {
+              return String(g || '').replace(/^khối\s*/i, '').trim().toUpperCase();
+          },
+
+          normClass: function(c) {
+              return String(c || '').trim().toUpperCase();
+          },
+
+          getStudentKey: function(r) {
+              if (!r) return '';
+              if (r.uid) return 'UID:' + String(r.uid).trim();
+              return 'NC:' + String(r.name || '').trim().toLowerCase() + '|' + this.normClass(r.className);
+          },
+
+          getSourceList: function() {
+              if (this.target === 'edumaster') return AdminEngine.examResults || [];
+              return (typeof SnoteResultsAdmin !== 'undefined' && Array.isArray(SnoteResultsAdmin.results)) ? SnoteResultsAdmin.results : [];
+          },
+
+          open: function(targetType) {
+              this.target = (targetType === 'edumaster') ? 'edumaster' : 'snote';
+              const list = this.getSourceList();
+              if (list.length === 0) {
+                  return Utils.toast('Hiện chưa có dữ liệu nào để xóa!', 'info');
+              }
+
+              const titleEl = document.getElementById('src-modal-title');
+              const subEl = document.getElementById('src-modal-sub');
+              if (this.target === 'edumaster') {
+                  if (titleEl) titleEl.innerText = '🗑️ Xóa Kết Quả EduMaster Theo Phạm Vi';
+                  if (subEl) subEl.innerText = 'Dữ liệu đã lưu trong Google Sheets Ket_Qua vẫn được giữ nguyên';
+              } else {
+                  if (titleEl) titleEl.innerText = '🗑️ Dọn Bảng Điểm S-Note Theo Phạm Vi';
+                  if (subEl) subEl.innerText = 'Hồ sơ cá nhân trên Roadmap của học sinh vẫn được giữ nguyên';
+              }
+
+              this.populateDropdowns();
+              this.updatePreview();
+
+              const modal = document.getElementById('scoped-results-cleaner-modal');
+              if (modal) {
+                  modal.classList.remove('hidden');
+                  modal.classList.add('flex');
+              }
+          },
+
+          close: function() {
+              const modal = document.getElementById('scoped-results-cleaner-modal');
+              if (modal) {
+                  modal.classList.add('hidden');
+                  modal.classList.remove('flex');
+              }
+          },
+
+          populateDropdowns: function() {
+              const list = this.getSourceList();
+              const gradeSet = {};
+              const classSet = {};
+              const studentMap = {};
+              const self = this;
+
+              list.forEach(function(r) {
+                  if (!r) return;
+                  const g = self.normGrade(r.grade);
+                  const c = self.normClass(r.className);
+                  const sk = self.getStudentKey(r);
+                  if (g && g !== '---') gradeSet[g] = true;
+                  if (c && c !== '---') classSet[c] = true;
+                  if (sk && !studentMap[sk]) {
+                      studentMap[sk] = (r.name || 'Học sinh') + (c && c !== '---' ? (' (Lớp ' + c + ')') : '');
+                  }
+              });
+
+              const gradeSel = document.getElementById('src-filter-grade');
+              const classSel = document.getElementById('src-filter-class');
+              const stuSel = document.getElementById('src-filter-student');
+
+              if (gradeSel) {
+                  let gHtml = '<option value="ALL">🏫 Tất cả các khối</option>';
+                  Object.keys(gradeSet).sort(function(a, b) { return Number(a) - Number(b) || a.localeCompare(b); }).forEach(function(g) {
+                      gHtml += '<option value="' + Utils.escapeHTML(g) + '">Khối ' + Utils.escapeHTML(g) + '</option>';
+                  });
+                  gradeSel.innerHTML = gHtml;
+              }
+
+              if (classSel) {
+                  let cHtml = '<option value="ALL">🏫 Tất cả các lớp</option>';
+                  Object.keys(classSet).sort().forEach(function(c) {
+                      cHtml += '<option value="' + Utils.escapeHTML(c) + '">Lớp ' + Utils.escapeHTML(c) + '</option>';
+                  });
+                  classSel.innerHTML = cHtml;
+              }
+
+              if (stuSel) {
+                  let sHtml = '<option value="ALL">👥 Tất cả học sinh / tài khoản</option>';
+                  Object.keys(studentMap).sort(function(a, b) { return studentMap[a].localeCompare(studentMap[b], 'vi'); }).forEach(function(sk) {
+                      sHtml += '<option value="' + Utils.escapeHTML(sk) + '">' + Utils.escapeHTML(studentMap[sk]) + '</option>';
+                  });
+                  stuSel.innerHTML = sHtml;
+              }
+          },
+
+          onFilterChange: function() {
+              const list = this.getSourceList();
+              const gVal = document.getElementById('src-filter-grade') ? document.getElementById('src-filter-grade').value : 'ALL';
+              const cVal = document.getElementById('src-filter-class') ? document.getElementById('src-filter-class').value : 'ALL';
+              const stuSel = document.getElementById('src-filter-student');
+              const prevStu = stuSel ? stuSel.value : 'ALL';
+              const self = this;
+
+              if (stuSel) {
+                  const studentMap = {};
+                  list.forEach(function(r) {
+                      if (!r) return;
+                      if (gVal !== 'ALL' && self.normGrade(r.grade) !== gVal) return;
+                      if (cVal !== 'ALL' && self.normClass(r.className) !== cVal) return;
+                      const sk = self.getStudentKey(r);
+                      const c = self.normClass(r.className);
+                      if (sk && !studentMap[sk]) {
+                          studentMap[sk] = (r.name || 'Học sinh') + (c && c !== '---' ? (' (Lớp ' + c + ')') : '');
+                      }
+                  });
+                  let sHtml = '<option value="ALL">👥 Tất cả học sinh khớp bộ lọc (' + Object.keys(studentMap).length + ')</option>';
+                  Object.keys(studentMap).sort(function(a, b) { return studentMap[a].localeCompare(studentMap[b], 'vi'); }).forEach(function(sk) {
+                      sHtml += '<option value="' + Utils.escapeHTML(sk) + '">' + Utils.escapeHTML(studentMap[sk]) + '</option>';
+                  });
+                  stuSel.innerHTML = sHtml;
+                  if (prevStu !== 'ALL' && studentMap[prevStu]) stuSel.value = prevStu;
+                  else stuSel.value = 'ALL';
+              }
+
+              this.updatePreview();
+          },
+
+          getMatchedRecords: function() {
+              const list = this.getSourceList();
+              const gVal = document.getElementById('src-filter-grade') ? document.getElementById('src-filter-grade').value : 'ALL';
+              const cVal = document.getElementById('src-filter-class') ? document.getElementById('src-filter-class').value : 'ALL';
+              const sVal = document.getElementById('src-filter-student') ? document.getElementById('src-filter-student').value : 'ALL';
+              const self = this;
+
+              return list.filter(function(r) {
+                  if (!r || !r._key) return false;
+                  if (gVal !== 'ALL' && self.normGrade(r.grade) !== gVal) return false;
+                  if (cVal !== 'ALL' && self.normClass(r.className) !== cVal) return false;
+                  if (sVal !== 'ALL' && self.getStudentKey(r) !== sVal) return false;
+                  return true;
+              });
+          },
+
+          updatePreview: function() {
+              const box = document.getElementById('src-preview-box');
+              if (!box) return;
+              const matched = this.getMatchedRecords();
+              const gVal = document.getElementById('src-filter-grade').value;
+              const cVal = document.getElementById('src-filter-class').value;
+              const sVal = document.getElementById('src-filter-student').value;
+              const isAll = (gVal === 'ALL' && cVal === 'ALL' && sVal === 'ALL');
+              const label = (this.target === 'edumaster') ? 'Kết Quả EduMaster' : 'Điểm & Bài Làm S-Note';
+
+              if (isAll) {
+                  box.innerHTML = '⚠️ Bạn đang chọn <b>TẤT CẢ</b>: Sẽ xóa sạch toàn bộ bảng <b>' + label + '</b> (hiện có <b>' + matched.length + '</b> dòng đang hiển thị).';
+              } else {
+                  const parts = [];
+                  if (gVal !== 'ALL') parts.push('Khối ' + Utils.escapeHTML(gVal));
+                  if (cVal !== 'ALL') parts.push('Lớp ' + Utils.escapeHTML(cVal));
+                  if (sVal !== 'ALL') {
+                      const stuSel = document.getElementById('src-filter-student');
+                      const stuName = stuSel && stuSel.options[stuSel.selectedIndex] ? stuSel.options[stuSel.selectedIndex].text : '1 tài khoản';
+                      parts.push('HS: ' + Utils.escapeHTML(stuName));
+                  }
+                  box.innerHTML = '🎯 Sẽ xóa vĩnh viễn <b>' + matched.length + ' dòng</b> thuộc bảng <b>' + label + '</b> khớp điều kiện: <b>' + parts.join(' • ') + '</b>.';
+              }
+          },
+
+          execute: async function() {
+              if (!window.firebase || !firebase.database) {
+                  return Utils.toast('Chưa kết nối Firebase!', 'error');
+              }
+              const matched = this.getMatchedRecords();
+              const gVal = document.getElementById('src-filter-grade').value;
+              const cVal = document.getElementById('src-filter-class').value;
+              const sVal = document.getElementById('src-filter-student').value;
+              const isAll = (gVal === 'ALL' && cVal === 'ALL' && sVal === 'ALL');
+
+              if (!isAll && matched.length === 0) {
+                  return Utils.toast('Không có dòng dữ liệu nào khớp bộ lọc để xóa!', 'info');
+              }
+
+              const nodeName = (this.target === 'edumaster') ? 'exam_results' : 'snote_results';
+              const label = (this.target === 'edumaster') ? 'Kết Quả EduMaster' : 'Điểm & Bài Làm S-Note';
+              const safeNote = (this.target === 'edumaster')
+                  ? '\n(Chỉ xóa trên bảng Admin — Dữ liệu Google Sheets Ket_Qua & tài khoản HS vẫn được giữ nguyên)'
+                  : '\n(Chỉ xóa trên bảng Admin — Hồ sơ cá nhân trên Roadmap của HS vẫn được giữ nguyên)';
+              const confirmMsg = (isAll
+                  ? ('⚠️ Xác nhận xóa TOÀN BỘ bảng ' + label + ' trên Admin?')
+                  : ('⚠️ Xác nhận xóa ' + matched.length + ' dòng đã chọn trong bảng ' + label + '?')) + safeNote;
+
+              if (!confirm(confirmMsg)) return;
+
+              const btn = document.getElementById('src-btn-exec');
+              if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang xóa...'; }
+
+              try {
+                  const db = firebase.database();
+                  if (isAll) {
+                      await db.ref(nodeName).remove();
+                  } else {
+                      const updates = {};
+                      matched.forEach(function(r) {
+                          if (r && r._key) updates[nodeName + '/' + r._key] = null;
+                      });
+                      await db.ref().update(updates);
+                  }
+                  this.close();
+                  Utils.toast('✅ Đã xóa ' + (isAll ? 'toàn bộ ' : (matched.length + ' dòng ')) + label + '!', 'success');
+              } catch (err) {
+                  Utils.toast('Lỗi khi xóa dữ liệu: ' + err.message, 'error');
+              } finally {
+                  if (btn) { btn.disabled = false; btn.innerText = '🗑️ Xóa Dữ Liệu Đã Chọn'; }
+              }
+          }
+      };
+        // ====================================================================
       // MODULE THEO DÕI ĐIỂM SỐ, THỜI GIAN HỌC & SOI BÀI LÀM TỪ S-NOTE
       // ====================================================================
       const SnoteResultsAdmin = {
@@ -5521,7 +5789,7 @@
 
               const scopedRoomSel = document.getElementById('cln-room-select');
               if (scopedRoomSel) {
-                  scopedRoomSel.innerHTML = rKeys.length > 0 ? roomOptsHtml : '<option value="">-- Chưa có phòng thi --</option>';
+                  scopedRoomSel.innerHTML = '<option value="ALL">🏫 Tất cả các phòng thi</option>' + roomOptsHtml;
                   if (AdminEngine.dashFilterRoom && AdminEngine.dashFilterRoom !== 'all' && roomMap[AdminEngine.dashFilterRoom]) {
                       scopedRoomSel.value = AdminEngine.dashFilterRoom;
                   }
@@ -5585,7 +5853,9 @@
               const matched = (AdminEngine.submissions || []).filter(function(s) {
                   return self.matchTarget(s, roomId, clsVal);
               });
-              box.innerHTML = '⚠️ Sẽ hủy vĩnh viễn <b>' + matched.length + ' bài nộp</b> của phòng <b class="font-mono">' + Utils.escapeHTML(roomId) + '</b> khỏi cả Admin lẫn Học sinh.';
+              const roomTxt = (roomId === 'ALL') ? '<b>Tất cả các phòng thi</b>' : ('phòng <b class="font-mono">' + Utils.escapeHTML(roomId) + '</b>');
+              const clsTxt = (clsVal === 'ALL') ? 'tất cả các lớp' : ('<b>Lớp ' + Utils.escapeHTML(clsVal) + '</b>');
+              box.innerHTML = '⚠️ Sẽ hủy vĩnh viễn <b>' + matched.length + ' bài nộp</b> của ' + roomTxt + ' (' + clsTxt + ') khỏi cả Admin lẫn Học sinh.';
           },
 
           // Làm gọn ảnh nháp Base64 nặng cho bài ĐÃ CHẤM XONG khi lưu vào Hồ sơ dài hạn của Học sinh
@@ -5789,14 +6059,16 @@
                   const resetLb = document.getElementById('cln-reset-leaderboard').checked;
                   if (!roomId) return Utils.toast('Vui lòng chọn phòng thi cần hủy!', 'error');
 
-                  const scopeLabel = roomId + (clsVal === 'ALL' ? ' (Tất cả lớp)' : (' (Lớp ' + clsVal + ')'));
-                  if (!confirm('⚠️ XÁC NHẬN HỦY KẾT QUẢ: Xóa bài nộp phòng ' + scopeLabel + ' ở cả phía Học sinh?\n(Nếu bạn chỉ muốn dọn gọn Admin mà giữ điểm cho HS, hãy bấm Hủy và chọn Tab "📦 Cất gọn Admin"!)')) return;
+                  const isAllRooms = (roomId === 'ALL');
+                  const scopeLabel = (isAllRooms ? 'TẤT CẢ PHÒNG THI' : roomId) + (clsVal === 'ALL' ? ' (Tất cả lớp)' : (' (Lớp ' + clsVal + ')'));
+                  if (!confirm('⚠️ XÁC NHẬN HỦY KẾT QUẢ: Xóa bài nộp ' + scopeLabel + ' ở cả phía Học sinh?\n(Nếu bạn chỉ muốn dọn gọn Admin mà giữ điểm cho HS, hãy bấm Hủy và chọn Tab "📦 Cất gọn Admin"!)')) return;
 
-                  if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang hủy phòng...'; }
+                  if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang hủy dữ liệu...'; }
                   try {
                       const self = this;
                       const updates = {};
-                      const safeRoom = AdminEngine.safeRoomKey(roomId);
+                      const safeRoom = isAllRooms ? '' : AdminEngine.safeRoomKey(roomId);
+                      const affectedRooms = {};
 
                       const directSnap = await db.ref('arena_submissions').once('value');
                       directSnap.forEach(function(child) {
@@ -5804,6 +6076,7 @@
                           if (self.matchTarget(val, roomId, clsVal)) {
                               updates['arena_submissions/' + child.key] = null;
                               updates['admin_workspace/archived_subs/' + child.key] = null;
+                              if (val && val.roomId) affectedRooms[AdminEngine.safeRoomKey(val.roomId)] = true;
                           }
                       });
 
@@ -5814,22 +6087,43 @@
 
                           if (u.history) {
                               const rawH = Array.isArray(u.history) ? u.history : Object.values(u.history || {});
-                              const keptH = rawH.filter(function(h) { return h && !self.matchTarget(h, roomId, clsVal); });
+                              const keptH = rawH.filter(function(h) {
+                                  if (!h) return false;
+                                  const isMatch = self.matchTarget(h, roomId, clsVal);
+                                  if (isMatch && h.roomId) affectedRooms[AdminEngine.safeRoomKey(h.roomId)] = true;
+                                  return !isMatch;
+                              });
                               if (keptH.length !== rawH.length) {
                                   updates['users/' + u.uid + '/history'] = keptH.length > 0 ? JSON.parse(JSON.stringify(keptH)) : null;
                               }
                           }
-                          if (resetLb && classMatched && safeRoom && u.attempts && u.attempts[safeRoom] !== undefined) {
-                              updates['users/' + u.uid + '/attempts/' + safeRoom] = null;
+                          if (resetLb && classMatched && u.attempts) {
+                              if (isAllRooms) {
+                                  updates['users/' + u.uid + '/attempts'] = null;
+                              } else if (safeRoom && u.attempts[safeRoom] !== undefined) {
+                                  updates['users/' + u.uid + '/attempts/' + safeRoom] = null;
+                              }
                           }
                       });
 
-                      if (resetLb && safeRoom) {
-                          if (clsVal === 'ALL') {
-                              updates['arena_leaderboards/' + safeRoom] = null;
-                              updates['room_settings/' + safeRoom + '/resetAt'] = nowMs;
-                          } else {
-                              updates['room_settings/' + safeRoom + '/classResetAt/' + RoomScheduleAdmin.safeClassKey(clsVal)] = nowMs;
+                      if (resetLb) {
+                          if (isAllRooms) {
+                              if (clsVal === 'ALL') {
+                                  updates['arena_leaderboards'] = null;
+                                  updates['system_meta/arenaGlobalResetAt'] = nowMs;
+                              } else {
+                                  const safeCls = RoomScheduleAdmin.safeClassKey(clsVal);
+                                  Object.keys(affectedRooms).forEach(function(sRoom) {
+                                      if (sRoom) updates['room_settings/' + sRoom + '/classResetAt/' + safeCls] = nowMs;
+                                  });
+                              }
+                          } else if (safeRoom) {
+                              if (clsVal === 'ALL') {
+                                  updates['arena_leaderboards/' + safeRoom] = null;
+                                  updates['room_settings/' + safeRoom + '/resetAt'] = nowMs;
+                              } else {
+                                  updates['room_settings/' + safeRoom + '/classResetAt/' + RoomScheduleAdmin.safeClassKey(clsVal)] = nowMs;
+                              }
                           }
                       }
 
@@ -6998,7 +7292,7 @@
 
                 lines.push('2️⃣ TIẾN ĐỘ TỰ HỌC & KIỂM TRA S-NOTE:');
                 lines.push('• Tự đánh giá: Đã vững ' + d.greenList.length + ' bài 🟢 | Hay sai ' + d.yellowList.length + ' bài 🟡 | Chưa nắm ' + d.redList.length + ' bài 🔴');
-                lines.push('• Smart Flashcard 2.0: Đạt chuẩn (≥80%) ' + (d.fcPassedCnt || 0) + ' bài' + ((d.fcPracticedCnt > d.fcPassedCnt) ? (' | Đang luyện ' + (d.fcPracticedCnt - d.fcPassedCnt) + ' bài') : ''));
+                lines.push('• Smart Flashcard 2.0: Đạt chuẩn (≥60%) ' + (d.fcPassedCnt || 0) + ' bài' + ((d.fcPracticedCnt > d.fcPassedCnt) ? (' | Đang luyện ' + (d.fcPracticedCnt - d.fcPassedCnt) + ' bài') : ''));
                 if (d.snoteExamCount > 0) {
                     lines.push('• Thi & Luyện bài S-Note: ' + d.snoteExamCount + ' lượt' + (d.snoteAvgScore !== null ? (' | Điểm TB: ' + d.snoteAvgScore.toFixed(1) + '/10 (Cao nhất: ' + d.snoteMaxScore.toFixed(1) + 'đ)') : ''));
                     lines.push('• Bài kiểm tra S-Note gần nhất:');
