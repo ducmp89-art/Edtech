@@ -178,6 +178,30 @@
         .fc-card.is-flipped { -webkit-transform: rotateY(180deg); transform: rotateY(180deg); }
         .fc-face { position: absolute; top: 0; left: 0; right: 0; bottom: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: 1rem; padding: 1.5rem; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow-y: auto; }
         .fc-back { -webkit-transform: rotateY(180deg); transform: rotateY(180deg); }
+        /* --- TỐI ƯU HIỂN THỊ MOBILE ANDROID / MÀN HÌNH NHỎ --- */
+        @media (max-width: 640px) {
+            /* Chống tràn ngang bảng từ vựng (cho phép vuốt ngang mượt) */
+            #lesson-content table,
+            .markdown-body table {
+                display: block;
+                width: 100%;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            /* Tự động ngắt dòng khối công thức kẻ ngang (====) */
+            #lesson-content pre,
+            .markdown-body pre {
+                white-space: pre-wrap !important;
+                word-break: break-word !important;
+                overflow-x: auto;
+                max-width: 100%;
+                font-size: 12px;
+            }
+            /* Cố định thanh công cụ không đẩy khuất nút Menu */
+            header, .snote-toolbar {
+                max-width: 100vw;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 h-full flex flex-col lg:flex-row overflow-hidden relative">
@@ -230,27 +254,29 @@
     </aside>
 
     <main class="flex-1 flex flex-col h-full min-w-0 overflow-hidden bg-white relative w-full">
-        <header class="px-4 py-3 md:px-6 border-b border-slate-200 flex justify-between items-center bg-white shadow-xs shrink-0 w-full">
-            <div class="flex items-center space-x-3 overflow-hidden">
-                <button id="mobile-menu-btn" onclick="toggleSidebar()" class="lg:hidden text-slate-600 hover:text-blue-600 text-xl p-1 shrink-0"><i class="fa-solid fa-bars"></i></button>
+        <header class="px-2.5 py-2 md:px-6 md:py-3 border-b border-slate-200 flex justify-between items-center bg-white shadow-xs shrink-0 w-full">
+            <div class="flex items-center space-x-2 shrink-0 lg:shrink lg:min-w-0 lg:overflow-hidden mr-2">
+                <button type="button" id="mobile-menu-btn" onclick="toggleSidebar()" class="lg:hidden flex items-center space-x-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2.5 py-1.5 rounded-lg text-xs font-extrabold shrink-0" title="Chọn Khối, Môn & Bài học">
+                    <i class="fa-solid fa-bars"></i> <span>Môn</span>
+                </button>
                 <button type="button" id="desktop-sidebar-btn" onclick="SnoteReaderUX.toggleDesktopSidebar()" class="hidden lg:flex w-8 h-8 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-600 items-center justify-center font-black text-sm transition shrink-0" title="Thu gọn / Mở rộng Danh sách bài học">«</button>
-                <div class="text-xs text-slate-500 truncate" id="lesson-breadcrumbs"><span>Chọn bài học</span></div>
+                <div class="hidden sm:block text-xs text-slate-500 truncate" id="lesson-breadcrumbs"><span>Chọn bài học</span></div>
             </div>
-            <div class="flex items-center space-x-2 shrink-0">
+            <div class="flex items-center space-x-1.5 min-w-0 flex-1 justify-end overflow-x-auto py-0.5" style="-webkit-overflow-scrolling: touch;">
                 <span id="snote-study-timer-badge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold shrink-0" title="Thời gian tự học thực tế hôm nay trên S-Note (tự tạm dừng nếu không thao tác quá 2 phút)">⏱️ 0p</span>
-                <div id="snote-reader-tools" class="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 space-x-0.5">
+                <div id="snote-reader-tools" class="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 space-x-0.5 shrink-0">
                     <button type="button" onclick="SnoteReaderUX.changeFont(-1)" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 hover:text-blue-600 text-[11px] font-black transition" title="Thu nhỏ cỡ chữ">A-</button>
                     <button type="button" onclick="SnoteReaderUX.changeFont(1)" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 hover:text-blue-600 text-xs font-black transition" title="Phóng to cỡ chữ">A+</button>
                     <button type="button" id="btn-snote-eyecare" onclick="SnoteReaderUX.toggleEyeCare()" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition" title="Bật/Tắt chế độ giấy vàng bảo vệ mắt">👁️</button>
                     <button type="button" id="btn-snote-cloze" onclick="SnoteReaderUX.toggleCloze()" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition" title="Bật/Tắt chế độ Che từ khóa & công thức để tự nhẩm">🙈</button>
                     <button type="button" id="btn-snote-flashcard" onclick="SnoteFlashcardEngine.open()" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition" title="Luyện thẻ nhớ Flashcard 3D cho bài này">🗂️</button>
                 </div>
-                <button type="button" onclick="SnoteAIEngine.openFreeChat()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition flex items-center space-x-1.5">
+                <button type="button" onclick="SnoteAIEngine.openFreeChat()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition flex items-center space-x-1.5 shrink-0">
                     <i class="fa-solid fa-robot"></i> <span class="hidden sm:inline">Gia sư AI</span>
                 </button>
-                <div class="flex items-center space-x-1.5 lg:hidden">
-                    <a href="exam.html" class="bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2.5 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1"><i class="fa-solid fa-gamepad"></i> <span>Luyện</span></a>
-                    <a href="arena.html" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-2.5 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1"><i class="fa-solid fa-building-columns"></i> <span>Arena</span></a>
+                <div class="flex items-center space-x-1.5 lg:hidden shrink-0">
+                    <a href="exam.html" class="bg-gradient-to-r from-rose-500 to-orange-500 text-white px-2 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1 whitespace-nowrap"><i class="fa-solid fa-gamepad"></i> <span>Luyện</span></a>
+                    <a href="arena.html" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-2 py-1.5 text-[10px] font-black rounded-lg shadow-md flex items-center space-x-1 whitespace-nowrap"><i class="fa-solid fa-building-columns"></i> <span>Arena</span></a>
                 </div>
             </div>
         </header>
@@ -4823,7 +4849,502 @@
             }
         };
 
-        // --- 11. BỘ THẺ LẬT FLASHCARD 3D TỰ ĐỘNG TỪ BÀI HỌC (iOS 12 SAFE) ---
+        // --- 10B. SMART FLASHCARD 2.0 (VOICE + CLOZE + CHẤM 2 TẦNG + KHÓA XÁC NHẬN - iOS 12 SAFE) ---
+        var SnoteSmartFlashcard = {
+            strictMode: true,
+            currentCard: null,
+            verified: false,
+            isListening: false,
+            recognition: null,
+            passedCount: 0,
+
+            isSpeechSupported: function() {
+                return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+            },
+
+            toggleStrict: function() {
+                this.strictMode = !this.strictMode;
+                var btn = document.getElementById('fc-strict-toggle');
+                if (btn) {
+                    btn.innerText = this.strictMode ? '🔒 Bắt buộc xác nhận' : '🔓 Tự đánh giá';
+                    btn.className = this.strictMode
+                        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white transition'
+                        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 transition';
+                }
+                this.updateKnownButton();
+            },
+
+            onRenderCard: function(card) {
+                this.currentCard = card || null;
+                this.verified = false;
+                this.stopVoice();
+
+                var inp = document.getElementById('fc-answer-input');
+                var fb = document.getElementById('fc-verify-feedback');
+                var micBtn = document.getElementById('fc-mic-btn');
+
+                if (inp) inp.value = '';
+                if (fb) {
+                    fb.className = 'hidden text-[11px] font-bold rounded-lg px-2.5 py-1.5';
+                    fb.innerHTML = '';
+                }
+                if (micBtn) {
+                    if (!this.isSpeechSupported()) {
+                        micBtn.style.display = 'none';
+                        if (inp) inp.placeholder = 'Gõ từ khóa / ý chính để xác nhận (iOS)...';
+                    } else {
+                        micBtn.style.display = '';
+                        micBtn.innerText = '🎙️ Nói';
+                        micBtn.className = 'px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0 transition shadow-xs';
+                    }
+                }
+                this.updateKnownButton();
+            },
+
+            updateKnownButton: function() {
+                var btn = document.getElementById('fc-btn-known');
+                if (!btn) return;
+                var locked = this.strictMode && !this.verified;
+                if (locked) {
+                    btn.className = 'flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-400 text-xs font-extrabold cursor-not-allowed transition';
+                    btn.innerText = '🔒 Trả lời để mở →';
+                } else {
+                    btn.className = 'flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition';
+                    btn.innerText = '✅ Đã nhớ →';
+                }
+            },
+
+            handleKnownClick: function() {
+                if (this.strictMode && !this.verified) {
+                    this.showFeedback('⚠️ Hãy bấm 🎙️ Nói hoặc gõ ý chính rồi bấm "Kiểm tra" để xác nhận đã thuộc!', 'warn');
+                    return;
+                }
+                this.passedCount++;
+                this.checkLessonPassMilestone();
+                SnoteFlashcardEngine.mark(true);
+            },
+
+            toggleVoice: function() {
+                if (!this.isSpeechSupported()) {
+                    this.showFeedback('ℹ️ Trình duyệt này không hỗ trợ Mic, hãy gõ ý chính vào ô bên cạnh.', 'warn');
+                    return;
+                }
+                if (this.isListening) {
+                    this.stopVoice();
+                    return;
+                }
+                var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                var self = this;
+                try {
+                    this.recognition = new SpeechRec();
+                    var subj = (document.getElementById('filter-subject') && document.getElementById('filter-subject').value) || '';
+                    this.recognition.lang = (subj === 'ENG') ? 'en-US' : 'vi-VN';
+                    this.recognition.interimResults = true;
+                    this.recognition.continuous = false;
+
+                    var micBtn = document.getElementById('fc-mic-btn');
+                    this.isListening = true;
+                    if (micBtn) {
+                        micBtn.innerText = '⏹️ Dừng';
+                        micBtn.className = 'px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold shrink-0 animate-pulse shadow-xs';
+                    }
+                    this.showFeedback('🎙️ Đang nghe... Hãy đọc câu trả lời của bạn!', 'info');
+
+                    this.recognition.onresult = function(ev) {
+                        var transcript = '';
+                        for (var i = 0; i < ev.results.length; i++) {
+                            transcript += ev.results[i][0].transcript + ' ';
+                        }
+                        var inp = document.getElementById('fc-answer-input');
+                        if (inp) inp.value = transcript.trim();
+                    };
+                    this.recognition.onend = function() {
+                        self.stopVoice();
+                        var inp = document.getElementById('fc-answer-input');
+                        if (inp && inp.value.trim().length > 1) self.checkLocal();
+                    };
+                    this.recognition.onerror = function() {
+                        self.stopVoice();
+                        self.showFeedback('⚠️ Không thu được giọng nói. Hãy thử lại hoặc gõ trực tiếp vào ô.', 'warn');
+                    };
+                    this.recognition.start();
+                } catch (e) {
+                    this.stopVoice();
+                }
+            },
+
+            stopVoice: function() {
+                this.isListening = false;
+                if (this.recognition) {
+                    try { this.recognition.stop(); } catch (e) {}
+                    this.recognition = null;
+                }
+                var micBtn = document.getElementById('fc-mic-btn');
+                if (micBtn && this.isSpeechSupported()) {
+                    micBtn.innerText = '🎙️ Nói';
+                    micBtn.className = 'px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0 transition shadow-xs';
+                }
+            },
+
+            normalizeText: function(str) {
+                return String(str || '')
+                    .toLowerCase()
+                    .replace(/\$+|\\[a-z]+|\{|\}|\*+|_+|`+/g, ' ')
+                    .replace(/bình phương/g, '2')
+                    .replace(/lập phương/g, '3')
+                    .replace(/[^a-z0-9àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ\s]/g, ' ')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            },
+
+            extractKeywords: function(str) {
+                var stop = {'la':1,'là':1,'của':1,'và':1,'các':1,'một':1,'những':1,'được':1,'khi':1,'thì':1,'có':1,'trong':1,'cho':1,'với':1,'từ':1,'để':1,'hay':1,'hoặc':1,'như':1,'theo':1,'về':1,'bằng':1,'này':1,'đó':1,'ví':1,'dụ':1,'cách':1,'né':1,'lỗi':1,'sai':1,'bước':1};
+                var words = this.normalizeText(str).split(' ');
+                var out = [];
+                var seen = {};
+                for (var i = 0; i < words.length; i++) {
+                    var w = words[i];
+                    if (w.length >= 2 && !stop[w] && !seen[w]) {
+                        seen[w] = true;
+                        out.push(w);
+                    }
+                }
+                return out.slice(0, 12);
+            },
+
+            checkLocal: function() {
+                if (!this.currentCard) return;
+                var inp = document.getElementById('fc-answer-input');
+                var ans = inp ? inp.value.trim() : '';
+                if (!ans) {
+                    this.showFeedback('⚠️ Bạn chưa nói hoặc gõ câu trả lời.', 'warn');
+                    return;
+                }
+                var normAns = this.normalizeText(ans);
+                var keywords = this.extractKeywords(this.currentCard.back || '');
+                if (keywords.length === 0) {
+                    this.markVerified('🎉 Chính xác! Đã mở khóa thẻ.');
+                    return;
+                }
+                var hit = 0;
+                for (var i = 0; i < keywords.length; i++) {
+                    if (normAns.indexOf(keywords[i]) !== -1) hit++;
+                }
+                var ratio = Math.round((hit / keywords.length) * 100);
+                if (ratio >= 50) {
+                    this.markVerified('🎉 Chuẩn xác (' + ratio + '% từ khóa cốt lõi)! Đã mở khóa nút Đã nhớ.');
+                } else {
+                    var html = '🤔 Chưa khớp đủ ý chính (' + ratio + '%). Bạn có thể nói lại hoặc ' +
+                        '<button type="button" onclick="SnoteSmartFlashcard.checkWithAI()" class="underline text-indigo-700 font-extrabold ml-1">🤖 Nhờ AI chấm ý hiểu</button>';
+                    this.showFeedback(html, 'warn', true);
+                }
+            },
+
+            checkWithAI: async function() {
+                if (!this.currentCard) return;
+                var inp = document.getElementById('fc-answer-input');
+                var ans = inp ? inp.value.trim() : '';
+                if (!ans) return;
+                this.showFeedback('🤖 AI đang chấm ý hiểu của bạn...', 'info');
+                try {
+                    var prompt = 'Bạn là giáo viên chấm kiểm tra miệng Flashcard. Chỉ trả lời 1 dòng theo mẫu: [DAT] hoặc [CHUADAT] kèm 1 câu nhận xét ngắn <= 18 từ.\n' +
+                        'Câu hỏi: ' + (this.currentCard.front || '') + '\n' +
+                        'Đáp án chuẩn: ' + (this.currentCard.back || '') + '\n' +
+                        'Học sinh trả lời: ' + ans + '\n' +
+                        'Quy tắc chấm:\n' +
+                        '1. Chấp nhận [DAT] nếu học sinh hiểu đúng bản chất dù diễn đạt khác hoặc lỗi chính tả do nhận diện giọng nói.\n' +
+                        '2. CHỐNG ĐOÁN MÒ: Nếu câu hỏi dạng Đúng/Sai, Có/Không hoặc câu Bẫy mà học sinh chỉ trả lời cộc lốc ("Có", "Không", "Đúng", "Sai") không kèm lý do ngắn, bắt buộc chấm [CHUADAT] và nhắc học sinh giải thích ngắn gọn vì sao.';
+                    var res = await SnoteAIEngine.callHybridGateway(prompt, 'Chấm kiểm tra miệng ngắn gọn.', 0.2);
+                    var txt = (res && res.text) ? res.text.trim() : '';
+                    if (txt.indexOf('[DAT]') !== -1) {
+                        this.markVerified('🤖 ' + txt.replace('[DAT]', 'Đạt:').trim());
+                    } else {
+                        this.showFeedback('🤖 ' + (txt.replace('[CHUADAT]', 'Chưa đạt:').trim() || 'Chưa đúng ý chính, hãy lật thẻ xem lại nhé!'), 'err');
+                    }
+                } catch (e) {
+                    this.showFeedback('⚠️ Không kết nối được AI chấm. Hãy thử nói rõ từ khóa hơn!', 'warn');
+                }
+            },
+
+            markVerified: function(msg) {
+                this.verified = true;
+                this.updateKnownButton();
+                this.showFeedback(msg, 'ok');
+                var cardEl = document.getElementById('fc-active-card');
+                if (cardEl && !cardEl.classList.contains('is-flipped')) {
+                    cardEl.classList.add('is-flipped');
+                }
+            },
+
+            showFeedback: function(msg, type, isHtml) {
+                var fb = document.getElementById('fc-verify-feedback');
+                if (!fb) return;
+                var cls = 'text-[11px] font-bold rounded-lg px-2.5 py-1.5 ';
+                if (type === 'ok') cls += 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+                else if (type === 'err') cls += 'bg-rose-100 text-rose-800 border border-rose-200';
+                else if (type === 'info') cls += 'bg-blue-100 text-blue-800 border border-blue-200';
+                else cls += 'bg-amber-100 text-amber-800 border border-amber-200';
+                fb.className = cls;
+                if (isHtml) fb.innerHTML = msg;
+                else fb.innerText = msg;
+            },
+
+            passedMapByLesson: {},
+
+            passedMapByLesson: {},
+
+            getActiveUid: function() {
+                if (typeof currentUserUid !== 'undefined' && currentUserUid) return currentUserUid;
+                try {
+                    if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+                        return firebase.auth().currentUser.uid;
+                    }
+                } catch (e) {}
+                return null;
+            },
+
+            checkLessonPassMilestone: function() {
+                if (!currentLessonId || !SnoteFlashcardEngine.cards || !SnoteFlashcardEngine.cards.length) return;
+                if (!this.passedMapByLesson[currentLessonId]) this.passedMapByLesson[currentLessonId] = {};
+                this.passedMapByLesson[currentLessonId][SnoteFlashcardEngine.idx] = true;
+
+                var done = Object.keys(this.passedMapByLesson[currentLessonId]).length;
+                var total = SnoteFlashcardEngine.cards.length;
+                var pct = Math.round((done / total) * 100);
+                var isPassed = (done / total >= 0.8);
+                var lessonObj = (window.MASTER_DB_GLOBAL && window.MASTER_DB_GLOBAL[currentLessonId]) || {};
+                var nowTs = Date.now();
+
+                try {
+                    // 1. Lưu localStorage khi đạt >= 80%
+                    if (isPassed) {
+                        var map = JSON.parse(localStorage.getItem('snote_fc_passed_map') || '{}');
+                        if (!map[currentLessonId]) {
+                            map[currentLessonId] = true;
+                            localStorage.setItem('snote_fc_passed_map', JSON.stringify(map));
+                            if (typeof showToast === 'function') {
+                                showToast('🏆 Tuyệt vời! Bạn đã vượt qua ải Smart Flashcard (' + done + '/' + total + ' thẻ)!', 'success');
+                            }
+                        }
+                    }
+
+                    // 2. Đồng bộ tiến độ chi tiết lên Firebase sau MỖI thẻ
+                    var uid = this.getActiveUid();
+                    if (uid && typeof firebase !== 'undefined' && firebase.database) {
+                        var ref = firebase.database().ref('users/' + uid + '/self_assessment/' + currentLessonId);
+                        ref.update({
+                            flashcardPassed: isPassed,
+                            flashcard: {
+                                done: done,
+                                total: total,
+                                pct: pct,
+                                passed: isPassed,
+                                lessonTitle: lessonObj.title || currentLessonId,
+                                updatedAt: nowTs
+                            }
+                        });
+                    }
+                } catch (e) {}
+            }
+        };
+        // --- 10C. CỔNG KHÓA TIẾN ĐỘ FLASHCARD GATE (FLASHCARD >= 80% - iOS 12 SAFE) ---
+        var SnoteFlashcardGate = {
+            accessConfig: { global: 'locked', grades: {}, users: {} },
+
+            getActiveUid: function() {
+                if (typeof currentUserUid !== 'undefined' && currentUserUid) return currentUserUid;
+                try {
+                    if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
+                        return firebase.auth().currentUser.uid;
+                    }
+                } catch (e) {}
+                return null;
+            },
+
+            getCurrentGrade: function() {
+                var sel = document.getElementById('filter-grade');
+                return sel ? String(sel.value || '').replace(/[^0-9]/g, '') : '';
+            },
+
+            isFreeMode: function() {
+                var cfg = this.accessConfig || {};
+                if (cfg.global === 'free') return true;
+                var uid = this.getActiveUid();
+                if (uid && cfg.users && cfg.users[uid]) return true;
+                var g = this.getCurrentGrade();
+                if (g && cfg.grades && cfg.grades[g]) return true;
+                return false;
+            },
+
+            lockSidebarModeButton: function() {
+                var btns = document.querySelectorAll('#sidebar button');
+                var isFree = this.isFreeMode();
+                for (var i = 0; i < btns.length; i++) {
+                    var b = btns[i];
+                    var txt = (b.innerText || '').trim();
+                    if (b.getAttribute('data-gv-mode-btn') === '1' || txt.indexOf('Lộ trình') !== -1 || txt.indexOf('Tự do') !== -1) {
+                        b.setAttribute('data-gv-mode-btn', '1');
+                        b.removeAttribute('onclick');
+                        b.onclick = function(e) {
+                            if (e && e.preventDefault) e.preventDefault();
+                            if (typeof showToast === 'function') {
+                                showToast('🔒 Chế độ Lộ trình / Tự do do Giáo viên phân quyền từ trang Admin!', 'info');
+                            }
+                        };
+                        if (isFree) {
+                            b.innerHTML = '🔓 Tự do (GV mở)';
+                            b.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-default';
+                        } else {
+                            b.innerHTML = '🔒 Lộ trình';
+                            b.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white shadow-xs cursor-default';
+                        }
+                    }
+                }
+            },
+
+            hookMasteryGateMethods: function() {
+                if (typeof SnoteMasteryGate === 'undefined' || SnoteMasteryGate._asmWrapped) return;
+                SnoteMasteryGate._asmWrapped = true;
+                var self = this;
+
+                // Bọc tất cả các hàm kiểm tra khóa có thể có trong SnoteMasteryGate
+                var lockFns = ['isLocked', 'isLessonLocked', 'checkLocked', 'isBlocked'];
+                for (var i = 0; i < lockFns.length; i++) {
+                    (function(fn) {
+                        if (typeof SnoteMasteryGate[fn] === 'function') {
+                            var orig = SnoteMasteryGate[fn];
+                            SnoteMasteryGate[fn] = function() {
+                                if (self.isFreeMode()) return false;
+                                return orig.apply(this, arguments);
+                            };
+                        }
+                    })(lockFns[i]);
+                }
+
+                var unlockFns = ['isUnlocked', 'canAccess', 'canOpen', 'isLessonUnlocked'];
+                for (var j = 0; j < unlockFns.length; j++) {
+                    (function(fn) {
+                        if (typeof SnoteMasteryGate[fn] === 'function') {
+                            var orig = SnoteMasteryGate[fn];
+                            SnoteMasteryGate[fn] = function() {
+                                if (self.isFreeMode()) return true;
+                                return orig.apply(this, arguments);
+                            };
+                        }
+                    })(unlockFns[j]);
+                }
+            },
+
+            applyAccessState: function() {
+                this.hookMasteryGateMethods();
+                var isFree = this.isFreeMode();
+                try {
+                    localStorage.setItem('snote_free_mode', isFree ? '1' : '0');
+                    localStorage.setItem('snote_unlock_all', isFree ? 'true' : 'false');
+                    localStorage.setItem('snote_mastery_mode', isFree ? 'free' : 'roadmap');
+                } catch (e) {}
+
+                if (typeof SnoteMasteryGate !== 'undefined') {
+                    SnoteMasteryGate.enabled = !isFree;
+                    SnoteMasteryGate.active = !isFree;
+                    SnoteMasteryGate.strict = !isFree;
+                    SnoteMasteryGate.freeMode = isFree;
+                    SnoteMasteryGate.mode = isFree ? 'free' : 'roadmap';
+                }
+
+                this.lockSidebarModeButton();
+
+                // Vẽ lại danh sách bài học để gỡ/hiện icon ổ khóa ngay lập tức
+                if (typeof renderLessonList === 'function') {
+                    try { renderLessonList(); } catch (e) {}
+                } else if (typeof applyFilter === 'function') {
+                    try { applyFilter(); } catch (e) {}
+                }
+            },
+
+            syncRemoteMode: function() {
+                var self = this;
+                this.lockSidebarModeButton();
+
+                // Tự cập nhật trạng thái khóa/mở ngay khi học sinh chuyển Khối lớp
+                var gradeSel = document.getElementById('filter-grade');
+                if (gradeSel && !gradeSel._asmBound) {
+                    gradeSel._asmBound = true;
+                    gradeSel.addEventListener('change', function() {
+                        setTimeout(function() { self.applyAccessState(); }, 80);
+                    });
+                }
+
+                if (typeof firebase === 'undefined' || !firebase.database) return;
+                firebase.database().ref('system_config/snote_access').on('value', function(snap) {
+                    var val = snap.val() || {};
+                    self.accessConfig = {
+                        global: (val.global === 'free') ? 'free' : 'locked',
+                        grades: val.grades || {},
+                        users: val.users || {}
+                    };
+                    self.applyAccessState();
+                });
+            },
+
+            hasPassedFlashcard: function(lessonId) {
+                if (!lessonId) return true;
+                try {
+                    var map = JSON.parse(localStorage.getItem('snote_fc_passed_map') || '{}');
+                    return !!map[lessonId];
+                } catch (e) { return false; }
+            },
+
+            getPrevLessonInSameSubject: function(targetId) {
+                if (!window.MASTER_DB_GLOBAL || !window.MASTER_DB_GLOBAL[targetId]) return null;
+                var target = window.MASTER_DB_GLOBAL[targetId];
+                var list = [];
+                var keys = Object.keys(window.MASTER_DB_GLOBAL);
+                for (var i = 0; i < keys.length; i++) {
+                    var item = window.MASTER_DB_GLOBAL[keys[i]];
+                    if (item && item.grade === target.grade && item.subject === target.subject) {
+                        list.push(keys[i]);
+                    }
+                }
+                var idx = list.indexOf(targetId);
+                return (idx > 0) ? list[idx - 1] : null;
+            },
+
+            initHook: function() {
+                if (typeof window.selectLesson !== 'function' || window._snoteMasteryHooked) return;
+                window._snoteMasteryHooked = true;
+                var origSelect = window.selectLesson;
+                var self = this;
+
+                window.selectLesson = function(lessonId) {
+                    if (!self.isFreeMode() && lessonId && lessonId !== currentLessonId) {
+                        var prevId = self.getPrevLessonInSameSubject(lessonId);
+                        if (prevId && !self.hasPassedFlashcard(prevId)) {
+                            var prevTitle = (window.MASTER_DB_GLOBAL[prevId] && window.MASTER_DB_GLOBAL[prevId].title) || 'bài trước';
+                            if (typeof showToast === 'function') {
+                                showToast('🔒 Cần vượt qua Smart Flashcard (≥80%) của "' + prevTitle + '" trước khi sang bài mới!', 'warn');
+                            }
+                            origSelect.call(this, prevId);
+                            setTimeout(function() {
+                                if (typeof SnoteFlashcardEngine !== 'undefined') SnoteFlashcardEngine.open('lesson');
+                            }, 350);
+                            return;
+                        }
+                    }
+                    return origSelect.apply(this, arguments);
+                };
+            }
+        };
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() { setTimeout(function() { SnoteFlashcardGate.initHook(); }, 400); });
+        } else {
+            setTimeout(function() { SnoteFlashcardGate.initHook(); }, 400);
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() { setTimeout(function() { SnoteFlashcardGate.initHook(); SnoteFlashcardGate.syncRemoteMode(); }, 400); });
+        } else {
+            setTimeout(function() { SnoteFlashcardGate.initHook(); SnoteFlashcardGate.syncRemoteMode(); }, 400);
+        }
         // --- 11. BỘ THẺ LẬT FLASHCARD 3D ĐA PHẠM VI: BÀI HỌC & TỔNG HỢP CHƯƠNG (iOS 12 SAFE) ---
         var SnoteFlashcardEngine = {
             cards: [],
@@ -5052,6 +5573,7 @@
                             '</div>' +
                         '</div>' +
                     '</div>';
+                    if (typeof SnoteSmartFlashcard !== 'undefined') SnoteSmartFlashcard.onRenderCard(c);
                 renderKaTeX(body);
             },
 
@@ -5270,24 +5792,26 @@
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
-                navigator.serviceWorker.register('./sw.js').catch(function(err) { console.log('Lỗi SW: ', err); });
+            navigator.serviceWorker.register('./sw.js').catch(function(err) { console.log('Lỗi SW: ', err); });
             });
         }
     </script>
 
     <!-- GIAO DIỆN THI TRẮC NGHIỆM TĨNH BÊN TRONG S-NOTE -->
     <div id="snote-exam-overlay" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-50/95 backdrop-blur-md z-[100] hidden flex-col h-full overflow-hidden">
-        <header class="bg-white border-b border-slate-200 px-6 py-3 flex justify-between items-center shadow-sm shrink-0">
-            <div>
-                <h3 class="font-black text-slate-800 text-lg uppercase tracking-wide" id="se-title">Bài Thi Giữa Kỳ</h3>
-                <p class="text-xs text-slate-500 font-bold" id="se-progress">0 / 0 câu đã làm</p>
+        <header class="bg-white border-b border-slate-200 px-3 py-2 sm:px-6 sm:py-3 flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-2 sm:space-y-0 shadow-sm shrink-0">
+            <div class="min-w-0 w-full sm:w-auto sm:flex-1 sm:pr-4">
+                <h3 class="font-black text-slate-800 text-sm sm:text-lg leading-snug uppercase tracking-wide line-clamp-2" id="se-title">Bài Thi Giữa Kỳ</h3>
+                <p class="text-[11px] sm:text-xs text-slate-500 font-bold mt-0.5" id="se-progress">0 / 0 câu đã làm</p>
             </div>
-            <div class="flex items-center space-x-4">
-                <div class="bg-rose-50 border border-rose-200 text-rose-700 font-mono font-black text-xl px-4 py-1.5 rounded-xl shadow-inner flex items-center space-x-2">
+            <div class="flex items-center justify-between sm:justify-end space-x-2 sm:space-x-4 w-full sm:w-auto shrink-0">
+                <div class="bg-rose-50 border border-rose-200 text-rose-700 font-mono font-black text-base sm:text-xl px-3 py-1 sm:px-4 sm:py-1.5 rounded-xl shadow-inner flex items-center space-x-2">
                     <i class="fa-solid fa-clock animate-pulse"></i> <span id="se-timer">00:00</span>
                 </div>
-                <button onclick="MockExamEngine.forceSubmit()" class="bg-slate-800 hover:bg-black text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md transition active:scale-95">Nộp Bài</button>
-                <button onclick="MockExamEngine.exit()" class="text-slate-400 hover:text-rose-500 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-bold transition">✕</button>
+                <div class="flex items-center space-x-2">
+                    <button onclick="MockExamEngine.forceSubmit()" class="bg-slate-800 hover:bg-black text-white px-3.5 py-1.5 sm:px-5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold shadow-md transition active:scale-95 whitespace-nowrap">Nộp Bài</button>
+                    <button onclick="MockExamEngine.exit()" class="text-slate-400 hover:text-rose-500 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center font-bold transition shrink-0">✕</button>
+                </div>
             </div>
         </header>
 
@@ -5328,10 +5852,23 @@
                     <button type="button" id="fc-mode-chapter" onclick="SnoteFlashcardEngine.open('chapter')" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold transition">📚 Tổng hợp Chương</button>
                 </div>
             </div>
-            <div id="fc-stage-body" class="p-5 flex-1 overflow-y-auto" style="min-height: 0;"></div>
-            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
+            <div id="fc-stage-body" class="p-4 sm:p-5 flex-1 overflow-y-auto" style="min-height: 0;"></div>
+            <!-- KHU VỰC XÁC THỰC THÔNG MINH (VOICE + CLOZE + AI) -->
+            <div id="fc-smart-verify-box" class="px-4 py-2.5 bg-indigo-50/70 border-t border-indigo-100 shrink-0 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-extrabold text-indigo-700">🎯 Trả lời để mở khóa thẻ</span>
+                    <button type="button" id="fc-strict-toggle" onclick="SnoteSmartFlashcard.toggleStrict()" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white transition">🔒 Bắt buộc xác nhận</button>
+                </div>
+                <div class="flex items-center space-x-1.5">
+                    <button type="button" id="fc-mic-btn" onclick="SnoteSmartFlashcard.toggleVoice()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0 transition shadow-xs">🎙️ Nói</button>
+                    <input type="text" id="fc-answer-input" placeholder="Nói hoặc gõ ý chính câu trả lời..." onkeydown="if(event.key==='Enter') SnoteSmartFlashcard.checkLocal();" class="flex-1 min-w-0 bg-white border border-indigo-200 rounded-xl px-2.5 py-2 text-xs text-slate-800 outline-none focus:border-indigo-500">
+                    <button type="button" onclick="SnoteSmartFlashcard.checkLocal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-black text-white text-xs font-extrabold shrink-0 transition">Kiểm tra</button>
+                </div>
+                <div id="fc-verify-feedback" class="hidden text-[11px] font-bold rounded-lg px-2.5 py-1.5"></div>
+            </div>
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
                 <button type="button" onclick="SnoteFlashcardEngine.mark(false)" class="flex-1 mr-2 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">😅 Chưa nhớ</button>
-                <button type="button" onclick="SnoteFlashcardEngine.mark(true)" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition">✅ Đã nhớ →</button>
+                <button type="button" id="fc-btn-known" onclick="SnoteSmartFlashcard.handleKnownClick()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition">✅ Đã nhớ →</button>
             </div>
         </div>
     </div>
