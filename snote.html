@@ -178,6 +178,17 @@
         .fc-card.is-flipped { -webkit-transform: rotateY(180deg); transform: rotateY(180deg); }
         .fc-face { position: absolute; top: 0; left: 0; right: 0; bottom: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: 1rem; padding: 1.5rem; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow-y: auto; }
         .fc-back { -webkit-transform: rotateY(180deg); transform: rotateY(180deg); }
+        /* Sơ đồ tư duy đóng/mở nhánh & In tờ ôn thi 1 trang A4 (Tương thích iOS 12) */
+        .mm-branch-body { border-left: 2px solid #cbd5e1; margin-left: 10px; padding-left: 12px; }
+        @media print {
+            body.printing-mindmap > *:not(#snote-mindmap-modal) { display: none !important; }
+            body.printing-mindmap #snote-mindmap-modal { position: static !important; background: #ffffff !important; padding: 0 !important; display: block !important; height: auto !important; }
+            body.printing-mindmap #snote-mindmap-card { max-width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; display: block !important; }
+            body.printing-mindmap .mm-no-print { display: none !important; }
+            body.printing-mindmap #mm-stage-body { overflow: visible !important; padding: 4px !important; background: #ffffff !important; }
+            body.printing-mindmap .mm-branch-body { display: block !important; }
+            body.printing-mindmap .mm-node-card { break-inside: avoid; page-break-inside: avoid; margin-bottom: 8px !important; }
+        }
         /* --- TỐI ƯU HIỂN THỊ MOBILE ANDROID / MÀN HÌNH NHỎ --- */
         @media (max-width: 640px) {
             /* Chống tràn ngang bảng từ vựng (cho phép vuốt ngang mượt) */
@@ -269,12 +280,16 @@
                     <span>💰</span>
                 </a>
                 <span id="snote-study-timer-badge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold shrink-0" title="Thời gian tự học thực tế hôm nay trên S-Note (tự tạm dừng nếu không thao tác quá 2 phút)">⏱️ 0p</span>
+                <button type="button" id="snote-streak-pill" onclick="SnoteStreakBoard.openModal()" class="hidden items-center space-x-1 px-2 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-extrabold shrink-0 transition shadow-2xs" title="Chuỗi ngày tự học (≥15p/ngày) & Bảng Xếp Hạng Chăm Chỉ Lớp">
+                    <span>🔥</span><span id="snote-streak-count">0</span>
+                </button>
                 <div id="snote-reader-tools" class="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 space-x-0.5 shrink-0">
                     <button type="button" onclick="SnoteReaderUX.changeFont(-1)" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 hover:text-blue-600 text-[11px] font-black transition" title="Thu nhỏ cỡ chữ">A-</button>
                     <button type="button" onclick="SnoteReaderUX.changeFont(1)" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 hover:text-blue-600 text-xs font-black transition" title="Phóng to cỡ chữ">A+</button>
                     <button type="button" id="btn-snote-eyecare" onclick="SnoteReaderUX.toggleEyeCare()" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition" title="Bật/Tắt chế độ giấy vàng bảo vệ mắt">👁️</button>
                     <button type="button" id="btn-snote-cloze" onclick="SnoteReaderUX.toggleCloze()" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition" title="Bật/Tắt chế độ Che từ khóa & công thức để tự nhẩm">🙈</button>
                     <button type="button" id="btn-snote-flashcard" onclick="SnoteFlashcardEngine.open()" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition" title="Luyện thẻ nhớ Flashcard 3D cho bài này">🗂️</button>
+                    <button type="button" id="btn-snote-audio" onclick="SnoteAudioReader.toggle()" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition" title="Nghe đọc bài học (Chế độ Audio Study khi mỏi mắt)">🎧</button>
                 </div>
                 <button type="button" onclick="SnoteAIEngine.openFreeChat()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition flex items-center space-x-1.5 shrink-0">
                     <i class="fa-solid fa-robot"></i> <span class="hidden sm:inline">Gia sư AI</span>
@@ -407,10 +422,15 @@
             <div class="text-center py-10 text-xs text-slate-400">Bôi đen đoạn lý thuyết bất kỳ hoặc bấm "Hỏi AI" ở câu bài tập để bắt đầu.</div>
         </div>
 
-        <!-- Ô nhập câu hỏi nối tiếp + nút dự phòng Copy -->
+        <!-- Ô nhập câu hỏi nối tiếp + chụp ảnh đề bài (Snap & Solve) -->
         <div class="p-3 border-t border-slate-200 bg-slate-50 shrink-0 space-y-2">
+            <div id="ai-drawer-img-preview" class="hidden p-2 bg-white border border-indigo-200 rounded-xl flex items-center justify-between"></div>
             <div class="flex items-center space-x-2">
-                <input type="text" id="ai-followup-input" placeholder="Hỏi thêm gia sư AI tại đây..." class="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-indigo-500" onkeypress="if(event.key === 'Enter') SnoteAIEngine.sendFollowUp()">
+                <label class="w-9 h-9 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 flex items-center justify-center text-sm cursor-pointer transition shrink-0" title="Chụp ảnh đề bài hoặc bài tập trong vở để hỏi Gia sư AI">
+                    <i class="fa-solid fa-camera"></i>
+                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="SnoteAIEngine.handleDrawerImage(this)">
+                </label>
+                <input type="text" id="ai-followup-input" placeholder="Hỏi thêm hoặc chụp đề bài..." class="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-indigo-500" onkeypress="if(event.key === 'Enter') SnoteAIEngine.sendFollowUp()">
                 <button type="button" onclick="SnoteAIEngine.sendFollowUp()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shrink-0"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
             <div class="flex items-center justify-between text-[10px] text-slate-400">
@@ -2951,6 +2971,7 @@
             drawerTitle: "",
             lastPromptSent: "",
             chatHistory: [],
+            pendingDrawerImage: null,
 
             safeKey: function(str) {
                 return String(str || '').replace(/[.#$\[\]\/]/g, '_');
@@ -3331,7 +3352,8 @@
                 if (tab === 'theory') {
                     html +=
                         '<button type="button" onclick="SnoteFlashcardEngine.open(\'lesson\')" class="mr-1.5 mb-1 px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 transition" title="Lật 8 thẻ Flashcard 3D: Lý thuyết + Dạng bài + Bẫy hay sai của bài này">🗂️ Flashcard bài này</button>' +
-                        '<button type="button" onclick="SnoteFlashcardEngine.open(\'chapter\')" class="mr-1.5 mb-1 px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 transition" title="Tổng hợp thẻ Flashcard của cả Chương để ôn trước khi thi 45 phút">📚 Flashcard Chương</button>';
+                        '<button type="button" onclick="SnoteFlashcardEngine.open(\'chapter\')" class="mr-1.5 mb-1 px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 transition" title="Tổng hợp thẻ Flashcard của cả Chương để ôn trước khi thi 45 phút">📚 Flashcard Chương</button>' +
+                        '<button type="button" onclick="SnoteMindmapEngine.open(\'lesson\', false)" class="mr-1.5 mb-1 px-3 py-1.5 rounded-lg text-[11px] font-extrabold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-300 transition" title="Xem Sơ đồ tư duy đóng/mở nhánh & In tờ ôn thi 1 trang A4">🗺️ Sơ đồ tư duy</button>';
                 }
 
                 btnBox.innerHTML = html;
@@ -3550,9 +3572,12 @@
                                 '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[9px] font-extrabold uppercase">Khu B • Ôn Luyện Hybrid</span>' +
                                 '<span class="text-[10px] font-bold text-emerald-700">' + (bankCount > 0 ? ('Kho ' + bankCount + ' câu + AI bù • Không phạt 🔴') : 'AI tự bù 100% • Không phạt 🔴') + '</span>' +
                             '</div>' +
-                            '<div class="flex items-center space-x-1.5 my-0.5">' +
+                            '<div class="flex flex-wrap items-center space-x-1.5 my-0.5">' +
                                 '<button type="button" onclick="SnoteLocalPracticeBank.startPractice(15)" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shadow-2xs transition"><i class="fa-solid fa-dumbbell mr-1"></i>Ôn 15p</button>' +
                                 '<button type="button" onclick="SnoteLocalPracticeBank.startPractice(45)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-extrabold transition"><i class="fa-solid fa-fire mr-1"></i>Ôn 45p</button>' +
+                                ((typeof SnoteMistakeDrill !== 'undefined' && SnoteMistakeDrill.getLessonMistakes(currentLessonId).length > 0)
+                                    ? '<button type="button" onclick="SnoteMistakeDrill.start()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold shadow-2xs transition" title="Làm lại ngay các câu từng sai ở bài này để gỡ khỏi sổ lỗi SRS">🩹 Vá ' + SnoteMistakeDrill.getLessonMistakes(currentLessonId).length + ' câu sai</button>'
+                                    : '') +
                             '</div>' +
                         '</div>' +
                     '</div>';
@@ -3714,13 +3739,60 @@
                 this.runDrawerPrompt(prompt, label);
             },
 
+            handleDrawerImage: function(inputEl) {
+                var file = inputEl && inputEl.files && inputEl.files[0];
+                if (!file) return;
+                var self = this;
+                var reader = new FileReader();
+                reader.onload = function(ev) {
+                    var img = new Image();
+                    img.onload = function() {
+                        var maxW = 1000;
+                        var scale = img.width > maxW ? (maxW / img.width) : 1;
+                        var w = Math.round(img.width * scale);
+                        var h = Math.round(img.height * scale);
+                        var canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        var ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        var dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+                        var base64 = dataUrl.split(',')[1] || '';
+                        self.pendingDrawerImage = { mimeType: 'image/jpeg', data: base64, dataUrl: dataUrl };
+
+                        var box = document.getElementById('ai-drawer-img-preview');
+                        if (box) {
+                            box.classList.remove('hidden');
+                            box.innerHTML =
+                                '<div class="flex items-center space-x-2 min-w-0">' +
+                                    '<img src="' + dataUrl + '" style="width:44px;height:44px;object-fit:cover;border-radius:8px;display:block;" class="border border-slate-200 shrink-0">' +
+                                    '<span class="text-[11px] font-bold text-indigo-700 truncate">📷 Đã gắn ảnh đề bài (bấm Gửi)</span>' +
+                                '</div>' +
+                                '<button type="button" onclick="SnoteAIEngine.clearDrawerImage()" class="ml-2 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-black shrink-0">✕</button>';
+                        }
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+                inputEl.value = '';
+            },
+
+            clearDrawerImage: function() {
+                this.pendingDrawerImage = null;
+                var box = document.getElementById('ai-drawer-img-preview');
+                if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+            },
+
             sendFollowUp: function() {
               var inp = document.getElementById('ai-followup-input');
               if (!inp) return;
               var q = inp.value.trim();
-              if (!q) return;
+              var imgObj = this.pendingDrawerImage;
+              if (!q && !imgObj) return;
               inp.value = '';
+              this.clearDrawerImage();
 
+              var displayQ = q || '📷 Hãy đọc đề bài trong ảnh này và hướng dẫn mình giải từng bước nhé!';
               var ctxNote = this.drawerContext ? ('[Đoạn kiến thức/bài tập gốc đang trao đổi:\n' + this.drawerContext.slice(0, 500) + ']\n\n') : '';
               var recentTurns = '';
               if (this.chatHistory && this.chatHistory.length > 0) {
@@ -3729,21 +3801,25 @@
                       return '- HS: ' + String(t.q || '').slice(0, 180) + '\n- Gia sư: ' + String(t.a || '').slice(0, 260);
                   }).join('\n') + ']\n\n';
               }
-              this.runDrawerPrompt(ctxNote + recentTurns + 'Câu hỏi nối tiếp của học sinh: ' + q, q);
+              var imgHint = imgObj ? '\n[Học sinh có đính kèm ảnh chụp đề bài/bài làm — hãy đọc kỹ nội dung trên ảnh. Nếu chữ mờ/cắt góc ghi rõ [KHÔNG ĐỌC ĐƯỢC], cấm tự bịa đề.]\n' : '';
+              this.runDrawerPrompt(ctxNote + recentTurns + imgHint + 'Câu hỏi của học sinh: ' + displayQ, displayQ, imgObj);
           },
 
-          runDrawerPrompt: async function(prompt, userBubbleText) {
+          runDrawerPrompt: async function(prompt, userBubbleText, imgObj) {
               var body = document.getElementById('ai-drawer-body');
               if (!body) return;
 
               var userDiv = document.createElement('div');
               userDiv.className = 'flex justify-end';
-              userDiv.innerHTML = '<div class="bg-indigo-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs font-semibold max-w-[85%] shadow-xs">' + escapeHTMLSafe(userBubbleText) + '</div>';
+              var thumbHtml = (imgObj && imgObj.dataUrl)
+                  ? '<img src="' + imgObj.dataUrl + '" style="display:block;max-width:100%;max-height:150px;height:auto;border-radius:10px;margin-bottom:6px;">'
+                  : '';
+              userDiv.innerHTML = '<div class="bg-indigo-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs font-semibold max-w-[85%] shadow-xs">' + thumbHtml + escapeHTMLSafe(userBubbleText) + '</div>';
               body.appendChild(userDiv);
 
               var loadDiv = document.createElement('div');
               loadDiv.className = 'p-3.5 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm text-xs text-indigo-600 font-bold';
-              loadDiv.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Gia sư AI đang phân tích...';
+              loadDiv.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>' + (imgObj ? 'Gia sư AI đang đọc ảnh đề bài & phân tích...' : 'Gia sư AI đang phân tích...');
               body.appendChild(loadDiv);
               body.scrollTop = body.scrollHeight;
 
@@ -3763,7 +3839,11 @@
                   '3. Trình bày gọn bằng Markdown, công thức Toán/Lí/Hóa bọc trong $...$ hoặc $$...$$ (không lồng dấu $). Không viết lời chào thừa.';
 
               try {
-                  var res = await this.callHybridGateway(prompt, sys, { temperature: 0.3 });
+                  var callOpts = { temperature: 0.3 };
+                  if (imgObj && imgObj.data) {
+                      callOpts.images = [{ mimeType: imgObj.mimeType, data: imgObj.data }];
+                  }
+                  var res = await this.callHybridGateway(prompt, sys, callOpts);
                   loadDiv.className = 'p-4 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm markdown-body text-sm';
                   loadDiv.innerHTML = renderMarkdownSafe(res.text);
                   renderKaTeX(loadDiv);
@@ -4403,6 +4483,7 @@
                 return;
             }
             if (typeof SnoteWeaknessTutor !== 'undefined') SnoteWeaknessTutor.hideBox();
+            if (typeof SnoteAudioReader !== 'undefined') SnoteAudioReader.stop(true);
             if (currentLessonId && currentLessonId !== id) resetAITutorDrawer(id);
             currentLessonId = id;
             var data = window.MASTER_DB_GLOBAL[id];
@@ -4490,6 +4571,8 @@
             isSubmitted: false,
             currentChapterContext: null,
             isPracticeOnly: false,
+            isMistakeDrill: false,
+            mistakeDrillIds: [],
 
             shuffleQuizOptionsSafe: function(qStem, options, explainStr) {
                 if (!Array.isArray(options) || options.length < 2) return { options: options, explain: explainStr };
@@ -4665,16 +4748,32 @@
                 
                 var correctCount = 0;
                 var wrongSynced = 0;
-                this.questions.forEach(function(q) {
-                    if (q.selectedIdx !== -1 && q.options[q.selectedIdx].isCorrect) {
+                var fixedSrsCount = 0;
+                var selfExam = this;
+                this.questions.forEach(function(q, qIdx) {
+                    var isOk = (q.selectedIdx !== -1 && q.options[q.selectedIdx].isCorrect);
+                    if (isOk) {
                         correctCount++;
+                        if (selfExam.isMistakeDrill && selfExam.mistakeDrillIds[qIdx] && typeof SnoteMistakeDrill !== 'undefined') {
+                            SnoteMistakeDrill.updateSRSProgress(selfExam.mistakeDrillIds[qIdx], true);
+                            fixedSrsCount++;
+                        }
+                    } else if (selfExam.isMistakeDrill && selfExam.mistakeDrillIds[qIdx] && typeof SnoteMistakeDrill !== 'undefined') {
+                        SnoteMistakeDrill.updateSRSProgress(selfExam.mistakeDrillIds[qIdx], false);
                     } else if (typeof SnoteMasteryTracker !== 'undefined') {
                         SnoteMasteryTracker.pushMistakeToSRS(q, q.selectedIdx);
                         wrongSynced++;
                     }
                 });
-                if (wrongSynced > 0) {
+                if (selfExam.isMistakeDrill) {
+                    if (fixedSrsCount > 0) showToast('🩹 Đã vá thành công ' + fixedSrsCount + '/' + this.questions.length + ' câu sai trong sổ SRS!', 'success');
+                    if (typeof SnoteAIEngine !== 'undefined') SnoteAIEngine.renderExamArenaStrip();
+                } else if (wrongSynced > 0) {
                     showToast('📌 Đã lưu ' + wrongSynced + ' câu sai vào sổ ôn tập SRS!', 'info');
+                    if (typeof SnoteMistakeDrill !== 'undefined') {
+                        SnoteMistakeDrill.reloadLocal();
+                        if (typeof SnoteAIEngine !== 'undefined') SnoteAIEngine.renderExamArenaStrip();
+                    }
                 }
 
                 var score = (correctCount / this.questions.length) * 10;
@@ -4767,6 +4866,8 @@
                 clearInterval(this.timerInterval);
                 this.currentChapterContext = null;
                 this.isPracticeOnly = false;
+                this.isMistakeDrill = false;
+                this.mistakeDrillIds = [];
                 document.getElementById('snote-exam-overlay').classList.add('hidden');
                 document.getElementById('snote-exam-overlay').classList.remove('flex');
             }
@@ -5795,6 +5896,9 @@
                 SNOTE_DB.ref('users/' + user.uid + '/snote_study_time/' + this.todayKey)
                     .set(JSON.parse(JSON.stringify(record)))
                     .catch(function() {});
+                if (typeof SnoteStreakBoard !== 'undefined') {
+                    SnoteStreakBoard.syncLeaderboard(this.todayKey, this.totalSec);
+                }
             },
 
             init: function() {
@@ -5853,6 +5957,9 @@
                     self.updateBadge();
                     if (typeof SnoteRewardEngine !== 'undefined' && typeof SnoteRewardEngine.checkStudyTimeMilestones === 'function') {
                         SnoteRewardEngine.checkStudyTimeMilestones(self.totalSec);
+                    }
+                    if (typeof SnoteStreakBoard !== 'undefined' && typeof SnoteStreakBoard.checkAndMarkToday === 'function') {
+                        SnoteStreakBoard.checkAndMarkToday(self.totalSec);
                     }
                 }, 5000);
 
@@ -6081,10 +6188,745 @@
             }
         };
 
+        // --- 15. CHUỖI NGÀY TỰ HỌC (STREAK) & BẢNG XẾP HẠNG CHĂM CHỈ LỚP (iOS 12 SAFE) ---
+        var SnoteStreakBoard = {
+            REQ_SEC_PER_DAY: 900, // 15 phút thực tế để giữ chuỗi ngày
+            streakData: { count: 0, best: 0, lastDay: '' },
+            _markedToday: false,
+
+            getDayKey: function(offsetDays) {
+                var d = new Date();
+                if (offsetDays) d.setDate(d.getDate() + offsetDays);
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            },
+
+            safeClassKey: function(cls) {
+                var c = String(cls || 'CHUNG').trim().toUpperCase().replace(/[.#$\[\]\/ ]+/g, '_');
+                return c || 'CHUNG';
+            },
+
+            updatePillUI: function() {
+                var pill = document.getElementById('snote-streak-pill');
+                var cntEl = document.getElementById('snote-streak-count');
+                if (!pill || !cntEl) return;
+                pill.classList.remove('hidden');
+                pill.classList.add('inline-flex');
+                cntEl.innerText = String(this.streakData.count || 0);
+            },
+
+            init: function() {
+                if (!SNOTE_DB) return;
+                var user = getSnoteCurrentUser();
+                if (!user || !user.uid || user.uid === 'guest') return;
+                var self = this;
+
+                SNOTE_DB.ref('users/' + user.uid + '/snote_streak').once('value').then(function(snap) {
+                    var val = snap.val();
+                    var today = self.getDayKey(0);
+                    var yesterday = self.getDayKey(-1);
+                    if (val && typeof val === 'object') {
+                        var activeCount = (val.lastDay === today || val.lastDay === yesterday) ? (Number(val.count) || 0) : 0;
+                        self.streakData = {
+                            count: activeCount,
+                            best: Number(val.best) || activeCount,
+                            lastDay: val.lastDay || ''
+                        };
+                        if (val.lastDay === today) self._markedToday = true;
+                    }
+                    self.updatePillUI();
+                    if (typeof SnoteStudyTimer !== 'undefined') {
+                        self.checkAndMarkToday(SnoteStudyTimer.totalSec);
+                    }
+                }).catch(function() { self.updatePillUI(); });
+            },
+
+            checkAndMarkToday: function(totalSec) {
+                if (this._markedToday || (Number(totalSec) || 0) < this.REQ_SEC_PER_DAY || !SNOTE_DB) return;
+                var user = getSnoteCurrentUser();
+                if (!user || !user.uid || user.uid === 'guest') return;
+
+                var today = this.getDayKey(0);
+                var yesterday = this.getDayKey(-1);
+                if (this.streakData.lastDay === today) {
+                    this._markedToday = true;
+                    return;
+                }
+
+                this._markedToday = true;
+                var nextCount = (this.streakData.lastDay === yesterday) ? ((Number(this.streakData.count) || 0) + 1) : 1;
+                var nextBest = Math.max(Number(this.streakData.best) || 0, nextCount);
+                this.streakData = { count: nextCount, best: nextBest, lastDay: today, updatedAt: Date.now() };
+                this.updatePillUI();
+
+                SNOTE_DB.ref('users/' + user.uid + '/snote_streak')
+                    .set(JSON.parse(JSON.stringify(this.streakData)))
+                    .catch(function() {});
+
+                showToast('🔥 Chúc mừng! Bạn đã đạt chuỗi ' + nextCount + ' ngày tự học liên tiếp (≥15p/ngày)!', 'success');
+
+                // Thưởng Vàng theo mốc chuỗi ngày (không trừ trần bài tập)
+                var milestones = [
+                    { days: 3, coins: 30, label: 'Chuỗi 3 ngày tự học liên tiếp' },
+                    { days: 7, coins: 80, label: 'Chuỗi 7 ngày tự học liên tiếp' },
+                    { days: 14, coins: 150, label: 'Chuỗi 14 ngày tự học liên tiếp' }
+                ];
+                for (var i = 0; i < milestones.length; i++) {
+                    var m = milestones[i];
+                    if (nextCount === m.days && typeof SnoteRewardEngine !== 'undefined') {
+                        SnoteRewardEngine.awardCoins(m.coins, m.label, true);
+                    }
+                }
+            },
+
+            syncLeaderboard: function(dayKey, totalSec) {
+                if (!SNOTE_DB || (Number(totalSec) || 0) < 60) return;
+                var user = getSnoteCurrentUser();
+                if (!user || !user.uid || user.uid === 'guest') return;
+
+                var clsKey = this.safeClassKey(user.className);
+                var payload = {
+                    uid: user.uid,
+                    name: (user.name || 'Học sinh').trim(),
+                    className: (user.className || 'CHUNG').trim(),
+                    totalSec: Number(totalSec) || 0,
+                    streak: Number(this.streakData.count) || 0,
+                    updatedAt: Date.now()
+                };
+                SNOTE_DB.ref('snote_study_leaderboard/' + dayKey + '/' + clsKey + '/' + user.uid)
+                    .set(JSON.parse(JSON.stringify(payload)))
+                    .catch(function() {});
+            },
+
+            openModal: function() {
+                var modal = document.getElementById('snote-streak-modal');
+                var listBox = document.getElementById('snote-streak-board-list');
+                if (!modal || !listBox) return;
+
+                var user = getSnoteCurrentUser();
+                var today = this.getDayKey(0);
+                var clsName = (user.className || 'Chung').trim();
+                var clsKey = this.safeClassKey(clsName);
+                var mySec = (typeof SnoteStudyTimer !== 'undefined') ? SnoteStudyTimer.totalSec : 0;
+
+                document.getElementById('ssb-my-streak').innerText = (this.streakData.count || 0) + ' ngày';
+                document.getElementById('ssb-my-best').innerText = 'Kỷ lục: ' + (this.streakData.best || 0) + ' ngày';
+                document.getElementById('ssb-my-time').innerText = (typeof SnoteStudyTimer !== 'undefined') ? SnoteStudyTimer.formatMinutes(mySec) : '0p';
+                document.getElementById('ssb-class-lbl').innerText = 'Lớp ' + clsName;
+
+                var pct15 = Math.min(100, Math.round((mySec / this.REQ_SEC_PER_DAY) * 100));
+                document.getElementById('ssb-today-bar').style.width = pct15 + '%';
+                document.getElementById('ssb-today-hint').innerText = mySec >= this.REQ_SEC_PER_DAY
+                    ? '✅ Đã hoàn thành mục tiêu 15p giữ chuỗi hôm nay!'
+                    : ('Còn ' + Math.ceil((this.REQ_SEC_PER_DAY - mySec) / 60) + ' phút nữa để thắp sáng chuỗi 🔥 hôm nay');
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                listBox.innerHTML = '<div class="py-6 text-center text-xs text-slate-400 font-bold"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải bảng xếp hạng lớp...</div>';
+
+                if (!SNOTE_DB) {
+                    listBox.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">Chưa kết nối Firebase.</div>';
+                    return;
+                }
+
+                // Đồng bộ số phút mới nhất của bản thân trước khi đọc bảng
+                this.syncLeaderboard(today, mySec);
+
+                SNOTE_DB.ref('snote_study_leaderboard/' + today + '/' + clsKey).once('value').then(function(snap) {
+                    var rows = [];
+                    snap.forEach(function(child) {
+                        var v = child.val();
+                        if (v && v.name) rows.push(v);
+                    });
+                    rows.sort(function(a, b) { return (Number(b.totalSec) || 0) - (Number(a.totalSec) || 0); });
+
+                    if (rows.length === 0) {
+                        listBox.innerHTML = '<div class="py-6 text-center text-xs text-slate-400 font-semibold">Chưa có bạn nào trong lớp ghi nhận tự học hôm nay. Hãy là người dẫn đầu!</div>';
+                        return;
+                    }
+
+                    var medals = ['🥇', '🥈', '🥉'];
+                    listBox.innerHTML = rows.slice(0, 15).map(function(r, idx) {
+                        var isMe = (user.uid && r.uid === user.uid);
+                        var rankTag = idx < 3 ? medals[idx] : ('#' + (idx + 1));
+                        var timeTxt = (typeof SnoteStudyTimer !== 'undefined') ? SnoteStudyTimer.formatMinutes(r.totalSec) : (Math.floor((r.totalSec || 0) / 60) + 'p');
+                        return '<div class="flex items-center justify-between px-3 py-2.5 rounded-xl border ' + (isMe ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200') + '">' +
+                            '<div class="flex items-center space-x-2.5 min-w-0">' +
+                                '<span class="w-6 text-center font-black text-sm shrink-0">' + rankTag + '</span>' +
+                                '<div class="min-w-0">' +
+                                    '<p class="text-xs font-extrabold text-slate-800 truncate">' + escapeHTMLSafe(r.name) + (isMe ? ' <span class="text-[10px] text-amber-700">(Bạn)</span>' : '') + '</p>' +
+                                    '<p class="text-[10px] text-slate-500 font-bold">🔥 Chuỗi ' + (Number(r.streak) || 0) + ' ngày</p>' +
+                                '</div>' +
+                            '</div>' +
+                            '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-xs shrink-0">⏱️ ' + timeTxt + '</span>' +
+                        '</div>';
+                    }).join('');
+                }).catch(function() {
+                    listBox.innerHTML = '<div class="py-6 text-center text-xs text-rose-500 font-bold">Không tải được bảng xếp hạng lúc này.</div>';
+                });
+            },
+
+            closeModal: function() {
+                var modal = document.getElementById('snote-streak-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            }
+        };
+
+        // --- 16. VÁ LỖ HỔNG TỨC THÌ TẠI BÀI HỌC (SMART MISTAKE DRILL - ĐỒNG BỘ SRS - iOS 12 SAFE) ---
+        var SnoteMistakeDrill = {
+            mistakes: [],
+
+            getStorageKey: function() {
+                var user = getSnoteCurrentUser();
+                return 'eduMasterMistakes_' + (user.uid || 'guest');
+            },
+
+            reloadLocal: function() {
+                try {
+                    var arr = JSON.parse(localStorage.getItem(this.getStorageKey()) || '[]');
+                    this.mistakes = Array.isArray(arr) ? arr.filter(function(x) { return x && x.id && x.q; }) : [];
+                } catch (e) {
+                    this.mistakes = [];
+                }
+            },
+
+            init: function() {
+                this.reloadLocal();
+                if (!SNOTE_DB) return;
+                var user = getSnoteCurrentUser();
+                if (!user || !user.uid || user.uid === 'guest') return;
+                var self = this;
+
+                SNOTE_DB.ref('users/' + user.uid + '/mistakes').on('value', function(snap) {
+                    var val = snap.val();
+                    var map = {};
+                    self.mistakes.forEach(function(m) { if (m && m.id) map[m.id] = m; });
+                    if (val && typeof val === 'object') {
+                        Object.keys(val).forEach(function(k) {
+                            var rec = val[k];
+                            if (rec && rec.q) {
+                                rec.id = rec.id || k;
+                                map[rec.id] = rec;
+                            }
+                        });
+                    }
+                    self.mistakes = Object.keys(map).map(function(k) { return map[k]; });
+                    try { localStorage.setItem(self.getStorageKey(), JSON.stringify(self.mistakes.slice(0, 100))); } catch (e) {}
+                    if (typeof SnoteAIEngine !== 'undefined' && currentLessonId && activeTab === 'exam') {
+                        SnoteAIEngine.renderExamArenaStrip();
+                    }
+                });
+            },
+
+            getLessonMistakes: function(lessonId) {
+                if (!lessonId) return [];
+                return (this.mistakes || []).filter(function(m) {
+                    return m && m.lessonId === lessonId && Array.isArray(m.options) && m.options.length >= 2;
+                });
+            },
+
+            start: function() {
+                if (!currentLessonId) return;
+                var list = this.getLessonMistakes(currentLessonId);
+                if (list.length === 0) {
+                    showToast('🎉 Tuyệt vời! Bạn không còn câu sai nào ở bài học này.', 'success');
+                    return;
+                }
+
+                var picked = list.slice(0, 15);
+                var labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+                var mdBlocks = picked.map(function(m) {
+                    var lines = ['[QUIZ]', String(m.q || '').trim()];
+                    var corIdx = Number(m.correct) || 0;
+                    for (var i = 0; i < m.options.length; i++) {
+                        lines.push('[' + (i === corIdx ? '*' : '') + (labels[i] || String(i + 1)) + '] ' + String(m.options[i] || '').trim());
+                    }
+                    lines.push('[/QUIZ]');
+                    if (m.explain) lines.push('[GIAI]\n' + String(m.explain).trim() + '\n[/GIAI]');
+                    return lines.join('\n');
+                });
+
+                var lesson = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                MockExamEngine.currentChapterContext = null;
+                MockExamEngine.isPracticeOnly = true;
+                MockExamEngine.isMistakeDrill = true;
+                MockExamEngine.mistakeDrillIds = picked.map(function(m) { return m.id; });
+                MockExamEngine.start(10, '🩹 Vá ' + picked.length + ' câu từng sai: ' + (lesson.title || 'Bài học'), mdBlocks.join('\n\n'));
+            },
+
+            updateSRSProgress: function(mId, isCorrect) {
+                if (!mId) return;
+                var idx = -1;
+                for (var i = 0; i < this.mistakes.length; i++) {
+                    if (this.mistakes[i] && this.mistakes[i].id === mId) { idx = i; break; }
+                }
+                if (idx === -1) return;
+
+                var rec = this.mistakes[idx];
+                var user = getSnoteCurrentUser();
+                var uid = (user && user.uid && user.uid !== 'guest') ? user.uid : '';
+                var removed = false;
+
+                if (isCorrect) {
+                    var nextStreak = (Number(rec.srsStreak) || 0) + 1;
+                    if (nextStreak >= 2) {
+                        this.mistakes.splice(idx, 1);
+                        removed = true;
+                    } else {
+                        rec.srsStreak = nextStreak;
+                        rec.nextReviewAt = Date.now() + (nextStreak === 1 ? 86400000 : 259200000);
+                        rec.updatedAt = Date.now();
+                    }
+                } else {
+                    rec.srsStreak = 0;
+                    rec.nextReviewAt = Date.now() + 86400000;
+                    rec.updatedAt = Date.now();
+                }
+
+                try { localStorage.setItem(this.getStorageKey(), JSON.stringify(this.mistakes)); } catch (e) {}
+                if (SNOTE_DB && uid) {
+                    var ref = SNOTE_DB.ref('users/' + uid + '/mistakes/' + mId);
+                    if (removed) ref.remove().catch(function() {});
+                    else ref.set(JSON.parse(JSON.stringify(rec))).catch(function() {});
+                }
+            }
+        };
+        // --- 17. CHẾ ĐỘ NGHE ÔN BÀI (AUDIO STUDY MODE - CHIA ĐOẠN CHỐNG NGẮT GIỌNG - iOS 12 SAFE) ---
+        var SnoteAudioReader = {
+            chunks: [],
+            chunkIdx: 0,
+            isPlaying: false,
+            isPaused: false,
+            rate: 1.0,
+            lang: 'vi-VN',
+
+            extractCleanText: function() {
+                var pane = document.getElementById('pane-' + activeTab) || document.getElementById('pane-theory');
+                if (!pane || pane.classList.contains('hidden')) return '';
+                var clone = pane.cloneNode(true);
+                var removes = clone.querySelectorAll('.btn-action, button, script, style, .katex-mathml, [id^="work-"]');
+                for (var i = 0; i < removes.length; i++) removes[i].remove();
+                var raw = (clone.innerText || clone.textContent || '')
+                    .replace(/[\r\n]+/g, '. ')
+                    .replace(/[•▪►▸★☆📌⚡🧠✨🚀📘🎯🏆🔴🟡🟢⚠️✅❌]/g, ' ')
+                    .replace(/\s{2,}/g, ' ')
+                    .trim();
+                return raw;
+            },
+
+            splitIntoChunks: function(text) {
+                var parts = String(text || '').split(/(?<=[.!?])\s+/).join(' ').split(/([.!?;:])/);
+                var merged = [];
+                var buf = '';
+                for (var i = 0; i < parts.length; i++) {
+                    var p = parts[i];
+                    if (!p) continue;
+                    if ((buf + p).length > 200 && buf.trim().length > 20) {
+                        merged.push(buf.trim());
+                        buf = p;
+                    } else {
+                        buf += p;
+                    }
+                }
+                if (buf.trim()) merged.push(buf.trim());
+                return merged;
+            },
+
+            splitSafeIOS12: function(text) {
+                var clean = String(text || '').replace(/\s+/g, ' ').trim();
+                if (!clean) return [];
+                var sentences = clean.split(/[.!?;]+/);
+                var out = [];
+                var buf = '';
+                for (var i = 0; i < sentences.length; i++) {
+                    var s = sentences[i].trim();
+                    if (!s) continue;
+                    if ((buf.length + s.length) > 190 && buf.length > 0) {
+                        out.push(buf.trim());
+                        buf = s + '. ';
+                    } else {
+                        buf += s + '. ';
+                    }
+                }
+                if (buf.trim()) out.push(buf.trim());
+                return out;
+            },
+
+            toggle: function() {
+                if (!window.speechSynthesis) {
+                    showToast('Trình duyệt này chưa hỗ trợ đọc giọng nói.', 'info');
+                    return;
+                }
+                if (!currentLessonId) {
+                    showToast('Hãy chọn một bài học trước để nghe ôn bài!', 'info');
+                    return;
+                }
+                if (this.isPlaying) {
+                    this.stop(false);
+                } else {
+                    this.start();
+                }
+            },
+
+            start: function() {
+                var text = this.extractCleanText();
+                if (!text || text.length < 10) {
+                    showToast('Chưa có nội dung chữ để đọc ở tab này!', 'info');
+                    return;
+                }
+                this.chunks = this.splitSafeIOS12(text);
+                if (this.chunks.length === 0) return;
+
+                this.chunkIdx = 0;
+                this.isPlaying = true;
+                this.isPaused = false;
+                this.updateUI();
+                this.speakCurrentChunk();
+            },
+
+            speakCurrentChunk: function() {
+                if (!this.isPlaying || this.chunkIdx >= this.chunks.length) {
+                    this.stop(true);
+                    showToast('🎧 Đã nghe xong toàn bộ nội dung bài học!', 'success');
+                    return;
+                }
+                try {
+                    window.speechSynthesis.cancel();
+                    var u = new SpeechSynthesisUtterance(this.chunks[this.chunkIdx]);
+                    u.lang = this.lang;
+                    u.rate = this.rate;
+                    var self = this;
+                    u.onend = function() {
+                        if (self.isPlaying && !self.isPaused) {
+                            self.chunkIdx++;
+                            self.updateUI();
+                            self.speakCurrentChunk();
+                        }
+                    };
+                    u.onerror = function() {
+                        if (self.isPlaying) self.stop(true);
+                    };
+                    window.speechSynthesis.speak(u);
+                } catch (e) {
+                    this.stop(true);
+                }
+            },
+
+            togglePause: function() {
+                if (!this.isPlaying || !window.speechSynthesis) return;
+                if (this.isPaused) {
+                    this.isPaused = false;
+                    this.updateUI();
+                    this.speakCurrentChunk();
+                } else {
+                    this.isPaused = true;
+                    try { window.speechSynthesis.cancel(); } catch (e) {}
+                    this.updateUI();
+                }
+            },
+
+            cycleRate: function() {
+                var rates = [0.8, 1.0, 1.2];
+                var idx = rates.indexOf(this.rate);
+                this.rate = rates[(idx + 1) % rates.length];
+                this.updateUI();
+                if (this.isPlaying && !this.isPaused) this.speakCurrentChunk();
+            },
+
+            toggleLang: function() {
+                this.lang = (this.lang === 'vi-VN') ? 'en-US' : 'vi-VN';
+                this.updateUI();
+                if (this.isPlaying && !this.isPaused) this.speakCurrentChunk();
+            },
+
+            stop: function(silent) {
+                this.isPlaying = false;
+                this.isPaused = false;
+                try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+                this.updateUI();
+                if (!silent) showToast('Đã dừng chế độ Nghe ôn bài.', 'info');
+            },
+
+            updateUI: function() {
+                var btn = document.getElementById('btn-snote-audio');
+                var bar = document.getElementById('snote-audio-bar');
+                var prog = document.getElementById('sab-progress');
+                var pauseBtn = document.getElementById('sab-pause-btn');
+                var rateBtn = document.getElementById('sab-rate-btn');
+                var langBtn = document.getElementById('sab-lang-btn');
+
+                if (btn) {
+                    btn.className = this.isPlaying
+                        ? 'w-7 h-7 rounded-md bg-blue-600 text-white text-xs font-bold shadow-xs transition'
+                        : 'w-7 h-7 rounded-md hover:bg-white text-slate-600 text-xs transition';
+                }
+                if (bar) {
+                    if (this.isPlaying) { bar.classList.remove('hidden'); bar.classList.add('flex'); }
+                    else { bar.classList.add('hidden'); bar.classList.remove('flex'); }
+                }
+                if (prog) prog.innerText = 'Đoạn ' + Math.min(this.chunkIdx + 1, this.chunks.length) + '/' + this.chunks.length;
+                if (pauseBtn) pauseBtn.innerText = this.isPaused ? '▶️ Tiếp' : '⏸️ Dừng tạm';
+                if (rateBtn) rateBtn.innerText = this.rate + 'x';
+                if (langBtn) langBtn.innerText = (this.lang === 'vi-VN') ? '🇻🇳 VI' : '🇬🇧 EN';
+            }
+        };
+        window.addEventListener('pagehide', function() {
+            if (typeof SnoteAudioReader !== 'undefined') SnoteAudioReader.stop(true);
+        });
+        // --- 18. SƠ ĐỒ TƯ DUY ĐÓNG/MỞ NHÁNH & TỜ ÔN THI 1 TRANG A4 (CACHE DÙNG CHUNG - iOS 12 SAFE) ---
+        var SnoteMindmapEngine = {
+            currentMode: 'lesson',
+            isLoading: false,
+
+            updateModeButtons: function() {
+                var bL = document.getElementById('mm-mode-lesson');
+                var bC = document.getElementById('mm-mode-chapter');
+                if (bL) {
+                    bL.className = (this.currentMode === 'lesson')
+                        ? 'px-2.5 py-1 rounded-lg bg-white text-purple-700 text-[10px] font-extrabold shadow-xs transition'
+                        : 'px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold transition';
+                }
+                if (bC) {
+                    bC.className = (this.currentMode === 'chapter')
+                        ? 'px-2.5 py-1 rounded-lg bg-white text-purple-700 text-[10px] font-extrabold shadow-xs transition'
+                        : 'px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold transition';
+                }
+            },
+
+            open: async function(mode, forceRegen) {
+                if (!currentLessonId) {
+                    showToast('Hãy chọn một bài học trước để xem Sơ đồ tư duy!', 'info');
+                    return;
+                }
+                if (this.isLoading) return;
+                this.currentMode = (mode === 'chapter') ? 'chapter' : 'lesson';
+
+                var modal = document.getElementById('snote-mindmap-modal');
+                if (!modal) return;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                this.updateModeButtons();
+
+                await this.loadMindmap(Boolean(forceRegen));
+            },
+
+            loadMindmap: async function(forceRegen) {
+                var body = document.getElementById('mm-stage-body');
+                var titleEl = document.getElementById('mm-modal-title');
+                var subEl = document.getElementById('mm-modal-sub');
+                var data = window.MASTER_DB_GLOBAL[currentLessonId] || {};
+                var grade = data.grade || document.getElementById('filter-grade').value;
+                var subjCode = data.subject || document.getElementById('filter-subject').value;
+                var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
+                var subjName = data.subjectName || (subjMeta ? subjMeta.name : subjCode);
+
+                var isChap = (this.currentMode === 'chapter');
+                var chapInfo = (typeof SnoteFlashcardEngine !== 'undefined') ? SnoteFlashcardEngine.getCurrentChapterInfo() : null;
+                if (isChap && (!chapInfo || !chapInfo.lessonIds || chapInfo.lessonIds.length === 0)) {
+                    showToast('Không xác định được chương hiện tại, chuyển sang sơ đồ Bài học!', 'info');
+                    isChap = false;
+                    this.currentMode = 'lesson';
+                    this.updateModeButtons();
+                }
+
+                var targetTitle = isChap ? chapInfo.chapTitle : (data.title || 'Bài học');
+                var cacheOwnerId = isChap
+                    ? ('CHAPTER_MM_' + chapInfo.grade + '_' + chapInfo.subject + '_' + SnoteAIEngine.safeKey(chapInfo.chapTitle).slice(0, 40))
+                    : currentLessonId;
+                var cacheSlot = isChap ? 'mindmap_chap_v1' : 'mindmap_v1';
+
+                if (titleEl) titleEl.innerText = (isChap ? '📚 Sơ đồ Chương: ' : '🗺️ Sơ đồ Bài: ') + targetTitle;
+                if (subEl) subEl.innerText = subjName + ' • ' + getGradeMeta(grade).label + ' • Bấm vào từng nhánh để đóng/mở';
+
+                this.isLoading = true;
+                body.innerHTML = '<div class="py-14 text-center text-purple-700 font-bold text-xs"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2 block"></i>Đang tải &amp; dựng Sơ đồ tư duy 1 trang...</div>';
+
+                try {
+                    var cached = await SnoteAIEngine.getCacheFromFirebase(cacheOwnerId, cacheSlot);
+                    if (cached && cached.verified && forceRegen) {
+                        showToast('Sơ đồ này đã được Giáo viên khóa chuẩn, không thể ghi đè!', 'info');
+                        forceRegen = false;
+                    }
+
+                    if (!forceRegen && cached && cached.text) {
+                        var parsedCached = this.parseMindmap(cached.text, targetTitle);
+                        if (parsedCached.branches.length > 0) {
+                            this.renderTree(parsedCached, subjName, grade, isChap ? 'Kho chung Chương' : 'Kho chung Bài học');
+                            return;
+                        }
+                    }
+
+                    var bgdSpec = SnoteAIEngine.getSubjectBGDStandards(subjCode, grade);
+                    var sysPrompt =
+                        'Bạn là Chuyên gia thiết kế Sơ đồ tư duy ôn thi siêu gọn chuẩn SGK Kết nối tri thức (GDPT 2018 - 2026–2027).\n' +
+                        '1. ' + bgdSpec + '\n' +
+                        '2. Viết CỰC KỲ CÔ ĐỌNG dạng từ khóa + công thức ($...$), mỗi ý tối đa 1–2 dòng để in vừa gọn 1 trang A4 ôn cấp tốc trước giờ thi. Không viết lời chào.\n' +
+                        '3. BẮT BUỘC dùng đúng định dạng thẻ sau (KHÔNG dùng JSON):\n' +
+                        '[TRUNG_TAM]Tên chủ đề cốt lõi[/TRUNG_TAM]\n' +
+                        '[NHANH]\n' +
+                        'TIEUDE: 1. Tên nhánh chính\n' +
+                        'MAU: blue (chọn 1 trong: blue, emerald, amber, rose, indigo, purple)\n' +
+                        'Y: **Từ khóa 1:** nội dung siêu gọn kèm công thức $...$\n' +
+                        'Y: **Từ khóa 2:** ...\n' +
+                        '[/NHANH]';
+
+                    var userPrompt = '';
+                    if (isChap) {
+                        var lessonTitles = chapInfo.lessonIds.map(function(lid) {
+                            return (window.MASTER_DB_GLOBAL[lid] && window.MASTER_DB_GLOBAL[lid].title) ? window.MASTER_DB_GLOBAL[lid].title : lid;
+                        }).slice(0, 12).join('; ');
+                        userPrompt = 'Lập Sơ đồ tư duy tổng ôn CẢ CHƯƠNG "' + chapInfo.chapTitle + '" (' + subjName + ' Lớp ' + grade + '). Các bài trong chương: ' + lessonTitles + '.\nGồm đúng 5–6 nhánh [NHANH] phủ đều các bài trọng tâm + 1 nhánh cuối là "Bẫy mất điểm & Mẹo thi 45p" (mỗi nhánh 3–4 ý Y: ngắn gọn).';
+                    } else {
+                        userPrompt = 'Lập Sơ đồ tư duy 1 trang cho bài "' + targetTitle + '" (' + (data.chapter || '') + ' - ' + subjName + ' Lớp ' + grade + ').\nGồm đúng 4 nhánh [NHANH]:\n- Nhánh 1 (MAU: blue): Khái niệm & Bản chất cốt lõi\n- Nhánh 2 (MAU: emerald): Công thức / Quy tắc & Điều kiện áp dụng\n- Nhánh 3 (MAU: indigo): Dạng bài trọng tâm & Bước giải nhanh\n- Nhánh 4 (MAU: rose): Bẫy hay sai & Mẹo nhớ 5 giây\n(Mỗi nhánh 3–4 ý Y: cô đọng, chuẩn xác 100%).';
+                    }
+
+                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, { temperature: 0.25, maxOutputTokens: 4096 });
+                    var parsed = this.parseMindmap(res.text, targetTitle);
+                    if (parsed.branches.length === 0) throw new Error('AI chưa xuất đúng định dạng thẻ [NHANH]. Hãy bấm Tạo lại!');
+
+                    SnoteAIEngine.saveCacheToFirebase(cacheOwnerId, cacheSlot, res.text, res.channel);
+                    this.renderTree(parsed, subjName, grade, 'AI vừa dựng (' + res.channel + ')');
+                    showToast('🗺️ Đã dựng xong Sơ đồ tư duy & lưu kho chung cho lớp!', 'success');
+                } catch (err) {
+                    body.innerHTML =
+                        '<div class="p-6 bg-rose-50 border border-rose-200 rounded-2xl text-center space-y-2">' +
+                            '<p class="text-xs font-bold text-rose-700"><i class="fa-solid fa-triangle-exclamation mr-1"></i>' + escapeHTMLSafe(err.message || 'Lỗi dựng Sơ đồ tư duy') + '</p>' +
+                            '<button type="button" onclick="SnoteMindmapEngine.loadMindmap(true)" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold">🔄 Thử lại</button>' +
+                        '</div>';
+                } finally {
+                    this.isLoading = false;
+                }
+            },
+
+            parseMindmap: function(rawText, fallbackTitle) {
+                var txt = String(rawText || '').replace(/\r\n/g, '\n');
+                var cMatch = txt.match(/\[TRUNG_TAM\]([\s\S]*?)\[\/TRUNG_TAM\]/i);
+                var center = cMatch ? cMatch[1].trim() : (fallbackTitle || 'Chủ đề trọng tâm');
+
+                var branches = [];
+                var bRe = /\[NHANH\]([\s\S]*?)\[\/NHANH\]/gi;
+                var m;
+                while ((m = bRe.exec(txt)) !== null) {
+                    var blk = m[1];
+                    var tM = blk.match(/TIEUDE\s*:\s*([^\n]+)/i);
+                    var colM = blk.match(/MAU\s*:\s*([a-z]+)/i);
+                    var lines = blk.split('\n');
+                    var items = [];
+                    for (var i = 0; i < lines.length; i++) {
+                        var ym = lines[i].match(/^\s*Y\s*:\s*(.+)$/i);
+                        if (ym && ym[1].trim()) items.push(ym[1].trim());
+                    }
+                    if (tM && items.length > 0) {
+                        branches.push({
+                            title: tM[1].trim(),
+                            color: colM ? colM[1].toLowerCase() : 'blue',
+                            items: items
+                        });
+                    }
+                }
+                return { center: center, branches: branches };
+            },
+
+            renderTree: function(mm, subjName, grade, sourceLabel) {
+                var body = document.getElementById('mm-stage-body');
+                if (!body) return;
+
+                var colorStyles = {
+                    blue:    { card: 'border-blue-200 bg-blue-50/40',       head: 'bg-blue-600 text-white',       dot: 'bg-blue-500' },
+                    emerald: { card: 'border-emerald-200 bg-emerald-50/40', head: 'bg-emerald-600 text-white',    dot: 'bg-emerald-500' },
+                    amber:   { card: 'border-amber-200 bg-amber-50/50',     head: 'bg-amber-500 text-white',      dot: 'bg-amber-500' },
+                    rose:    { card: 'border-rose-200 bg-rose-50/40',       head: 'bg-rose-600 text-white',       dot: 'bg-rose-500' },
+                    indigo:  { card: 'border-indigo-200 bg-indigo-50/40',   head: 'bg-indigo-600 text-white',     dot: 'bg-indigo-500' },
+                    purple:  { card: 'border-purple-200 bg-purple-50/40',   head: 'bg-purple-600 text-white',     dot: 'bg-purple-500' }
+                };
+                var fallbackOrder = ['blue', 'emerald', 'indigo', 'rose', 'amber', 'purple'];
+
+                var centerHtml =
+                    '<div class="mb-4 p-3.5 rounded-2xl bg-slate-900 text-white text-center shadow-sm">' +
+                        '<p class="text-[10px] font-bold uppercase tracking-widest text-amber-300 mb-1">' + escapeHTMLSafe(subjName + ' • ' + getGradeMeta(grade).label + ' • ' + sourceLabel) + '</p>' +
+                        '<h4 class="text-sm sm:text-base font-black leading-snug">' + escapeHTMLSafe(mm.center) + '</h4>' +
+                    '</div>';
+
+                var branchesHtml = '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + mm.branches.map(function(br, idx) {
+                    var cKey = colorStyles[br.color] ? br.color : fallbackOrder[idx % fallbackOrder.length];
+                    var st = colorStyles[cKey];
+                    var itemsHtml = br.items.map(function(it) {
+                        var parsedIt = renderMarkdownSafe(it).replace(/^<p>|<\/p>$/g, '');
+                        return '<li class="flex items-start space-x-2 text-xs text-slate-800 leading-relaxed py-1">' +
+                            '<span class="w-1.5 h-1.5 rounded-full ' + st.dot + ' mt-1.5 shrink-0"></span>' +
+                            '<div class="flex-1 markdown-body text-xs">' + parsedIt + '</div>' +
+                        '</li>';
+                    }).join('');
+
+                    return '<div class="mm-node-card rounded-2xl border-2 ' + st.card + ' overflow-hidden shadow-2xs">' +
+                        '<button type="button" onclick="SnoteMindmapEngine.toggleBranch(' + idx + ')" class="w-full px-3.5 py-2.5 ' + st.head + ' flex items-center justify-between text-left font-extrabold text-xs transition">' +
+                            '<span class="pr-2">' + escapeHTMLSafe(br.title) + '</span>' +
+                            '<span id="mm-chev-' + idx + '" class="mm-no-print text-[11px] shrink-0">▾</span>' +
+                        '</button>' +
+                        '<div id="mm-body-' + idx + '" class="p-3 bg-white/90">' +
+                            '<ul class="mm-branch-body space-y-1">' + itemsHtml + '</ul>' +
+                        '</div>' +
+                    '</div>';
+                }).join('') + '</div>';
+
+                body.innerHTML = centerHtml + branchesHtml;
+                renderKaTeX(body);
+            },
+
+            toggleBranch: function(idx) {
+                var el = document.getElementById('mm-body-' + idx);
+                var ch = document.getElementById('mm-chev-' + idx);
+                if (!el) return;
+                var isHidden = el.classList.toggle('hidden');
+                if (ch) ch.innerText = isHidden ? '▸' : '▾';
+            },
+
+            toggleAllBranches: function(expand) {
+                var nodes = document.querySelectorAll('[id^="mm-body-"]');
+                for (var i = 0; i < nodes.length; i++) {
+                    if (expand) nodes[i].classList.remove('hidden');
+                    else nodes[i].classList.add('hidden');
+                    var ch = document.getElementById('mm-chev-' + i);
+                    if (ch) ch.innerText = expand ? '▾' : '▸';
+                }
+            },
+
+            printSheet: function() {
+                this.toggleAllBranches(true);
+                document.body.classList.add('printing-mindmap');
+                var cleanup = function() {
+                    document.body.classList.remove('printing-mindmap');
+                };
+                if ('onafterprint' in window) {
+                    var orig = window.onafterprint;
+                    window.onafterprint = function() {
+                        cleanup();
+                        window.onafterprint = orig;
+                    };
+                }
+                setTimeout(function() {
+                    try { window.print(); } catch (e) {}
+                    setTimeout(cleanup, 1500);
+                }, 100);
+            },
+
+            close: function() {
+                var modal = document.getElementById('snote-mindmap-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            }
+        };
+
         window.addEventListener('load', function() {
             SnoteReaderUX.init();
             SnoteStudyTimer.init();
             SnoteRewardEngine.init();
+            SnoteStreakBoard.init();
+            SnoteMistakeDrill.init();
             bootSystem();
         });
     </script>
@@ -6168,6 +7010,95 @@
             <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between shrink-0">
                 <button type="button" onclick="SnoteFlashcardEngine.mark(false)" class="flex-1 mr-2 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">😅 Chưa nhớ</button>
                 <button type="button" id="fc-btn-known" onclick="SnoteSmartFlashcard.handleKnownClick()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs transition">✅ Đã nhớ →</button>
+            </div>
+        </div>
+    </div>
+    <!-- THANH ĐIỀU KHIỂN NGHE ÔN BÀI (AUDIO STUDY MODE) -->
+    <div id="snote-audio-bar" class="fixed bottom-4 left-4 z-[95] hidden items-center space-x-2 bg-slate-900 text-white px-3.5 py-2.5 rounded-2xl shadow-2xl border border-slate-700 text-xs">
+        <span class="text-base">🎧</span>
+        <span id="sab-progress" class="font-bold text-emerald-400 whitespace-nowrap">Đoạn 1/1</span>
+        <button type="button" id="sab-pause-btn" onclick="SnoteAudioReader.togglePause()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold transition">⏸️ Dừng tạm</button>
+        <button type="button" id="sab-rate-btn" onclick="SnoteAudioReader.cycleRate()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-black transition" title="Đổi tốc độ đọc">1x</button>
+        <button type="button" id="sab-lang-btn" onclick="SnoteAudioReader.toggleLang()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold transition" title="Đổi giọng Việt / Anh">🇻🇳 VI</button>
+        <button type="button" onclick="SnoteAudioReader.stop(false)" class="w-7 h-7 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black flex items-center justify-center transition" title="Tắt nghe bài">✕</button>
+    </div>
+    <!-- MODAL CHUỖI NGÀY TỰ HỌC & TOP CHĂM CHỈ LỚP (TƯƠNG THÍCH iOS 12) -->
+    <div id="snote-streak-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/75 z-[105] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col border border-slate-200" style="max-height: 85vh;">
+            <div class="px-5 py-4 bg-gradient-to-r from-rose-500 to-orange-500 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-black text-sm sm:text-base uppercase tracking-wider">🔥 Chuỗi Tự Học &amp; Top Lớp</h3>
+                    <p class="text-[11px] text-rose-100 font-semibold mt-0.5">Học thực tế ≥ 15p/ngày • Thưởng mốc 3, 7, 14 ngày</p>
+                </div>
+                <button type="button" onclick="SnoteStreakBoard.closeModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 font-bold text-sm flex items-center justify-center shrink-0">✕</button>
+            </div>
+
+            <div class="p-4 space-y-3.5 overflow-y-auto flex-1 bg-slate-50/70" style="min-height: 0;">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="p-3 rounded-2xl bg-white border border-rose-200 text-center shadow-2xs">
+                        <p class="text-[10px] font-black uppercase text-rose-600">🔥 Chuỗi Hiện Tại</p>
+                        <p id="ssb-my-streak" class="text-xl font-black text-slate-800 mt-0.5">0 ngày</p>
+                        <p id="ssb-my-best" class="text-[10px] text-slate-400 font-bold">Kỷ lục: 0 ngày</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-white border border-emerald-200 text-center shadow-2xs">
+                        <p class="text-[10px] font-black uppercase text-emerald-600">⏱️ Hôm Nay</p>
+                        <p id="ssb-my-time" class="text-xl font-black text-emerald-700 mt-0.5">0p</p>
+                        <p class="text-[10px] text-slate-400 font-bold">Mốc: 30p(+30💰) • 60p(+100💰)</p>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-white border border-slate-200 space-y-1.5">
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="ssb-today-bar" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                    <p id="ssb-today-hint" class="text-[11px] font-bold text-slate-600">Đang tính tiến độ giữ chuỗi hôm nay...</p>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-black uppercase tracking-wider text-slate-600">🏆 Top Chăm Chỉ Hôm Nay</span>
+                        <span id="ssb-class-lbl" class="px-2 py-0.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-black">Lớp ---</span>
+                    </div>
+                    <div id="snote-streak-board-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3 border-t border-slate-200 bg-white flex justify-end shrink-0">
+                <button type="button" onclick="SnoteStreakBoard.closeModal()" class="px-5 py-2 bg-slate-900 hover:bg-black text-white font-black rounded-xl text-xs transition">Đóng</button>
+            </div>
+        </div>
+    </div>
+    <!-- MODAL SƠ ĐỒ TƯ DUY & TỜ ÔN THI 1 TRANG A4 (TƯƠNG THÍCH iOS 12) -->
+    <div id="snote-mindmap-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/75 z-[105] hidden items-center justify-center p-3 sm:p-4">
+        <div id="snote-mindmap-card" class="bg-white rounded-3xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col border border-slate-200" style="max-height: 88vh;">
+            <div class="mm-no-print px-5 py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 text-white space-y-2 shrink-0">
+                <div class="flex items-center justify-between">
+                    <div class="min-w-0 pr-2">
+                        <h3 id="mm-modal-title" class="font-black text-sm sm:text-base truncate">🗺️ Sơ Đồ Tư Duy</h3>
+                        <p id="mm-modal-sub" class="text-[11px] text-purple-100 truncate">Tổng hợp kiến thức trọng tâm trong 1 trang</p>
+                    </div>
+                    <button type="button" onclick="SnoteMindmapEngine.close()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 font-bold text-sm flex items-center justify-center shrink-0">✕</button>
+                </div>
+                <div class="flex flex-wrap items-center justify-between">
+                    <div class="flex items-center space-x-1.5 my-0.5">
+                        <button type="button" id="mm-mode-lesson" onclick="SnoteMindmapEngine.open('lesson', false)" class="px-2.5 py-1 rounded-lg bg-white text-purple-700 text-[10px] font-extrabold shadow-xs transition">📖 Bài đang học</button>
+                        <button type="button" id="mm-mode-chapter" onclick="SnoteMindmapEngine.open('chapter', false)" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold transition">📚 Cả Chương</button>
+                    </div>
+                    <div class="flex items-center space-x-1.5 my-0.5">
+                        <button type="button" onclick="SnoteMindmapEngine.toggleAllBranches(true)" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold transition">📂 Mở hết</button>
+                        <button type="button" onclick="SnoteMindmapEngine.toggleAllBranches(false)" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold transition">📁 Thu gọn</button>
+                        <button type="button" onclick="SnoteMindmapEngine.loadMindmap(true)" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold transition" title="Yêu cầu AI vẽ lại sơ đồ mới">🔄 Tạo lại</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="mm-stage-body" class="p-4 sm:p-5 flex-1 overflow-y-auto bg-slate-50/70" style="min-height: 0;"></div>
+
+            <div class="mm-no-print px-5 py-3 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between shrink-0">
+                <button type="button" onclick="SnoteMindmapEngine.printSheet()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-black rounded-xl text-xs shadow-sm transition">
+                    🖨️ In / Lưu PDF Tờ Ôn Thi (A4)
+                </button>
+                <button type="button" onclick="SnoteMindmapEngine.close()" class="px-5 py-2 bg-slate-900 hover:bg-black text-white font-black rounded-xl text-xs transition">Đóng</button>
             </div>
         </div>
     </div>
