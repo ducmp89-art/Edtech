@@ -60,11 +60,63 @@
 
 window.EduAI = {
     WORKER_URL: "https://snote-ai.ducmp89.workers.dev/",
+    VERCEL_URL: "https://edumaster-ai-sin1.vercel.app/api/ai",
     GAS_URL: "https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec",
-    TIMEOUT_MS: 36000,
+    TIMEOUT_MS: 38000,
+    KEY_PREF: "edumaster_best_ai_node_v2",
+    KEY_DEAD: "edumaster_dead_ai_nodes_v2",
+    TTL_MS: 30 * 60 * 1000,
+
+    getOrderedNodes: function() {
+        var all = [];
+        if (this.WORKER_URL) all.push({ id: "worker", label: "Cloudflare Worker", url: this.WORKER_URL, isGas: false });
+        if (this.VERCEL_URL) all.push({ id: "vercel", label: "Vercel Singapore", url: this.VERCEL_URL, isGas: false });
+        if (this.GAS_URL) all.push({ id: "gas", label: "Google Apps Script", url: this.GAS_URL, isGas: true });
+
+        var now = Date.now();
+        var prefId = "";
+        var deadMap = {};
+        try {
+            var pObj = JSON.parse(sessionStorage.getItem(this.KEY_PREF) || "{}");
+            if (pObj && pObj.id && pObj.exp > now) prefId = pObj.id;
+            deadMap = JSON.parse(sessionStorage.getItem(this.KEY_DEAD) || "{}") || {};
+        } catch (e) {}
+
+        var alive = all.filter(function(n) { return !(deadMap[n.id] && deadMap[n.id] > now); });
+        if (alive.length === 0) alive = all;
+
+        // Chỉ ưu tiên nhảy lên đầu cho Worker hoặc Vercel; GAS luôn giữ làm trạm dự phòng cuối
+        if (prefId && prefId !== "gas") {
+            alive.sort(function(a, b) {
+                if (a.id === prefId) return -1;
+                if (b.id === prefId) return 1;
+                return 0;
+            });
+        }
+        return alive;
+    },
+
+    markNodeSuccess: function(nodeId) {
+        try {
+            if (nodeId !== "gas") {
+                sessionStorage.setItem(this.KEY_PREF, JSON.stringify({ id: nodeId, exp: Date.now() + this.TTL_MS }));
+            }
+            var deadMap = JSON.parse(sessionStorage.getItem(this.KEY_DEAD) || "{}") || {};
+            delete deadMap[nodeId];
+            sessionStorage.setItem(this.KEY_DEAD, JSON.stringify(deadMap));
+        } catch (e) {}
+    },
+
+    markNodeDead: function(nodeId) {
+        try {
+            var deadMap = JSON.parse(sessionStorage.getItem(this.KEY_DEAD) || "{}") || {};
+            deadMap[nodeId] = Date.now() + this.TTL_MS;
+            sessionStorage.setItem(this.KEY_DEAD, JSON.stringify(deadMap));
+        } catch (e) {}
+    },
 
     fetchWithTimeout: function(url, options, timeoutMs) {
-        var limit = timeoutMs || 36000;
+        var limit = timeoutMs || 38000;
         var timer = null;
         var timeoutPromise = new Promise(function(_, reject) {
             timer = setTimeout(function() {
@@ -112,55 +164,46 @@ window.EduAI = {
         }
 
         var payload = JSON.stringify(bodyObj);
-        var workerTimeout = (typeof options.timeoutMs === 'number' && options.timeoutMs > 5000)
+        var fastTimeout = (typeof options.timeoutMs === 'number' && options.timeoutMs > 5000)
             ? options.timeoutMs
-            : ((hasImages || promptStr.length > 6000) ? 36000 : 28000);
-        var gasTimeout = Math.max(workerTimeout, 38000);
+            : ((hasImages || promptStr.length > 6000) ? 42000 : 32000);
+        var gasTimeout = Math.max(fastTimeout, 42000);
+        var nodes = this.getOrderedNodes();
         var errNotes = [];
 
-        // Kênh 1: Cloudflare Worker V3
-        if (this.WORKER_URL) {
-            try {
-                var resW = await this.fetchWithTimeout(this.WORKER_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: payload
-                }, workerTimeout);
-                var dataW = await resW.json();
-                if (dataW && dataW.status === "success" && dataW.text) {
-                    return {
-                        text: dataW.text,
-                        channel: "Cloudflare Worker",
-                        model: dataW.model || "",
-                        truncated: Boolean(dataW.truncated)
-                    };
-                }
-                errNotes.push("Worker: " + ((dataW && dataW.error) ? dataW.error : ("HTTP " + resW.status)));
-            } catch (e1) {
-                errNotes.push("Worker: " + ((e1 && e1.message) ? e1.message : "Lỗi kết nối"));
-            }
-        }
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            var curTimeout = node.isGas ? gasTimeout : fastTimeout;
+            var headers = node.isGas
+                ? { "Content-Type": "text/plain;charset=utf-8" }
+                : { "Content-Type": "application/json" };
 
-        // Kênh 2: Google Apps Script (Máy chủ Mỹ dự phòng)
-        if (this.GAS_URL) {
             try {
-                var resG = await this.fetchWithTimeout(this.GAS_URL, {
+                var res = await this.fetchWithTimeout(node.url, {
                     method: "POST",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    headers: headers,
                     body: payload
-                }, gasTimeout);
-                var dataG = await resG.json();
-                if (dataG && dataG.status === "success" && dataG.text) {
+                }, curTimeout);
+
+                var data = await res.json();
+                if (res.status === 451 || (data && (data.code === "REGION_BLOCKED" || /location is not supported/i.test(String(data.error || ""))))) {
+                    this.markNodeDead(node.id);
+                    errNotes.push(node.label + ": Bị chặn vùng (451)");
+                    continue;
+                }
+
+                if (data && data.status === "success" && data.text) {
+                    this.markNodeSuccess(node.id);
                     return {
-                        text: dataG.text,
-                        channel: "Google Apps Script",
-                        model: dataG.model || "",
-                        truncated: Boolean(dataG.truncated)
+                        text: data.text,
+                        channel: node.label,
+                        model: data.model || "",
+                        truncated: Boolean(data.truncated)
                     };
                 }
-                errNotes.push("GAS: " + ((dataG && dataG.error) ? dataG.error : ("HTTP " + resG.status)));
-            } catch (e2) {
-                errNotes.push("GAS: " + ((e2 && e2.message) ? e2.message : "Lỗi kết nối"));
+                errNotes.push(node.label + ": " + ((data && data.error) ? data.error : ("HTTP " + res.status)));
+            } catch (e) {
+                errNotes.push(node.label + ": " + ((e && e.message) ? e.message : "Lỗi kết nối"));
             }
         }
 
