@@ -2927,7 +2927,7 @@
                 var reqBody = {
                     prompt: prompt,
                     systemInstruction: sys || '',
-                    temperature: (opts && typeof opts.temperature === 'number') ? opts.temperature : 0.35,
+                   temperature: (opts && typeof opts.temperature === 'number') ? opts.temperature : 0.25,
                     maxOutputTokens: (opts && typeof opts.maxOutputTokens === 'number') ? opts.maxOutputTokens : 8192
                 };
                 if (opts && Array.isArray(opts.images) && opts.images.length > 0) {
@@ -3030,7 +3030,8 @@
                         'QUY TẮC SƯ PHẠM CHO HỌC SINH MẤT GỐC (ZERO-SKIP):\n' +
                         '1. ' + bgdSpec + '\n' +
                         '2. Giảng giải từ con số 0, tuyệt đối KHÔNG nhảy bước, KHÔNG dùng từ "dễ thấy" hay "tương tự". Mọi bước giải đều có chú thích ngắn vì sao làm vậy.\n' +
-                        '3. Công thức Toán/Lí/Hóa viết bằng LaTeX ($...$ hoặc $$...$$), không lồng dấu $ trong $. Không viết lời chào xã giao.';
+                        '3. Công thức Toán/Lí/Hóa viết bằng LaTeX ($...$ hoặc $$...$$), không lồng dấu $ trong $. Tuyệt đối KHÔNG dùng thẻ HTML (<br>, <div>) trong bảng Markdown. Không viết lời chào xã giao.\n' +
+                        '4. Tự kiểm chứng 100% mọi ví dụ/phản ví dụ đúng bản chất tiêu chí phân loại trước khi viết ra.';
                     var baseHeader = '> 📌 **Chuyên đề Lấy gốc chuẩn nền tảng:** ' + subjName + ' | **' + chapter + ' — ' + title + '**\n\n';
 
                     if (slot === 'theory_summary') {
@@ -3098,44 +3099,58 @@
                     ? 'SGK Tiếng Anh Global Success (NXB Giáo dục Việt Nam - Bộ thống nhất toàn quốc 2026–2027)'
                     : 'SGK Kết nối tri thức với cuộc sống (NXB Giáo dục Việt Nam - Bộ thống nhất toàn quốc theo QĐ 3588/QĐ-BGDĐT từ năm học 2026–2027)';
 
-                var strictRules =
-                    'QUY TẮC HỌC THUẬT & SƯ PHẠM NGHIÊM NGẶT (BẮT BUỘC TUÂN THỦ 100%):\n' +
-                    '1. Bám sát tuyệt đối phân phối chương trình, yêu cầu cần đạt của "' + textbookName + '" cho ' + subjName + ' Lớp ' + grade + '.\n' +
-                    '2. ' + bgdSpec + '\n' +
-                    (anchorRule ? ('3. ' + anchorRule + '\n') : '') +
-                    '4. Phong cách ZERO-SKIP dành cho học sinh trung bình/mất gốc: giải thích bản chất trước, giải mẫu từng dòng có chú thích ngắn, TUYỆT ĐỐI KHÔNG nhảy bước.\n' +
-                    '5. Công thức Toán/Lí/Hóa viết bằng LaTeX ($...$ hoặc $$...$$), KHÔNG dùng \\text{...} cho cả câu dài (sơ đồ dùng mũi tên → / ⇐), không lồng dấu $ trong $. Không viết lời chào thừa.';
-                    strictRules += '\n- QUY TẮC ĐKXĐ & NGÔN NGỮ CHUẨN: Chỉ đặt Điều kiện xác định (ĐKXĐ) khi biểu thức có ẩn ở mẫu, dưới dấu căn hoặc có điều kiện thực tế; với đa thức thông thường TUYỆT ĐỐI không ghi thừa "ĐKXĐ: $x \\in \\mathbb{R}$". Viết 100% tiếng Việt chuẩn thuật ngữ SGK (cấm ghép sai thuật ngữ, cấm lặp từ, cấm dính ký tự tiếng Thái/Trung/Hàn).';
+                var strictSharedCore =
+                    '- Bám sát tuyệt đối phân phối chương trình "' + textbookName + '" (' + subjName + ' Lớp ' + grade + ').\n' +
+                    '- ' + bgdSpec + '\n' +
+                    (anchorRule ? ('- ' + anchorRule + '\n') : '') +
+                    '- ĐKXĐ & Ngôn ngữ: Chỉ đặt ĐKXĐ khi có ẩn ở mẫu, dưới dấu căn hoặc điều kiện thực tế (đa thức thường TUYỆT ĐỐI không ghi thừa "ĐKXĐ: $x \\in \\mathbb{R}$"). Viết 100% tiếng Việt chuẩn thuật ngữ SGK, không chào xã giao, không dính ký tự lạ.\n' +
+                    '- Định dạng sạch: Công thức Toán/Lí/Hóa bọc chuẩn `$...$` hoặc `$$...$$` (không lồng `$`, không dùng `\\text{...}` cho cả câu dài, sơ đồ dùng `→`). TUYỆT ĐỐI không chèn thẻ HTML (`<br>`, `<div>`, `<span>`) vào bảng Markdown; tách ý gọn trong ô bảng bằng dấu chấm phẩy (`;`).';
+
+                var strictTheorySys =
+                    'Bạn là Chuyên gia biên soạn học liệu ' + textbookName + ' và Giáo viên cốt cán luyện thi.\n' +
+                    'Nhiệm vụ: Soạn nội dung học tập ngắn gọn, sắc bén, chuẩn xác tuyệt đối về bản chất khoa học theo phong cách ZERO-SKIP (giải thích bản chất trước, biến đổi từng dòng có chú thích ngắn, không nhảy bước).\n' +
+                    'QUY TẮC BẮT BUỘC:\n' +
+                    strictSharedCore + '\n' +
+                    '- Kiểm chứng ví dụ 100%: Mọi ví dụ/phản ví dụ đưa vào một nhóm phân loại (VD: "có biến ở mẫu", "đồng dạng"...) PHẢI tự kiểm tra chắc chắn thỏa mãn đúng tiêu chí đó; cấm gộp nhầm 2 bản chất khác nhau vào cùng 1 danh sách.\n' +
+                    '- Chống lặp & Chống cụt: Mỗi dạng bài/bẫy sai có ví dụ riêng biệt ([Hiểu nhầm] → [Bản chất đúng] → [Cách làm chuẩn]); hoàn thành trọn vẹn bài, không để cụt câu.';
+
+                var strictExamSys =
+                    'Bạn là Chuyên gia Khảo thí biên soạn đề kiểm tra chuẩn GDPT 2018 (' + textbookName + ').\n' +
+                    'Nhiệm vụ: Tạo câu hỏi và lời giải chính xác tuyệt đối, số liệu đẹp, phân hóa rõ mức độ (Nhận biết – Thông hiểu – Vận dụng), giải chi tiết ZERO-SKIP.\n' +
+                    'QUY TẮC BẮT BUỘC:\n' +
+                    strictSharedCore + '\n' +
+                    '- Kiểm chứng trong `[NHAP]...[/NHAP]`: Tự giải độc lập và kiểm tra phép tính 2 lần trước khi xuất câu hỏi. Với trắc nghiệm, 4 phương án A, B, C, D phải khác nhau hoàn toàn, chỉ có DUY NHẤT 1 đáp án đúng; 3 phương án nhiễu tạo từ lỗi sai điển hình (nhầm dấu, quên ĐKXĐ, nhầm công thức).\n' +
+                    '- Đề bài đủ dữ kiện, không mơ hồ; tuân thủ chính xác thẻ hệ thống (`[QUIZ]`, `[GIAI]`), không bỏ sót thẻ đóng.';
 
                 var refHeaderRule = 'Mở đầu bài viết BẮT BUỘC bằng 1 khối trích dẫn (blockquote >) ghi rõ:\n> 📌 **Chuẩn BGD:** ' + textbookName + ' | **' + chapter + ' — ' + title + '** | **Yêu cầu cần đạt:** (tóm tắt 1–2 dòng chuẩn kiến thức kĩ năng).\n\n';
 
                 if (slot === 'theory_summary') {
                     return {
-                        sys: strictRules,
+                        sys: strictTheorySys,
                         prompt: refHeaderRule + 'Hãy viết bản **TÓM TẮT SIÊU TỐC (ĐỌC TRONG 3 PHÚT)** cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nNgắn gọn tối đa ~180 chữ, dạng gạch đầu dòng/bảng để dễ nhẩm bằng chế độ Che công thức:\n1. **Từ khóa & Công thức cốt lõi** (in đậm + điều kiện áp dụng).\n2. **Sơ đồ nhận diện nhanh** (Khi nào dùng kiến thức này?).\n3. **1 Ví dụ áp dụng trực tiếp** (giải gọn 2–3 dòng rõ ràng).'
                     };
                 }
                 if (slot === 'theory_detail') {
                     return {
-                        sys: strictRules,
+                        sys: strictTheorySys,
                         prompt: refHeaderRule + 'Hãy biên soạn bài giảng **LÝ THUYẾT CHI TIẾT ZERO-SKIP** chuẩn Bộ GD&ĐT cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ') giúp học sinh yếu/mất gốc tự học hiểu ngay:\n1. **Nhắc lại gốc cũ (30 giây):** 1–2 kiến thức nền tảng dùng trực tiếp trong bài này.\n2. **Bản chất dễ hiểu từ tình huống thực tiễn**.\n3. **Kiến thức chuẩn SGK, Giải mã từng ký hiệu & Điều kiện áp dụng** (kèm bảng phân biệt khái niệm dễ nhầm).\n4. **2 Ví dụ giải mẫu siêu chậm** (từng dòng có chú thích ngắn lý do biến đổi và bước kiểm tra lại kết quả).'
                     };
                 }
                 if (slot === 'theory_advanced') {
                     return {
-                        sys: strictRules,
+                        sys: strictTheorySys,
                         prompt: refHeaderRule + 'Hãy biên soạn chuyên đề **VẬN DỤNG & MỞ RỘNG AN TOÀN CHUẨN SGK** cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nCẤM chép lại lý thuyết cơ bản, CẤM sáng tác bài Cực trị chưa kiểm chứng. Bắt buộc tự kiểm tra kết quả trong thẻ ẩn `[NHAP]...[/NHAP]` trước khi xuất 3 phần:\n1. **Hệ quả & Kỹ thuật vận dụng cốt lõi lớp ' + grade + '** (kèm dấu hiệu nhận biết).\n2. **2 Dạng bài Vận dụng điển hình (Mức 8–9 điểm)** (Phương pháp giải + 1 Ví dụ chuẩn mực + Kiểm tra điều kiện).\n3. **1 Bài tập tự luyện Vận dụng** (số liệu đẹp, bọc lời giải trong `[GIAI]...[/GIAI]`).'
                     };
                 }
                 if (slot === 'tips_ai') {
                     return {
-                        sys: strictRules,
-                        prompt: refHeaderRule + 'Hãy tổng hợp **BÍ KÍP & 3 BẪY MẤT ĐIỂM KINH ĐIỂN** cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nYêu cầu:\n- Kẻ bảng đối chiếu 3 lỗi hay mắc nhất: *Cách hiểu/làm sai* vs *Cách làm chuẩn SGK*.\n- Checklist 3 bước tự soát bài trước khi nộp.\n- **1 Câu thử tài "Bắt lỗi sai"** (đưa 1 lời giải mẫu cố tình làm sai 1 chỗ để học sinh tự tìm, bọc lời giải sửa chuẩn trong `[GIAI]...[/GIAI]`).'
+                        sys: strictTheorySys,
+                        prompt: refHeaderRule + 'Hãy tổng hợp **BÍ KÍP & 3 BẪY MẤT ĐIỂM KINH ĐIỂN** cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nYêu cầu:\n- Tự rà soát từng ví dụ và câu "Bắt lỗi sai" trong thẻ ẩn `[NHAP]...[/NHAP]` (gọn 3–4 dòng) để đảm bảo 100% đúng bản chất toán/khoa học.\n- Kẻ bảng đối chiếu 3 lỗi hay mắc nhất: *Vấn đề* | *Cách hiểu/làm sai* | *Cách làm chuẩn SGK* (viết ngắn gọn trong ô, KHÔNG dùng `<br>`).\n- Checklist 3 bước tự soát bài trước khi nộp.\n- **1 Câu thử tài "Bắt lỗi sai"** (đưa 1 lời giải mẫu cố tình làm sai ĐÚNG 1 chỗ chủ đích để học sinh tự tìm, bọc lời giải sửa chuẩn trong `[GIAI]...[/GIAI]`).'
                     };
                 }
                 if (slot === 'tricks_ai') {
                     return {
-                        sys: strictRules,
+                        sys: strictTheorySys,
                         prompt: refHeaderRule +
                             'Hãy chia sẻ **THỦ THUẬT & KINH NGHIỆM CHINH PHỤC TỪNG DẠNG BÀI** chuẩn cấu trúc Bộ GD&ĐT cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\n' +
                             'Trình bày 3 dạng bài trọng tâm nhất hay ra trong đề kiểm tra 15p & 45p:\n' +
@@ -3148,7 +3163,7 @@
                 }
                 if (slot === 'practice_5_ai' || slot === 'practice_ai') {
                     return {
-                        sys: strictRules,
+                        sys: strictExamSys,
                         prompt: refHeaderRule + 'Hãy biên soạn **ĐÚNG 5 BÀI TẬP VẬN DỤNG PHÂN TẦNG CHUẨN BỘ GD&ĐT** cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\n' +
                             'MA TRẬN 5 BẬC TĂNG DẦN:\n' +
                             '- **Bài 1 (Mức 1 - Nhận biết):** Nhận diện khái niệm / áp dụng trực tiếp 1 công thức chuẩn SGK.\n' +
@@ -3166,7 +3181,7 @@
                 }
                 if (slot === 'quiz_5_ai' || slot === 'exam_quiz_ai') {
                     return {
-                        sys: strictRules,
+                        sys: strictExamSys,
                         prompt: 'Hãy biên soạn **ĐÚNG 5 CÂU TRẮC NGHIỆM 4 LỰA CHỌN PHÂN TẦNG** bám sát chuẩn "' + textbookName + '" cho bài: "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ') theo ma trận: Câu 1 (Nhận biết) → Câu 2 (Nhận biết) → Câu 3 (Thông hiểu) → Câu 4 (Vận dụng) → Câu 5 (Vận dụng nâng cao).\n' +
                             'QUY TRÌNH ĐỐI CHIẾU & KIỂM CHỨNG TỪNG CÂU:\n' +
                             '1. Trong thẻ ẩn `[NHAP]...[/NHAP]` (gọn 2 dòng/câu), tự giải độc lập từng câu và xác nhận 4 phương án A, B, C, D khác nhau hoàn toàn.\n' +
@@ -3174,7 +3189,7 @@
                             '3. Ngay dưới mỗi `[/QUIZ]`, bọc lời giải từng bước + dòng **✅ Kiểm chứng đáp án & Phân tích bẫy** trong `[GIAI]...[/GIAI]`.'
                     };
                 }
-                return { sys: strictRules, prompt: refHeaderRule + 'Giảng giải chuẩn SGK bài: ' + title };
+                return { sys: strictTheorySys, prompt: refHeaderRule + 'Giảng giải chuẩn SGK bài: ' + title };
             },
 
             renderTabToolbar: function(tab) {
