@@ -425,7 +425,7 @@
         var SNOTE_AI_CONFIG = {
             WORKER_URL: "https://snote-ai.ducmp89.workers.dev",
             GAS_URL: "https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec",
-            VERCEL_URL: "", // Dán link https://ten-du-an.vercel.app/api/ai sau khi deploy Vercel (để trống sẽ tự chạy 2 trạm Worker + GAS)
+            VERCEL_URL: "https://edumaster-ai-sin1.vercel.app/api/ai",
             TIMEOUT_MS: 55000,
             DAILY_LIMIT: 0 // 0 = Không giới hạn lượt gọi AI trực tiếp
         };
@@ -2789,8 +2789,8 @@
         };
         // --- BỘ ĐỊNH TUYẾN ĐA TRẠM QUỐC TẾ (TỰ NHỚ TRẠM NHANH NHẤT 30 PHÚT - iOS 12 SAFE) ---
         var SnoteNodeRouter = {
-            KEY_PREF: 'snote_best_ai_node_v1',
-            KEY_DEAD: 'snote_dead_ai_nodes_v1',
+            KEY_PREF: 'snote_best_ai_node_v2',
+            KEY_DEAD: 'snote_dead_ai_nodes_v2',
             TTL_MS: 30 * 60 * 1000, // 30 phút
 
             getOrderedNodes: function() {
@@ -2821,13 +2821,15 @@
             },
 
             markSuccess: function(nodeId) {
-                try {
-                    sessionStorage.setItem(this.KEY_PREF, JSON.stringify({ id: nodeId, exp: Date.now() + this.TTL_MS }));
-                    var deadMap = JSON.parse(sessionStorage.getItem(this.KEY_DEAD) || '{}') || {};
-                    delete deadMap[nodeId];
-                    sessionStorage.setItem(this.KEY_DEAD, JSON.stringify(deadMap));
-                } catch (e) {}
-            },
+             try {
+                 if (nodeId !== 'gas') {
+                     sessionStorage.setItem(this.KEY_PREF, JSON.stringify({ id: nodeId, exp: Date.now() + this.TTL_MS }));
+                 }
+                 var deadMap = JSON.parse(sessionStorage.getItem(this.KEY_DEAD) || '{}') || {};
+                 delete deadMap[nodeId];
+                 sessionStorage.setItem(this.KEY_DEAD, JSON.stringify(deadMap));
+             } catch (e) {}
+         },
 
             markFailed: function(nodeId, cooldownMs) {
                 try {
