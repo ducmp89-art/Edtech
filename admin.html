@@ -6576,32 +6576,54 @@
             },
 
             async callAdminAI(userPrompt, sysPrompt, images) {
-                const WORKER_URL = 'https://snote-ai.ducmp89.workers.dev';
-                const GAS_URL = 'https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec';
+                const imgArr = Array.isArray(images) ? images : [];
+                if (window.EduAI && typeof window.EduAI.call === 'function') {
+                    const aiRes = await window.EduAI.call(userPrompt, sysPrompt, {
+                        temperature: 0.2,
+                        images: imgArr,
+                        timeoutMs: imgArr.length > 0 ? 45000 : 38000
+                    });
+                    return aiRes.text;
+                }
+
+                const NODES = [
+                    { label: 'Worker', url: 'https://snote-ai.ducmp89.workers.dev', isGas: false },
+                    { label: 'Vercel', url: 'https://edumaster-ai-sin1.vercel.app/api/ai', isGas: false },
+                    { label: 'GAS', url: 'https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec', isGas: true }
+                ];
+                const payload = JSON.stringify({
+                    action: 'askAI',
+                    prompt: userPrompt,
+                    systemInstruction: sysPrompt,
+                    temperature: 0.2,
+                    images: imgArr
+                });
                 let lastErr = '';
 
-                try {
-                    const resW = await fetch(WORKER_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ prompt: userPrompt, systemInstruction: sysPrompt, temperature: 0.2, images: Array.isArray(images) ? images : [] })
-                    });
-                    const dataW = await resW.json();
-                    if (dataW && dataW.status === 'success' && dataW.text) return dataW.text;
-                    lastErr = (dataW && dataW.error) ? dataW.error : 'Worker lỗi';
-                } catch (eW) { lastErr = eW.message || 'Lỗi mạng Worker'; }
+                for (let i = 0; i < NODES.length; i++) {
+                    const node = NODES[i];
+                    let timer = null;
+                    try {
+                        const fetchPromise = fetch(node.url, {
+                            method: 'POST',
+                            headers: { 'Content-Type': node.isGas ? 'text/plain;charset=utf-8' : 'application/json' },
+                            body: payload
+                        });
+                        const timeoutPromise = new Promise(function(_, reject) {
+                            timer = setTimeout(function() { reject(new Error(node.label + ' quá hạn 42s')); }, 42000);
+                        });
+                        const res = await Promise.race([fetchPromise, timeoutPromise]);
+                        if (timer) clearTimeout(timer);
 
-                try {
-                    const resG = await fetch(GAS_URL, {
-                        method: 'POST',
-                        body: JSON.stringify({ prompt: userPrompt, systemInstruction: sysPrompt, temperature: 0.2, images: Array.isArray(images) ? images : [] })
-                    });
-                    const dataG = await resG.json();
-                    if (dataG && dataG.status === 'success' && dataG.text) return dataG.text;
-                    lastErr += ' | GAS: ' + ((dataG && dataG.error) ? dataG.error : 'Lỗi');
-                } catch (eG) { lastErr += ' | GAS: ' + (eG.message || 'Lỗi mạng'); }
-
-                throw new Error(lastErr || 'Không thể kết nối máy chủ AI');
+                        const data = await res.json();
+                        if (data && data.status === 'success' && data.text) return data.text;
+                        lastErr = (data && data.error) ? data.error : (node.label + ' HTTP ' + res.status);
+                    } catch (err) {
+                        if (timer) clearTimeout(timer);
+                        lastErr = err.message || ('Lỗi mạng ' + node.label);
+                    }
+                }
+                throw new Error(lastErr || 'Tất cả cổng AI đều đang bận!');
             },
 
             async runAICrossCheck() {
