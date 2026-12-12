@@ -263,6 +263,11 @@
                 <div class="hidden sm:block text-xs text-slate-500 truncate" id="lesson-breadcrumbs"><span>Chọn bài học</span></div>
             </div>
             <div class="flex items-center space-x-1.5 min-w-0 flex-1 justify-end overflow-x-auto py-0.5" style="-webkit-overflow-scrolling: touch;">
+                <a id="snote-user-wallet-pill" href="exam.html" class="hidden items-center space-x-1.5 px-2 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 text-[11px] font-extrabold shrink-0 transition shadow-2xs" title="Ví Vàng & Avatar đồng bộ toàn hệ thống (Bấm để mở Cửa hàng VIP EduMaster)">
+                    <span id="snote-wallet-avatar" class="w-5 h-5 rounded-full bg-white border border-amber-300 flex items-center justify-center text-xs overflow-hidden shrink-0">🎓</span>
+                    <span id="snote-wallet-coins" class="font-black text-amber-700">0</span>
+                    <span>💰</span>
+                </a>
                 <span id="snote-study-timer-badge" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold shrink-0" title="Thời gian tự học thực tế hôm nay trên S-Note (tự tạm dừng nếu không thao tác quá 2 phút)">⏱️ 0p</span>
                 <div id="snote-reader-tools" class="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 space-x-0.5 shrink-0">
                     <button type="button" onclick="SnoteReaderUX.changeFont(-1)" class="w-7 h-7 rounded-md hover:bg-white text-slate-600 hover:text-blue-600 text-[11px] font-black transition" title="Thu nhỏ cỡ chữ">A-</button>
@@ -1413,6 +1418,73 @@
                 }
             }
         };
+        // --- 4A2c. KHO 5 MÃ ĐỀ XOAY VÒNG & CHỐNG TRÙNG LẶP CÂU HỎI (15P & 45P - iOS 12 SAFE) ---
+        var SnoteExamPool = {
+            SLOTS_15P: ['exam_15p_v2', 'exam_15p_v2_2', 'exam_15p_v2_3', 'exam_15p_v2_4', 'exam_15p_v2_5'],
+            SLOTS_45P: ['chapter_exam_45p', 'chapter_exam_45p_v2', 'chapter_exam_45p_v3', 'chapter_exam_45p_v4', 'chapter_exam_45p_v5'],
+
+            getNextVariantIndex: function(scopeKey, totalSlots) {
+                var user = getSnoteCurrentUser();
+                var lsKey = 'snote_exam_rot_' + (user.uid || 'guest') + '_' + SnoteAIEngine.safeKey(scopeKey);
+                var lastIdx = -1;
+                try {
+                    var saved = parseInt(localStorage.getItem(lsKey), 10);
+                    if (!isNaN(saved)) lastIdx = saved;
+                } catch (e) {}
+                var nextIdx = (lastIdx + 1) % totalSlots;
+                try { localStorage.setItem(lsKey, String(nextIdx)); } catch (e) {}
+                return nextIdx;
+            },
+
+            extractQuestionStems: function(rawText) {
+                var stems = [];
+                if (!rawText) return stems;
+                var clean = String(rawText).replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '');
+                var re = /\[QUIZ\]([\s\S]*?)\[\/QUIZ\]/g;
+                var m;
+                while ((m = re.exec(clean)) !== null) {
+                    var blk = m[1].replace(/\r\n/g, '\n');
+                    var firstOpt = blk.search(/\n\s*\[\*?[A-Z]\]/);
+                    var qLine = (firstOpt > 0 ? blk.slice(0, firstOpt) : blk.split('\n')[0])
+                        .replace(/^Câu\s+\d+\s*(\([^)]+\))?\s*[:.]?\s*/i, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                    if (qLine) stems.push(qLine.slice(0, 85));
+                }
+                return stems;
+            },
+
+            buildBlacklistPrompt: async function(cacheOwnerId, slotsArr, excludeIdx) {
+                var self = this;
+                var promises = slotsArr.map(function(slotName, idx) {
+                    if (idx === excludeIdx) return Promise.resolve(null);
+                    return SnoteAIEngine.getCacheFromFirebase(cacheOwnerId, slotName);
+                });
+                var results = await Promise.all(promises);
+                var stems = [];
+                results.forEach(function(c) {
+                    if (c && c.text) {
+                        self.extractQuestionStems(c.text).forEach(function(st) {
+                            if (stems.indexOf(st) === -1) stems.push(st);
+                        });
+                    }
+                });
+                if (stems.length === 0) return '';
+                return '\nCHỐNG TRÙNG LẶP BẮT BUỘC: Tuyệt đối KHÔNG lặp lại đề bài, câu hỏi hoặc cùng bộ số liệu với các câu đã có ở mã đề trước:\n- ' +
+                    stems.slice(0, 28).join('\n- ') +
+                    '\nHãy đổi mới hoàn toàn số liệu, ngữ cảnh và góc hỏi!';
+            },
+
+            shuffleExamText: function(rawText) {
+                if (typeof SnoteLocalPracticeBank !== 'undefined' && typeof SnoteLocalPracticeBank.extractQuizWithExplainBlocks === 'function') {
+                    var blocks = SnoteLocalPracticeBank.extractQuizWithExplainBlocks(rawText);
+                    if (blocks.length > 1) {
+                        return SnoteChapterExam.shuffleArray(blocks).join('\n\n');
+                    }
+                }
+                return rawText;
+            }
+        };
         // --- 4A3. ĐỘNG CƠ ĐỀ TỔNG ÔN CHƯƠNG (CHAPTER MASTERY TEST - iOS 12 SAFE) ---
         var SnoteChapterExam = {
             chaptersMap: {},
@@ -1477,7 +1549,7 @@
                 return { ok: true, reason: '' };
             },
 
-            startForChapter: async function(chapKey) {
+            startForChapter: async function(chapKey, forceNew) {
                 if (this.isGenerating) return;
                 var info = this.chaptersMap[chapKey];
                 if (!info || !info.lessonIds || info.lessonIds.length === 0) {
@@ -1493,23 +1565,31 @@
                 }
 
                 this.isGenerating = true;
-                showToast('⏳ Đang chuẩn bị Đề 45 phút (20 câu) cho ' + info.chapTitle + '...', 'info');
+                var chapCacheId = 'CHAPTER45_' + info.grade + '_' + info.subject + '_' + SnoteAIEngine.safeKey(info.chapTitle).slice(0, 45);
+                var slots45 = SnoteExamPool.SLOTS_45P;
+                var vIdx = SnoteExamPool.getNextVariantIndex('45p_' + chapCacheId, slots45.length);
+                var targetSlot = slots45[vIdx];
+                var examLabel = '🏆 Thi 45p (Mã đề #' + (vIdx + 1) + '): ' + info.chapTitle;
+
+                showToast('⏳ Đang chuẩn bị ' + examLabel + '...', 'info');
 
                 try {
-                    var chapCacheId = 'CHAPTER45_' + info.grade + '_' + info.subject + '_' + SnoteAIEngine.safeKey(info.chapTitle).slice(0, 45);
-                    var chapCached = await SnoteAIEngine.getCacheFromFirebase(chapCacheId, 'chapter_exam_45p');
-                    if (chapCached && chapCached.text) {
-                        var qaChapCached = SnoteQAValidator.validateContent('chapter_exam_45p', chapCached.text, info.subject);
-                        var cachedBlocks = this.extractQuizBlocks(chapCached.text);
-                        if (qaChapCached.passed && cachedBlocks.length >= 16) {
-                            MockExamEngine.currentChapterContext = info;
-                            MockExamEngine.isPracticeOnly = false;
-                            MockExamEngine.start(45, '🏆 Thi 45p Qua chương: ' + info.chapTitle, chapCached.text);
-                            return;
+                    if (!forceNew) {
+                        var chapCached = await SnoteAIEngine.getCacheFromFirebase(chapCacheId, targetSlot);
+                        if (chapCached && chapCached.text) {
+                            var qaChapCached = SnoteQAValidator.validateContent('chapter_exam_45p', chapCached.text, info.subject);
+                            var cachedBlocks = this.extractQuizBlocks(chapCached.text);
+                            if (qaChapCached.passed && cachedBlocks.length >= 16) {
+                                MockExamEngine.currentChapterContext = info;
+                                MockExamEngine.isPracticeOnly = false;
+                                MockExamEngine.start(45, examLabel, SnoteExamPool.shuffleExamText(chapCached.text));
+                                return;
+                            }
                         }
                     }
 
-                    showToast('🤖 Đang biên soạn 20 câu Đề 45 phút (2 lô song song chuẩn BGD)...', 'info');
+                    showToast('🤖 Đang biên soạn Mã đề #' + (vIdx + 1) + ' (20 câu mới không trùng lặp)...', 'info');
+                    var blacklist45 = await SnoteExamPool.buildBlacklistPrompt(chapCacheId, slots45, vIdx);
                     var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[info.subject];
                     var subjName = subjMeta ? subjMeta.name : info.subject;
                     var bgdSpec = SnoteAIEngine.getSubjectBGDStandards(info.subject, info.grade);
@@ -1526,36 +1606,37 @@
                         '4. Mỗi câu BẮT BUỘC bọc trong `[QUIZ]...[/QUIZ]` (dòng 1 là câu hỏi kèm mức độ, 4 dòng sau là `[A]`, `[B]`, `[C]`, `[D]` gắn dấu `*` vào ĐÚNG 1 đáp án đúng như `[*B]`), ngay dưới là `[GIAI]...[/GIAI]` giải chi tiết từng bước.';
 
                     var promptBatch1 =
-                        'Biên soạn PHẦN 1 (10 CÂU ĐẦU: Câu 1 đến Câu 10) của ĐỀ KIỂM TRA 45 PHÚT phủ đều các bài:\n' +
+                        'Biên soạn PHẦN 1 (10 CÂU ĐẦU: Câu 1 đến Câu 10) của ĐỀ KIỂM TRA 45 PHÚT (Mã đề #' + (vIdx + 1) + ') phủ đều các bài:\n' +
                         '- Môn: ' + subjName + ' Lớp ' + info.grade + ' | Chương: ' + info.chapTitle + '\n' +
                         '- Các bài trong chương: ' + lessonTitles + '\n' +
-                        'Ma trận Phần 1: 8 câu Nhận biết (Câu 1–8) + 2 câu Thông hiểu (Câu 9–10). Nháp kiểm chứng trong `[NHAP]...[/NHAP]` trước khi xuất 10 khối `[QUIZ]` + `[GIAI]`.';
+                        'Ma trận Phần 1: 8 câu Nhận biết (Câu 1–8) + 2 câu Thông hiểu (Câu 9–10). Nháp kiểm chứng trong `[NHAP]...[/NHAP]` trước khi xuất 10 khối `[QUIZ]` + `[GIAI]`.' + blacklist45;
 
                     var promptBatch2 =
-                        'Biên soạn PHẦN 2 (10 CÂU SAU: Câu 11 đến Câu 20) của ĐỀ KIỂM TRA 45 PHÚT phủ đều các bài:\n' +
+                        'Biên soạn PHẦN 2 (10 CÂU SAU: Câu 11 đến Câu 20) của ĐỀ KIỂM TRA 45 PHÚT (Mã đề #' + (vIdx + 1) + ') phủ đều các bài:\n' +
                         '- Môn: ' + subjName + ' Lớp ' + info.grade + ' | Chương: ' + info.chapTitle + '\n' +
                         '- Các bài trong chương: ' + lessonTitles + '\n' +
-                        'Ma trận Phần 2: 4 câu Thông hiểu (Câu 11–14) + 4 câu Vận dụng (Câu 15–18) + 2 câu Vận dụng cao (Câu 19–20). Nháp kiểm chứng trong `[NHAP]...[/NHAP]` trước khi xuất 10 khối `[QUIZ]` + `[GIAI]`.';
+                        'Ma trận Phần 2: 4 câu Thông hiểu (Câu 11–14) + 4 câu Vận dụng (Câu 15–18) + 2 câu Vận dụng cao (Câu 19–20). Nháp kiểm chứng trong `[NHAP]...[/NHAP]` trước khi xuất 10 khối `[QUIZ]` + `[GIAI]`.' + blacklist45;
 
                     var results = await Promise.all([
-                        SnoteAIEngine.callHybridGateway(promptBatch1, sysPrompt, { temperature: 0.2 }),
-                        SnoteAIEngine.callHybridGateway(promptBatch2, sysPrompt, { temperature: 0.2 })
+                        SnoteAIEngine.callHybridGateway(promptBatch1, sysPrompt, { temperature: 0.3 }),
+                        SnoteAIEngine.callHybridGateway(promptBatch2, sysPrompt, { temperature: 0.3 })
                     ]);
 
                     var combinedText = (results[0] && results[0].text ? results[0].text : '') + '\n\n' + (results[1] && results[1].text ? results[1].text : '');
-                    var qaRes = SnoteQAValidator.validateContent('exam_quiz_ai', combinedText, info.subject);
-                    if (qaRes.passed) {
-                        SnoteAIEngine.saveCacheToFirebase(chapCacheId, 'chapter_exam_45p', combinedText, results[0].channel);
+                    var qaRes = SnoteQAValidator.validateContent('chapter_exam_45p', combinedText, info.subject);
+                    var finalBlocks = this.extractQuizBlocks(combinedText);
+                    if (qaRes.passed && finalBlocks.length >= 16) {
+                        SnoteAIEngine.saveCacheToFirebase(chapCacheId, targetSlot, combinedText, results[0].channel);
                     }
 
-                    var finalBlocks = this.extractQuizBlocks(combinedText);
                     if (finalBlocks.length === 0) {
                         showToast('AI chưa tạo được đề đúng định dạng, bạn bấm thử lại nhé!', 'error');
                         return;
                     }
 
                     MockExamEngine.currentChapterContext = info;
-                    MockExamEngine.start(45, 'Đề 45 phút: ' + info.chapTitle, combinedText);
+                    MockExamEngine.isPracticeOnly = false;
+                    MockExamEngine.start(45, examLabel, SnoteExamPool.shuffleExamText(combinedText));
                 } catch (err) {
                     showToast('Lỗi mở Đề 45 phút Chương: ' + (err && err.message ? err.message : 'Thử lại sau'), 'error');
                 } finally {
@@ -3454,9 +3535,11 @@
                                     '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold uppercase">Khu A • Thi Vượt Ải</span>' +
                                     '<span class="text-[10px] font-bold text-rose-700">AI kiểm duyệt • ≥8.0 mở 🟢</span>' +
                                 '</div>' +
-                                '<div class="flex items-center space-x-1.5 my-0.5">' +
-                                    '<button type="button" id="btn-khu-a-15p" onclick="SnoteAIEngine.startOfficialLessonExam15p()" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold shadow-2xs transition"><i class="fa-solid fa-stopwatch mr-1"></i>Qua bài 15p</button>' +
-                                    (curChapKey ? '<button type="button" onclick="SnoteChapterExam.startForChapter(\'' + curChapKey + '\')" class="' + btn45Cls + '" title="' + escapeHTMLSafe(elig45.reason || 'Thi 45 phút (20 câu) kiểm chứng qua chương') + '"><i class="fa-solid ' + (elig45.ok ? 'fa-trophy' : 'fa-lock') + ' mr-1"></i>Qua chương 45p</button>' : '') +
+                                '<div class="flex flex-wrap items-center space-x-1 my-0.5">' +
+                                    '<button type="button" id="btn-khu-a-15p" onclick="SnoteAIEngine.startOfficialLessonExam15p(false)" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold shadow-2xs transition"><i class="fa-solid fa-stopwatch mr-1"></i>Qua bài 15p</button>' +
+                                    '<button type="button" onclick="SnoteAIEngine.startOfficialLessonExam15p(true)" class="px-2 py-1.5 rounded-lg bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 text-[11px] font-extrabold transition" title="Tạo đề 15p mới hoàn toàn (không trùng câu cũ)"><i class="fa-solid fa-rotate"></i></button>' +
+                                    (curChapKey ? '<button type="button" onclick="SnoteChapterExam.startForChapter(\'' + curChapKey + '\', false)" class="' + btn45Cls + '" title="' + escapeHTMLSafe(elig45.reason || 'Thi 45 phút (20 câu) xoay vòng 5 mã đề') + '"><i class="fa-solid ' + (elig45.ok ? 'fa-trophy' : 'fa-lock') + ' mr-1"></i>Qua chương 45p</button>' : '') +
+                                    (curChapKey && elig45.ok ? '<button type="button" onclick="SnoteChapterExam.startForChapter(\'' + curChapKey + '\', true)" class="px-2 py-1.5 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-[11px] font-extrabold transition" title="Tạo đề 45p mới hoàn toàn (không trùng câu cũ)"><i class="fa-solid fa-rotate"></i></button>' : '') +
                                 '</div>' +
                             '</div>' +
                             (!elig45.ok ? '<p class="text-[10px] font-semibold text-rose-600 mt-1 truncate" title="' + escapeHTMLSafe(elig45.reason) + '">' + escapeHTMLSafe(elig45.reason) + '</p>' : '') +
@@ -3475,7 +3558,7 @@
                     '</div>';
             },
 
-            startOfficialLessonExam15p: async function() {
+            startOfficialLessonExam15p: async function(forceNew) {
                 if (!currentLessonId || this.isGeneratingExam15) return;
                 var data = window.MASTER_DB_GLOBAL[currentLessonId] || {};
                 var grade = data.grade || document.getElementById('filter-grade').value;
@@ -3485,27 +3568,35 @@
                 var title = data.title || 'Bài học';
                 var chapter = data.chapter || '';
 
+                var slots15 = SnoteExamPool.SLOTS_15P;
+                var vIdx = SnoteExamPool.getNextVariantIndex('15p_' + currentLessonId, slots15.length);
+                var targetSlot = slots15[vIdx];
+                var examLabel = '🎯 Thi 15p (Mã đề #' + (vIdx + 1) + '): ' + title;
+
                 this.isGeneratingExam15 = true;
                 var btn = document.getElementById('btn-khu-a-15p');
                 if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang nạp...'; }
 
                 try {
-                    // 1. Kiểm tra kho chung Firebase (chỉ nhận nếu đạt QA >= 8 câu chuẩn, bỏ qua mọi bản cũ bị cụt 3 câu)
-                    var cached = await this.getCacheFromFirebase(currentLessonId, 'exam_15p_v2');
-                    if (cached && cached.text) {
-                        var qaCached = SnoteQAValidator.validateContent('exam_15p_v2', cached.text, subjCode);
-                        var cBlocks = SnoteChapterExam.extractQuizBlocks(cached.text);
-                        if (qaCached.passed && cBlocks.length >= 8) {
-                            MockExamEngine.currentChapterContext = null;
-                            MockExamEngine.isPracticeOnly = false;
-                            MockExamEngine.start(15, '🎯 Thi 15p Qua bài: ' + title, cached.text);
-                            return;
+                    // 1. Kiểm tra kho xoay vòng 5 mã đề trên Firebase (nếu không bấm Tạo mới)
+                    if (!forceNew) {
+                        var cached = await this.getCacheFromFirebase(currentLessonId, targetSlot);
+                        if (cached && cached.text) {
+                            var qaCached = SnoteQAValidator.validateContent('exam_15p_v2', cached.text, subjCode);
+                            var cBlocks = SnoteChapterExam.extractQuizBlocks(cached.text);
+                            if (qaCached.passed && cBlocks.length >= 8) {
+                                MockExamEngine.currentChapterContext = null;
+                                MockExamEngine.isPracticeOnly = false;
+                                MockExamEngine.start(15, examLabel, SnoteExamPool.shuffleExamText(cached.text));
+                                return;
+                            }
                         }
                     }
 
-                    showToast('🤖 Đang biên soạn & kiểm duyệt Đề 15 phút (10 câu chuẩn 4 mức BGD)...', 'info');
+                    showToast('🤖 Đang biên soạn Mã đề #' + (vIdx + 1) + ' (10 câu mới không trùng lặp)...', 'info');
                     var bgdSpec = this.getSubjectBGDStandards(subjCode, grade);
                     var anchorRule = this.getCurriculumAnchor(currentLessonId);
+                    var blacklist15 = await SnoteExamPool.buildBlacklistPrompt(currentLessonId, slots15, vIdx);
 
                     var sysPrompt =
                         'Bạn là Hội đồng Ra đề & Kiểm duyệt chuẩn Bộ GD&ĐT (GDPT 2018 - SGK Kết nối tri thức 2026–2027).\n' +
@@ -3514,12 +3605,12 @@
                         '3. QUY TRÌNH KIỂM DUYỆT BẮT BUỘC: Trong thẻ ẩn `[NHAP]...[/NHAP]` (tối đa 2 dòng/câu), tự giải độc lập, thay ngược kiểm chứng đáp số và xác nhận 4 phương án A, B, C, D khác nhau hoàn toàn, chỉ có DUY NHẤT 1 đáp án đúng.\n' +
                         '4. Mỗi câu bọc trong `[QUIZ]...[/QUIZ]` (dòng 1 ghi câu hỏi kèm mức độ, 4 dòng sau là `[A]`, `[B]`, `[C]`, `[D]` gắn dấu `*` vào ĐÚNG 1 đáp án đúng như `[*B]`), ngay dưới là `[GIAI]...[/GIAI]` có bước giải + dòng **✅ Kiểm chứng đáp án**.';
 
-                    var p1 = 'Biên soạn PHẦN 1 (5 CÂU ĐẦU: Câu 1 đến Câu 5) của ĐỀ KIỂM TRA 15 PHÚT bài "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nMa trận Phần 1: 4 câu Nhận biết (Câu 1–4) + 1 câu Thông hiểu (Câu 5). Nháp gọn trong `[NHAP]...[/NHAP]` rồi xuất đủ 5 khối `[QUIZ]` + `[GIAI]`.';
-                    var p2 = 'Biên soạn PHẦN 2 (5 CÂU SAU: Câu 6 đến Câu 10) của ĐỀ KIỂM TRA 15 PHÚT bài "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nMa trận Phần 2: 2 câu Thông hiểu (Câu 6–7) + 2 câu Vận dụng (Câu 8–9) + 1 câu Vận dụng cao (Câu 10). Nháp gọn trong `[NHAP]...[/NHAP]` rồi xuất đủ 5 khối `[QUIZ]` + `[GIAI]`.';
+                    var p1 = 'Biên soạn PHẦN 1 (5 CÂU ĐẦU: Câu 1 đến Câu 5) của ĐỀ KIỂM TRA 15 PHÚT (Mã đề #' + (vIdx + 1) + ') bài "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nMa trận Phần 1: 4 câu Nhận biết (Câu 1–4) + 1 câu Thông hiểu (Câu 5). Nháp gọn trong `[NHAP]...[/NHAP]` rồi xuất đủ 5 khối `[QUIZ]` + `[GIAI]`.' + blacklist15;
+                    var p2 = 'Biên soạn PHẦN 2 (5 CÂU SAU: Câu 6 đến Câu 10) của ĐỀ KIỂM TRA 15 PHÚT (Mã đề #' + (vIdx + 1) + ') bài "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nMa trận Phần 2: 2 câu Thông hiểu (Câu 6–7) + 2 câu Vận dụng (Câu 8–9) + 1 câu Vận dụng cao (Câu 10). Nháp gọn trong `[NHAP]...[/NHAP]` rồi xuất đủ 5 khối `[QUIZ]` + `[GIAI]`.' + blacklist15;
 
                     var results = await Promise.all([
-                        this.callHybridGateway(p1, sysPrompt, { temperature: 0.2 }),
-                        this.callHybridGateway(p2, sysPrompt, { temperature: 0.2 })
+                        this.callHybridGateway(p1, sysPrompt, { temperature: 0.3 }),
+                        this.callHybridGateway(p2, sysPrompt, { temperature: 0.3 })
                     ]);
 
                     var combined = (results[0] && results[0].text ? results[0].text : '') + '\n\n' + (results[1] && results[1].text ? results[1].text : '');
@@ -3527,7 +3618,7 @@
                     var finalBlocks = SnoteChapterExam.extractQuizBlocks(combined);
 
                     if (qaRes.passed && finalBlocks.length >= 8) {
-                        this.saveCacheToFirebase(currentLessonId, 'exam_15p_v2', combined, results[0].channel);
+                        this.saveCacheToFirebase(currentLessonId, targetSlot, combined, results[0].channel);
                     }
                     if (finalBlocks.length === 0) {
                         showToast('AI chưa xuất đúng định dạng đề 15p, bạn bấm thử lại nhé!', 'error');
@@ -3536,7 +3627,7 @@
 
                     MockExamEngine.currentChapterContext = null;
                     MockExamEngine.isPracticeOnly = false;
-                    MockExamEngine.start(15, '🎯 Thi 15p Qua bài: ' + title, combined);
+                    MockExamEngine.start(15, examLabel, SnoteExamPool.shuffleExamText(combined));
                 } catch (err) {
                     showToast('Lỗi tạo Đề 15 phút: ' + (err && err.message ? err.message : 'Thử lại sau'), 'error');
                 } finally {
@@ -5111,12 +5202,11 @@
             passedMapByLesson: {},
 
             getActiveUid: function() {
+                if (typeof getSnoteCurrentUser === 'function') {
+                    var u = getSnoteCurrentUser();
+                    if (u && u.uid && u.uid !== 'guest') return u.uid;
+                }
                 if (typeof currentUserUid !== 'undefined' && currentUserUid) return currentUserUid;
-                try {
-                    if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
-                        return firebase.auth().currentUser.uid;
-                    }
-                } catch (e) {}
                 return null;
             },
 
@@ -5128,18 +5218,20 @@
                 var done = Object.keys(this.passedMapByLesson[currentLessonId]).length;
                 var total = SnoteFlashcardEngine.cards.length;
                 var pct = Math.round((done / total) * 100);
-                var isPassed = (done / total >= 0.8);
+                var isPassed = (done / total >= 0.6);
                 var lessonObj = (window.MASTER_DB_GLOBAL && window.MASTER_DB_GLOBAL[currentLessonId]) || {};
                 var nowTs = Date.now();
 
                 try {
-                    // 1. Lưu localStorage khi đạt >= 80%
+                    // 1. Lưu localStorage khi đạt >= 60%
                     if (isPassed) {
                         var map = JSON.parse(localStorage.getItem('snote_fc_passed_map') || '{}');
                         if (!map[currentLessonId]) {
                             map[currentLessonId] = true;
                             localStorage.setItem('snote_fc_passed_map', JSON.stringify(map));
-                            if (typeof showToast === 'function') {
+                            if (typeof SnoteRewardEngine !== 'undefined') {
+                                SnoteRewardEngine.awardCoins(15, 'Vượt ải Smart Flashcard');
+                            } else if (typeof showToast === 'function') {
                                 showToast('🏆 Tuyệt vời! Bạn đã vượt qua ải Smart Flashcard (' + done + '/' + total + ' thẻ)!', 'success');
                             }
                         }
@@ -5147,9 +5239,15 @@
 
                     // 2. Đồng bộ tiến độ chi tiết lên Firebase sau MỖI thẻ
                     var uid = this.getActiveUid();
-                    if (uid && typeof firebase !== 'undefined' && firebase.database) {
-                        var ref = firebase.database().ref('users/' + uid + '/self_assessment/' + currentLessonId);
-                        ref.update({
+                    var db = SNOTE_DB || (typeof firebase !== 'undefined' && firebase.database ? firebase.database() : null);
+                    if (uid && db) {
+                        var safeLessonKey = (typeof SelfAssessmentEngine !== 'undefined')
+                            ? SelfAssessmentEngine.safeKey(currentLessonId)
+                            : String(currentLessonId).replace(/[.#$\[\]\/]/g, '_');
+                        var ref = db.ref('users/' + uid + '/self_assessment/' + safeLessonKey);
+                        ref.update(JSON.parse(JSON.stringify({
+                            lessonId: currentLessonId,
+                            title: lessonObj.title || currentLessonId,
                             flashcardPassed: isPassed,
                             flashcard: {
                                 done: done,
@@ -5159,7 +5257,7 @@
                                 lessonTitle: lessonObj.title || currentLessonId,
                                 updatedAt: nowTs
                             }
-                        });
+                        }))).catch(function() {});
                     }
                 } catch (e) {}
             }
@@ -5169,12 +5267,11 @@
             accessConfig: { global: 'locked', grades: {}, users: {} },
 
             getActiveUid: function() {
+                if (typeof getSnoteCurrentUser === 'function') {
+                    var u = getSnoteCurrentUser();
+                    if (u && u.uid && u.uid !== 'guest') return u.uid;
+                }
                 if (typeof currentUserUid !== 'undefined' && currentUserUid) return currentUserUid;
-                try {
-                    if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
-                        return firebase.auth().currentUser.uid;
-                    }
-                } catch (e) {}
                 return null;
             },
 
@@ -5184,10 +5281,28 @@
             },
 
             isFreeMode: function() {
+                var curUser = (typeof getSnoteCurrentUser === 'function') ? (getSnoteCurrentUser() || {}) : {};
+                var role = String(curUser.role || '').toLowerCase();
+                if (role === 'admin' || role === 'teacher' || role === 'gv') return true;
+
                 var cfg = this.accessConfig || {};
                 if (cfg.global === 'free') return true;
-                var uid = this.getActiveUid();
-                if (uid && cfg.users && cfg.users[uid]) return true;
+
+                if (cfg.users) {
+                    var candidates = [
+                        this.getActiveUid(),
+                        curUser.uid,
+                        curUser.id,
+                        curUser.username,
+                        curUser.userKey
+                    ];
+                    for (var i = 0; i < candidates.length; i++) {
+                        var c = String(candidates[i] || '').trim();
+                        if (!c) continue;
+                        if (cfg.users[c] || cfg.users[c.toLowerCase()]) return true;
+                    }
+                }
+
                 var g = this.getCurrentGrade();
                 if (g && cfg.grades && cfg.grades[g]) return true;
                 return false;
@@ -5239,6 +5354,7 @@
                 }
 
                 var unlockFns = ['isUnlocked', 'canAccess', 'canOpen', 'isLessonUnlocked'];
+                var unlockFns = ['isFreeMode', 'isUnlocked', 'canAccess', 'canOpen', 'isLessonUnlocked'];
                 for (var j = 0; j < unlockFns.length; j++) {
                     (function(fn) {
                         if (typeof SnoteMasteryGate[fn] === 'function') {
@@ -5339,7 +5455,7 @@
                         if (prevId && !self.hasPassedFlashcard(prevId)) {
                             var prevTitle = (window.MASTER_DB_GLOBAL[prevId] && window.MASTER_DB_GLOBAL[prevId].title) || 'bài trước';
                             if (typeof showToast === 'function') {
-                                showToast('🔒 Cần vượt qua Smart Flashcard (≥80%) của "' + prevTitle + '" trước khi sang bài mới!', 'warn');
+                                showToast('🔒 Cần vượt qua Smart Flashcard (≥60%) của "' + prevTitle + '" trước khi sang bài mới!', 'warn');
                             }
                             origSelect.call(this, prevId);
                             setTimeout(function() {
@@ -5735,6 +5851,9 @@
                         self.byLesson[safeL] = (self.byLesson[safeL] || 0) + 5;
                     }
                     self.updateBadge();
+                    if (typeof SnoteRewardEngine !== 'undefined' && typeof SnoteRewardEngine.checkStudyTimeMilestones === 'function') {
+                        SnoteRewardEngine.checkStudyTimeMilestones(self.totalSec);
+                    }
                 }, 5000);
 
                 // 5. Đồng bộ Cloud mỗi 60 giây & khi ẩn tab / thoát trang
@@ -5797,12 +5916,175 @@
                 SNOTE_DB.ref('snote_results/' + recordId).set(fullRec).catch(function() {});
                 // 3. Đồng bộ luôn thời gian học tại thời điểm nộp bài
                 if (typeof SnoteStudyTimer !== 'undefined') SnoteStudyTimer.syncToCloud();
+                // 4. Thưởng Vàng khích lệ vào ví chung Firebase
+                if (typeof SnoteRewardEngine !== 'undefined') {
+                    SnoteRewardEngine.awardForActivity(record.mode, scoreVal);
+                }
+            }
+        };
+
+        // --- 14. ĐỒNG BỘ AVATAR & THƯỞNG VÀNG KHÍCH LỆ (CHUNG VÍ VỚI EXAM.HTML - iOS 12 SAFE) ---
+        var SnoteRewardEngine = {
+            DAILY_CAP: 150,
+            currentCoins: 0,
+
+            getTodayKey: function() {
+                var d = new Date();
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            },
+
+            getDailyEarned: function(uid) {
+                var key = 'snote_daily_coins_' + (uid || 'guest') + '_' + this.getTodayKey();
+                try {
+                    return Math.max(0, parseInt(localStorage.getItem(key) || '0', 10) || 0);
+                } catch (e) { return 0; }
+            },
+
+            addDailyEarned: function(uid, added) {
+                var key = 'snote_daily_coins_' + (uid || 'guest') + '_' + this.getTodayKey();
+                var next = this.getDailyEarned(uid) + (Number(added) || 0);
+                try { localStorage.setItem(key, String(next)); } catch (e) {}
+            },
+
+            renderWalletUI: function(userData) {
+                var pill = document.getElementById('snote-user-wallet-pill');
+                var avEl = document.getElementById('snote-wallet-avatar');
+                var coinEl = document.getElementById('snote-wallet-coins');
+                if (!pill || !avEl || !coinEl) return;
+
+                pill.classList.remove('hidden');
+                pill.classList.add('inline-flex');
+
+                var coins = Number((userData && userData.coins) || 0);
+                this.currentCoins = isNaN(coins) ? 0 : coins;
+                coinEl.innerText = this.currentCoins.toLocaleString('vi-VN');
+
+                var av = (userData && userData.avatar) ? String(userData.avatar).trim() : '';
+                if (av && (av.indexOf('http') === 0 || av.indexOf('data:image') === 0)) {
+                    avEl.innerHTML = '<img src="' + escapeHTMLSafe(av) + '" style="width:100%;height:100%;object-fit:cover;display:block;" alt="AV">';
+                } else if (av) {
+                    avEl.innerText = av;
+                } else {
+                    var uName = (userData && userData.name) ? String(userData.name).trim() : '';
+                    avEl.innerText = uName ? uName.charAt(0).toUpperCase() : '🎓';
+                }
+
+                // Đồng bộ màu viền Hào quang VIP nếu HS đã trang bị bên exam.html
+                var aura = (userData && userData.aura) ? String(userData.aura) : '';
+                pill.style.boxShadow = '';
+                if (aura === 'aura-gold') pill.style.boxShadow = '0 0 0 2px #f59e0b';
+                else if (aura === 'aura-fire') pill.style.boxShadow = '0 0 0 2px #f43f5e';
+                else if (aura === 'aura-rainbow') pill.style.boxShadow = '0 0 0 2px #8b5cf6';
+            },
+
+            init: function() {
+                if (!SNOTE_DB) return;
+                var user = getSnoteCurrentUser();
+                if (!user || !user.uid || user.uid === 'guest') return;
+                var self = this;
+
+                SNOTE_DB.ref('users/' + user.uid).on('value', function(snap) {
+                    var val = snap.val();
+                    if (val && typeof val === 'object') {
+                        self.renderWalletUI(val);
+                    }
+                });
+
+                SNOTE_DB.ref('users/' + user.uid + '/coins').on('value', function(snap) {
+                    var c = Number(snap.val());
+                    if (!isNaN(c)) {
+                        self.currentCoins = c;
+                        var coinEl = document.getElementById('snote-wallet-coins');
+                        if (coinEl) coinEl.innerText = c.toLocaleString('vi-VN');
+                    }
+                });
+            },
+
+            awardCoins: function(amount, reason, bypassCap) {
+                var pts = Math.floor(Number(amount) || 0);
+                if (pts <= 0 || !SNOTE_DB) return;
+
+                var user = getSnoteCurrentUser();
+                if (!user || !user.uid || user.uid === 'guest') return;
+
+                var grant = pts;
+                if (!bypassCap) {
+                    var earnedToday = this.getDailyEarned(user.uid);
+                    var remain = Math.max(0, this.DAILY_CAP - earnedToday);
+                    if (remain <= 0) {
+                        showToast('🏅 Bạn đã nhận đủ ' + this.DAILY_CAP + '💰 thưởng bài tập hôm nay trên S-Note!', 'info');
+                        return;
+                    }
+                    grant = Math.min(pts, remain);
+                }
+
+                var self = this;
+                var coinsRef = SNOTE_DB.ref('users/' + user.uid + '/coins');
+                var expectedMin = (Number(self.currentCoins) || 0) + grant;
+
+                coinsRef.transaction(function(cur) {
+                    if (cur === null) return expectedMin;
+                    var base = Number(cur) || 0;
+                    return base + grant;
+                }, function(err, committed, snapshot) {
+                    if (!err && committed) {
+                        var finalCoins = snapshot ? (Number(snapshot.val()) || expectedMin) : expectedMin;
+                        self.currentCoins = finalCoins;
+                        var coinEl = document.getElementById('snote-wallet-coins');
+                        if (coinEl) coinEl.innerText = finalCoins.toLocaleString('vi-VN');
+                        if (!bypassCap) self.addDailyEarned(user.uid, grant);
+                        showToast('🪙 +' + grant + ' Vàng (' + reason + ')! Tổng ví: ' + finalCoins.toLocaleString('vi-VN') + '💰', 'success');
+                    }
+                });
+            },
+
+            checkStudyTimeMilestones: function(totalSec) {
+                var sec = Number(totalSec) || 0;
+                if (sec < 1800) return;
+
+                var user = getSnoteCurrentUser();
+                if (!user || !user.uid || user.uid === 'guest') return;
+
+                var today = this.getTodayKey();
+                var milestones = [
+                    { mins: 30, reqSec: 1800, coins: 30, label: 'Mốc chăm chỉ 30 phút tự học' },
+                    { mins: 60, reqSec: 3600, coins: 100, label: 'Mốc siêu chăm chỉ 60 phút tự học' }
+                ];
+
+                for (var i = 0; i < milestones.length; i++) {
+                    var m = milestones[i];
+                    if (sec >= m.reqSec) {
+                        var mKey = 'snote_time_ms_' + user.uid + '_' + today + '_' + m.mins;
+                        var claimed = false;
+                        try { claimed = (localStorage.getItem(mKey) === '1'); } catch (e) {}
+                        if (!claimed) {
+                            try { localStorage.setItem(mKey, '1'); } catch (e) {}
+                            this.awardCoins(m.coins, m.label, true);
+                        }
+                    }
+                }
+            },
+
+            awardForActivity: function(mode, score10) {
+                var sc = Number(score10) || 0;
+                if (mode === 'exam_15p') {
+                    if (sc >= 8) this.awardCoins(25, 'Thi 15p đạt ' + sc.toFixed(1) + 'đ');
+                    else if (sc >= 5) this.awardCoins(10, 'Hoàn thành Thi 15p');
+                } else if (mode === 'exam_45p') {
+                    if (sc >= 8) this.awardCoins(60, 'Thi 45p đạt ' + sc.toFixed(1) + 'đ');
+                    else if (sc >= 5) this.awardCoins(20, 'Hoàn thành Thi 45p');
+                } else if (mode === 'essay_ai') {
+                    if (sc >= 7) this.awardCoins(15, 'Tự luận AI đạt ' + sc.toFixed(1) + 'đ');
+                } else if (mode === 'practice_local') {
+                    if (sc >= 5) this.awardCoins(5, 'Ôn luyện Hybrid');
+                }
             }
         };
 
         window.addEventListener('load', function() {
             SnoteReaderUX.init();
             SnoteStudyTimer.init();
+            SnoteRewardEngine.init();
             bootSystem();
         });
     </script>
