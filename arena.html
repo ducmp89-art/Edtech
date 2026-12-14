@@ -3194,7 +3194,7 @@
                                 <span class="text-[10px] font-black text-emerald-700 uppercase">📎 Ảnh bài làm viết tay đã đính kèm</span>
                                 ${!this.isSubmitted ? `<button type="button" onclick="ArenaEngine.removeEssayImage('${safeQIdJs}')" class="text-[10px] font-black text-rose-600 hover:underline">✕ Xóa ảnh</button>` : ''}
                             </div>
-                            <img id="essay-img-preview-${q.id}" src="${savedImg}" class="max-h-64 mx-auto rounded-lg object-contain border border-slate-200">
+                            <img id="essay-img-preview-${q.id}" src="${savedImg}" referrerpolicy="no-referrer" class="max-h-64 mx-auto rounded-lg object-contain border border-slate-200">
                         </div>`;
                         html += `<div class="bg-blue-50/80 border border-blue-200 p-4 md:p-5 rounded-xl shadow-sm relative z-10"><div class="flex flex-wrap items-center justify-between mb-2"><label class="block text-[10px] md:text-[11px] font-black text-blue-700 uppercase tracking-widest mb-1">✍️ Bài làm tự luận</label><div class="flex items-center space-x-1.5 mb-1">${imgUploadBtn}${voiceBtnHtml}</div></div>${!this.isSubmitted ? stemToolbarHTML(q.id, 'essay') : ''}<textarea ${disableAttr} onfocus="var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.remove('hidden');" onblur="setTimeout(() => { var tb=document.getElementById('toolbar-${q.id}'); if(tb) tb.classList.add('hidden'); }, 150);" oninput="ArenaEngine.inputEssay('${q.id}', this.value)" id="in-essay-${q.id}" rows="4" class="w-full px-4 py-3 border-2 border-blue-300 rounded-lg outline-none focus:border-blue-500 font-medium text-slate-800 shadow-inner resize-none leading-relaxed block text-base transition-all bg-white" placeholder="Gõ, đọc giọng nói hoặc bấm 📷 chụp ảnh bài làm viết tay của bạn..."></textarea>${imgPreviewHtml}</div>`;
                     }
@@ -3420,7 +3420,19 @@
                         self.syncUI(qId);
                         self.saveDraft();
                         self.updateMatrixProgress();
-                        Utils.toast("📷 Đã đính kèm ảnh bài làm thành công!", "success");
+
+                        if (window.EduMediaDrive && typeof window.EduMediaDrive.upload === 'function') {
+                            Utils.toast("☁️ Đang lưu ảnh bài làm lên đám mây...", "info");
+                            window.EduMediaDrive.upload(compressed, 'arena').then(function(finalUrl) {
+                                if (self.answers['__img_' + qId] === compressed && finalUrl && finalUrl !== compressed) {
+                                    self.answers['__img_' + qId] = finalUrl;
+                                    self.saveDraft();
+                                }
+                                Utils.toast("📷 Đã đính kèm ảnh bài làm thành công!", "success");
+                            });
+                        } else {
+                            Utils.toast("📷 Đã đính kèm ảnh bài làm thành công!", "success");
+                        }
                     };
                     img.src = ev.target.result;
                 };
@@ -4658,36 +4670,60 @@ var ArenaSimilarDrill = {
 
     callAI: async function(prompt, systemInstruction, temp) {
         var safeTemp = (typeof temp === "number" && !isNaN(temp)) ? temp : 0.45;
+
+        // Ưu tiên dùng cổng Gateway V4.1 dùng chung (Vercel Edge SIN1 Instant SSE -> Worker V4 -> GAS)
+        if (window.EduAI && typeof window.EduAI.call === "function") {
+            var resV4 = await window.EduAI.call(prompt, systemInstruction || "", {
+                temperature: safeTemp,
+                timeoutMs: 55000
+            });
+            if (resV4 && resV4.text) return resV4.text;
+        }
+
+        // Nhánh dự phòng độc lập nếu chưa nạp assets/core-ai.js
         var payload = JSON.stringify({
             prompt: prompt,
             systemInstruction: systemInstruction,
             temperature: safeTemp
         });
+        var fetchWithTimeout = function(url, options, ms) {
+            var timer = null;
+            return Promise.race([
+                fetch(url, options),
+                new Promise(function(_, reject) {
+                    timer = setTimeout(function() {
+                        reject(new Error("Quá thời gian phản hồi AI (" + (ms / 1000) + "s)"));
+                    }, ms);
+                })
+            ]).then(
+                function(r) { if (timer) clearTimeout(timer); return r; },
+                function(e) { if (timer) clearTimeout(timer); throw e; }
+            );
+        };
 
-        // 1. Thử Cloudflare Worker trước
-        try {
-            var res = await fetch(this.WORKER_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: payload
-            });
-            var data = await res.json();
-            if (data && data.status === "success" && data.text) {
-                return data.text;
+        var fallbackUrls = [
+            { url: "https://edumaster-ai-sin1.vercel.app/api/ai", isGas: false },
+            { url: this.WORKER_URL, isGas: false },
+            { url: this.GAS_URL, isGas: true }
+        ];
+        var lastErr = "AI đang bận, em thử lại sau vài giây nhé!";
+        for (var i = 0; i < fallbackUrls.length; i++) {
+            var item = fallbackUrls[i];
+            if (!item.url) continue;
+            try {
+                var res = await fetchWithTimeout(item.url, {
+                    method: "POST",
+                    headers: { "Content-Type": item.isGas ? "text/plain;charset=utf-8" : "application/json" },
+                    body: payload
+                }, 45000);
+                var data = await res.json();
+                if (data && data.status === "success" && data.text) return data.text;
+                if (data && data.error) lastErr = data.error;
+            } catch (e1) {
+                if (e1 && e1.message) lastErr = e1.message;
             }
-        } catch (e1) {}
-
-        // 2. Dự phòng gọi thẳng GAS máy chủ Mỹ
-        var gasRes = await fetch(this.GAS_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: payload
-        });
-        var gasData = await gasRes.json();
-        if (gasData && gasData.status === "success" && gasData.text) {
-            return gasData.text;
         }
-        throw new Error((gasData && gasData.error) ? gasData.error : "AI đang bận, em thử lại sau vài giây nhé!");
+        throw new Error(lastErr);
     },
 
     escapeHTML: function(str) {
