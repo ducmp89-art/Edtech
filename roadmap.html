@@ -1221,6 +1221,62 @@
               var gasData = await gasRes.json();
               if (gasData && gasData.status === 'success' && gasData.text) return gasData.text;
               throw new Error((gasData && gasData.error) ? gasData.error : 'AI đang bận, bạn thử lại sau vài giây nhé!');
+          },callAI: async function(prompt, systemInstruction, temp) {
+              var safeTemp = (typeof temp === 'number' && !isNaN(temp)) ? temp : 0.35;
+
+              // Ưu tiên dùng cổng Gateway V4.1 dùng chung (Vercel Edge SIN1 Instant SSE -> Worker V4 -> GAS)
+              if (window.EduAI && typeof window.EduAI.call === 'function') {
+                  var resV4 = await window.EduAI.call(prompt, systemInstruction || '', {
+                      temperature: safeTemp,
+                      timeoutMs: 55000
+                  });
+                  if (resV4 && resV4.text) return resV4.text;
+              }
+
+              // Nhánh dự phòng độc lập nếu chưa nạp assets/core-ai.js
+              var payload = JSON.stringify({
+                  prompt: prompt,
+                  systemInstruction: systemInstruction,
+                  temperature: safeTemp
+              });
+              var fetchWithTimeout = function(url, options, ms) {
+                  var timer = null;
+                  return Promise.race([
+                      fetch(url, options),
+                      new Promise(function(_, reject) {
+                          timer = setTimeout(function() {
+                              reject(new Error('Quá thời gian phản hồi (' + (ms / 1000) + 's)'));
+                          }, ms);
+                      })
+                  ]).then(
+                      function(r) { if (timer) clearTimeout(timer); return r; },
+                      function(e) { if (timer) clearTimeout(timer); throw e; }
+                  );
+              };
+
+              var fallbackUrls = [
+                  { url: 'https://edumaster-ai-sin1.vercel.app/api/ai', isGas: false },
+                  { url: this.WORKER_URL, isGas: false },
+                  { url: this.GAS_URL, isGas: true }
+              ];
+              var lastErr = 'AI đang bận, bạn thử lại sau vài giây nhé!';
+              for (var i = 0; i < fallbackUrls.length; i++) {
+                  var item = fallbackUrls[i];
+                  if (!item.url) continue;
+                  try {
+                      var res = await fetchWithTimeout(item.url, {
+                          method: 'POST',
+                          headers: { 'Content-Type': item.isGas ? 'text/plain;charset=utf-8' : 'application/json' },
+                          body: payload
+                      }, 45000);
+                      var data = await res.json();
+                      if (data && data.status === 'success' && data.text) return data.text;
+                      if (data && data.error) lastErr = data.error;
+                  } catch (e1) {
+                      if (e1 && e1.message) lastErr = e1.message;
+                  }
+              }
+              throw new Error(lastErr);
           },
 
             generateAIPlan: async function() {
