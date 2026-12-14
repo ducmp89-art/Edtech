@@ -3671,7 +3671,7 @@
                                         </div>
                                     </div>
                                     <div class="overflow-hidden block text-center bg-slate-50 rounded-lg p-2 border border-slate-200">
-                                        <img id="${imgDomId}" loading="lazy" decoding="async" data-rot="0" data-contrast="0" src="${studentImg}" onclick="AdminImageZoom.openFromEl('${imgDomId}')" style="display:block; margin:0 auto; max-width:100%; max-height:320px; height:auto;" class="cursor-pointer transition-transform duration-200" title="Bấm để soi phóng to rõ nét">
+                                        <img id="${imgDomId}" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-rot="0" data-contrast="0" src="${studentImg}" onclick="AdminImageZoom.openFromEl('${imgDomId}')" style="display:block; margin:0 auto; max-width:100%; max-height:320px; height:auto;" class="cursor-pointer transition-transform duration-200" title="Bấm để soi phóng to rõ nét">
                                     </div>
                                </div>`
                             : '';
@@ -4023,7 +4023,11 @@
                             rubric: String(item.q.explain || "Chưa có Barem mẫu — hãy tự giải độc lập rồi chấm công tâm theo đúng maxPoints.").replace(/<[^>]+>/g, " ").trim(),
                             studentAnswer: item.rawAns || "(Học sinh nộp bài bằng ảnh chụp viết tay đính kèm — hãy đọc kỹ nội dung trên ảnh để chấm theo Barem)"
                         };
-                        const singleImg = item.rawImg ? [{ label: "Ảnh bài viết tay câu tự luận này", dataUrl: item.rawImg }] : [];
+                       let imgForAI = item.rawImg || "";
+                        if (imgForAI && imgForAI.indexOf('data:image/') !== 0 && window.EduMediaDrive && typeof window.EduMediaDrive.toBase64ForAI === 'function') {
+                            imgForAI = await window.EduMediaDrive.toBase64ForAI(imgForAI);
+                        }
+                        const singleImg = imgForAI ? [{ label: "Ảnh bài viết tay câu tự luận này", dataUrl: imgForAI }] : [];
                         const userPromptSingle = 'Hãy đọc và chấm điểm câu tự luận sau (Đề: ' + (sub.roomName || 'Bài thi') + '):\n\n' + JSON.stringify(singlePayload, null, 2);
 
                         try {
@@ -8942,7 +8946,10 @@
                     });
                 });
                 p.practiceList.forEach(function(r) {
-                    if (r.isSurvival) return;
+                    if (r.isSurvival || r.isBlitz) return;
+                    var subjStr = String(r.subject || '').toLowerCase();
+                    var isStandardExam = subjStr.indexOf('15 phút') !== -1 || subjStr.indexOf('45 phút') !== -1 || subjStr.indexOf('15p') !== -1 || subjStr.indexOf('45p') !== -1;
+                    if (!isStandardExam) return;
                     var sc = parseFloat(r.score);
                     if (isNaN(sc) || sc < 0 || sc > 10) return;
                     var tMs = AdminEngine.parseVNDateToMs(r.submittedAt) || 0;
@@ -10057,7 +10064,8 @@
                     if (!targetSvg) {
                         var cv = chartBox.querySelector('canvas');
                         var chart = cv && this.findChartInstance ? this.findChartInstance(cv) : null;
-                        if (chart && cv.getAttribute('data-a360-ckey') !== stuKey) {
+                        if (chart && chart.data && chart.data.datasets && chart.data.datasets[0] && chart._a360SnoteKey !== stuKey) {
+                            chart._a360SnoteKey = stuKey;
                             cv.setAttribute('data-a360-ckey', stuKey);
                             var cLabels = (chart.data.labels || []).slice();
                             var cData = (chart.data.datasets[0].data || []).slice();
@@ -10292,8 +10300,20 @@
                             break;
                         }
                     }
-                    if (!targetTable || targetTable.getAttribute('data-a360-enhanced') === '1') return;
-                    targetTable.setAttribute('data-a360-enhanced', '1');
+                    if (!targetTable) return;
+                    var rows = targetTable.querySelectorAll('tbody tr');
+                    var hasDataRows = false;
+                    var alreadyEnhanced = false;
+                    for (var rIdx = 0; rIdx < rows.length; rIdx++) {
+                        if (rows[rIdx].querySelectorAll('td').length >= 4) {
+                            hasDataRows = true;
+                            if (rows[rIdx].querySelector('.a360-row-badges')) {
+                                alreadyEnhanced = true;
+                            }
+                            break;
+                        }
+                    }
+                    if ((hasDataRows && alreadyEnhanced) || (!hasDataRows && targetTable.parentNode.querySelector('.a360-hist-bar'))) return;
 
                     var self = this;
                     var sa = (stu.user && stu.user.self_assessment) || {};
@@ -10311,7 +10331,6 @@
                         self.openHistoryPopup('Tất cả các bài (' + exams.length + ' lượt)', exams);
                     };
 
-                    var rows = targetTable.querySelectorAll('tbody tr');
                     for (var i = 0; i < rows.length; i++) {
                         var cells = rows[i].querySelectorAll('td');
                         if (cells.length < 4) continue;
@@ -10340,7 +10359,7 @@
                             }
                         }
 
-                        var badgesHtml = '<div class="flex flex-wrap items-center gap-1.5 mt-1">';
+                        var badgesHtml = '<div class="a360-row-badges flex flex-wrap items-center gap-1.5 mt-1">';
                         if (fcData) {
                             var fcCls = fcData.passed ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200';
                             badgesHtml += '<span class="px-1.5 py-0.5 rounded border text-[10px] font-extrabold ' + fcCls + '">🗂️ FC: ' + (fcData.done || 0) + '/' + (fcData.total || 8) + (fcData.passed ? ' ✅' : ' ⏳') + '</span>';
