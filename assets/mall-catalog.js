@@ -1,0 +1,861 @@
+/* ============================================================================
+ * EDUMASTER MALL CATALOG V1.0 (assets/mall-catalog.js)
+ * Cau hinh trung tam 6 Gian Hang Sieu Thi Tri Thuc (EduMaster Mall 2026)
+ * Tuong thich 100% Safari iOS 12 (ES5 thuan, khong optional chaining/nullish)
+ * Dung chung cho: exam.html, arena.html, snote.html, roadmap.html, admin.html
+ * ============================================================================ */
+(function (root) {
+    'use strict';
+
+    var COLLECTIONS = {
+        academy: {
+            id: 'academy',
+            name: 'Học Viện Anime',
+            shortName: 'Học Viện',
+            icon: '🎓',
+            color: '#3b82f6',
+            badgeCls: 'bg-blue-100 text-blue-700 border-blue-300',
+            setBonusDesc: 'Sở hữu đủ Bộ Học Viện (Avatar + Linh Thú + Nền): +5% Vàng vĩnh viễn'
+        },
+        cyber: {
+            id: 'cyber',
+            name: 'Cyber Esports',
+            shortName: 'Cyber',
+            icon: '⚡',
+            color: '#8b5cf6',
+            badgeCls: 'bg-purple-100 text-purple-700 border-purple-300',
+            setBonusDesc: 'Sở hữu đủ Bộ Cyber (Avatar + Linh Thú + Nền): +5% Vàng vĩnh viễn'
+        },
+        ancient: {
+            id: 'ancient',
+            name: 'Cổ Phong Kiếm Hiệp',
+            shortName: 'Cổ Phong',
+            icon: '🐉',
+            color: '#f59e0b',
+            badgeCls: 'bg-amber-100 text-amber-800 border-amber-300',
+            setBonusDesc: 'Sở hữu đủ Bộ Cổ Phong (Avatar + Linh Thú + Nền): +5% Vàng vĩnh viễn'
+        },
+        cosmic: {
+            id: 'cosmic',
+            name: 'Vũ Trụ Thời Không',
+            shortName: 'Vũ Trụ',
+            icon: '🌌',
+            color: '#ec4899',
+            badgeCls: 'bg-rose-100 text-rose-700 border-rose-300',
+            setBonusDesc: 'Sở hữu đủ Bộ Vũ Trụ (Avatar + Linh Thú + Nền): +5% Vàng vĩnh viễn'
+        }
+    };
+
+    var RARITIES = {
+        common: {
+            id: 'common',
+            label: 'Thường',
+            cls: 'bg-slate-100 text-slate-600 border-slate-300',
+            passives: { goldBonusPct: 0, bossDmgPct: 0, extraWheelSpins: 0, arenaLobbyEntry: false }
+        },
+        rare: {
+            id: 'rare',
+            label: 'Hiếm',
+            cls: 'bg-blue-100 text-blue-700 border-blue-300',
+            passives: { goldBonusPct: 10, bossDmgPct: 0, extraWheelSpins: 0, arenaLobbyEntry: false }
+        },
+        epic: {
+            id: 'epic',
+            label: 'Sử Thi',
+            cls: 'bg-purple-100 text-purple-700 border-purple-300',
+            passives: { goldBonusPct: 15, bossDmgPct: 15, extraWheelSpins: 0, arenaLobbyEntry: false }
+        },
+        legendary: {
+            id: 'legendary',
+            label: 'Huyền Thoại',
+            cls: 'bg-rose-100 text-rose-700 border-rose-300',
+            passives: { goldBonusPct: 20, bossDmgPct: 25, extraWheelSpins: 2, arenaLobbyEntry: true }
+        }
+    };
+
+    /* ------------------------------------------------------------------------
+     * GIAN HANG 1A: AVATAR DIGITAL ART (Giu nguyen 9 ID cu + mo rong)
+     * ------------------------------------------------------------------------ */
+    var AVATARS = [
+        {
+            id: 'frame-default',
+            name: 'Thủ Khoa Học Viện',
+            desc: 'Tân binh đầy triển vọng của Học viện Tri thức',
+            price: 0,
+            rarity: 'common',
+            collection: 'academy',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_default.jpg',
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'frame-academy-m',
+            name: 'Hội Trưởng Kỷ Luật',
+            desc: 'Lạnh lùng chuẩn xác, bậc thầy công thức',
+            price: 300,
+            rarity: 'rare',
+            collection: 'academy',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_academy_m.jpg',
+            defaultFrame: 'frame-elite'
+        },
+        {
+            id: 'frame-elite',
+            name: 'Nữ Thần Cyber Hacker',
+            desc: 'Giải mã mọi đề thi trong chớp mắt',
+            price: 450,
+            rarity: 'rare',
+            collection: 'cyber',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_elite.jpg',
+            defaultFrame: 'frame-elite'
+        },
+        {
+            id: 'frame-fire',
+            name: 'Hỏa Pháp Sư',
+            desc: 'Thiêu rụi mọi câu hỏi hóc búa bằng chuỗi Combo',
+            price: 800,
+            rarity: 'rare',
+            collection: 'ancient',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_fire.jpg',
+            defaultFrame: 'frame-fire'
+        },
+        {
+            id: 'frame-ice',
+            name: 'Ma Tôn Băng Lãnh',
+            desc: 'Bình tĩnh tuyệt đối, bách phát bách trúng',
+            price: 1500,
+            rarity: 'epic',
+            collection: 'academy',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_ice.jpg',
+            defaultFrame: 'frame-ice'
+        },
+        {
+            id: 'frame-thunder',
+            name: 'Lôi Thần Cyber',
+            desc: 'Tốc độ tia chớp, luôn dẫn đầu Bảng Vàng',
+            price: 2200,
+            rarity: 'epic',
+            collection: 'cyber',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_thunder.jpg',
+            defaultFrame: 'frame-thunder'
+        },
+        {
+            id: 'frame-legend',
+            name: 'Độc Cô Cầu Bại',
+            desc: 'Kiếm khách thống trị mọi Đấu trường PvP',
+            price: 3000,
+            rarity: 'epic',
+            collection: 'ancient',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_legend.jpg',
+            defaultFrame: 'frame-legend'
+        },
+        {
+            id: 'frame-legend-2',
+            name: 'Thần Nữ Kiếm Ca',
+            desc: 'Uyển chuyển mà sắc bén — Huyền thoại Cổ Phong',
+            price: 5500,
+            rarity: 'legendary',
+            collection: 'ancient',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_legend2.jpg',
+            defaultFrame: 'frame-legend-2',
+            chestLocked: true
+        },
+        {
+            id: 'frame-legend-3',
+            name: 'Nữ Thần Tinh Vân',
+            desc: 'Hào quang ngân hà, nắm giữ tri thức vũ trụ',
+            price: 6500,
+            rarity: 'legendary',
+            collection: 'cosmic',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_legend3.jpg',
+            defaultFrame: 'frame-legend-3',
+            chestLocked: true
+        },
+        {
+            id: 'frame-mythic',
+            name: 'Thực Thể Tối Thượng',
+            desc: 'Trùm cuối độc tôn Vũ Trụ EduMaster',
+            price: 8000,
+            rarity: 'legendary',
+            collection: 'cosmic',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_mythic.jpg',
+            defaultFrame: 'frame-mythic',
+            chestLocked: true
+        }
+    ];
+
+    /* ------------------------------------------------------------------------
+     * GIAN HANG 1B: KHUNG VIEN MIX & MATCH (CSS/SVG AN TOAN IOS 12)
+     * ------------------------------------------------------------------------ */
+    var FRAMES = [
+        { id: 'frame-default', name: 'Viền Cơ Bản', desc: 'Thanh lịch mặc định', price: 0, rarity: 'common', cssClass: 'frame-default' },
+        { id: 'frame-elite', name: 'Viền Lam Quang', desc: 'Ánh sáng xanh học viện', price: 250, rarity: 'rare', cssClass: 'frame-elite' },
+        { id: 'frame-fire', name: 'Viền Hỏa Diệm', desc: 'Lửa rực cháy nhịp tim', price: 400, rarity: 'rare', cssClass: 'frame-fire' },
+        { id: 'frame-ice', name: 'Viền Băng Tinh', desc: 'Hào quang sương giá lấp lánh', price: 500, rarity: 'rare', cssClass: 'frame-ice' },
+        { id: 'frame-thunder', name: 'Viền Lôi Điện', desc: 'Chớp tím Cyber Esports', price: 900, rarity: 'epic', cssClass: 'frame-thunder' },
+        { id: 'frame-legend', name: 'Viền Hoàng Kim', desc: 'Vòng ánh kim vương giả', price: 1400, rarity: 'epic', cssClass: 'frame-legend' },
+        { id: 'frame-legend-2', name: 'Viền Anh Đào Kim', desc: 'Vàng hồng Cổ Phong lấp lánh', price: 1800, rarity: 'legendary', cssClass: 'frame-legend-2' },
+        { id: 'frame-mythic', name: 'Viền Tinh Vân RGB', desc: 'Hào quang đa sắc tối thượng', price: 2500, rarity: 'legendary', cssClass: 'frame-mythic' }
+    ];
+
+    /* ------------------------------------------------------------------------
+     * GIAN HANG 2: TRAI LINH THU DIGITAL ART + TIEN HOA 3 CAP
+     * (Giu nguyen 6 ID cu: owl, cat, fox, robot, dragon, unicorn)
+     * ------------------------------------------------------------------------ */
+    var PET_STAGES = [
+        { stage: 1, minCorrect: 0, label: 'Cấp 1 • Ấu Thú', ring: 'border-slate-300', glow: 'none' },
+        { stage: 2, minCorrect: 200, label: 'Cấp 2 • Trưởng Thành', ring: 'border-blue-400', glow: '0 0 12px rgba(59,130,246,0.65)' },
+        { stage: 3, minCorrect: 500, label: 'Cấp 3 • Thần Thú', ring: 'border-amber-400', glow: '0 0 18px rgba(251,191,36,0.9)' }
+    ];
+
+    var PETS = [
+        {
+            id: 'owl',
+            emoji: '🦉',
+            name: 'Cú Đêm Học Giả',
+            stageNames: ['Cú Nhỏ Học Giả', 'Cú Pháp Sư', 'Đại Hiền Triết Cú'],
+            rarity: 'common',
+            collection: 'academy',
+            price: 0,
+            desc: 'Thông thái, đồng hành cùng bạn mọi kỳ thi',
+            img: 'assets/mall/pets/pet_owl.jpg',
+            bg: 'linear-gradient(135deg, #312e81, #4f46e5)',
+            ring: '0 0 12px rgba(99,102,241,0.55)',
+            lines: {
+                start: 'Bình tĩnh đọc kỹ đề nhé, chúc làm tốt!',
+                correct: 'Tuyệt vời! Chính xác hoàn toàn ✨',
+                wrong: 'Chưa đúng rồi, đã lưu vào Sổ tay ôn lại!',
+                combo: 'Đang cháy cực mạnh! 🔥'
+            }
+        },
+        {
+            id: 'cat',
+            emoji: '🐺',
+            name: 'Sói Bạc Lãnh Huyết',
+            stageNames: ['Sói Tuyết Nhỏ', 'Sói Bạc Lãnh Huyết', 'Băng Lang Thần Thú'],
+            rarity: 'rare',
+            collection: 'academy',
+            price: 400,
+            desc: 'Sắc bén, lạnh lùng chốt trọn điểm 10',
+            img: 'assets/mall/pets/pet_wolf.jpg',
+            bg: 'linear-gradient(135deg, #0f172a, #0284c7)',
+            ring: '0 0 14px rgba(56,189,248,0.65)',
+            lines: {
+                start: 'Tập trung tối đa, săn trọn điểm 10 nào!',
+                correct: 'Chuẩn xác như sói săn mồi! ❄️',
+                wrong: 'Sai một nhịp không sao, câu sau gỡ lại ngay!',
+                combo: 'Lạnh lùng quét sạch bảng điểm! 🐺'
+            }
+        },
+        {
+            id: 'fox',
+            emoji: '⚡',
+            name: 'Lôi Ưng Tốc Độ',
+            stageNames: ['Ưng Điện Nhỏ', 'Lôi Ưng Tốc Độ', 'Thiên Lôi Thần Ưng'],
+            rarity: 'rare',
+            collection: 'cyber',
+            price: 700,
+            desc: 'Phản xạ tia chớp, bắt bài mọi bẫy đề',
+            img: 'assets/mall/pets/pet_falcon.jpg',
+            bg: 'linear-gradient(135deg, #3b0764, #7c3aed)',
+            ring: '0 0 14px rgba(168,85,247,0.7)',
+            lines: {
+                start: 'Tốc độ và chính xác — xuất kích thôi!',
+                correct: 'Nhanh như chớp! Bẫy này quá dễ! ⚡',
+                wrong: 'Chậm lại 1 giây soi kỹ lời giải nhé!',
+                combo: 'Tốc độ ánh sáng! Không gì cản nổi! ⚡'
+            }
+        },
+        {
+            id: 'robot',
+            emoji: '🤖',
+            name: 'Chiến Giáp Cyber AI',
+            stageNames: ['Drone AI Mini', 'Chiến Giáp Cyber AI', 'Siêu Trí Tuệ Mecha'],
+            rarity: 'epic',
+            collection: 'cyber',
+            price: 1500,
+            desc: 'Mecha công nghệ cao, phân tích chính xác 99.9%',
+            img: 'assets/mall/pets/pet_cyber.jpg',
+            bg: 'linear-gradient(135deg, #090d16, #0891b2)',
+            ring: '0 0 15px rgba(6,182,212,0.75)',
+            lines: {
+                start: 'Hệ thống Cyber sẵn sàng! Kích hoạt tư duy!',
+                correct: 'Xác nhận: Đáp án chuẩn xác 100% 🤖',
+                wrong: 'Phát hiện lỗi nhỏ. Đã đồng bộ Sổ tay SRS!',
+                combo: 'Hiệu suất vượt ngưỡng! Quá bá đạo! 🚀'
+            }
+        },
+        {
+            id: 'dragon',
+            emoji: '🐉',
+            name: 'Hỏa Long Chiến Thần',
+            stageNames: ['Ấu Long Lửa', 'Hỏa Long Chiến Thần', 'Xích Viêm Thần Long'],
+            rarity: 'epic',
+            collection: 'ancient',
+            price: 2500,
+            desc: 'Linh thú Cổ Phong tối thượng của các Thủ khoa',
+            img: 'assets/mall/pets/pet_dragon.jpg',
+            bg: 'linear-gradient(135deg, #450a0a, #ea580c)',
+            ring: '0 0 16px rgba(249,115,22,0.8)',
+            lines: {
+                start: 'Bùng cháy hết mình, quét sạch đề thi!',
+                correct: 'Uy lực tuyệt đối! Một phát ăn ngay 🔥',
+                wrong: 'Chiến thần cũng có lúc sẩy chân, đứng dậy ngay!',
+                combo: 'Bất khả chiến bại! Thống trị đấu trường! 👑'
+            }
+        },
+        {
+            id: 'unicorn',
+            emoji: '🔥',
+            name: 'Phượng Hoàng Bất Tử',
+            stageNames: ['Hỏa Điểu Tinh Vân', 'Phượng Hoàng Bất Tử', 'Thái Dương Thần Phượng'],
+            rarity: 'legendary',
+            collection: 'cosmic',
+            price: 4200,
+            desc: 'Hào quang hoàng kim — Linh thú Huyền Thoại Vũ Trụ',
+            img: 'assets/mall/pets/pet_phoenix.jpg',
+            bg: 'linear-gradient(135deg, #78350f, #f59e0b, #ef4444)',
+            ring: '0 0 18px rgba(251,191,36,0.9)',
+            chestLocked: true,
+            lines: {
+                start: 'Hào quang tri thức đang tỏa sáng cùng bạn ✨',
+                correct: 'Rực rỡ tuyệt đối! Đẳng cấp Thủ khoa! 🌟',
+                wrong: 'Tái sinh từ mỗi câu sai — lần sau chắc chắn đúng!',
+                combo: 'Hào quang bất tử! Đỉnh cao tri thức! 👑'
+            }
+        },
+        {
+            id: 'z_ty',
+            emoji: '🐭',
+            name: 'Tý Chiêu Tài',
+            stageNames: ['Bé Chuột Chiêu Tài', 'Tý Thám Hiểm Đèn Lồng', 'Thiên Lôi Thử Vương'],
+            rarity: 'rare',
+            collection: 'academy',
+            price: 600,
+            desc: 'Nhanh trí, tinh anh — Bậc thầy săn mẹo giải nhanh',
+            img: 'assets/mall/pets/pet_z_ty_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_ty_1.png', 'assets/mall/pets/pet_z_ty_2.png', 'assets/mall/pets/pet_z_ty_3.png'],
+            bg: 'linear-gradient(135deg, #78350f, #f59e0b)',
+            ring: '0 0 14px rgba(250,204,21,0.72)',
+            lines: {
+                start: 'Đèn lồng soi sáng rồi, tìm nhanh đáp án chuẩn nào! 🐭',
+                correct: 'Tinh mắt quá chủ nhân ơi! Trúng phóc! ✨',
+                wrong: 'Suýt nữa thì trúng bẫy, lưu SRS ngay để lần sau không trượt!',
+                combo: 'Nhanh như chớp, Vàng rơi đầy túi! 💰'
+            }
+        },
+        {
+            id: 'z_suu',
+            emoji: '🐃',
+            name: 'Sửu Đại Lực',
+            stageNames: ['Bê Con Cỏ May Mắn', 'Sửu Chiến Binh Búa Gỗ', 'Ngọc Ngưu Thần Tướng'],
+            rarity: 'rare',
+            collection: 'ancient',
+            price: 800,
+            desc: 'Bền bỉ, vững chãi — Cày bài không biết mệt mỏi',
+            img: 'assets/mall/pets/pet_z_suu_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_suu_1.png', 'assets/mall/pets/pet_z_suu_2.png', 'assets/mall/pets/pet_z_suu_3.png'],
+            bg: 'linear-gradient(135deg, #064e3b, #10b981)',
+            ring: '0 0 14px rgba(16,185,129,0.75)',
+            lines: {
+                start: 'Chậm mà chắc, búa ngọc sẵn sàng đập tan câu khó! 🐃',
+                correct: 'Vững như bàn thạch! Quá chuẩn xác! 💚',
+                wrong: 'Không nản chí! Kiên trì ôn lại 1 lượt là nắm chắc ngay!',
+                combo: 'Sức mạnh vô song, không đề nào làm khó được! 🔥'
+            }
+        },
+        {
+            id: 'z_dan',
+            emoji: '🐯',
+            name: 'Dần Hỏa Vương',
+            stageNames: ['Hổ Con Nhai Trúc', 'Dần Kiếm Sĩ Lửa', 'Hỏa Hổ Chiến Thần'],
+            rarity: 'epic',
+            collection: 'ancient',
+            price: 1800,
+            desc: 'Uy mãnh bùng cháy — Khí chất Chúa Sơn Lâm đấu trường',
+            img: 'assets/mall/pets/pet_z_dan_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_dan_1.png', 'assets/mall/pets/pet_z_dan_2.png', 'assets/mall/pets/pet_z_dan_3.png'],
+            bg: 'linear-gradient(135deg, #7c2d12, #f97316)',
+            ring: '0 0 16px rgba(249,115,22,0.82)',
+            lines: {
+                start: 'Gầm vang đấu trường! Quét sạch điểm 10 nào! 🐯',
+                correct: 'Một trảo chốt hạ! Uy lực tuyệt đối! 🔥',
+                wrong: 'Chúa sơn lâm không bao giờ bỏ cuộc, phục thù ngay!',
+                combo: 'Ngọn lửa chiến thần đang bùng cháy dữ dội! ⚔️'
+            }
+        },
+        {
+            id: 'z_mao',
+            emoji: '🐱',
+            name: 'Mão Linh Miêu',
+            stageNames: ['Mèo Tam Thể Cầu May', 'Mão Ninja Cần Câu', 'Thủy Ngọc Linh Miêu'],
+            rarity: 'rare',
+            collection: 'academy',
+            price: 900,
+            desc: 'Khéo léo, linh hoạt — Chiêu tài gọi may mắn phòng thi',
+            img: 'assets/mall/pets/pet_z_mao_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_mao_1.png', 'assets/mall/pets/pet_z_mao_2.png', 'assets/mall/pets/pet_z_mao_3.png'],
+            bg: 'linear-gradient(135deg, #0e7490, #38bdf8)',
+            ring: '0 0 14px rgba(56,189,248,0.75)',
+            lines: {
+                start: 'Meo~ Nhẹ nhàng tinh tế, câu nào cũng qua hết! 🐱',
+                correct: 'Mượt mà hoàn hảo! Thả tim cho chủ nhân! 💖',
+                wrong: 'Meo~ Sai chút xíu thôi, đọc kỹ lại đề là ra ngay!',
+                combo: 'Chuỗi combo êm ru như bước chân linh miêu! ✨'
+            }
+        },
+        {
+            id: 'z_thin',
+            emoji: '🐲',
+            name: 'Thìn Thanh Long',
+            stageNames: ['Ấu Long Ngọc Bích', 'Thanh Long Pháp Sư', 'Cửu Thiên Thanh Long'],
+            rarity: 'legendary',
+            collection: 'cosmic',
+            price: 4800,
+            desc: 'Chân Long 12 Con Giáp — Đạp mây hô phong hoán vũ',
+            img: 'assets/mall/pets/pet_z_thin_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_thin_1.png', 'assets/mall/pets/pet_z_thin_2.png', 'assets/mall/pets/pet_z_thin_3.png'],
+            bg: 'linear-gradient(135deg, #065f46, #10b981, #fbbf24)',
+            ring: '0 0 18px rgba(52,211,153,0.92)',
+            chestLocked: true,
+            lines: {
+                start: 'Thanh Long xuất thế! Đỉnh cao bảng vàng gọi tên chủ nhân! 🐲',
+                correct: 'Khí phách Chân Long! Chính xác tuyệt đối! 🌟',
+                wrong: 'Ghi nhớ lỗi này để vươn mình hóa rồng mạnh mẽ hơn!',
+                combo: 'Đạp mây vượt gió, thống trị toàn trường! 👑'
+            }
+        },
+        {
+            id: 'z_ran',
+            emoji: '🐍',
+            name: 'Tỵ Ngọc Xà',
+            stageNames: ['Bé Rắn Mũ Trạng', 'Tỵ Lữ Khách Đèn Ngọc', 'Thanh Xà Tiên Tôn'],
+            rarity: 'epic',
+            collection: 'ancient',
+            price: 1600,
+            desc: 'Mưu trí, sắc sảo — Nhìn thấu mọi câu hỏi đánh đố',
+            img: 'assets/mall/pets/pet_z_ran_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_ran_1.png', 'assets/mall/pets/pet_z_ran_2.png', 'assets/mall/pets/pet_z_ran_3.png'],
+            bg: 'linear-gradient(135deg, #065f46, #2dd4bf)',
+            ring: '0 0 15px rgba(45,212,191,0.8)',
+            lines: {
+                start: 'Mắt ngọc soi rõ từng từ khóa, không bẫy nào qua mặt được! 🐍',
+                correct: 'Sắc sảo tuyệt vời! Quá thông minh! 💎',
+                wrong: 'Đề gài hơi sâu đấy, lưu lại lần sau ta hóa giải trong 3 giây!',
+                combo: 'Tư duy sắc bén như trượng ngọc Thanh Xà! ✨'
+            }
+        },
+        {
+            id: 'z_ngo',
+            emoji: '🐴',
+            name: 'Ngọ Xích Thố',
+            stageNames: ['Ngựa Con Cà Rốt', 'Ngọ Kỵ Sĩ Lửa', 'Xích Thố Thần Mã'],
+            rarity: 'epic',
+            collection: 'ancient',
+            price: 2000,
+            desc: 'Mã đáo thành công — Bứt tốc thần sầu về đích đầu tiên',
+            img: 'assets/mall/pets/pet_z_ngo_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_ngo_1.png', 'assets/mall/pets/pet_z_ngo_2.png', 'assets/mall/pets/pet_z_ngo_3.png'],
+            bg: 'linear-gradient(135deg, #9a3412, #fb923c)',
+            ring: '0 0 16px rgba(251,146,60,0.85)',
+            lines: {
+                start: 'Mã đáo thành công! Phi nước đại tới điểm 10 nào! 🐴',
+                correct: 'Tốc độ thần sầu! Về đích cực sớm! 🔥',
+                wrong: 'Vấp nhẹ một nhịp thôi, tăng tốc vượt qua câu kế tiếp!',
+                combo: 'Bốn vó rực lửa, không ai đuổi kịp chủ nhân! ⚡'
+            }
+        },
+        {
+            id: 'z_mui',
+            emoji: '🐐',
+            name: 'Mùi Tiên Dương',
+            stageNames: ['Dê Trắng Chuông Vàng', 'Mùi Hiền Giả Đèn Rừng', 'Thảo Mộc Tiên Dương'],
+            rarity: 'rare',
+            collection: 'academy',
+            price: 850,
+            desc: 'Ôn hòa, điềm tĩnh — Giữ tâm lý vững vàng suốt giờ thi',
+            img: 'assets/mall/pets/pet_z_mui_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_mui_1.png', 'assets/mall/pets/pet_z_mui_2.png', 'assets/mall/pets/pet_z_mui_3.png'],
+            bg: 'linear-gradient(135deg, #047857, #6ee7b7)',
+            ring: '0 0 14px rgba(110,231,183,0.75)',
+            lines: {
+                start: 'Hít thở thật sâu, bình tĩnh tự tin là chắc thắng! 🐐',
+                correct: 'Nhẹ nhàng mà chuẩn xác 100%! 🌿',
+                wrong: 'Không sao đâu, bình tĩnh xem lời giải rồi đi tiếp nhé!',
+                combo: 'Tâm tĩnh trí sáng, chuỗi đúng lên vùn vụt! ✨'
+            }
+        },
+        {
+            id: 'z_than',
+            emoji: '🐵',
+            name: 'Thân Tề Thiên',
+            stageNames: ['Khỉ Con Đào Tiên', 'Thân Hành Giả', 'Tề Thiên Đại Thánh'],
+            rarity: 'legendary',
+            collection: 'ancient',
+            price: 4500,
+            desc: '72 phép biến hóa — Đạp Cân Đẩu Vân phá đảo mọi kỳ thi',
+            img: 'assets/mall/pets/pet_z_than_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_than_1.png', 'assets/mall/pets/pet_z_than_2.png', 'assets/mall/pets/pet_z_than_3.png'],
+            bg: 'linear-gradient(135deg, #991b1b, #f59e0b)',
+            ring: '0 0 18px rgba(251,191,36,0.92)',
+            chestLocked: true,
+            lines: {
+                start: 'Lão Tôn tới rồi đây! Đề khó cỡ nào cũng hóa giải hết! 🐵',
+                correct: 'Một gậy Như Ý chốt gọn đáp án chuẩn! 🔥',
+                wrong: 'Hừ, yêu quái bẫy đề này khá đấy, lần sau ta thu phục ngay!',
+                combo: 'Cân Đẩu Vân bay vút lên Top 1 toàn trường! 👑'
+            }
+        },
+        {
+            id: 'z_dau',
+            emoji: '🐔',
+            name: 'Dậu Kim Kê',
+            stageNames: ['Gà Con Hướng Dương', 'Dậu Kèn Hiệu Bình Minh', 'Thái Dương Kim Kê'],
+            rarity: 'epic',
+            collection: 'cosmic',
+            price: 1900,
+            desc: 'Kỷ luật đúng giờ — Đánh thức năng lượng học tập mỗi sáng',
+            img: 'assets/mall/pets/pet_z_dau_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_dau_1.png', 'assets/mall/pets/pet_z_dau_2.png', 'assets/mall/pets/pet_z_dau_3.png'],
+            bg: 'linear-gradient(135deg, #b45309, #facc15)',
+            ring: '0 0 16px rgba(250,204,21,0.85)',
+            lines: {
+                start: 'Ò ó o~ Đánh thức 100% công lực não bộ nào! 🐔',
+                correct: 'Rực rỡ như ánh bình minh! Quá đỉnh! ☀️',
+                wrong: 'Tỉnh táo lại nào, đọc kỹ từng chữ là thấy đáp án ngay!',
+                combo: 'Đôi cánh Kim Kê tỏa sáng khắp bảng xếp hạng! 🌟'
+            }
+        },
+        {
+            id: 'z_tuat',
+            emoji: '🐶',
+            name: 'Tuất Thần Khuyển',
+            stageNames: ['Cún Con Chuông Vàng', 'Tuất Vệ Binh Khiên Gỗ', 'Kim Giáp Thần Khuyển'],
+            rarity: 'rare',
+            collection: 'academy',
+            price: 1000,
+            desc: 'Trung thành bảo vệ — Giữ vững chuỗi ngày học không đứt đoạn',
+            img: 'assets/mall/pets/pet_z_tuat_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_tuat_1.png', 'assets/mall/pets/pet_z_tuat_2.png', 'assets/mall/pets/pet_z_tuat_3.png'],
+            bg: 'linear-gradient(135deg, #92400e, #fbbf24)',
+            ring: '0 0 15px rgba(251,191,36,0.78)',
+            lines: {
+                start: 'Gâu gâu! Mình luôn ở đây bảo vệ chuỗi thắng của chủ nhân! 🐶',
+                correct: 'Quá tuyệt vời chủ nhân ơi! Giữ vững phong độ nhé! 🛡️',
+                wrong: 'Đừng lo, mình đã ghi chép lại câu này vào Sổ SRS rồi!',
+                combo: 'Khiên vàng bất bại, điểm 10 trong tầm tay! 🏆'
+            }
+        },
+        {
+            id: 'z_hoi',
+            emoji: '🐷',
+            name: 'Hợi Phúc Lộc',
+            stageNames: ['Heo Hồng Thỏi Vàng', 'Hợi Lữ Khách Túi Vàng', 'Thiên Bồng Phúc Lộc'],
+            rarity: 'epic',
+            collection: 'cosmic',
+            price: 2200,
+            desc: 'Phúc lộc sung túc — Vui vẻ xả stress, rinh Vàng đầy rương',
+            img: 'assets/mall/pets/pet_z_hoi_1.png',
+            stageImgs: ['assets/mall/pets/pet_z_hoi_1.png', 'assets/mall/pets/pet_z_hoi_2.png', 'assets/mall/pets/pet_z_hoi_3.png'],
+            bg: 'linear-gradient(135deg, #9d174d, #f472b6, #fbbf24)',
+            ring: '0 0 16px rgba(244,114,182,0.85)',
+            lines: {
+                start: 'Học vui thì điểm mới cao, rinh thật nhiều Vàng nào! 🐷',
+                correct: 'Chuẩn không cần chỉnh! Lộc Vàng tới rồi! 💰',
+                wrong: 'Cười lên nào, sai 1 câu để nhớ mãi không bao giờ quên!',
+                combo: 'Phúc lộc tràn đầy, may mắn ngập tràn! 🎉'
+            }
+        }
+    ];
+
+    /* ------------------------------------------------------------------------
+     * GIAN HANG 3: BANNER HO SO, GIAO DIEN NEN & HAO QUANG TEN
+     * ------------------------------------------------------------------------ */
+    var BANNERS = [
+        { id: 'banner-default', name: 'Thẻ Học Viện Chuẩn', desc: 'Nền lam tinh gọn', price: 0, rarity: 'common', collection: 'academy', bg: 'linear-gradient(135deg, #1e3a8a, #3b82f6)' },
+        { id: 'banner-academy', name: 'Thư Viện Hoàng Gia', desc: 'Vàng kim & xanh biển sâu', price: 300, rarity: 'rare', collection: 'academy', bg: 'linear-gradient(135deg, #172554, #1d4ed8, #d97706)' },
+        { id: 'banner-cyber', name: 'Đấu Trường Neon', desc: 'Phong cách Valorant/Cyberpunk', price: 500, rarity: 'rare', collection: 'cyber', bg: 'linear-gradient(135deg, #090d16, #6d28d9, #06b6d4)' },
+        { id: 'banner-ancient', name: 'Long Phụng Trình Tường', desc: 'Đỏ thẫm & vàng kim Cổ Phong', price: 800, rarity: 'epic', collection: 'ancient', bg: 'linear-gradient(135deg, #450a0a, #b91c1c, #f59e0b)' },
+        { id: 'banner-cosmic', name: 'Dải Ngân Hà Vô Cực', desc: 'Tinh vân tím & ánh sao Huyền Thoại', price: 1500, rarity: 'legendary', collection: 'cosmic', bg: 'linear-gradient(135deg, #020617, #312e81, #a21caf, #f59e0b)' }
+    ];
+
+    var THEMES = [
+        { id: 'default', icon: '🌤️', name: 'Sáng Mặc Định', desc: 'Nền chuyển sắc dịu mắt tiêu chuẩn', price: 0, collection: 'academy', preview: 'linear-gradient(135deg,#e0e7ff,#fce7f3)' },
+        { id: 'ice', icon: '🏔️', name: 'Tuyết Băng Học Viện', desc: 'Mát lạnh, tỉnh táo khi ôn thi', price: 400, collection: 'academy', preview: 'linear-gradient(135deg,#bae6fd,#e0f2fe)' },
+        { id: 'cyber', icon: '⚡', name: 'Cyber Neon', desc: 'Phong cách Esports công nghệ tương lai', price: 650, collection: 'cyber', preview: 'linear-gradient(135deg,#0f172a,#164e63,#4c1d95)' },
+        { id: 'ancient', icon: '🏮', name: 'Hỏa Diệm Cổ Phong', desc: 'Đỏ son hoàng kim khí chất Kiếm Hiệp', price: 700, collection: 'ancient', preview: 'linear-gradient(135deg,#1c1917,#7f1d1d,#b45309)' },
+        { id: 'space', icon: '🌌', name: 'Vũ Trụ Đêm', desc: 'Không gian thiên hà tập trung sâu', price: 800, collection: 'cosmic', preview: 'linear-gradient(135deg,#090d16,#312e81)' }
+    ];
+
+    var AURAS = [
+        { id: 'default', name: 'Tên Mặc Định', desc: 'Màu xanh tiêu chuẩn', price: 0, cls: 'text-blue-600' },
+        { id: 'gold', name: '✨ Ánh Kim Hoàng Gia', desc: 'Tên phát sáng ánh vàng rực rỡ', price: 350, cls: 'aura-gold' },
+        { id: 'fire', name: '🔥 Hỏa Diệm Chiến Thần', desc: 'Tên rực lửa nổi bật', price: 600, cls: 'aura-fire' },
+        { id: 'rainbow', name: '🌈 Hào Quang Cầu Vồng', desc: 'Hiệu ứng đa sắc độc quyền', price: 1200, cls: 'aura-rainbow' }
+    ];
+
+    /* ------------------------------------------------------------------------
+     * GIAN HANG 4: VAT PHAM TRO GIUP & THE TANG TOC (BOOSTERS)
+     * ------------------------------------------------------------------------ */
+    var POWERUPS = [
+        { id: 'fifty', icon: '✂️', name: 'Trợ giúp 50/50', desc: 'Ẩn ngay 2 đáp án sai của câu trắc nghiệm', price: 30, kind: 'exam' },
+        { id: 'shield', icon: '🛡️', name: 'Khiên Bảo Vệ', desc: 'Đỡ 1 lần trả lời sai, giữ nguyên Tim/Giây/Combo', price: 40, kind: 'exam' },
+        { id: 'freeze', icon: '❄️', name: 'Đóng Băng 15s', desc: 'Tạm dừng đồng hồ đếm ngược 15 giây', price: 35, kind: 'exam' },
+        { id: 'streak_save', icon: '🔥', name: 'Thẻ Bảo Toàn Chuỗi', desc: 'Tự động cứu chuỗi điểm danh 7 ngày nếu lỡ quên 1 ngày', price: 350, kind: 'booster' },
+        { id: 'gold_x2', icon: '💰', name: 'Thẻ x2 Vàng (15 phút)', desc: 'Nhân đôi toàn bộ Vàng nhận từ bài luyện tập trong 15 phút', price: 200, kind: 'booster' },
+        { id: 'boss_x2', icon: '⚔️', name: 'Thẻ x2 Sát Thương Boss', desc: 'Nhân đôi sát thương đánh Boss lớp trong 15 phút', price: 150, kind: 'booster' }
+    ];
+
+    /* ------------------------------------------------------------------------
+     * GIAN HANG 5: QUA CONG DONG (SOCIAL FLEXING) & RUONG PITY 10/10
+     * ------------------------------------------------------------------------ */
+    var SOCIAL_ITEMS = [
+        {
+            id: 'class_fireworks',
+            icon: '🎆',
+            name: 'Pháo Hoa Mưa Vàng Cả Lớp',
+            desc: 'Bắn pháo hoa toàn lớp đang online — mỗi bạn nhặt ngay +10 💰!',
+            price: 500,
+            rewardPerStudent: 10
+        },
+        {
+            id: 'class_shoutout',
+            icon: '📢',
+            name: 'Loa Phát Thanh Vinh Danh',
+            desc: 'Phát thông điệp chúc mừng hoặc thách đấu lên đầu màn hình lớp (5 phút)',
+            price: 150
+        }
+    ];
+
+    var CHESTS = {
+        silver: {
+            id: 'silver',
+            name: 'Rương May Mắn',
+            rarity: 'rare',
+            price: 150,
+            desc: 'Nhận gói 2–4 Vật phẩm Trợ giúp, Thẻ x2 Vàng hoặc túi Vàng 100–220 💰!'
+        },
+        elite: {
+            id: 'elite',
+            name: 'Rương Tinh Anh',
+            rarity: 'epic',
+            price: 500,
+            pityMax: 10,
+            desc: 'Cơ hội trúng Avatar & Linh Thú bậc Hiếm / Sử Thi + Bảo hiểm Pity 10/10 chắc chắn ra đồ Sử Thi! (Đồ Huyền Thoại chỉ mở bằng thực lực).'
+        }
+    };
+
+    /* ------------------------------------------------------------------------
+     * GIAN HANG 6: KE QUA THUC TE (MAC DINH — GV TUY CHINH TU ADMIN.HTML)
+     * ------------------------------------------------------------------------ */
+    var REAL_REWARDS_DEFAULT = [
+        { id: 'rw_seat', icon: '🪑', name: 'Đặc quyền Chọn Chỗ Ngồi 1 Tuần', desc: 'Đổi phiếu gửi Giáo viên chủ nhiệm duyệt', price: 1200, stock: 5 },
+        { id: 'rw_duty', icon: '🧹', name: 'Thẻ Miễn 1 Lần Trực Nhật', desc: 'Có hiệu lực trong tuần học hiện tại', price: 1500, stock: 5 },
+        { id: 'rw_bonus', icon: '⭐', name: 'Phiếu +0.5 Điểm Khuyến Khích', desc: 'Áp dụng cho 1 bài kiểm tra miệng/15 phút theo quy định GV', price: 2500, stock: 3 },
+        { id: 'rw_gift', icon: '🎁', name: 'Quà Tặng Bất Ngờ Từ Giáo Viên', desc: 'Sổ tay / Bút VIP / Trà sữa trao trực tiếp trên lớp', price: 3500, stock: 2 }
+    ];
+
+    /* ------------------------------------------------------------------------
+     * HAM TIEN ICH DUNG CHUNG (ES5 SAFE FOR IOS 12)
+     * ------------------------------------------------------------------------ */
+    function findById(list, id) {
+        if (!list || !id) return null;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i].id === id) return list[i];
+        }
+        return null;
+    }
+
+    function isDirectUrl(s) {
+        if (!s || typeof s !== 'string') return false;
+        return s.indexOf('http://') === 0 || s.indexOf('https://') === 0 || s.indexOf('data:image/') === 0;
+    }
+
+    function getAvatar(id) {
+        if (isDirectUrl(id)) {
+            return {
+                id: id,
+                name: 'Avatar Độc Bản',
+                desc: 'Chế tác riêng tại Xưởng Triệu Hồi Vô Tận',
+                price: 300,
+                rarity: 'epic',
+                collection: 'cosmic',
+                icon: id
+            };
+        }
+        return findById(AVATARS, id) || AVATARS[0];
+    }
+
+    function mergeListUnique(targetArr, cloudMap, kind) {
+        if (!cloudMap || typeof cloudMap !== 'object') return;
+        var keys = Object.keys(cloudMap);
+        for (var i = 0; i < keys.length; i++) {
+            var it = cloudMap[keys[i]];
+            if (!it || typeof it !== 'object' || !it.id || it.active === false) continue;
+            var exists = false;
+            for (var j = 0; j < targetArr.length; j++) {
+                if (targetArr[j].id === it.id) {
+                    targetArr[j] = Object.assign({}, targetArr[j], it);
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                var clean = Object.assign({}, it, { isCloud: true });
+                if (kind === 'avatar' && !clean.icon) clean.icon = clean.img || 'assets/mall/avatars/avt_default.jpg';
+                if (kind === 'pet' && !clean.img) clean.img = clean.icon || 'assets/mall/pets/pet_owl.jpg';
+                if (kind === 'banner' && !clean.bg) clean.bg = 'linear-gradient(135deg,#1e3a8a,#3b82f6)';
+                targetArr.push(clean);
+            }
+        }
+    }
+
+    function mergeDynamicCatalog(cloudObj) {
+        if (!cloudObj || typeof cloudObj !== 'object') return;
+        if (cloudObj.avatars) mergeListUnique(AVATARS, cloudObj.avatars, 'avatar');
+        if (cloudObj.pets) mergeListUnique(PETS, cloudObj.pets, 'pet');
+        if (cloudObj.banners) mergeListUnique(BANNERS, cloudObj.banners, 'banner');
+    }
+
+    function getFrame(id) {
+        return findById(FRAMES, id) || FRAMES[0];
+    }
+
+    function getPet(id) {
+        return findById(PETS, id) || PETS[0];
+    }
+
+    function getBanner(id) {
+        return findById(BANNERS, id) || BANNERS[0];
+    }
+
+    function getPetStage(totalCorrect) {
+        var n = Number(totalCorrect) || 0;
+        var cur = PET_STAGES[0];
+        for (var i = 0; i < PET_STAGES.length; i++) {
+            if (n >= PET_STAGES[i].minCorrect) cur = PET_STAGES[i];
+        }
+        return cur;
+    }
+
+    function getPetStageImage(petId, stageOrCorrect) {
+        var pet = getPet(petId);
+        var st = Number(stageOrCorrect) || 1;
+        if (st > 3) st = getPetStage(st).stage;
+        st = Math.max(1, Math.min(3, st));
+        if (pet && Array.isArray(pet.stageImgs) && pet.stageImgs[st - 1]) {
+            return pet.stageImgs[st - 1];
+        }
+        return (pet && pet.img) ? pet.img : 'assets/mall/pets/pet_owl.jpg';
+    }
+
+    function getCollectionBonus(studentInfo) {
+        if (!studentInfo) return { activeSets: [], goldBonusPct: 0 };
+        var ownedAvt = Array.isArray(studentInfo.unlockedFrames) ? studentInfo.unlockedFrames : [];
+        var ownedPets = Array.isArray(studentInfo.unlockedMascots) ? studentInfo.unlockedMascots : [];
+        var ownedThemes = Array.isArray(studentInfo.unlockedThemes) ? studentInfo.unlockedThemes : [];
+        var activeSets = [];
+        var colKeys = Object.keys(COLLECTIONS);
+
+        for (var i = 0; i < colKeys.length; i++) {
+            var ck = colKeys[i];
+            var hasAvt = false, hasPet = false, hasTheme = false;
+            for (var a = 0; a < AVATARS.length; a++) {
+                if (AVATARS[a].collection === ck && ownedAvt.indexOf(AVATARS[a].id) !== -1) { hasAvt = true; break; }
+            }
+            for (var p = 0; p < PETS.length; p++) {
+                if (PETS[p].collection === ck && ownedPets.indexOf(PETS[p].id) !== -1) { hasPet = true; break; }
+            }
+            for (var t = 0; t < THEMES.length; t++) {
+                if (THEMES[t].collection === ck && ownedThemes.indexOf(THEMES[t].id) !== -1) { hasTheme = true; break; }
+            }
+            if (hasAvt && hasPet && hasTheme) activeSets.push(ck);
+        }
+        return { activeSets: activeSets, goldBonusPct: activeSets.length > 0 ? 5 : 0 };
+    }
+
+    function getVipPassives(studentInfo) {
+        var avt = getAvatar(studentInfo ? (studentInfo.avatar || studentInfo.frame) : 'frame-default');
+        var rar = RARITIES[avt.rarity] || RARITIES.common;
+        var setBonus = getCollectionBonus(studentInfo);
+        var now = Date.now();
+        var goldBoostActive = studentInfo && Number(studentInfo.goldX2Until || 0) > now;
+        var bossBoostActive = studentInfo && Number(studentInfo.bossX2Until || 0) > now;
+
+        return {
+            rarity: rar.id,
+            rarityLabel: rar.label,
+            goldBonusPct: (rar.passives.goldBonusPct || 0) + setBonus.goldBonusPct,
+            bossDmgPct: rar.passives.bossDmgPct || 0,
+            extraWheelSpins: rar.passives.extraWheelSpins || 0,
+            arenaLobbyEntry: Boolean(rar.passives.arenaLobbyEntry),
+            goldMultiplier: goldBoostActive ? 2 : 1,
+            bossMultiplier: bossBoostActive ? 2 : 1,
+            activeSets: setBonus.activeSets
+        };
+    }
+
+    function getDailyFlashSale(dateStr) {
+        var dStr = dateStr;
+        if (!dStr) {
+            var d = new Date();
+            dStr = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+        }
+        var seed = 0;
+        for (var i = 0; i < dStr.length; i++) {
+            seed = ((seed * 31) + dStr.charCodeAt(i)) % 100000;
+        }
+        var pool = [];
+        for (var a = 0; a < AVATARS.length; a++) {
+            if (AVATARS[a].price > 0 && !AVATARS[a].chestLocked) pool.push({ kind: 'avatar', id: AVATARS[a].id, discountPct: 20 });
+        }
+        for (var p = 0; p < PETS.length; p++) {
+            if (PETS[p].price > 0 && !PETS[p].chestLocked) pool.push({ kind: 'pet', id: PETS[p].id, discountPct: 20 });
+        }
+        for (var t = 0; t < THEMES.length; t++) {
+            if (THEMES[t].price > 0) pool.push({ kind: 'theme', id: THEMES[t].id, discountPct: 25 });
+        }
+        var picks = [];
+        for (var k = 0; k < 3 && pool.length > 0; k++) {
+            var idx = (seed + k * 7) % pool.length;
+            picks.push(pool.splice(idx, 1)[0]);
+        }
+        return picks;
+    }
+
+    root.EDU_MALL = {
+        VERSION: '2.0.0',
+        COLLECTIONS: COLLECTIONS,
+        RARITIES: RARITIES,
+        AVATARS: AVATARS,
+        FRAMES: FRAMES,
+        PET_STAGES: PET_STAGES,
+        PETS: PETS,
+        BANNERS: BANNERS,
+        THEMES: THEMES,
+        AURAS: AURAS,
+        POWERUPS: POWERUPS,
+        SOCIAL_ITEMS: SOCIAL_ITEMS,
+        CHESTS: CHESTS,
+        REAL_REWARDS_DEFAULT: REAL_REWARDS_DEFAULT,
+        getAvatar: getAvatar,
+        getFrame: getFrame,
+        getPet: getPet,
+        getBanner: getBanner,
+        isDirectUrl: isDirectUrl,
+        mergeDynamicCatalog: mergeDynamicCatalog,
+        getPetStage: getPetStage,
+        getPetStageImage: getPetStageImage,
+        getCollectionBonus: getCollectionBonus,
+        getVipPassives: getVipPassives,
+        getDailyFlashSale: getDailyFlashSale
+    };
+})(typeof window !== 'undefined' ? window : this);
