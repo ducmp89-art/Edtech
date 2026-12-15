@@ -36,10 +36,10 @@
     <link rel="stylesheet" href="assets/ios12-fallback.css">
     <script src="assets/core-firebase.js"></script>
     <script src="assets/core-ai.js"></script>
-    <script src="assets/mall-catalog.js?v=10.3"></script>
-    <script src="assets/student-card.js?v=10.3"></script>
-    <script src="assets/roaming-pet.js?v=10.3"></script>
-    <script src="assets/mall-arcade-v2.js?v=10.3"></script>
+    <script src="assets/mall-catalog.js?v=10.4"></script>
+    <script src="assets/student-card.js?v=10.4"></script>
+    <script src="assets/roaming-pet.js?v=10.4"></script>
+    <script src="assets/mall-arcade-v2.js?v=10.4"></script>
     <script>
         var firebaseConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
         if (window.firebase && !firebase.apps.length) {
@@ -277,7 +277,8 @@
                         <button type="button" onclick="MallApp.setColFilter('academy')" id="mcol-academy" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300">🎓 Học Viện</button>
                         <button type="button" onclick="MallApp.setColFilter('cyber')" id="mcol-cyber" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300">⚡ Cyber</button>
                         <button type="button" onclick="MallApp.setColFilter('ancient')" id="mcol-ancient" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300">🐉 Cổ Phong</button>
-                        <button type="button" onclick="MallApp.setColFilter('cosmic')" id="mcol-cosmic" class="mb-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300">🌌 Vũ Trụ</button>
+                        <button type="button" onclick="MallApp.setColFilter('cosmic')" id="mcol-cosmic" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300">🌌 Vũ Trụ</button>
+                        <button type="button" onclick="MallApp.setColFilter('anime2d')" id="mcol-anime2d" class="mb-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-pink-300">🌸 Anime 2D</button>
                     </div>
 
                     <!-- NỘI DUNG GIAN HÀNG -->
@@ -718,11 +719,13 @@
 
                 var sb = document.getElementById('vip-set-bonus-box');
                 if (sb) {
-                    if (p.activeSets && p.activeSets.length > 0) {
-                        sb.innerHTML = '<b class="text-emerald-400">🧩 Đã kích hoạt Bộ Sưu Tập (+5% Vàng vĩnh viễn):</b> Sở hữu đủ Avatar + Linh thú + Nền cùng hệ (' + p.activeSets.join(', ') + ').';
-                    } else {
-                        sb.innerHTML = '<b class="text-indigo-300">💡 Mẹo Bộ Sưu Tập:</b> Sưu tầm đủ <b>Avatar + Linh Thú + Nền</b> cùng 1 hệ (Học Viện / Cyber / Cổ Phong / Vũ Trụ) để nhận thêm <b>+5% Vàng vĩnh viễn</b>!';
-                    }
+                    var soulHtml = (p.soulLink && p.soulLink.active)
+                        ? '<div class="mb-2 p-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200"><b class="text-amber-300">⚡ SOUL LINK CỘNG HƯỞNG (+5% Vàng &amp; +10% Boss):</b> ' + MallUtils.esc(p.soulLink.label) + '</div>'
+                        : '<div class="mb-2 text-slate-400"><b class="text-sky-300">🔗 Mẹo Soul Link:</b> Phối Avatar + Linh Thú cùng hệ để kích hoạt <b>+5% Vàng &amp; +10% Boss</b>!</div>';
+                    var setHtml = (p.activeSets && p.activeSets.length > 0)
+                        ? '<b class="text-emerald-400">🧩 Bộ Sưu Tập (+5% Vàng):</b> Đã kích hoạt hệ ' + p.activeSets.join(', ') + '.'
+                        : '<b class="text-indigo-300">💡 Bộ Sưu Tập:</b> Đủ <b>Avatar + Linh Thú + Nền</b> cùng 1 hệ để nhận thêm <b>+5% Vàng vĩnh viễn</b>.';
+                    sb.innerHTML = soulHtml + setHtml;
                 }
             },
 
@@ -782,7 +785,7 @@
 
             setColFilter: function(col) {
                 this.colFilter = col;
-                var cols = ['all', 'academy', 'cyber', 'ancient', 'cosmic'];
+                var cols = ['all', 'academy', 'cyber', 'ancient', 'cosmic', 'anime2d'];
                 for (var i = 0; i < cols.length; i++) {
                     var b = document.getElementById('mcol-' + cols[i]);
                     if (!b) continue;
@@ -848,6 +851,7 @@
                         '<div class="flex flex-col space-y-1.5 shrink-0 items-end">' +
                             actionBtn +
                             '<button type="button" onclick="MallApp.tryAvatar(\'' + item.id + '\')" class="text-[10px] font-bold text-indigo-300 hover:text-white">👁️ Mặc thử</button>' +
+                            (item.fullImg ? '<button type="button" onclick="MallApp.openFullAvatarModal(\'' + item.id + '\')" class="text-[10px] font-bold text-amber-300 hover:text-white">🧍 Toàn thân</button>' : '') +
                         '</div>' +
                     '</div>';
                 }).join('') + '</div>';
@@ -859,6 +863,28 @@
                 var owned = this.user.unlockedFrames.indexOf(id) !== -1;
                 var disc = this.getDiscountedPrice('avatar', id, item ? item.price : 0);
                 this.setPreview('frame', id, owned ? null : function() { self.buyOrEquipAvatar(id); }, item ? item.name : '', 'Mua ' + disc.finalPrice + ' 💰');
+            },
+
+            openFullAvatarModal: function(id) {
+                var item = window.EDU_MALL ? window.EDU_MALL.getAvatar(id) : null;
+                if (!item) return;
+                var imgUrl = item.fullImg || item.icon;
+                var col = (window.EDU_MALL.COLLECTIONS && window.EDU_MALL.COLLECTIONS[item.collection]) || { name: '', icon: '' };
+                var rar = (window.EDU_MALL.RARITIES && window.EDU_MALL.RARITIES[item.rarity]) || { label: 'Thường' };
+                var ov = document.createElement('div');
+                ov.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9998;background:rgba(2,6,23,0.9);display:flex;align-items:center;justify-content:center;padding:16px;';
+                ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
+                ov.innerHTML =
+                    '<div onclick="event.stopPropagation()" class="w-full max-w-md rounded-3xl p-5 border-2 border-indigo-400/60 text-center shadow-2xl" style="background:radial-gradient(circle at 50% 35%, rgba(99,102,241,0.28), #0f172a 72%);max-height:90vh;overflow-y:auto;">' +
+                        '<div class="flex items-center justify-between mb-2">' +
+                            '<span class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black uppercase">' + MallUtils.esc(rar.label) + ' • ' + col.icon + ' ' + MallUtils.esc(col.name) + '</span>' +
+                            '<button type="button" onclick="this.parentNode.parentNode.parentNode.remove()" class="w-7 h-7 rounded-full bg-slate-800 text-slate-300 hover:bg-rose-600 hover:text-white text-xs font-black">✕</button>' +
+                        '</div>' +
+                        '<div class="flex justify-center my-2"><img src="' + MallUtils.esc(imgUrl) + '" alt="" style="max-height:420px;width:auto;object-fit:contain;display:block;filter:drop-shadow(0 12px 24px rgba(0,0,0,0.75));"></div>' +
+                        '<h3 class="text-lg font-black text-white mt-2">' + MallUtils.esc(item.name) + '</h3>' +
+                        '<p class="text-xs text-slate-300 mt-1">' + MallUtils.esc(item.desc || '') + '</p>' +
+                    '</div>';
+                document.body.appendChild(ov);
             },
 
             buyOrEquipAvatar: function(id) {
@@ -2870,6 +2896,6 @@
             });
         });
     </script>
-    <script src="assets/core-navbar.js?v=10.3" data-active="mall"></script>
+    <script src="assets/core-navbar.js?v=10.4" data-active="mall"></script>
 </body>
 </html>
