@@ -47,6 +47,9 @@
     <link rel="stylesheet" href="assets/ios12-fallback.css">
     <script src="assets/core-firebase.js"></script>
     <script src="assets/core-ai.js"></script>
+    <script src="assets/mall-catalog.js?v=10.2"></script>
+    <script src="assets/student-card.js?v=10.2"></script>
+    <script src="assets/roaming-pet.js?v=10.2"></script>
     <script>
         const firebaseConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
         if (!firebase.apps.length) {
@@ -279,7 +282,10 @@
             <!-- CỘT TRÁI: THÔNG TIN HỌC SINH -->
             <div class="md:col-span-1 space-y-6">
                 <div class="glass-panel p-6 rounded-3xl text-center shadow-2xl relative overflow-hidden">
-                    <div class="bg-white w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl shadow-lg shadow-blue-500/30 lobby-avt-float" id="lobby-avatar">🎓</div>
+                    <div class="relative inline-block mx-auto mb-3 cursor-pointer" onclick="if(window.StudentCard){ StudentCard.open(ArenaLeaderboard.getRawAuthUid(), { name: ArenaEngine.student.name, class: ArenaEngine.student.class, frame: ArenaLeaderboard._myVipFrame, mascot: ArenaLeaderboard._myMascotId, nameAura: ArenaLeaderboard._myVipAura }); }" title="Bấm để mở Thẻ Căn Cước 3D của bạn">
+                        <div class="bg-white w-16 h-16 rounded-full flex items-center justify-center text-2xl shadow-lg shadow-blue-500/30 lobby-avt-float" id="lobby-avatar">🎓</div>
+                        <div id="lobby-pet-badge" class="hidden absolute -bottom-1 -right-2 w-8 h-8 rounded-xl bg-slate-900 border-2 border-sky-400 shadow-lg overflow-hidden flex items-center justify-center text-sm" title="Linh thú đồng hành">🦉</div>
+                    </div>
                     <h2 class="text-lg font-black text-white" id="display-name">Thí Sinh</h2>
                     <p class="text-xs text-blue-300 font-bold mb-2" id="display-class">Lớp</p>
                     <div id="lobby-laurel-badge" class="hidden inline-flex items-center space-x-1.5 mb-3 px-3 py-1 rounded-full bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[11px] font-black shadow-sm">
@@ -4336,7 +4342,11 @@
                     box.innerHTML =
                         `<div class="p-4 rounded-xl bg-indigo-50/80 border-2 border-indigo-200 text-xs sm:text-sm text-slate-800 leading-relaxed shadow-sm">` +
                             `<div class="flex items-center justify-between border-b border-indigo-200 pb-2 mb-2.5">` +
-                                `<span class="text-[11px] font-black uppercase tracking-wider text-indigo-700">✨ Gia sư AI chẩn đoán & giải thích tại chỗ</span>` +
+                                `<span class="text-[11px] font-black uppercase tracking-wider text-indigo-700 flex items-center space-x-2">` +
+                                    ((window.EDU_MALL && typeof window.EDU_MALL.getPet === 'function')
+                                        ? (`<img src="${window.EDU_MALL.getPet(ArenaLeaderboard._myMascotId || 'owl').img}" class="w-6 h-6 rounded-full object-cover border border-indigo-400"><span>✨ Trợ lý ${Utils.escapeHTML(window.EDU_MALL.getPet(ArenaLeaderboard._myMascotId || 'owl').name)} chẩn đoán tại chỗ</span>`)
+                                        : `<span>✨ Gia sư AI chẩn đoán & giải thích tại chỗ</span>`) +
+                                `</span>` +
                                 `<button type="button" onclick="document.getElementById('ai-explain-box-${safeQId}').classList.add('hidden')" class="text-[10px] font-bold text-slate-400 hover:text-rose-600 px-2 py-0.5 rounded bg-white border border-slate-200">Ẩn ✕</button>` +
                             `</div>` +
                             `<div class="break-words">${formattedHtml}</div>` +
@@ -4979,23 +4989,75 @@ var ArenaSimilarDrill = {
             },
 
             AVATAR_MAP: {
-                'frame-default': 'https://i.imgur.com/ZQVTFpI.jpg',
-                'frame-elite': 'https://i.imgur.com/NvmQwLE.jpg',
-                'frame-fire': 'https://i.imgur.com/i77HY8j.jpg',
-                'frame-ice': 'https://i.imgur.com/x44DtYT.jpg',
-                'frame-thunder': 'https://i.imgur.com/DF0DEKr.jpg',
-                'frame-legend': 'https://i.imgur.com/uyBaQF6.jpg',
-                'frame-legend-2': 'https://i.imgur.com/3hkvyi1.jpg',
-                'frame-legend-3': 'https://i.imgur.com/oiCBDNE.jpg',
-                'frame-mythic': 'https://i.imgur.com/XNtpM48.jpg'
+                'frame-default': 'assets/mall/avatars/avt_default.jpg',
+                'frame-academy-m': 'assets/mall/avatars/avt_academy_m.jpg',
+                'frame-elite': 'assets/mall/avatars/avt_elite.jpg',
+                'frame-fire': 'assets/mall/avatars/avt_fire.jpg',
+                'frame-ice': 'assets/mall/avatars/avt_ice.jpg',
+                'frame-thunder': 'assets/mall/avatars/avt_thunder.jpg',
+                'frame-legend': 'assets/mall/avatars/avt_legend.jpg',
+                'frame-legend-2': 'assets/mall/avatars/avt_legend2.jpg',
+                'frame-legend-3': 'assets/mall/avatars/avt_legend3.jpg',
+                'frame-mythic': 'assets/mall/avatars/avt_mythic.jpg'
             },
 
-            applyLobbyStyleFromCloud: function(frameId, nameAura) {
+            resolveAvatarImg: function(frameId) {
+                var fid = frameId || 'frame-default';
+                if (window.EDU_MALL && typeof window.EDU_MALL.getAvatar === 'function') {
+                    var found = window.EDU_MALL.getAvatar(fid);
+                    if (found && found.icon) return found.icon;
+                }
+                return this.AVATAR_MAP[fid] || this.AVATAR_MAP['frame-default'];
+            },
+
+            applyLobbyStyleFromCloud: function(frameId, nameAura, mascotId, borderFrameId) {
+                this._myVipFrame = frameId || 'frame-default';
+                this._myVipBorder = borderFrameId || this._myVipFrame;
+                this._myVipAura = nameAura || 'default';
+                this._myMascotId = mascotId || 'owl';
+                var imgUrl = this.resolveAvatarImg(this._myVipFrame);
+                var borderCss = (this._myVipFrame === 'frame-legend-2' || this._myVipFrame === 'frame-legend-3' || this._myVipFrame === 'frame-mythic')
+                    ? '3px solid #fbbf24'
+                    : (this._myVipFrame === 'frame-default' ? '2px solid #cbd5e1' : '3px solid #38bdf8');
+
                 var avtEl = document.getElementById('lobby-avatar');
-                if (avtEl && frameId && this.AVATAR_MAP[frameId]) {
-                    avtEl.innerHTML = '<img src="' + this.AVATAR_MAP[frameId] + '" referrerpolicy="no-referrer" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:9999px;display:block;">';
-                    avtEl.style.padding = '2px';
-                    avtEl.style.border = frameId === 'frame-default' ? '2px solid #cbd5e1' : '3px solid #fbbf24';
+                if (avtEl && imgUrl) {
+                    if (window.EduPet3D && typeof window.EduPet3D.renderArenaAvatarBadge === 'function') {
+                        avtEl.style.background = 'transparent';
+                        avtEl.style.padding = '0';
+                        avtEl.style.border = 'none';
+                        avtEl.style.overflow = 'visible';
+                        avtEl.innerHTML = window.EduPet3D.renderArenaAvatarBadge(this._myVipFrame, this._myVipBorder, 64);
+                    } else {
+                        avtEl.innerHTML = '<img src="' + imgUrl + '" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:9999px;display:block;">';
+                        avtEl.style.padding = '2px';
+                        avtEl.style.border = borderCss;
+                    }
+                }
+                var petBadgeEl = document.getElementById('lobby-pet-badge');
+                if (petBadgeEl) {
+                    var petFallback = {
+                        'owl': { img: 'assets/mall/pets/pet_owl.jpg', emoji: '🦉', name: 'Cú Đêm Học Giả' },
+                        'cat': { img: 'assets/mall/pets/pet_wolf.jpg', emoji: '🐺', name: 'Sói Bạc Lãnh Huyết' },
+                        'fox': { img: 'assets/mall/pets/pet_falcon.jpg', emoji: '⚡', name: 'Lôi Ưng Tốc Độ' },
+                        'robot': { img: 'assets/mall/pets/pet_cyber.jpg', emoji: '🤖', name: 'Chiến Giáp Cyber AI' },
+                        'dragon': { img: 'assets/mall/pets/pet_dragon.jpg', emoji: '🐉', name: 'Hỏa Long Chiến Thần' },
+                        'unicorn': { img: 'assets/mall/pets/pet_phoenix.jpg', emoji: '🔥', name: 'Phượng Hoàng Bất Tử' }
+                    };
+                    var petObj = (window.EDU_MALL && typeof window.EDU_MALL.getPet === 'function')
+                        ? window.EDU_MALL.getPet(this._myMascotId)
+                        : (petFallback[this._myMascotId] || petFallback['owl']);
+                    petBadgeEl.title = 'Linh thú đồng hành: ' + (petObj.name || 'Linh thú');
+                    petBadgeEl.innerHTML = petObj.img
+                        ? '<img src="' + petObj.img + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display=\'none\';this.parentNode.innerText=\'' + (petObj.emoji || '🐾') + '\';">'
+                        : (petObj.emoji || '🐾');
+                    petBadgeEl.classList.remove('hidden');
+                }
+                var examAvtEl = document.getElementById('exam-avatar-char');
+                if (examAvtEl && imgUrl) {
+                    examAvtEl.innerHTML = '<img src="' + imgUrl + '" alt="Avatar" style="width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;">';
+                    examAvtEl.style.padding = '1px';
+                    examAvtEl.style.border = borderCss;
                 }
                 var nameEl = document.getElementById('display-name');
                 if (nameEl) {
@@ -5023,11 +5085,11 @@ var ArenaSimilarDrill = {
                         }
                     }
                 });
-                firebase.database().ref('users/' + rawUid).once('value').then(function(snap) {
+                firebase.database().ref('users/' + rawUid).on('value', function(snap) {
                     if (!snap.exists()) return;
                     var u = snap.val() || {};
-                    self.applyLobbyStyleFromCloud(u.frame || '', u.nameAura || 'default');
-                }).catch(function() {});
+                    self.applyLobbyStyleFromCloud(u.frame || '', u.nameAura || 'default', u.mascot || 'owl', u.borderFrame || u.frame || '');
+                });
             },
 
             awardLaurelIfEligible: function(roomId, top1Item, totalParticipants) {
@@ -5106,14 +5168,18 @@ var ArenaSimilarDrill = {
                     var clsTxt = item.className ? ('Lớp ' + Utils.escapeHTML(item.className)) : 'Thí sinh';
                     var scoreTxt = item.score + 'đ';
                     var timeTxt = self.formatTime(item.timeSec);
+                    var safeUidJs = Utils.escapeHTML(item.uid || '').replace(/'/g, "\\'");
+                    var safeNameJs = shortName.replace(/'/g, "\\'");
+                    var safeClsJs = Utils.escapeHTML(item.className || '').replace(/'/g, "\\'");
+                    var openCardAttr = ' onclick="if(window.StudentCard){ StudentCard.open(\'' + safeUidJs + '\', { name:\'' + safeNameJs + '\', class:\'' + safeClsJs + '\' }); }" title="Bấm xem Thẻ Căn Cước 3D & Thả tim"';
 
                     if (rank === 1) {
-                        return '<div class="flex-1 px-1 flex flex-col items-center">' +
+                        return '<div class="flex-1 px-1 flex flex-col items-center cursor-pointer"' + openCardAttr + '>' +
                             '<div class="mb-1 text-center">' +
                                 '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-black uppercase tracking-wider shadow-sm mb-1">🌿 Thủ Khoa</span>' +
                                 self.LAUREL_SVG +
                             '</div>' +
-                            '<div class="w-full rounded-t-2xl bg-amber-50 border-2 ' + (isMe ? 'border-blue-500' : 'border-amber-400') + ' p-2.5 text-center shadow-md" style="min-height:112px;">' +
+                            '<div class="w-full rounded-t-2xl bg-amber-50 hover:bg-amber-100/80 border-2 ' + (isMe ? 'border-blue-500' : 'border-amber-400') + ' p-2.5 text-center shadow-md transition" style="min-height:112px;">' +
                                 '<p class="text-xs font-black text-slate-900 truncate" title="' + shortName + '">' + shortName + '</p>' +
                                 '<p class="text-[9px] font-bold text-amber-700 uppercase mt-0.5">' + clsTxt + '</p>' +
                                 '<p class="text-base font-black text-emerald-600 mt-1 leading-none">' + scoreTxt + '</p>' +
@@ -5128,9 +5194,9 @@ var ArenaSimilarDrill = {
                         : ('bg-amber-50/60 border-2 ' + (isMe ? 'border-blue-500' : 'border-amber-200'));
                     var minH = rank === 2 ? '92px' : '82px';
 
-                    return '<div class="flex-1 px-1 flex flex-col items-center justify-end">' +
+                    return '<div class="flex-1 px-1 flex flex-col items-center justify-end cursor-pointer"' + openCardAttr + '>' +
                         '<div class="text-2xl mb-1">' + medal + '</div>' +
-                        '<div class="w-full rounded-t-2xl ' + boxCls + ' p-2 text-center shadow-sm" style="min-height:' + minH + ';">' +
+                        '<div class="w-full rounded-t-2xl hover:opacity-90 ' + boxCls + ' p-2 text-center shadow-sm transition" style="min-height:' + minH + ';">' +
                             '<p class="text-[11px] font-black text-slate-800 truncate" title="' + shortName + '">' + shortName + '</p>' +
                             '<p class="text-[9px] font-bold text-slate-500 uppercase mt-0.5">' + clsTxt + '</p>' +
                             '<p class="text-sm font-black text-emerald-600 mt-1 leading-none">' + scoreTxt + '</p>' +
@@ -5217,8 +5283,11 @@ var ArenaSimilarDrill = {
                     var restHTML = rest.map(function(item, i) {
                         var rankNum = i + 4;
                         var isMe = item.uid === myUid;
-                        var rowCls = isMe ? 'bg-blue-50 border-2 border-blue-400' : 'bg-white border border-slate-200';
-                        return '<div class="p-2.5 rounded-xl flex items-center justify-between ' + rowCls + '">' +
+                        var rowCls = isMe ? 'bg-blue-50 border-2 border-blue-400' : 'bg-white border border-slate-200 hover:border-indigo-300 hover:bg-slate-50';
+                        var rUid = Utils.escapeHTML(item.uid || '').replace(/'/g, "\\'");
+                        var rName = Utils.escapeHTML(item.name || 'Thí sinh').replace(/'/g, "\\'");
+                        var rCls = Utils.escapeHTML(item.className || '').replace(/'/g, "\\'");
+                        return '<div onclick="if(window.StudentCard){ StudentCard.open(\'' + rUid + '\', { name:\'' + rName + '\', class:\'' + rCls + '\' }); }" title="Bấm xem Thẻ Căn Cước 3D & Thả tim" class="p-2.5 rounded-xl flex items-center justify-between cursor-pointer transition ' + rowCls + '">' +
                             '<div class="flex items-center space-x-3 min-w-0">' +
                                 '<div class="w-7 text-center shrink-0 text-xs font-black text-slate-500">#' + rankNum + '</div>' +
                                 '<div class="min-w-0">' +
@@ -5492,6 +5561,40 @@ var ArenaSimilarDrill = {
             timerId: null,
             autoEnterTimer: null,
             seenLaurelUids: {},
+            seenVipUids: {},
+
+            getAvatarTier: function(frameId, borderId) {
+                var fid = String(frameId || 'frame-default');
+                var bdr = String(borderId || fid);
+                var rar = 'common';
+                if (window.EDU_MALL && typeof window.EDU_MALL.getAvatar === 'function') {
+                    var avt = window.EDU_MALL.getAvatar(fid);
+                    if (avt && avt.rarity) rar = avt.rarity;
+                }
+                if (window.EduPet3D && typeof window.EduPet3D.resolveAvatarTier === 'function') {
+                    return window.EduPet3D.resolveAvatarTier(rar, bdr);
+                }
+                if (rar === 'legendary' || fid === 'frame-mythic') return 'legendary';
+                if (rar === 'epic') return 'epic';
+                if (rar === 'rare') return 'rare';
+                return 'common';
+            },
+
+            isLegendaryFrame: function(frameId, borderId) {
+                return this.getAvatarTier(frameId, borderId) === 'legendary';
+            },
+
+            getFrameName: function(frameId) {
+                var fid = String(frameId || '');
+                if (window.EDU_MALL && typeof window.EDU_MALL.getAvatar === 'function') {
+                    var avt = window.EDU_MALL.getAvatar(fid);
+                    if (avt && avt.name) return avt.name;
+                }
+                if (fid === 'frame-legend-2') return 'Thần Nữ Kiếm Ca';
+                if (fid === 'frame-legend-3') return 'Nữ Thần Tinh Vân';
+                if (fid === 'frame-mythic') return 'Thực Thể Tối Thượng';
+                return 'Chiến Binh VIP';
+            },
             audioCtx: null,
             lastBeepSec: -1,
             lastReactAt: 0,
@@ -5623,6 +5726,7 @@ var ArenaSimilarDrill = {
                 this.isReady = false;
                 this.launched = false;
                 this.seenLaurelUids = {};
+                this.seenVipUids = {};
                 this.lastBeepSec = -1;
 
                 var schInfo = ArenaEngine.getStudentSchedule(room.roomId);
@@ -5671,6 +5775,10 @@ var ArenaSimilarDrill = {
                         name: (ArenaEngine.student && ArenaEngine.student.name) ? ArenaEngine.student.name.trim() : 'Thí sinh',
                         className: (ArenaEngine.student && ArenaEngine.student.class) ? ArenaEngine.student.class.trim() : '',
                         frame: (profile && profile.frame) ? profile.frame : 'frame-default',
+                        borderFrame: (profile && profile.borderFrame) ? profile.borderFrame : ((profile && profile.frame) ? profile.frame : 'frame-default'),
+                        banner: (profile && profile.banner) ? profile.banner : 'banner-default',
+                        mascot: (profile && profile.mascot) ? profile.mascot : 'owl',
+                        totalCorrect: tc,
                         nameAura: (profile && profile.nameAura) ? profile.nameAura : 'default',
                         laurels: (profile && Number(profile.laurels)) ? Number(profile.laurels) : 0,
                         activeTitle: (profile && profile.activeTitle) ? String(profile.activeTitle) : '',
@@ -5950,6 +6058,13 @@ var ArenaSimilarDrill = {
                         this.seenLaurelUids[stItem.uid] = true;
                         this.showSpotlight('🌿 Thủ khoa ' + stItem.name + ' (' + stItem.laurels + ' Vòng Nguyệt Quế) đã có mặt trong phòng thi!');
                     }
+                    if (this.isLegendaryFrame(stItem.frame, stItem.borderFrame) && !this.seenVipUids[stItem.uid]) {
+                        this.seenVipUids[stItem.uid] = true;
+                        var vipTitle = this.getFrameName(stItem.frame);
+                        this.showSpotlight('👑 HUYỀN THOẠI ' + stItem.name + ' (' + vipTitle + ') vừa tiến vào phòng chờ đấu trường!');
+                        this.updateTicker('👑 Huyền Thoại ' + stItem.name + ' (' + vipTitle + ') đã xuất hiện!', 'vip_' + stItem.uid);
+                        this.launchFirework();
+                    }
                     if (stItem.reaction && stItem.reactionAt && (now - Number(stItem.reactionAt) < 7000)) {
                         if (!latestReact || Number(stItem.reactionAt) > Number(latestReact.reactionAt)) {
                             latestReact = stItem;
@@ -5978,16 +6093,30 @@ var ArenaSimilarDrill = {
                     var delaySec = -((idx % 7) * 0.35).toFixed(2);
                     var delayStyle = '-webkit-animation-delay:' + delaySec + 's;animation-delay:' + delaySec + 's;';
 
-                    var avtUrl = (ArenaLeaderboard.AVATAR_MAP && st.frame && ArenaLeaderboard.AVATAR_MAP[st.frame]) ? ArenaLeaderboard.AVATAR_MAP[st.frame] : '';
-                    var avtRing = st.ready ? 'border: 2px solid #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);' : 'border: 2px solid #475569;';
-                    var avtHTML = avtUrl
-                        ? '<img src="' + avtUrl + '" referrerpolicy="no-referrer" alt="Avatar" class="' + avtAnimCls + '" style="width:46px;height:46px;object-fit:cover;border-radius:9999px;display:block;margin:0 auto;' + avtRing + delayStyle + '">'
-                        : '<div class="w-12 h-12 rounded-full bg-blue-600 text-white font-black text-base flex items-center justify-center mx-auto ' + avtAnimCls + '" style="' + avtRing + delayStyle + '">' + Utils.escapeHTML(st.name.charAt(0).toUpperCase()) + '</div>';
+                    var stBdr = st.borderFrame || st.frame || 'frame-default';
+                    var avtTier = ArenaStagingLobby.getAvatarTier(st.frame, stBdr);
+                    var isLegendVip = (avtTier === 'legendary');
+                    var isEpicVip = (avtTier === 'epic');
+                    var avtUrl = (ArenaLeaderboard.resolveAvatarImg) ? ArenaLeaderboard.resolveAvatarImg(st.frame) : ((ArenaLeaderboard.AVATAR_MAP && st.frame && ArenaLeaderboard.AVATAR_MAP[st.frame]) ? ArenaLeaderboard.AVATAR_MAP[st.frame] : '');
+                    var avtRing = isLegendVip
+                        ? 'border: 2.5px solid #fbbf24; box-shadow: 0 0 16px rgba(251, 191, 36, 0.85);'
+                        : (isEpicVip
+                            ? 'border: 2px solid #c084fc; box-shadow: 0 0 14px rgba(192, 132, 252, 0.7);'
+                            : (st.ready ? 'border: 2px solid #34d399; box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);' : 'border: 2px solid #475569;'));
+                    var avtHTML = (window.EduPet3D && typeof window.EduPet3D.renderArenaAvatarBadge === 'function')
+                        ? '<div class="' + avtAnimCls + '" style="display:inline-flex;justify-content:center;margin:4px auto;' + delayStyle + '">' + window.EduPet3D.renderArenaAvatarBadge(st.frame || 'frame-default', stBdr, 50) + '</div>'
+                        : (avtUrl
+                            ? '<img src="' + avtUrl + '" referrerpolicy="no-referrer" alt="Avatar" class="' + avtAnimCls + '" style="width:46px;height:46px;object-fit:cover;border-radius:9999px;display:block;margin:0 auto;' + avtRing + delayStyle + '">'
+                            : '<div class="w-12 h-12 rounded-full bg-blue-600 text-white font-black text-base flex items-center justify-center mx-auto ' + avtAnimCls + '" style="' + avtRing + delayStyle + '">' + Utils.escapeHTML(st.name.charAt(0).toUpperCase()) + '</div>');
 
                     var auraCls = (st.nameAura && st.nameAura !== 'default') ? ('aura-' + st.nameAura) : 'text-white';
-                    var cardStyle = st.ready
-                        ? 'border-color: #34d399; background: linear-gradient(180deg, rgba(16, 185, 129, 0.16) 0%, rgba(15, 23, 42, 0.92) 100%); box-shadow: 0 0 16px rgba(16, 185, 129, 0.22);'
-                        : (isMe ? 'border-color: #60a5fa; background-color: rgba(30, 41, 59, 0.9);' : 'border-color: #334155; background-color: rgba(30, 41, 59, 0.65);');
+                    var cardStyle = isLegendVip
+                        ? 'border-color: #fbbf24; background: linear-gradient(180deg, rgba(245, 158, 11, 0.25) 0%, rgba(15, 23, 42, 0.96) 100%); box-shadow: 0 0 22px rgba(251, 191, 36, 0.42);'
+                        : (isEpicVip
+                            ? 'border-color: #c084fc; background: linear-gradient(180deg, rgba(168, 85, 247, 0.18) 0%, rgba(15, 23, 42, 0.94) 100%); box-shadow: 0 0 16px rgba(192, 132, 252, 0.28);'
+                            : (st.ready
+                                ? 'border-color: #34d399; background: linear-gradient(180deg, rgba(16, 185, 129, 0.16) 0%, rgba(15, 23, 42, 0.92) 100%); box-shadow: 0 0 16px rgba(16, 185, 129, 0.22);'
+                                : (isMe ? 'border-color: #60a5fa; background-color: rgba(30, 41, 59, 0.9);' : 'border-color: #334155; background-color: rgba(30, 41, 59, 0.65);')));
 
                     var reactBubble = (st.reaction && st.reactionAt && (now - Number(st.reactionAt) < 6500))
                         ? '<div style="position:absolute; top:-10px; right:8px; z-index:10;" class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black shadow-lg border border-amber-200">' + Utils.escapeHTML(st.reaction) + '</div>'
@@ -6006,15 +6135,38 @@ var ArenaSimilarDrill = {
                         ? '<span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase tracking-wider shadow">✓ Sẵn sàng</span>'
                         : '<span class="inline-block mt-1.5 px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300 text-[9px] font-bold uppercase">Đang chờ...</span>';
 
-                    return '<div class="p-3 rounded-2xl border-2 text-center transition relative" style="' + cardStyle + '">' +
+                    var bnObj = (window.EDU_MALL && typeof window.EDU_MALL.getBanner === 'function')
+                        ? window.EDU_MALL.getBanner(st.banner || 'banner-default')
+                        : { bg: 'linear-gradient(135deg,#1e3a8a,#3b82f6)' };
+                    var petObj = (window.EDU_MALL && typeof window.EDU_MALL.getPet === 'function')
+                        ? window.EDU_MALL.getPet(st.mascot || 'owl')
+                        : { img: 'assets/mall/pets/pet_owl.jpg', emoji: '🦉', name: 'Linh thú' };
+                    var safeStUid = Utils.escapeHTML(st.uid || '').replace(/'/g, "\\'");
+                    var safeStName = Utils.escapeHTML(st.name || 'Thí sinh').replace(/'/g, "\\'");
+                    var safeStCls = Utils.escapeHTML(st.className || '').replace(/'/g, "\\'");
+                    var openCardJs = "if(window.StudentCard){ StudentCard.open('" + safeStUid + "', { name:'" + safeStName + "', class:'" + safeStCls + "', frame:'" + Utils.escapeHTML(st.frame || 'frame-default') + "', borderFrame:'" + Utils.escapeHTML(st.borderFrame || st.frame || 'frame-default') + "', banner:'" + Utils.escapeHTML(st.banner || 'banner-default') + "', mascot:'" + Utils.escapeHTML(st.mascot || 'owl') + "', nameAura:'" + Utils.escapeHTML(st.nameAura || 'default') + "', laurels:" + (Number(st.laurels) || 0) + ", totalCorrect:" + (Number(st.totalCorrect) || 0) + " }); }";
+
+                    return '<div onclick="' + openCardJs + '" title="Bấm xem Thẻ Căn Cước 3D & Thả tim" class="rounded-2xl border-2 text-center transition relative overflow-hidden cursor-pointer hover:scale-[1.02]" style="' + cardStyle + '">' +
+                        '<div style="height:44px;position:relative;background:' + (bnObj.bg || 'linear-gradient(135deg,#1e3a8a,#3b82f6)') + ';">' +
+                            (bnObj.img ? '<img src="' + bnObj.img + '" alt="" style="width:100%;height:100%;object-fit:cover;opacity:0.85;display:block;" onerror="this.style.display=\'none\';">' : '') +
+                            '<div style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(2,6,23,0.1),rgba(15,23,42,0.95));"></div>' +
+                        '</div>' +
+                        (isLegendVip ? '<div style="position:absolute; top:5px; left:6px; z-index:10;" class="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 text-white text-[9px] font-black uppercase shadow">👑 Huyền Thoại</div>' : '') +
                         reactBubble +
-                        avtHTML +
-                        '<p class="text-xs font-black truncate mt-2 ' + auraCls + '">' + Utils.escapeHTML(st.name) + '</p>' +
-                        '<p class="text-[10px] font-bold text-slate-400 uppercase">' + Utils.escapeHTML(st.className ? ('Lớp ' + st.className) : 'Thí sinh') + '</p>' +
-                        titleTag +
-                        '<div class="flex flex-wrap items-center justify-center">' + rankTag + '</div>' +
-                        laurelTag +
-                        '<div>' + readyBadge + '</div>' +
+                        '<div class="px-3 pb-3 -mt-6 relative" style="z-index:5;">' +
+                            '<div style="position:relative;display:inline-block;">' +
+                                avtHTML +
+                                '<div style="position:absolute;bottom:-2px;right:-6px;width:22px;height:22px;border-radius:7px;border:1.5px solid #38bdf8;background:#0f172a;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;">' +
+                                    (petObj.img ? '<img src="' + petObj.img + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display=\'none\';this.parentNode.innerText=\'' + (petObj.emoji || '🐾') + '\';">' : (petObj.emoji || '🐾')) +
+                                '</div>' +
+                            '</div>' +
+                            '<p class="text-xs font-black truncate mt-2 ' + auraCls + '">' + Utils.escapeHTML(st.name) + '</p>' +
+                            '<p class="text-[10px] font-bold text-slate-400 uppercase">' + Utils.escapeHTML(st.className ? ('Lớp ' + st.className) : 'Thí sinh') + '</p>' +
+                            titleTag +
+                            '<div class="flex flex-wrap items-center justify-center">' + rankTag + '</div>' +
+                            laurelTag +
+                            '<div>' + readyBadge + '</div>' +
+                        '</div>' +
                     '</div>';
                 }).join('');
             },
