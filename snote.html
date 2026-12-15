@@ -6119,42 +6119,53 @@
                 }
             },
 
-            loadLessonDeck: async function() {
+            loadLessonDeck: async function(forceRegen) {
                 var body = document.getElementById('fc-stage-body');
                 var data = window.MASTER_DB_GLOBAL[currentLessonId] || {};
                 var titleEl = document.getElementById('fc-modal-title');
                 if (titleEl) titleEl.innerText = '🗂️ Flashcard: ' + (data.title || 'Bài học');
                 body.innerHTML = '<div class="py-12 text-center text-indigo-600 font-bold text-xs"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2 block"></i>Đang nạp 8 thẻ (Lý thuyết • Dạng bài • Bẫy hay sai)...</div>';
 
-                var cached = await SnoteAIEngine.getCacheFromFirebase(currentLessonId, 'flashcards_v2');
-                if (cached && cached.text) {
-                    var parsedCached = this.parseCards(cached.text, data.title || '');
-                    if (parsedCached.length > 0) {
-                        this.startDeck(parsedCached);
-                        return;
+                var grade = data.grade || document.getElementById('filter-grade').value;
+                var subjCode = String(data.subject || document.getElementById('filter-subject').value || '');
+                var isEng = (subjCode === 'ENG');
+
+                if (!forceRegen) {
+                    var cached = await SnoteAIEngine.getCacheFromFirebase(currentLessonId, 'flashcards_v3');
+                    if (cached && cached.text) {
+                        var parsedCached = this.parseCards(cached.text, data.title || '', subjCode);
+                        if (parsedCached.length > 0) {
+                            this.startDeck(parsedCached);
+                            return;
+                        }
                     }
                 }
 
-                var grade = data.grade || document.getElementById('filter-grade').value;
-                var subjCode = data.subject || document.getElementById('filter-subject').value;
                 var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
                 var subjName = data.subjectName || (subjMeta ? subjMeta.name : subjCode);
                 var bgdSpec = SnoteAIEngine.getSubjectBGDStandards(subjCode, grade);
+                var anchorRule = SnoteAIEngine.getCurriculumAnchor(currentLessonId);
+
+                var theoryFocus = isEng
+                    ? 'từ vựng trọng tâm kèm phiên âm IPA, cấu trúc ngữ pháp của đúng Unit này'
+                    : 'định nghĩa, quy tắc, công thức cốt lõi của ĐÚNG bài học này (TUYỆT ĐỐI KHÔNG nhắc tới phiên âm IPA hay tiếng Anh)';
 
                 var sys =
                     'Bạn là chuyên gia sư phạm GDPT 2018 (SGK Kết nối tri thức 2026–2027). ' + bgdSpec + '\n' +
-                    'Tạo ĐÚNG 8 thẻ Flashcard giúp học sinh mất gốc nắm trọn cả Lý thuyết lẫn Bài tập của bài học. KHÔNG viết lời chào.\n' +
-                    'CƠ CẤU BẮT BUỘC: 4 thẻ `Lý thuyết` (định nghĩa/công thức/từ vựng IPA) + 2 thẻ `Dạng bài` (dấu hiệu nhận diện dạng & bước giải nhanh) + 2 thẻ `Bẫy hay sai` (lỗi hay mắc & cách né).\n' +
+                    (anchorRule ? (anchorRule + '\n') : '') +
+                    'QUY TẮC KHÓA PHẠM VI: 100% câu hỏi PHẢI xoay quanh ĐÚNG bài học được yêu cầu, TUYỆT ĐỐI KHÔNG lấy kiến thức của bài khác hay chương khác.\n' +
+                    'Tạo ĐÚNG 8 thẻ Flashcard giúp học sinh nắm trọn Lý thuyết lẫn Bài tập của bài học. KHÔNG viết lời chào.\n' +
+                    'CƠ CẤU BẮT BUỘC: 4 thẻ `Lý thuyết` (' + theoryFocus + ') + 2 thẻ `Dạng bài` (dấu hiệu nhận diện dạng & bước giải nhanh) + 2 thẻ `Bẫy hay sai` (lỗi hay mắc & cách né).\n' +
                     'Mỗi thẻ BẮT BUỘC theo đúng cấu trúc:\n' +
                     '[THE]\nLOAI: Lý thuyết (hoặc Dạng bài / Bẫy hay sai)\nTRUOC: Câu hỏi gợi nhớ ngắn gọn\nSAU: Đáp án/Công thức chuẩn ($...$) + 1 ví dụ cực ngắn\n[/THE]';
 
-                var prompt = 'Tạo 8 thẻ Flashcard phân loại rõ (4 Lý thuyết, 2 Dạng bài, 2 Bẫy hay sai) cho bài: "' + (data.title || '') + '" (' + (data.chapter || '') + ' - ' + subjName + ' Lớp ' + grade + ').';
+                var prompt = 'Tạo 8 thẻ Flashcard (4 Lý thuyết, 2 Dạng bài, 2 Bẫy hay sai) CHỈ thuộc phạm vi bài: "' + (data.title || '') + '" (' + (data.chapter || '') + ' - ' + subjName + ' Lớp ' + grade + ').';
 
                 try {
                     var res = await SnoteAIEngine.callHybridGateway(prompt, sys, { temperature: 0.2 });
-                    var deck = this.parseCards(res.text, data.title || '');
+                    var deck = this.parseCards(res.text, data.title || '', subjCode);
                     if (deck.length === 0) throw new Error('Không phân tích được thẻ Flashcard.');
-                    SnoteAIEngine.saveCacheToFirebase(currentLessonId, 'flashcards_v2', res.text, res.channel);
+                    SnoteAIEngine.saveCacheToFirebase(currentLessonId, 'flashcards_v3', res.text, res.channel);
                     this.startDeck(deck);
                 } catch (err) {
                     body.innerHTML = '<div class="p-4 bg-rose-50 text-rose-700 rounded-xl text-xs font-bold text-center">' + escapeHTMLSafe(err.message || 'Lỗi tạo Flashcard') + '</div>';
@@ -6173,12 +6184,12 @@
                 if (titleEl) titleEl.innerText = '📚 Flashcard Chương: ' + chapInfo.chapTitle;
                 body.innerHTML = '<div class="py-12 text-center text-emerald-700 font-bold text-xs"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2 block"></i>Đang tổng hợp thẻ Flashcard toàn chương...</div>';
 
-                // 1. Gom miễn phí từ cache flashcards_v2 của các bài trong chương
+                // 1. Gom miễn phí từ cache flashcards_v3 của các bài trong chương
                 var self = this;
                 var promises = chapInfo.lessonIds.map(function(lid) {
-                    return SnoteAIEngine.getCacheFromFirebase(lid, 'flashcards_v2').then(function(c) {
+                    return SnoteAIEngine.getCacheFromFirebase(lid, 'flashcards_v3').then(function(c) {
                         var lTitle = (window.MASTER_DB_GLOBAL[lid] && window.MASTER_DB_GLOBAL[lid].title) ? window.MASTER_DB_GLOBAL[lid].title : '';
-                        return (c && c.text) ? self.parseCards(c.text, lTitle) : [];
+                        return (c && c.text) ? self.parseCards(c.text, lTitle, chapInfo.subject) : [];
                     });
                 });
                 var allArrays = await Promise.all(promises);
@@ -6190,11 +6201,11 @@
                     return;
                 }
 
-                // 2. Nếu chương chưa có đủ thẻ từ từng bài -> Kiểm tra cache tổng hợp chương
+                // 2. Nếu chương chưa có đủ thẻ từ từng bài -> Kiểm tra cache tổng hợp chương v3
                 var chapCacheId = 'CHAPTER_FC_' + chapInfo.grade + '_' + chapInfo.subject + '_' + SnoteAIEngine.safeKey(chapInfo.chapTitle).slice(0, 40);
-                var chapCached = await SnoteAIEngine.getCacheFromFirebase(chapCacheId, 'flashcards_chap_v2');
+                var chapCached = await SnoteAIEngine.getCacheFromFirebase(chapCacheId, 'flashcards_chap_v3');
                 if (chapCached && chapCached.text) {
-                    var parsedChap = this.parseCards(chapCached.text, chapInfo.chapTitle);
+                    var parsedChap = this.parseCards(chapCached.text, chapInfo.chapTitle, chapInfo.subject);
                     if (parsedChap.length > 0) {
                         this.startDeck(SnoteChapterExam.shuffleArray(parsedChap));
                         return;
@@ -6208,10 +6219,11 @@
                 var lessonTitles = chapInfo.lessonIds.map(function(lid) {
                     return (window.MASTER_DB_GLOBAL[lid] && window.MASTER_DB_GLOBAL[lid].title) ? window.MASTER_DB_GLOBAL[lid].title : lid;
                 }).slice(0, 10).join('; ');
+                var nonEngRule = (String(chapInfo.subject) !== 'ENG') ? ' TUYỆT ĐỐI KHÔNG nhắc tới phiên âm IPA.' : '';
 
                 var sys =
                     'Bạn là chuyên gia sư phạm GDPT 2018 (SGK Kết nối tri thức 2026–2027). ' + bgdSpec + '\n' +
-                    'Tạo ĐÚNG 12 thẻ Flashcard TỔNG HỢP CẢ CHƯƠNG để học sinh ôn trước khi thi 45 phút. KHÔNG viết lời chào.\n' +
+                    'Tạo ĐÚNG 12 thẻ Flashcard TỔNG HỢP CẢ CHƯƠNG để học sinh ôn trước khi thi 45 phút. KHÔNG viết lời chào.' + nonEngRule + '\n' +
                     'CƠ CẤU: 6 thẻ `Lý thuyết` + 3 thẻ `Dạng bài` + 3 thẻ `Bẫy hay sai` phủ đều các bài trong chương.\n' +
                     'Mỗi thẻ theo đúng định dạng:\n[THE]\nLOAI: Lý thuyết (hoặc Dạng bài / Bẫy hay sai)\nTRUOC: Câu hỏi gợi nhớ ngắn gọn\nSAU: Đáp án/Công thức chuẩn ($...$) ngắn gọn, súc tích\n[/THE]';
 
@@ -6219,17 +6231,22 @@
 
                 try {
                     var res = await SnoteAIEngine.callHybridGateway(prompt, sys, { temperature: 0.2 });
-                    var deck = this.parseCards(res.text, chapInfo.chapTitle);
+                    var deck = this.parseCards(res.text, chapInfo.chapTitle, chapInfo.subject);
                     if (deck.length === 0) throw new Error('Không phân tích được thẻ Flashcard Chương.');
-                    SnoteAIEngine.saveCacheToFirebase(chapCacheId, 'flashcards_chap_v2', res.text, res.channel);
+                    SnoteAIEngine.saveCacheToFirebase(chapCacheId, 'flashcards_chap_v3', res.text, res.channel);
                     this.startDeck(SnoteChapterExam.shuffleArray(deck));
                 } catch (err) {
                     body.innerHTML = '<div class="p-4 bg-rose-50 text-rose-700 rounded-xl text-xs font-bold text-center">' + escapeHTMLSafe(err.message || 'Lỗi tạo Flashcard Chương') + '</div>';
                 }
             },
 
-            parseCards: function(raw, sourceLabel) {
+            parseCards: function(raw, sourceLabel, subjCode) {
                 var list = [];
+                var isNonEng = (String(subjCode || '') !== 'ENG');
+                var stripIpa = function(s) {
+                    if (!isNonEng) return s;
+                    return String(s || '').replace(/\s*\([^)]*phiên\s*âm\s*IPA[^)]*\)/gi, '').trim();
+                };
                 var regex = /\[THE\]([\s\S]*?)\[\/THE\]/gi;
                 var m;
                 while ((m = regex.exec(String(raw || ''))) !== null) {
@@ -6242,8 +6259,8 @@
                         list.push({
                             type: rawType,
                             source: sourceLabel || '',
-                            front: fM[1].trim(),
-                            back: bM[1].trim()
+                            front: stripIpa(fM[1].trim()),
+                            back: stripIpa(bM[1].trim())
                         });
                     }
                 }
