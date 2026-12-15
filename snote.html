@@ -664,7 +664,21 @@
             if (!text) return "";
             if (typeof SnoteTikzFilter !== 'undefined') text = SnoteTikzFilter.convert(text);
             text = String(text).replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '').replace(/\[NHAP\][\s\S]*$/gi, '').trim();
-            text = text.replace(/\x0Bdots/g, '\\vdots')            
+            // Phục hồi các lệnh LaTeX bị JS nuốt ký tự điều khiển (\b, \r, \f, \t, \v) — chuẩn ES5 iOS 12
+            text = text
+                .replace(/\x0Bdots/g, '\\vdots')
+                .replace(/\x08egin(?=\s*\{)/g, '\\begin')
+                .replace(/(^|[^a-zA-Z\\])egin(?=\s*\{)/g, '$1\\begin')
+                .replace(/\x0Dightarrow\b/g, '\\rightarrow')
+                .replace(/(^|[^a-zA-Z\\])ightarrow\b/g, '$1\\rightarrow')
+                .replace(/\x0Dight(?=\s*[\.\(\)\[\]\|\\\{\}])/g, '\\right')
+                .replace(/(^|[^a-zA-Z\\])ight(?=\s*[\.\(\)\[\]\|\\\{\}])/g, '$1\\right')
+                .replace(/\x0Crac\b/g, '\\frac')
+                .replace(/\x0Corall\b/g, '\\forall')
+                .replace(/\x09ext(?=\s*\{)/g, '\\text')
+                .replace(/\x09imes\b/g, '\\times')
+                .replace(/\x09riangle\b/g, '\\triangle')
+                .replace(/\x09heta\b/g, '\\theta');            
             var solBlocks = []; text = text.replace(/\[GIAI\]([\s\S]*?)\[\/GIAI\]/g, function(match, innerContent) { solBlocks.push(innerContent); return '\n\n@@SOL' + (solBlocks.length - 1) + '@@\n\n'; });
             var quizBlocks = []; text = text.replace(/\[QUIZ\]([\s\S]*?)\[\/QUIZ\]/g, function(match, innerContent) { quizBlocks.push(innerContent); return '\n\n@@QUIZ' + (quizBlocks.length - 1) + '@@\n\n'; });
             // Chuẩn hóa \( ... \) và \[ ... \] về $ ... $ và $$ ... $$
@@ -2836,12 +2850,27 @@
                 var box = document.getElementById('work-' + solId);
                 var card = box ? box.closest('.snote-sol-card') : null;
                 if (!card) return '';
+                var extractCleanText = function(node) {
+                    var clone = node.cloneNode(true);
+                    var katexNodes = clone.querySelectorAll('.katex');
+                    for (var i = 0; i < katexNodes.length; i++) {
+                        var kn = katexNodes[i];
+                        var ann = kn.querySelector('annotation[encoding="application/x-tex"]');
+                        var tex = ann ? (ann.textContent || '').trim() : '';
+                        if (tex && kn.parentNode) {
+                            var isDisp = kn.parentNode.classList && kn.parentNode.classList.contains('katex-display');
+                            kn.parentNode.replaceChild(document.createTextNode(isDisp ? ('$$' + tex + '$$') : ('$' + tex + '$')), kn);
+                        }
+                    }
+                    return String(clone.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+                };
                 var parts = [];
                 var cur = card.previousElementSibling;
                 var steps = 0;
                 while (cur && steps < 6) {
                     if (cur.classList && cur.classList.contains('snote-sol-card')) break;
-                    parts.unshift(cur.innerText || cur.textContent || '');
+                    var cleanTxt = extractCleanText(cur);
+                    if (cleanTxt) parts.unshift(cleanTxt);
                     if (/^H[1-4]$/.test(cur.tagName)) break;
                     cur = cur.previousElementSibling;
                     steps++;
@@ -4921,20 +4950,42 @@
                 while ((match = regex.exec(cleanRaw)) !== null) {
                     var block = match[1].replace(/\r\n/g, '\n');
                     var explainBlock = match[2] ? match[2].trim() : '';
-                    var firstOptPos = block.search(/\n\s*\[\*?[A-Z]\]/);
+
+                    // 1. Cắt cứng [GIAI] nếu AI viết nhầm vào bên trong [QUIZ]...[/QUIZ]
+                    var leakedIdx = block.search(/\[GIAI\]/i);
+                    if (leakedIdx !== -1) {
+                        var leakedExp = block.slice(leakedIdx).replace(/\[\/?GIAI\]/gi, '').trim();
+                        if (!explainBlock && leakedExp) explainBlock = leakedExp;
+                        block = block.slice(0, leakedIdx).trim();
+                    }
+
+                    var firstOptPos = block.search(/\n\s*\[\*?[A-D]\]/);
                     var qText = firstOptPos > 0 ? block.slice(0, firstOptPos).trim() : block.trim().split('\n')[0].trim();
 
+                    // 2. Chỉ nhận tối đa 4 phương án A-D, dọn rác tự sửa & lọc trùng nội dung
                     var options = [];
-                    var optRegex = /(?:^|\n)\s*\[(\*?)([A-Z])\]\s*([\s\S]*?)(?=\n\s*\[\*?[A-Z]\]|$)/g;
+                    var seenOpt = {};
+                    var optRegex = /(?:^|\n)\s*\[(\*?)([A-D])\]\s*([\s\S]*?)(?=\n\s*\[\*?[A-Z]\]|$)/g;
                     var optMatch;
                     while ((optMatch = optRegex.exec(block)) !== null) {
+                        var optText = optMatch[3]
+                            .replace(/\[GIAI\][\s\S]*$/gi, '')
+                            .replace(/\(\s*trùng[\s\S]*$/gi, '')
+                            .replace(/->\s*Sửa lại phương án[\s\S]*$/gi, '')
+                            .trim();
+                        if (!optText) continue;
+                        var normKey = optText.replace(/\s+/g, ' ').toLowerCase();
+                        if (seenOpt[normKey]) continue;
+                        seenOpt[normKey] = true;
                         options.push({
                             isCorrect: optMatch[1] === '*',
                             letter: optMatch[2],
-                            text: optMatch[3].trim()
+                            text: optText
                         });
+                        if (options.length === 4) break;
                     }
-                    if (options.length > 0) {
+
+                    if (options.length >= 2) {
                         var shuffled = this.shuffleQuizOptionsSafe(qText, options, explainBlock);
                         quizzes.push({ q: qText, options: shuffled.options, explain: shuffled.explain, selectedIdx: -1 });
                     }
