@@ -1003,7 +1003,25 @@
             var exists = false;
             for (var j = 0; j < targetArr.length; j++) {
                 if (targetArr[j].id === it.id) {
-                    targetArr[j] = Object.assign({}, targetArr[j], it);
+                    // Bao ve 30 Avatar & 18 Linh Thu goc V3.0: khong cho du lieu .jpg cu tren Firebase ghi de
+                    if (!targetArr[j].isCloud) {
+                        var safePatch = Object.assign({}, it);
+                        if (kind === 'avatar' && targetArr[j].icon && targetArr[j].icon.indexOf('.png') !== -1) {
+                            delete safePatch.icon;
+                            delete safePatch.fullImg;
+                            delete safePatch.name;
+                            delete safePatch.desc;
+                            delete safePatch.rarity;
+                            delete safePatch.price;
+                        }
+                        if (kind === 'pet' && targetArr[j].img && targetArr[j].img.indexOf('.png') !== -1) {
+                            delete safePatch.img;
+                            delete safePatch.stageImgs;
+                        }
+                        targetArr[j] = Object.assign({}, targetArr[j], safePatch);
+                    } else {
+                        targetArr[j] = Object.assign({}, targetArr[j], it);
+                    }
                     exists = true;
                     break;
                 }
@@ -1154,7 +1172,7 @@
     }
 
     root.EDU_MALL = {
-        VERSION: '3.0.0',
+        VERSION: '3.0.1',
         COLLECTIONS: COLLECTIONS,
         RARITIES: RARITIES,
         AVATARS: AVATARS,
