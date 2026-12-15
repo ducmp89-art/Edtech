@@ -43,6 +43,15 @@
             color: '#ec4899',
             badgeCls: 'bg-rose-100 text-rose-700 border-rose-300',
             setBonusDesc: 'Sở hữu đủ Bộ Vũ Trụ (Avatar + Linh Thú + Nền): +5% Vàng vĩnh viễn'
+        },
+        anime2d: {
+            id: 'anime2d',
+            name: 'Anime 2D Học Đường',
+            shortName: 'Anime 2D',
+            icon: '🌸',
+            color: '#f43f5e',
+            badgeCls: 'bg-pink-100 text-pink-700 border-pink-300',
+            setBonusDesc: 'Sở hữu Bộ Anime 2D + Linh Thú Đồng Hành: +5% Vàng vĩnh viễn'
         }
     };
 
@@ -77,117 +86,408 @@
      * GIAN HANG 1A: AVATAR DIGITAL ART (Giu nguyen 9 ID cu + mo rong)
      * ------------------------------------------------------------------------ */
     var AVATARS = [
+        /* ===== 1. HE HOC VIEN (3D STYLIZED - 6 MAU) ===== */
         {
             id: 'frame-default',
-            name: 'Thủ Khoa Học Viện',
+            name: 'Tân Sinh Viên',
             desc: 'Tân binh đầy triển vọng của Học viện Tri thức',
             price: 0,
             rarity: 'common',
             collection: 'academy',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_ac_c1.png',
+            fullImg: 'assets/mall/avatars/avt_ac_c1_full.png',
+            soulPets: ['owl', 'z_tuat'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-ac-c2',
+            name: 'Nữ Sinh Năng Động',
+            desc: 'Tươi tắn, tràn đầy năng lượng chinh phục điểm 10',
+            price: 150,
+            rarity: 'common',
+            collection: 'academy',
             gender: 'female',
-            icon: 'assets/mall/avatars/avt_default.jpg',
+            icon: 'assets/mall/avatars/avt_ac_c2.png',
+            fullImg: 'assets/mall/avatars/avt_ac_c2_full.png',
+            soulPets: ['owl', 'z_mao'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-ac-c3',
+            name: 'Học Bá Thư Viện',
+            desc: 'Điềm tĩnh, nắm trọn bí kíp mọi môn học',
+            price: 200,
+            rarity: 'common',
+            collection: 'academy',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_ac_c3.png',
+            fullImg: 'assets/mall/avatars/avt_ac_c3_full.png',
+            soulPets: ['owl', 'z_mui'],
             defaultFrame: 'frame-default'
         },
         {
             id: 'frame-academy-m',
             name: 'Hội Trưởng Kỷ Luật',
-            desc: 'Lạnh lùng chuẩn xác, bậc thầy công thức',
-            price: 300,
+            desc: 'Nghiêm túc chuẩn xác, bậc thầy quản lý thời gian',
+            price: 600,
             rarity: 'rare',
             collection: 'academy',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_ac_rare.png',
+            fullImg: 'assets/mall/avatars/avt_ac_rare_full.png',
+            soulPets: ['z_mao', 'cat'],
+            defaultFrame: 'frame-elite'
+        },
+        {
+            id: 'frame-ice',
+            name: 'Pháp Sư Tinh Tú',
+            desc: 'Bậc thầy chiêm tinh Học viện, bình tĩnh bách phát bách trúng',
+            price: 1800,
+            rarity: 'epic',
+            collection: 'academy',
             gender: 'male',
-            icon: 'assets/mall/avatars/avt_academy_m.jpg',
+            icon: 'assets/mall/avatars/avt_ac_epic.png',
+            fullImg: 'assets/mall/avatars/avt_ac_epic_full.png',
+            soulPets: ['owl', 'cat'],
+            defaultFrame: 'frame-ice'
+        },
+        {
+            id: 'avt-ac-leg',
+            name: 'Thủ Khoa Hoàng Kim',
+            desc: 'Huyền thoại Học Viện — Đội vương miện Nguyệt Quế tối thượng',
+            price: 5800,
+            rarity: 'legendary',
+            collection: 'academy',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_ac_leg.png',
+            fullImg: 'assets/mall/avatars/avt_ac_leg_full.png',
+            soulPets: ['unicorn', 'owl', 'z_dau'],
+            defaultFrame: 'frame-legend',
+            chestLocked: true
+        },
+
+        /* ===== 2. HE CYBER ESPORTS (3D STYLIZED - 6 MAU) ===== */
+        {
+            id: 'avt-cy-c1',
+            name: 'Tân Binh Neon',
+            desc: 'Phong cách Techwear trẻ trung, sẵn sàng nhập cuộc',
+            price: 180,
+            rarity: 'common',
+            collection: 'cyber',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_cy_c1.png',
+            fullImg: 'assets/mall/avatars/avt_cy_c1_full.png',
+            soulPets: ['robot', 'z_ty'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-cy-c2',
+            name: 'Nữ Streamer Neon',
+            desc: 'Khuấy động phòng thi với năng lượng Esports rực rỡ',
+            price: 200,
+            rarity: 'common',
+            collection: 'cyber',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_cy_c2.png',
+            fullImg: 'assets/mall/avatars/avt_cy_c2_full.png',
+            soulPets: ['robot', 'z_mao'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-cy-c3',
+            name: 'Kỹ Thuật Viên Drone',
+            desc: 'Điều khiển biệt đội Drone AI phân tích đề siêu tốc',
+            price: 220,
+            rarity: 'common',
+            collection: 'cyber',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_cy_c3.png',
+            fullImg: 'assets/mall/avatars/avt_cy_c3_full.png',
+            soulPets: ['robot', 'fox'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-cy-rare',
+            name: 'Xạ Thủ Neon',
+            desc: 'Nhắm chuẩn từng đáp án, không trượt một câu nào',
+            price: 750,
+            rarity: 'rare',
+            collection: 'cyber',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_cy_rare.png',
+            fullImg: 'assets/mall/avatars/avt_cy_rare_full.png',
+            soulPets: ['fox', 'z_ty'],
             defaultFrame: 'frame-elite'
         },
         {
             id: 'frame-elite',
-            name: 'Nữ Thần Cyber Hacker',
-            desc: 'Giải mã mọi đề thi trong chớp mắt',
-            price: 450,
-            rarity: 'rare',
+            name: 'Nữ Thần Hacker',
+            desc: 'Giải mã mọi đề thi khó nhằn trong chớp mắt',
+            price: 2000,
+            rarity: 'epic',
             collection: 'cyber',
             gender: 'female',
-            icon: 'assets/mall/avatars/avt_elite.jpg',
-            defaultFrame: 'frame-elite'
-        },
-        {
-            id: 'frame-fire',
-            name: 'Hỏa Pháp Sư',
-            desc: 'Thiêu rụi mọi câu hỏi hóc búa bằng chuỗi Combo',
-            price: 800,
-            rarity: 'rare',
-            collection: 'ancient',
-            gender: 'male',
-            icon: 'assets/mall/avatars/avt_fire.jpg',
-            defaultFrame: 'frame-fire'
-        },
-        {
-            id: 'frame-ice',
-            name: 'Ma Tôn Băng Lãnh',
-            desc: 'Bình tĩnh tuyệt đối, bách phát bách trúng',
-            price: 1500,
-            rarity: 'epic',
-            collection: 'academy',
-            gender: 'female',
-            icon: 'assets/mall/avatars/avt_ice.jpg',
-            defaultFrame: 'frame-ice'
+            icon: 'assets/mall/avatars/avt_cy_epic.png',
+            fullImg: 'assets/mall/avatars/avt_cy_epic_full.png',
+            soulPets: ['robot', 'cat'],
+            defaultFrame: 'frame-thunder'
         },
         {
             id: 'frame-thunder',
             name: 'Lôi Thần Cyber',
-            desc: 'Tốc độ tia chớp, luôn dẫn đầu Bảng Vàng',
-            price: 2200,
-            rarity: 'epic',
+            desc: 'Huyền thoại Cyber Esports — Chiến giáp plasma thống trị Bảng Vàng',
+            price: 6200,
+            rarity: 'legendary',
             collection: 'cyber',
             gender: 'male',
-            icon: 'assets/mall/avatars/avt_thunder.jpg',
-            defaultFrame: 'frame-thunder'
+            icon: 'assets/mall/avatars/avt_cy_leg.png',
+            fullImg: 'assets/mall/avatars/avt_cy_leg_full.png',
+            soulPets: ['robot', 'fox', 'z_thin'],
+            defaultFrame: 'frame-thunder',
+            chestLocked: true
+        },
+
+        /* ===== 3. HE CO PHONG (3D STYLIZED - 6 MAU) ===== */
+        {
+            id: 'avt-an-c1',
+            name: 'Môn Sinh Võ Quán',
+            desc: 'Kiên trì luyện công mỗi ngày, bền bỉ vượt mọi thử thách',
+            price: 180,
+            rarity: 'common',
+            collection: 'ancient',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_an_c1.png',
+            fullImg: 'assets/mall/avatars/avt_an_c1_full.png',
+            soulPets: ['z_dan', 'z_suu'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-an-c2',
+            name: 'Tiểu Thư Trà Quán',
+            desc: 'Tâm tĩnh trí sáng, thưởng trà giải đề cực mượt',
+            price: 200,
+            rarity: 'common',
+            collection: 'ancient',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_an_c2.png',
+            fullImg: 'assets/mall/avatars/avt_an_c2_full.png',
+            soulPets: ['z_mao', 'z_mui'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-an-c3',
+            name: 'Kiếm Khách Tập Sự',
+            desc: 'Lãng du giang hồ tri thức, từng bước thành cao thủ',
+            price: 220,
+            rarity: 'common',
+            collection: 'ancient',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_an_c3.png',
+            fullImg: 'assets/mall/avatars/avt_an_c3_full.png',
+            soulPets: ['z_ngo', 'z_tuat'],
+            defaultFrame: 'frame-default'
         },
         {
             id: 'frame-legend',
-            name: 'Độc Cô Cầu Bại',
-            desc: 'Kiếm khách thống trị mọi Đấu trường PvP',
-            price: 3000,
-            rarity: 'epic',
+            name: 'Thanh Xà Kiếm Khách',
+            desc: 'Sắc sảo, điềm tĩnh nhìn thấu mọi bẫy đề thi',
+            price: 850,
+            rarity: 'rare',
             collection: 'ancient',
             gender: 'male',
-            icon: 'assets/mall/avatars/avt_legend.jpg',
+            icon: 'assets/mall/avatars/avt_an_rare.png',
+            fullImg: 'assets/mall/avatars/avt_an_rare_full.png',
+            soulPets: ['z_ran', 'dragon'],
             defaultFrame: 'frame-legend'
         },
         {
+            id: 'frame-fire',
+            name: 'Hỏa Pháp Sư',
+            desc: 'Thiêu rụi mọi câu hỏi hóc búa bằng chuỗi Combo rực lửa',
+            price: 2200,
+            rarity: 'epic',
+            collection: 'ancient',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_an_epic.png',
+            fullImg: 'assets/mall/avatars/avt_an_epic_full.png',
+            soulPets: ['z_dan', 'dragon'],
+            defaultFrame: 'frame-fire'
+        },
+        {
             id: 'frame-legend-2',
-            name: 'Thần Nữ Kiếm Ca',
-            desc: 'Uyển chuyển mà sắc bén — Huyền thoại Cổ Phong',
-            price: 5500,
+            name: 'Long Thần Hóa Thân',
+            desc: 'Huyền thoại Cổ Phong — Chủ nhân Chân Long Thập Nhị Chi',
+            price: 6800,
             rarity: 'legendary',
             collection: 'ancient',
-            gender: 'female',
-            icon: 'assets/mall/avatars/avt_legend2.jpg',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_an_leg.png',
+            fullImg: 'assets/mall/avatars/avt_an_leg_full.png',
+            soulPets: ['z_thin', 'dragon'],
             defaultFrame: 'frame-legend-2',
             chestLocked: true
+        },
+
+        /* ===== 4. HE VU TRU (3D STYLIZED - 6 MAU) ===== */
+        {
+            id: 'avt-co-c1',
+            name: 'Thám Hiểm Tinh Không',
+            desc: 'Khám phá những chân trời tri thức mới ngoài vũ trụ',
+            price: 180,
+            rarity: 'common',
+            collection: 'cosmic',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_co_c1.png',
+            fullImg: 'assets/mall/avatars/avt_co_c1_full.png',
+            soulPets: ['z_dau', 'unicorn'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-co-c2',
+            name: 'Thiên Văn Học Giả',
+            desc: 'Quan sát tinh tú, soi sáng từng công thức khó',
+            price: 200,
+            rarity: 'common',
+            collection: 'cosmic',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_co_c2.png',
+            fullImg: 'assets/mall/avatars/avt_co_c2_full.png',
+            soulPets: ['z_hoi', 'owl'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-co-c3',
+            name: 'Sứ Giả Sao Băng',
+            desc: 'Mang ánh sáng sao băng bứt tốc về đích sớm nhất',
+            price: 220,
+            rarity: 'common',
+            collection: 'cosmic',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_co_c3.png',
+            fullImg: 'assets/mall/avatars/avt_co_c3_full.png',
+            soulPets: ['unicorn', 'fox'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-co-rare',
+            name: 'Thần Thời Không',
+            desc: 'Làm chủ đồng hồ cát thời gian trong mọi ca thi',
+            price: 900,
+            rarity: 'rare',
+            collection: 'cosmic',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_co_rare.png',
+            fullImg: 'assets/mall/avatars/avt_co_rare_full.png',
+            soulPets: ['z_dau', 'owl'],
+            defaultFrame: 'frame-ice'
         },
         {
             id: 'frame-legend-3',
             name: 'Nữ Thần Tinh Vân',
-            desc: 'Hào quang ngân hà, nắm giữ tri thức vũ trụ',
-            price: 6500,
-            rarity: 'legendary',
+            desc: 'Hào quang ngân hà, nắm giữ tri thức toàn vũ trụ',
+            price: 2600,
+            rarity: 'epic',
             collection: 'cosmic',
             gender: 'female',
-            icon: 'assets/mall/avatars/avt_legend3.jpg',
-            defaultFrame: 'frame-legend-3',
-            chestLocked: true
+            icon: 'assets/mall/avatars/avt_co_epic.png',
+            fullImg: 'assets/mall/avatars/avt_co_epic_full.png',
+            soulPets: ['unicorn', 'z_hoi'],
+            defaultFrame: 'frame-legend-3'
         },
         {
             id: 'frame-mythic',
             name: 'Thực Thể Tối Thượng',
-            desc: 'Trùm cuối độc tôn Vũ Trụ EduMaster',
+            desc: 'Trùm cuối độc tôn Vũ Trụ EduMaster — Uy quyền tuyệt đối',
             price: 8000,
             rarity: 'legendary',
             collection: 'cosmic',
             gender: 'male',
-            icon: 'assets/mall/avatars/avt_mythic.jpg',
+            icon: 'assets/mall/avatars/avt_co_leg.png',
+            fullImg: 'assets/mall/avatars/avt_co_leg_full.png',
+            soulPets: ['z_thin', 'dragon', 'unicorn'],
             defaultFrame: 'frame-mythic',
+            chestLocked: true
+        },
+
+        /* ===== 5. HE ANIME 2D HOC DUONG & CHIEN BINH (6 MAU) ===== */
+        {
+            id: 'avt-ani-c1',
+            name: 'Nam Sinh Techwear',
+            desc: 'Tóc hai màu mắt dị sắc — Chất lừ chuẩn gu Gen Z',
+            price: 250,
+            rarity: 'common',
+            collection: 'anime2d',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_ani_c1.png',
+            fullImg: 'assets/mall/avatars/avt_ani_c1_full.png',
+            soulPets: ['cat', 'z_tuat'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-ani-c2',
+            name: 'Nữ Sinh Hoa Anh Đào',
+            desc: 'Năng động, đáng yêu dưới sắc hoa anh đào học đường',
+            price: 250,
+            rarity: 'common',
+            collection: 'anime2d',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_ani_c2.png',
+            fullImg: 'assets/mall/avatars/avt_ani_c2_full.png',
+            soulPets: ['z_mao', 'owl'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-ani-c3',
+            name: 'Nữ Sinh Cyber Street',
+            desc: 'Cá tính, sành điệu với tai nghe và phong cách đường phố',
+            price: 280,
+            rarity: 'common',
+            collection: 'anime2d',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_ani_c3.png',
+            fullImg: 'assets/mall/avatars/avt_ani_c3_full.png',
+            soulPets: ['robot', 'z_mao'],
+            defaultFrame: 'frame-default'
+        },
+        {
+            id: 'avt-ani-rare',
+            name: 'Học Bá Tinh Tú 2D',
+            desc: 'Lạnh lùng thông minh, triệu hồi sách ma pháp giải đề',
+            price: 950,
+            rarity: 'rare',
+            collection: 'anime2d',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_ani_rare.png',
+            fullImg: 'assets/mall/avatars/avt_ani_rare_full.png',
+            soulPets: ['owl', 'z_ty'],
+            defaultFrame: 'frame-elite'
+        },
+        {
+            id: 'avt-ani-epic',
+            name: 'Hỏa Hổ Chiến Cơ',
+            desc: 'Nữ chiến binh song đao rực lửa đồng hành cùng Dần Hỏa Vương',
+            price: 2500,
+            rarity: 'epic',
+            collection: 'anime2d',
+            gender: 'female',
+            icon: 'assets/mall/avatars/avt_ani_epic.png',
+            fullImg: 'assets/mall/avatars/avt_ani_epic_full.png',
+            soulPets: ['z_dan', 'z_ngo'],
+            defaultFrame: 'frame-fire'
+        },
+        {
+            id: 'avt-ani-leg',
+            name: 'Tề Thiên Kiếm Khách',
+            desc: 'Huyền thoại Anime 2D — 72 phép biến hóa phá đảo mọi đấu trường',
+            price: 6500,
+            rarity: 'legendary',
+            collection: 'anime2d',
+            gender: 'male',
+            icon: 'assets/mall/avatars/avt_ani_leg.png',
+            fullImg: 'assets/mall/avatars/avt_ani_leg_full.png',
+            soulPets: ['z_than', 'z_dan'],
+            defaultFrame: 'frame-legend',
             chestLocked: true
         }
     ];
@@ -782,10 +1082,31 @@
         return { activeSets: activeSets, goldBonusPct: activeSets.length > 0 ? 5 : 0 };
     }
 
+    function getSoulLink(studentInfo) {
+        if (!studentInfo) return { active: false, goldBonusPct: 0, bossDmgPct: 0, label: '' };
+        var avt = getAvatar(studentInfo.avatar || studentInfo.frame || 'frame-default');
+        var petId = studentInfo.mascot || 'owl';
+        var pet = getPet(petId);
+        var matched = false;
+        if (avt && Array.isArray(avt.soulPets) && avt.soulPets.indexOf(petId) !== -1) {
+            matched = true;
+        } else if (avt && pet && avt.collection && pet.collection && avt.collection === pet.collection) {
+            matched = true;
+        }
+        if (!matched) return { active: false, goldBonusPct: 0, bossDmgPct: 0, label: '' };
+        return {
+            active: true,
+            goldBonusPct: 5,
+            bossDmgPct: 10,
+            label: avt.name + ' × ' + (pet ? pet.name : 'Linh Thú')
+        };
+    }
+
     function getVipPassives(studentInfo) {
         var avt = getAvatar(studentInfo ? (studentInfo.avatar || studentInfo.frame) : 'frame-default');
         var rar = RARITIES[avt.rarity] || RARITIES.common;
         var setBonus = getCollectionBonus(studentInfo);
+        var soulLink = getSoulLink(studentInfo);
         var now = Date.now();
         var goldBoostActive = studentInfo && Number(studentInfo.goldX2Until || 0) > now;
         var bossBoostActive = studentInfo && Number(studentInfo.bossX2Until || 0) > now;
@@ -793,13 +1114,14 @@
         return {
             rarity: rar.id,
             rarityLabel: rar.label,
-            goldBonusPct: (rar.passives.goldBonusPct || 0) + setBonus.goldBonusPct,
-            bossDmgPct: rar.passives.bossDmgPct || 0,
+            goldBonusPct: (rar.passives.goldBonusPct || 0) + setBonus.goldBonusPct + soulLink.goldBonusPct,
+            bossDmgPct: (rar.passives.bossDmgPct || 0) + soulLink.bossDmgPct,
             extraWheelSpins: rar.passives.extraWheelSpins || 0,
             arenaLobbyEntry: Boolean(rar.passives.arenaLobbyEntry),
             goldMultiplier: goldBoostActive ? 2 : 1,
             bossMultiplier: bossBoostActive ? 2 : 1,
-            activeSets: setBonus.activeSets
+            activeSets: setBonus.activeSets,
+            soulLink: soulLink
         };
     }
 
@@ -832,7 +1154,7 @@
     }
 
     root.EDU_MALL = {
-        VERSION: '2.0.0',
+        VERSION: '3.0.0',
         COLLECTIONS: COLLECTIONS,
         RARITIES: RARITIES,
         AVATARS: AVATARS,
@@ -855,6 +1177,7 @@
         getPetStage: getPetStage,
         getPetStageImage: getPetStageImage,
         getCollectionBonus: getCollectionBonus,
+        getSoulLink: getSoulLink,
         getVipPassives: getVipPassives,
         getDailyFlashSale: getDailyFlashSale
     };
