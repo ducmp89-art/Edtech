@@ -11,16 +11,16 @@
     var activePage = scriptTag ? (scriptTag.getAttribute('data-active') || '') : '';
 
     var AVATAR_FALLBACK_MAP = {
-        'frame-default': 'assets/mall/avatars/avt_default.jpg',
-        'frame-academy-m': 'assets/mall/avatars/avt_academy_m.jpg',
-        'frame-elite': 'assets/mall/avatars/avt_elite.jpg',
-        'frame-fire': 'assets/mall/avatars/avt_fire.jpg',
-        'frame-ice': 'assets/mall/avatars/avt_ice.jpg',
-        'frame-thunder': 'assets/mall/avatars/avt_thunder.jpg',
-        'frame-legend': 'assets/mall/avatars/avt_legend.jpg',
-        'frame-legend-2': 'assets/mall/avatars/avt_legend2.jpg',
-        'frame-legend-3': 'assets/mall/avatars/avt_legend3.jpg',
-        'frame-mythic': 'assets/mall/avatars/avt_mythic.jpg'
+        'frame-default': 'assets/mall/avatars/avt_ac_c1.png',
+        'frame-academy-m': 'assets/mall/avatars/avt_ac_rare.png',
+        'frame-elite': 'assets/mall/avatars/avt_cy_epic.png',
+        'frame-fire': 'assets/mall/avatars/avt_an_epic.png',
+        'frame-ice': 'assets/mall/avatars/avt_ac_epic.png',
+        'frame-thunder': 'assets/mall/avatars/avt_cy_leg.png',
+        'frame-legend': 'assets/mall/avatars/avt_an_rare.png',
+        'frame-legend-2': 'assets/mall/avatars/avt_an_leg.png',
+        'frame-legend-3': 'assets/mall/avatars/avt_co_epic.png',
+        'frame-mythic': 'assets/mall/avatars/avt_co_leg.png'
     };
 
     var PET_FALLBACK_MAP = {
@@ -50,7 +50,7 @@
             }
             var s = document.createElement('script');
             s.id = 'edu-student-card-script';
-            s.src = 'assets/student-card.js?v=10.3';
+            s.src = 'assets/student-card.js?v=10.4';
             if (typeof cb === 'function') s.onload = cb;
             document.head.appendChild(s);
         },
@@ -72,7 +72,7 @@
             }
             var s = document.createElement('script');
             s.id = 'edu-roaming-pet-script';
-            s.src = 'assets/roaming-pet.js?v=10.3';
+            s.src = 'assets/roaming-pet.js?v=10.4';
             s.onload = mountNow;
             document.head.appendChild(s);
         },
