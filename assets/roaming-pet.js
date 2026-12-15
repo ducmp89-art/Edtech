@@ -437,6 +437,9 @@
                 '.ep3d-avt-live-legendary { -webkit-animation: ep3dAvtHero 3.5s ease-in-out infinite !important; animation: ep3dAvtHero 3.5s ease-in-out infinite !important; -webkit-filter: saturate(1.16) contrast(1.06); filter: saturate(1.16) contrast(1.06); }' +
                 '.ep3d-avt-gloss { position: absolute; top: 0; left: 0; width: 45%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.42), rgba(253,224,71,0.22), transparent); pointer-events: none; z-index: 12; -webkit-animation: ep3dGloss 4.5s ease-in-out infinite; animation: ep3dGloss 4.5s ease-in-out infinite; }' +
                 '.ep3d-crest-crown { -webkit-animation: ep3dCrownBob 2.2s ease-in-out infinite; animation: ep3dCrownBob 2.2s ease-in-out infinite; }' +
+                '.ep3d-popout-host { overflow: visible !important; }' +
+                '.ep3d-popout-img { -webkit-transform: scale(1.22) translateY(-6%); transform: scale(1.22) translateY(-6%); -webkit-filter: drop-shadow(0 6px 10px rgba(0,0,0,0.65)); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.65)); }' +
+                'html[data-edu-gfx="lite"] .ep3d-popout-img { -webkit-transform: none !important; transform: none !important; -webkit-filter: none !important; filter: none !important; }' +
                 'html[data-edu-gfx="lite"] .ep3d-crest-svg, html[data-edu-gfx="lite"] .ep3d-avt-gloss { display: none !important; }' +
                 'html[data-edu-gfx="lite"] .ep3d-avt-live-rare, html[data-edu-gfx="lite"] .ep3d-avt-live-epic, html[data-edu-gfx="lite"] .ep3d-avt-live-legendary { -webkit-animation: none !important; animation: none !important; -webkit-filter: none !important; filter: none !important; }' +
                 '@media (max-width: 640px) { #ep3d-roamer { width: 78px; height: 88px; bottom: 12px; } #ep3d-roam-speech { left: 88%; width: 190px; font-size: 10px; } }';
