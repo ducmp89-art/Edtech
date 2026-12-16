@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edumaster-cache-v7.01';
+const CACHE_NAME = 'edumaster-cache-v7.02';
 
 const ASSETS_TO_CACHE = [
     './',
