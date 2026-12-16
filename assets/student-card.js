@@ -168,7 +168,12 @@
                 '.ep-title-rare { background: linear-gradient(135deg, rgba(14,116,144,0.9), rgba(37,99,235,0.9)); color: #e0f2fe; border: 1px solid #38bdf8; box-shadow: 0 0 10px rgba(56,189,248,0.4); }' +
                 '.ep-title-epic { background: linear-gradient(135deg, rgba(126,34,206,0.92), rgba(219,39,119,0.92)); color: #fdf4ff; border: 1px solid #e879f9; box-shadow: 0 0 12px rgba(232,121,249,0.5); }' +
                 '.ep-title-legend { background: linear-gradient(90deg, #b45309, #fbbf24, #fef08a, #f59e0b, #b45309); background-size: 200% 100%; color: #0f172a; border: 1px solid #fde047; box-shadow: 0 0 14px rgba(251,191,36,0.75); -webkit-animation: epTitleShimmer 3.2s linear infinite; animation: epTitleShimmer 3.2s linear infinite; }' +
-                'html[data-edu-gfx="lite"] .ep-title-legend { -webkit-animation: none !important; animation: none !important; }';
+                'html[data-edu-gfx="lite"] .ep-title-legend { -webkit-animation: none !important; animation: none !important; }' +
+                '.sc-trophies-box { margin-top: 12px; padding: 10px 12px; border-radius: 16px; background: rgba(15,23,42,0.75); border: 1px solid rgba(251,191,36,0.28); }' +
+                '.sc-trophies-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }' +
+                '.sc-trophies-grid { display: flex; flex-wrap: wrap; }' +
+                '.sc-trophy-chip { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 10px; background: rgba(30,41,59,0.92); border: 1px solid rgba(251,191,36,0.38); font-size: 10px; font-weight: 800; color: #fde68a; margin-right: 5px; margin-bottom: 5px; }' +
+                '.sc-trophy-chip.is-pick { cursor: pointer; } .sc-trophy-chip.is-off { opacity: 0.42; border-color: #334155; color: #94a3b8; }';
             document.head.appendChild(st);
         },
 
@@ -343,6 +348,50 @@
             var b = String(borderId || 'frame-default').replace(/^frame-/, '');
             return 'sc-bdr-' + b;
         },
+        TROPHY_DEFS: [
+            { id: 'trophy_laurel', icon: '🌿', name: 'Thủ Khoa Nguyệt Quế', check: function (u) { return (Number(u.laurels) || 0) >= 1; } },
+            { id: 'trophy_scholar', icon: '👑', name: 'Đại Học Bá 500+', check: function (u) { return (Number(u.totalCorrect) || 0) >= 500; } },
+            { id: 'trophy_pets', icon: '🐾', name: 'Bậc Thầy Linh Thú', check: function (u) { return Array.isArray(u.unlockedMascots) && u.unlockedMascots.length >= 5; } },
+            { id: 'trophy_fashion', icon: '✨', name: 'Tín Đồ Thời Trang', check: function (u) { return Array.isArray(u.unlockedFrames) && u.unlockedFrames.length >= 6; } },
+            { id: 'trophy_popular', icon: '💖', name: 'Ngôi Sao Cộng Đồng', check: function (u) { return (Number(u.likes) || 0) >= 10; } },
+            { id: 'trophy_arcade', icon: '🏆', name: 'Quán Quân Arcade', check: function (u) { return (Number(u.arcadeWeeklyWins) || 0) >= 1; } }
+        ],
+
+        _editingTrophies: false,
+
+        getUnlockedTrophies: function (u) {
+            var res = [];
+            for (var i = 0; i < this.TROPHY_DEFS.length; i++) {
+                if (this.TROPHY_DEFS[i].check(u || {})) res.push(this.TROPHY_DEFS[i]);
+            }
+            return res;
+        },
+
+        toggleEditTrophies: function () {
+            this._editingTrophies = !this._editingTrophies;
+            if (this._lastRenderArgs) {
+                this.renderData(this._lastRenderArgs.uid, this._lastRenderArgs.data, this._lastRenderArgs.opts);
+            }
+        },
+
+        togglePinTrophy: function (trophyId) {
+            if (!this._lastRenderArgs) return;
+            var u = this._lastRenderArgs.data || {};
+            var uid = this._lastRenderArgs.uid;
+            if (!uid || uid !== getMyUid()) return;
+            var pinned = Array.isArray(u.pinnedTrophies) ? u.pinnedTrophies.slice() : [];
+            var idx = pinned.indexOf(trophyId);
+            if (idx !== -1) {
+                pinned.splice(idx, 1);
+            } else {
+                if (pinned.length >= 4) pinned.shift();
+                pinned.push(trophyId);
+            }
+            u.pinnedTrophies = pinned;
+            var db = getDB();
+            if (db) db.ref('users/' + uid + '/pinnedTrophies').set(pinned).catch(function () {});
+            this.renderData(uid, u, this._lastRenderArgs.opts);
+        },
 
         sendLike: function (targetUid) {
             var db = getDB();
@@ -481,6 +530,38 @@
                             '<button type="button" id="sc-like-btn" class="sc-like-btn" onclick="StudentCard.sendLike(\'' + safeUid + '\')">❤️ Thả tim (<span id="sc-like-cnt">' + likes + '</span>)</button>' +
                         '</div>';
             }
+            var unlockedTrophies = this.getUnlockedTrophies(data);
+            var isMyCard = Boolean(uid && uid === getMyUid() && !opts.isPreview);
+            var pinnedIds = Array.isArray(data.pinnedTrophies) ? data.pinnedTrophies : [];
+            var shownTrophies = [];
+            if (this._editingTrophies && isMyCard) {
+                shownTrophies = unlockedTrophies;
+            } else {
+                for (var ti = 0; ti < unlockedTrophies.length; ti++) {
+                    if (pinnedIds.length === 0 || pinnedIds.indexOf(unlockedTrophies[ti].id) !== -1) {
+                        shownTrophies.push(unlockedTrophies[ti]);
+                    }
+                }
+                shownTrophies = shownTrophies.slice(0, 4);
+            }
+            var trophyBoxHtml = '';
+            if (unlockedTrophies.length > 0) {
+                var tChips = shownTrophies.map(function (tr) {
+                    if (StudentCard._editingTrophies && isMyCard) {
+                        var isOn = pinnedIds.length === 0 || pinnedIds.indexOf(tr.id) !== -1;
+                        return '<span class="sc-trophy-chip is-pick ' + (isOn ? '' : 'is-off') + '" onclick="StudentCard.togglePinTrophy(\'' + tr.id + '\')">' + tr.icon + ' ' + esc(tr.name) + (isOn ? ' ✓' : '') + '</span>';
+                    }
+                    return '<span class="sc-trophy-chip">' + tr.icon + ' ' + esc(tr.name) + '</span>';
+                }).join('');
+                trophyBoxHtml =
+                    '<div class="sc-trophies-box">' +
+                        '<div class="sc-trophies-head">' +
+                            '<span style="font-size:10px;font-weight:900;text-transform:uppercase;color:#fbbf24;">🏆 Tủ Cúp Thành Tựu (' + unlockedTrophies.length + '/6)</span>' +
+                            (isMyCard ? '<button type="button" onclick="StudentCard.toggleEditTrophies()" style="background:rgba(251,191,36,0.16);color:#fde047;border:1px solid rgba(251,191,36,0.4);border-radius:8px;padding:2px 8px;font-size:9px;font-weight:900;cursor:pointer;">' + (this._editingTrophies ? '✓ Xong' : '⚙️ Ghim Cúp') + '</button>' : '') +
+                        '</div>' +
+                        '<div class="sc-trophies-grid">' + tChips + '</div>' +
+                    '</div>';
+            }
 
             box.innerHTML =
                 (isHighTier ? '<div class="sc-holo-sheen"></div>' : '') + (isLegendaryTier ? '<div style="position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:2;background:radial-gradient(circle at 25% 18%, rgba(251,191,36,0.22), transparent 55%);"></div>' : '') + '<div id="sc-dynamic-foil" style="position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:7;"></div>' +
@@ -491,6 +572,7 @@
                         : '') +
                     '<p class="sc-meta">Lớp ' + esc(data.class || data.className || '---') +' • 🐾 <b style="color:#38bdf8;">' + esc(pet.name) + '</b> (Cấp ' + pet.stage + (pet.isOverridden ? ' • Xem thử' : '') + ')</p>' +
                     '<div class="sc-badges">' + badges + '</div>' +
+                    trophyBoxHtml +
                     '<div class="sc-stats">' +
                         '<div class="sc-stat"><div class="sc-stat-val" style="color:#38bdf8;">' + tc + '</div><div class="sc-stat-lbl">Câu Đúng</div></div>' +
                         '<div class="sc-stat"><div class="sc-stat-val" style="color:#fbbf24;">' + coins + '</div><div class="sc-stat-lbl">Vàng 💰</div></div>' +
