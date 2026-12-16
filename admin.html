@@ -76,7 +76,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
-    <script src="assets/core-firebase.js"></script>
+    <script src="assets/core-firebase.js?v=10.5"></script>
     <script src="assets/core-ai.js"></script>
     <script src="assets/mall-catalog.js"></script>
     <script>
@@ -360,6 +360,7 @@
             <button type="button" onclick="AdminEngine.clearAllSubmissions()" title="Dọn dẹp dữ liệu bài thi" class="sidebar-footer-btn w-full py-2 px-3 bg-slate-800/80 hover:bg-rose-900/60 text-slate-400 hover:text-rose-300 font-bold text-[11px] rounded-lg transition border border-slate-700/80 flex items-center justify-center">
                 <span>🗑️</span><span class="sidebar-footer-text ml-1.5 truncate">Xóa Dữ Liệu Thi</span>
             </button>
+            <button type="button" onclick="EduCore.pushForceSyncFromAdmin()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-900 text-xs font-black uppercase tracking-wider shadow transition" title="Ép tất cả máy học sinh xóa cache cũ và tải lại bản mới nhất">🔄 Đồng bộ toàn trường</button>
             <button type="button" onclick="AdminEngine.logout()" title="Đăng Xuất" class="sidebar-footer-btn w-full py-2 px-3 bg-rose-900/50 hover:bg-rose-800 text-rose-300 hover:text-rose-100 font-bold text-[11px] rounded-lg transition border border-rose-800/50 flex items-center justify-center">
                 <span>🚪</span><span class="sidebar-footer-text ml-1.5 truncate">Đăng Xuất</span>
             </button>
