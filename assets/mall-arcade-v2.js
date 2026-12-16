@@ -170,6 +170,132 @@
         isV2Mode: function (mode) {
             return mode === 'suika' || mode === 'wordle' || mode === 'flappy' || mode === 'piano' || mode === 'simon';
         },
+        _weeklyBoard: [],
+        _weeklyLoadedKey: '',
+
+        getWeekKey: function (offsetWeeks) {
+            var d = new Date();
+            if (offsetWeeks) d.setDate(d.getDate() + offsetWeeks * 7);
+            var tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+            var dayNum = tmp.getUTCDay() || 7;
+            tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+            var yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+            var weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+            return tmp.getUTCFullYear() + '-W' + (weekNo < 10 ? '0' : '') + weekNo;
+        },
+
+        submitWeeklyScore: function (points, gameName) {
+            var pts = Math.max(0, Math.round(Number(points) || 0));
+            if (pts <= 0 || !root.MallApp || !root.MallApp.uid) return;
+            var db = root.MallApp.getDB ? root.MallApp.getDB() : null;
+            if (!db) return;
+            var wk = this.getWeekKey(0);
+            var u = root.MallApp.user || {};
+            var ref = db.ref('arcade_weekly/' + wk + '/' + root.MallApp.uid);
+            ref.transaction(function (cur) {
+                var prevScore = (cur && Number(cur.score)) ? Number(cur.score) : 0;
+                return {
+                    uid: root.MallApp.uid,
+                    name: u.name || 'Học sinh',
+                    className: u.class || '',
+                    frame: u.frame || 'frame-default',
+                    score: prevScore + pts,
+                    lastGame: gameName || 'Arcade',
+                    updatedAt: Date.now()
+                };
+            }).catch(function () {});
+        },
+
+        loadWeeklyBoard: function () {
+            if (!root.MallApp || !root.MallApp.getDB) return;
+            var db = root.MallApp.getDB();
+            if (!db) return;
+            var wk = this.getWeekKey(0);
+            if (this._weeklyLoadedKey === wk) return;
+            this._weeklyLoadedKey = wk;
+            var self = this;
+            db.ref('arcade_weekly/' + wk).orderByChild('score').limitToLast(10).on('value', function (snap) {
+                var val = snap.val() || {};
+                var arr = [];
+                for (var k in val) {
+                    if (val[k] && val[k].name) arr.push(val[k]);
+                }
+                arr.sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0); });
+                self._weeklyBoard = arr.slice(0, 5);
+                if (root.MallApp && root.MallApp.activeTab === 'arcade' && root.MallApp._arcadeMode === 'menu') {
+                    root.MallApp.renderTabContent();
+                }
+            });
+        },
+
+        claimLastWeekReward: function () {
+            if (!root.MallApp || !root.MallApp.uid || !root.MallApp.getDB) return;
+            var db = root.MallApp.getDB();
+            if (!db) return;
+            var prevWk = this.getWeekKey(-1);
+            var u = root.MallApp.user || {};
+            var claimedMap = (u.claimedArcadeWeeks && typeof u.claimedArcadeWeeks === 'object') ? u.claimedArcadeWeeks : {};
+            if (claimedMap[prevWk]) {
+                if (root.MallUtils) root.MallUtils.toast('Bạn đã nhận thưởng Giải Đấu Tuần ' + prevWk + ' rồi!', 'info');
+                return;
+            }
+            var myUid = root.MallApp.uid;
+            db.ref('arcade_weekly/' + prevWk).orderByChild('score').limitToLast(10).once('value').then(function (snap) {
+                var val = snap.val() || {};
+                var arr = [];
+                for (var k in val) { if (val[k]) arr.push(val[k]); }
+                arr.sort(function (a, b) { return (Number(b.score) || 0) - (Number(a.score) || 0); });
+                var rank = -1;
+                for (var i = 0; i < Math.min(3, arr.length); i++) {
+                    if (arr[i].uid === myUid) { rank = i + 1; break; }
+                }
+                if (rank === -1) {
+                    if (root.MallUtils) root.MallUtils.toast('Tuần trước (' + prevWk + ') bạn chưa lọt Top 3 toàn trường. Tuần này bứt phá nhé!', 'info');
+                    return;
+                }
+                var goldRw = rank === 1 ? 300 : (rank === 2 ? 200 : 120);
+                var shardRw = rank === 1 ? 80 : (rank === 2 ? 50 : 30);
+                var nextClaimed = Object.assign({}, claimedMap);
+                nextClaimed[prevWk] = rank;
+                root.MallApp.savePatch({
+                    coins: (Number(u.coins) || 0) + goldRw,
+                    shards: (Number(u.shards) || 0) + shardRw,
+                    arcadeWeeklyWins: (Number(u.arcadeWeeklyWins) || 0) + 1,
+                    claimedArcadeWeeks: nextClaimed
+                });
+                if (root.MallUtils) root.MallUtils.toast('🏆 Quán quân Top ' + rank + ' Tuần ' + prevWk + '! Nhận +' + goldRw + ' 💰 & +' + shardRw + ' 💎 Mảnh Vỡ!', 'success');
+            }).catch(function () {});
+        },
+
+        renderWeeklyBoardHTML: function () {
+            this.loadWeeklyBoard();
+            var wk = this.getWeekKey(0);
+            var rows = '';
+            if (!this._weeklyBoard || this._weeklyBoard.length === 0) {
+                rows = '<p class="text-[11px] text-slate-400 italic py-2">Chưa có ai ghi điểm tuần này — hãy là người đầu tiên lên Top 1!</p>';
+            } else {
+                var medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+                rows = this._weeklyBoard.map(function (it, idx) {
+                    var safeUid = esc(it.uid || '').replace(/'/g, "\\'");
+                    var safeName = esc(it.name || '').replace(/'/g, "\\'");
+                    return '<div class="flex items-center justify-between py-1.5 border-b border-slate-800/80 text-xs">' +
+                        '<div class="flex items-center space-x-2 min-w-0 pr-2">' +
+                            '<span class="text-sm shrink-0">' + (medals[idx] || '•') + '</span>' +
+                            '<button type="button" onclick="if(window.StudentCard){ StudentCard.open(\'' + safeUid + '\', { name:\'' + safeName + '\', class:\'' + esc(it.className || '') + '\', frame:\'' + esc(it.frame || 'frame-default') + '\' }); }" class="font-black text-white hover:text-amber-300 truncate">' + esc(it.name) + (it.className ? (' <span class="text-[10px] text-slate-400 font-bold">(' + esc(it.className) + ')</span>') : '') + '</button>' +
+                        '</div>' +
+                        '<span class="font-mono font-black text-amber-300 shrink-0">' + (Number(it.score) || 0) + ' đ</span>' +
+                    '</div>';
+                }).join('');
+            }
+            return '<div class="p-3.5 rounded-2xl bg-slate-900 border-2 border-amber-400/50 mb-3">' +
+                '<div class="flex flex-wrap items-center justify-between mb-2">' +
+                    '<div><p class="text-xs font-black uppercase tracking-wider text-amber-300">🏆 Giải Đấu Tuần Arcade (' + wk + ')</p>' +
+                    '<p class="text-[10px] text-slate-400 font-semibold">Top 1: +300💰+80💎 • Top 2: +200💰+50💎 • Top 3: +120💰+30💎</p></div>' +
+                    '<button type="button" onclick="EduArcadeV2.claimLastWeekReward()" class="mt-1 sm:mt-0 px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-[10px] font-black shadow">🎁 Nhận thưởng tuần trước</button>' +
+                '</div>' +
+                '<div>' + rows + '</div>' +
+            '</div>';
+        },
 
         renderMenuCardsHTML: function () {
             return '' +
