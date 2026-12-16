@@ -880,11 +880,12 @@
      * GIAN HANG 3: BANNER HO SO, GIAO DIEN NEN & HAO QUANG TEN
      * ------------------------------------------------------------------------ */
     var BANNERS = [
-        { id: 'banner-default', name: 'Thẻ Học Viện Chuẩn', desc: 'Nền lam tinh gọn', price: 0, rarity: 'common', collection: 'academy', bg: 'linear-gradient(135deg, #1e3a8a, #3b82f6)' },
-        { id: 'banner-academy', name: 'Thư Viện Hoàng Gia', desc: 'Vàng kim & xanh biển sâu', price: 300, rarity: 'rare', collection: 'academy', bg: 'linear-gradient(135deg, #172554, #1d4ed8, #d97706)' },
-        { id: 'banner-cyber', name: 'Đấu Trường Neon', desc: 'Phong cách Valorant/Cyberpunk', price: 500, rarity: 'rare', collection: 'cyber', bg: 'linear-gradient(135deg, #090d16, #6d28d9, #06b6d4)' },
-        { id: 'banner-ancient', name: 'Long Phụng Trình Tường', desc: 'Đỏ thẫm & vàng kim Cổ Phong', price: 800, rarity: 'epic', collection: 'ancient', bg: 'linear-gradient(135deg, #450a0a, #b91c1c, #f59e0b)' },
-        { id: 'banner-cosmic', name: 'Dải Ngân Hà Vô Cực', desc: 'Tinh vân tím & ánh sao Huyền Thoại', price: 1500, rarity: 'legendary', collection: 'cosmic', bg: 'linear-gradient(135deg, #020617, #312e81, #a21caf, #f59e0b)' }
+        { id: 'banner-default', name: 'Thẻ Học Viện Chuẩn', desc: 'Sân trường Học Viện Tri Thức rực rỡ nắng sớm', price: 0, rarity: 'common', collection: 'academy', bg: 'linear-gradient(135deg, #1e3a8a, #3b82f6)', img: 'assets/mall/banners/banner_default.jpg' },
+        { id: 'banner-academy', name: 'Thư Viện Hoàng Gia', desc: 'Đại sảnh Thư Viện mái vòm tinh tú & cổ thư hoàng kim', price: 300, rarity: 'rare', collection: 'academy', bg: 'linear-gradient(135deg, #172554, #1d4ed8, #d97706)', img: 'assets/mall/banners/banner_academy.jpg' },
+        { id: 'banner-cyber', name: 'Đấu Trường Neon', desc: 'Đấu trường Esports tương lai với lưới hologram tím lam', price: 500, rarity: 'rare', collection: 'cyber', bg: 'linear-gradient(135deg, #090d16, #6d28d9, #06b6d4)', img: 'assets/mall/banners/banner_cyber.jpg' },
+        { id: 'banner-ancient', name: 'Long Phụng Trình Tường', desc: 'Tiên cung mái ngói hoàng kim trên biển mây Cổ Phong', price: 800, rarity: 'epic', collection: 'ancient', bg: 'linear-gradient(135deg, #450a0a, #b91c1c, #f59e0b)', img: 'assets/mall/banners/banner_ancient.jpg' },
+        { id: 'banner-anime2d', name: 'Sân Trường Hoa Anh Đào', desc: 'Sân thượng học đường Anime 2D ngập tràn sắc hoa anh đào', price: 900, rarity: 'epic', collection: 'anime2d', bg: 'linear-gradient(135deg, #831843, #f43f5e, #fb923c)', img: 'assets/mall/banners/banner_anime2d.jpg' },
+        { id: 'banner-cosmic', name: 'Dải Ngân Hà Vô Cực', desc: 'Tinh vân xoắn ốc & vòng thiên văn hoàng kim Huyền Thoại', price: 1500, rarity: 'legendary', collection: 'cosmic', bg: 'linear-gradient(135deg, #020617, #312e81, #a21caf, #f59e0b)', img: 'assets/mall/banners/banner_cosmic.jpg' }
     ];
 
     var THEMES = [
@@ -900,6 +901,21 @@
         { id: 'gold', name: '✨ Ánh Kim Hoàng Gia', desc: 'Tên phát sáng ánh vàng rực rỡ', price: 350, cls: 'aura-gold' },
         { id: 'fire', name: '🔥 Hỏa Diệm Chiến Thần', desc: 'Tên rực lửa nổi bật', price: 600, cls: 'aura-fire' },
         { id: 'rainbow', name: '🌈 Hào Quang Cầu Vồng', desc: 'Hiệu ứng đa sắc độc quyền', price: 1200, cls: 'aura-rainbow' }
+    ];
+    /* ------------------------------------------------------------------------
+     * GIAN HANG 3B: DANH HIEU ESPORTS (PRO TITLES) & HIEU UNG XUAT TRAN ARENA
+     * ------------------------------------------------------------------------ */
+    var PRO_TITLES = [
+        { id: 'title_scholar', name: 'Học Bá Tốc Độ', desc: 'Tốc độ giải đề vượt trội mọi bảng đấu', rarity: 'common', price: 300, icon: '⚡', cssClass: 'ep-title-common' },
+        { id: 'title_sniper', name: 'Xạ Thủ Trắc Nghiệm', desc: 'Nhắm chuẩn từng đáp án, không trượt một câu', rarity: 'rare', price: 800, icon: '🎯', cssClass: 'ep-title-rare' },
+        { id: 'title_boss_slayer', name: 'Kẻ Hủy Diệt Boss', desc: 'Ác mộng của mọi Boss lớp cuối tuần', rarity: 'epic', price: 1800, icon: '🔥', cssClass: 'ep-title-epic' },
+        { id: 'title_emperor', name: 'Chiến Thần Bất Bại', desc: 'Danh hiệu Huyền Thoại dành cho Thủ khoa Arena', rarity: 'legendary', price: 3500, icon: '👑', cssClass: 'ep-title-legend' }
+    ];
+
+    var ENTRANCE_VFX = [
+        { id: 'vfx_cyber_bolt', name: 'Sét Cyber Phá Không', desc: 'Tia sét xanh lam quét ngang sảnh chờ khi bạn bước vào Arena', rarity: 'rare', price: 1200, color: '#06b6d4', sound: 'thunder', style: 'cyber', icon: '⚡' },
+        { id: 'vfx_sakura_storm', name: 'Bão Hoa Anh Đào', desc: 'Cơn mưa cánh hoa anh đào rực rỡ chào đón tại Arena', rarity: 'epic', price: 2200, color: '#f472b6', sound: 'chime', style: 'sakura', icon: '🌸' },
+        { id: 'vfx_golden_throne', name: 'Hào Quang Đế Vương', desc: 'Spotlight Hoàng Kim tối thượng chấn động toàn phòng thi', rarity: 'legendary', price: 4500, color: '#f59e0b', sound: 'fanfare', style: 'gold', icon: '👑' }
     ];
 
     /* ------------------------------------------------------------------------
@@ -1018,6 +1034,9 @@
                             delete safePatch.img;
                             delete safePatch.stageImgs;
                         }
+                        if (kind === 'banner' && targetArr[j].img) {
+                            delete safePatch.img;
+                        }
                         targetArr[j] = Object.assign({}, targetArr[j], safePatch);
                     } else {
                         targetArr[j] = Object.assign({}, targetArr[j], it);
@@ -1053,6 +1072,30 @@
 
     function getBanner(id) {
         return findById(BANNERS, id) || BANNERS[0];
+    }
+    function getTitle(id) {
+        if (!id) return null;
+        return findById(PRO_TITLES, id);
+    }
+
+    function getEntrance(id) {
+        if (!id) return null;
+        return findById(ENTRANCE_VFX, id);
+    }
+
+    function escHtml(s) {
+        return String(s || '').replace(/[&<>'"]/g, function (t) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t];
+        });
+    }
+
+    function renderTitleBadge(titleId, size) {
+        var t = getTitle(titleId);
+        if (!t) return '';
+        var szCls = size === 'xs' ? ' ep-title-xs' : (size === 'lg' ? ' ep-title-lg' : '');
+        return '<span class="ep-title-badge ' + escHtml(t.cssClass || 'ep-title-common') + szCls + '">' +
+            '<span class="ep-title-ico">' + escHtml(t.icon || '✦') + '</span> ' + escHtml(t.name) +
+        '</span>';
     }
 
     function getPetStage(totalCorrect) {
@@ -1172,7 +1215,7 @@
     }
 
     root.EDU_MALL = {
-        VERSION: '3.0.1',
+        VERSION: '3.1.0',
         COLLECTIONS: COLLECTIONS,
         RARITIES: RARITIES,
         AVATARS: AVATARS,
@@ -1182,6 +1225,8 @@
         BANNERS: BANNERS,
         THEMES: THEMES,
         AURAS: AURAS,
+        PRO_TITLES: PRO_TITLES,
+        ENTRANCE_VFX: ENTRANCE_VFX,
         POWERUPS: POWERUPS,
         SOCIAL_ITEMS: SOCIAL_ITEMS,
         CHESTS: CHESTS,
@@ -1190,6 +1235,9 @@
         getFrame: getFrame,
         getPet: getPet,
         getBanner: getBanner,
+        getTitle: getTitle,
+        getEntrance: getEntrance,
+        renderTitleBadge: renderTitleBadge,
         isDirectUrl: isDirectUrl,
         mergeDynamicCatalog: mergeDynamicCatalog,
         getPetStage: getPetStage,
