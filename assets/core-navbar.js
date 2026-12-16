@@ -35,6 +35,33 @@
     var EduNavbar = {
         activePage: activePage,
         _cachedUserData: null,
+        _cloudCatalog: null,
+
+        ensureMallCatalog: function(cb) {
+            if (window.EDU_MALL && typeof window.EDU_MALL.getAvatar === 'function') {
+                if (this._cloudCatalog && typeof window.EDU_MALL.mergeDynamicCatalog === 'function') {
+                    window.EDU_MALL.mergeDynamicCatalog(this._cloudCatalog);
+                }
+                if (typeof cb === 'function') cb();
+                return;
+            }
+            var existing = document.getElementById('edu-mall-catalog-script');
+            if (existing) {
+                if (typeof cb === 'function') existing.addEventListener('load', cb);
+                return;
+            }
+            var self = this;
+            var s = document.createElement('script');
+            s.id = 'edu-mall-catalog-script';
+            s.src = 'assets/mall-catalog.js?v=10.6';
+            s.onload = function() {
+                if (self._cloudCatalog && window.EDU_MALL && typeof window.EDU_MALL.mergeDynamicCatalog === 'function') {
+                    window.EDU_MALL.mergeDynamicCatalog(self._cloudCatalog);
+                }
+                if (typeof cb === 'function') cb();
+            };
+            document.head.appendChild(s);
+        },
 
         ensureStudentCard: function(cb) {
             if (window.StudentCard && typeof window.StudentCard.open === 'function') {
@@ -50,7 +77,7 @@
             }
             var s = document.createElement('script');
             s.id = 'edu-student-card-script';
-            s.src = 'assets/student-card.js?v=10.4';
+            s.src = 'assets/student-card.js?v=10.6';
             if (typeof cb === 'function') s.onload = cb;
             document.head.appendChild(s);
         },
@@ -72,7 +99,7 @@
             }
             var s = document.createElement('script');
             s.id = 'edu-roaming-pet-script';
-            s.src = 'assets/roaming-pet.js?v=10.4';
+            s.src = 'assets/roaming-pet.js?v=10.6';
             s.onload = mountNow;
             document.head.appendChild(s);
         },
@@ -106,6 +133,14 @@
             if (window.EDU_MALL && typeof window.EDU_MALL.getAvatar === 'function') {
                 var item = window.EDU_MALL.getAvatar(fid);
                 if (item && item.icon) return item.icon;
+            }
+            if (this._cloudCatalog && this._cloudCatalog.avatars) {
+                var avMap = this._cloudCatalog.avatars;
+                var keys = Object.keys(avMap);
+                for (var i = 0; i < keys.length; i++) {
+                    var it = avMap[keys[i]];
+                    if (it && it.id === fid && (it.icon || it.img)) return it.icon || it.img;
+                }
             }
             return AVATAR_FALLBACK_MAP[fid] || AVATAR_FALLBACK_MAP['frame-default'];
         },
@@ -387,6 +422,30 @@
             fetchRoomSchedules();
             if (this._roomSchedPollTimer) clearInterval(this._roomSchedPollTimer);
             this._roomSchedPollTimer = setInterval(fetchRoomSchedules, 90000);
+            var refreshNavVisual = function() {
+                var uData = self._cachedUserData;
+                if (!uData) return;
+                self.applyVipVisual(
+                    uData.frame || 'frame-default',
+                    uData.nameAura || 'default',
+                    typeof uData.coins === 'number' ? uData.coins : null,
+                    uData.mascot || 'owl',
+                    Number(uData.totalCorrect) || 0,
+                    uData.borderFrame || uData.frame || 'frame-default'
+                );
+            };
+
+            this.ensureMallCatalog(refreshNavVisual);
+
+            db.ref('mall_dynamic_catalog').once('value').then(function(snap) {
+                var cVal = snap.val();
+                if (!cVal) return;
+                self._cloudCatalog = cVal;
+                if (window.EDU_MALL && typeof window.EDU_MALL.mergeDynamicCatalog === 'function') {
+                    window.EDU_MALL.mergeDynamicCatalog(cVal);
+                }
+                refreshNavVisual();
+            }).catch(function() {});
 
             db.ref('users/' + user.uid).on('value', function(snap) {
                 if (!snap.exists()) return;
