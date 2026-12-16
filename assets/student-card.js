@@ -8,16 +8,16 @@
     'use strict';
 
     var AVT_FALLBACK = {
-        'frame-default': 'assets/mall/avatars/avt_default.jpg',
-        'frame-academy-m': 'assets/mall/avatars/avt_academy_m.jpg',
-        'frame-elite': 'assets/mall/avatars/avt_elite.jpg',
-        'frame-fire': 'assets/mall/avatars/avt_fire.jpg',
-        'frame-ice': 'assets/mall/avatars/avt_ice.jpg',
-        'frame-thunder': 'assets/mall/avatars/avt_thunder.jpg',
-        'frame-legend': 'assets/mall/avatars/avt_legend.jpg',
-        'frame-legend-2': 'assets/mall/avatars/avt_legend2.jpg',
-        'frame-legend-3': 'assets/mall/avatars/avt_legend3.jpg',
-        'frame-mythic': 'assets/mall/avatars/avt_mythic.jpg'
+        'frame-default': 'assets/mall/avatars/avt_ac_c1.png',
+        'frame-academy-m': 'assets/mall/avatars/avt_ac_rare.png',
+        'frame-elite': 'assets/mall/avatars/avt_cy_epic.png',
+        'frame-fire': 'assets/mall/avatars/avt_an_epic.png',
+        'frame-ice': 'assets/mall/avatars/avt_ac_epic.png',
+        'frame-thunder': 'assets/mall/avatars/avt_cy_leg.png',
+        'frame-legend': 'assets/mall/avatars/avt_an_rare.png',
+        'frame-legend-2': 'assets/mall/avatars/avt_an_leg.png',
+        'frame-legend-3': 'assets/mall/avatars/avt_co_epic.png',
+        'frame-mythic': 'assets/mall/avatars/avt_co_leg.png'
     };
 
     var PET_FALLBACK = {
@@ -60,6 +60,30 @@
     var StudentCard = {
         _previewBuyFn: null,
         _previewResetFn: null,
+        _lastRenderArgs: null,
+
+        getAvatarMode: function () {
+            try {
+                var m = localStorage.getItem('eduCardAvatarMode');
+                if (m === 'circle' || m === 'full') return m;
+            } catch (e) {}
+            return 'full';
+        },
+
+        setAvatarMode: function (mode) {
+            var next = (mode === 'circle') ? 'circle' : 'full';
+            try { localStorage.setItem('eduCardAvatarMode', next); } catch (e) {}
+            if (this._lastRenderArgs) {
+                this.renderData(this._lastRenderArgs.uid, this._lastRenderArgs.data, this._lastRenderArgs.opts);
+            }
+            if (root.MallApp && typeof root.MallApp.renderAll === 'function') {
+                root.MallApp.renderAll();
+            }
+        },
+
+        toggleAvatarMode: function () {
+            this.setAvatarMode(this.getAvatarMode() === 'full' ? 'circle' : 'full');
+        },
 
         injectStyles: function () {
             if (document.getElementById('edu-scard-style')) return;
@@ -86,10 +110,10 @@
                 '.sc-preview-pill { position: absolute; top: 12px; left: 12px; z-index: 8; padding: 4px 10px; border-radius: 999px; background: #fbbf24; color: #0f172a; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; box-shadow: 0 4px 12px rgba(251,191,36,0.45); }' +
                 '.sc-body { padding: 0 22px 22px 22px; position: relative; z-index: 4; }' +
                 '.sc-top-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: -62px; margin-bottom: 12px; position: relative; z-index: 5; }' +
-                '.sc-avt-shell { position: relative; width: 112px; height: 112px; flex-shrink: 0; }' +
+                '.sc-avt-shell { position: relative; width: 124px; height: 124px; flex-shrink: 0; }' +
                 '.sc-avt-aura { position: absolute; top: -5px; right: -5px; bottom: -5px; left: -5px; border-radius: 999px; background: linear-gradient(135deg, #fbbf24, #ec4899, #38bdf8, #a855f7); opacity: 0.82; -webkit-animation: scSpinAura 6s linear infinite; animation: scSpinAura 6s linear infinite; }' +
                 '.sc-avt-wrap { position: relative; z-index: 2; width: 100%; height: 100%; border-radius: 999px; padding: 3px; background: #0f172a; overflow: hidden; cursor: zoom-in; }' +
-                '.sc-avt-wrap img { width: 100%; height: 100%; border-radius: 999px; object-fit: cover; display: block; -webkit-animation: scBreathe 3.8s ease-in-out infinite; animation: scBreathe 3.8s ease-in-out infinite; }' +
+                '.sc-avt-wrap img { width: 100%; height: 100%; border-radius: 999px; object-fit: cover; object-position: 50% 18%; display: block; -webkit-transform: scale(1.18) translateY(3%); transform: scale(1.18) translateY(3%); -webkit-animation: scBreathe 3.8s ease-in-out infinite; animation: scBreathe 3.8s ease-in-out infinite; }' +
                 '.sc-pet-mini { position: absolute; bottom: -14px; right: -22px; z-index: 6; width: 64px; height: 68px; background: transparent; overflow: visible; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: zoom-in; -webkit-filter: drop-shadow(0 8px 12px rgba(0,0,0,0.65)); filter: drop-shadow(0 8px 12px rgba(0,0,0,0.65)); }' +
                 '#edu-scard-zoom { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9999; background: rgba(2,6,23,0.92); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif; }' +
                 '.sc-zoom-shell { position: relative; width: 268px; height: 268px; max-width: 78vw; max-height: 78vw; }' +
@@ -115,17 +139,36 @@
                 '.sc-btn-reset { flex: 1; padding: 10px 12px; border-radius: 12px; background: #1e293b; color: #e2e8f0; border: 1px solid #334155; font-size: 12px; font-weight: 800; cursor: pointer; margin-right: 8px; }' +
                 '.sc-btn-buy { flex: 1; padding: 10px 12px; border-radius: 12px; background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #0f172a; border: none; font-size: 12px; font-weight: 900; cursor: pointer; box-shadow: 0 6px 16px rgba(245,158,11,0.4); }' +
                 '.sc-hint-3d { text-align: center; font-size: 10px; color: #64748b; font-weight: 700; margin-top: 8px; }' +
-                '.sc-bdr-default { border: 3px solid #64748b; }' +
-                '.sc-bdr-elite { border: 3px solid #38bdf8; box-shadow: 0 0 16px rgba(56,189,248,0.7); }' +
-                '.sc-bdr-fire { border: 3px solid #f97316; box-shadow: 0 0 16px rgba(249,115,22,0.75); }' +
-                '.sc-bdr-ice { border: 3px solid #67e8f9; box-shadow: 0 0 16px rgba(103,232,249,0.75); }' +
-                '.sc-bdr-thunder { border: 3px solid #a855f7; box-shadow: 0 0 18px rgba(168,85,247,0.85); }' +
-                '.sc-bdr-legend { border: 3px solid #fbbf24; box-shadow: 0 0 20px rgba(251,191,36,0.9); }' +
-                '.sc-bdr-legend-2 { border: 3px solid #fb7185; box-shadow: 0 0 20px rgba(251,113,133,0.9); }' +
-                '.sc-bdr-legend-3 { border: 3px solid #c084fc; box-shadow: 0 0 20px rgba(192,132,252,0.9); }' +
-                '.sc-bdr-mythic { border: 3px solid #f472b6; box-shadow: 0 0 22px rgba(236,72,153,0.95); }' +
+                '.sc-bdr-default, #edu-scard-box.sc-bdr-default { border: 3px solid #64748b !important; box-shadow: 0 25px 55px rgba(0,0,0,0.85), 0 0 18px rgba(148,163,184,0.35) !important; }' +
+                '.sc-bdr-elite, #edu-scard-box.sc-bdr-elite { border: 3px solid #38bdf8 !important; box-shadow: 0 25px 55px rgba(0,0,0,0.85), 0 0 26px rgba(56,189,248,0.8), inset 0 0 16px rgba(56,189,248,0.28) !important; }' +
+                '.sc-bdr-fire, #edu-scard-box.sc-bdr-fire { border: 3px solid #f97316 !important; box-shadow: 0 25px 55px rgba(0,0,0,0.85), 0 0 28px rgba(249,115,22,0.85), inset 0 0 18px rgba(249,115,22,0.3) !important; }' +
+                '.sc-bdr-ice, #edu-scard-box.sc-bdr-ice { border: 3px solid #67e8f9 !important; box-shadow: 0 25px 55px rgba(0,0,0,0.85), 0 0 28px rgba(103,232,249,0.85), inset 0 0 18px rgba(103,232,249,0.3) !important; }' +
+                '.sc-bdr-thunder, #edu-scard-box.sc-bdr-thunder { border: 3px solid #a855f7 !important; box-shadow: 0 25px 55px rgba(0,0,0,0.85), 0 0 30px rgba(168,85,247,0.9), inset 0 0 20px rgba(168,85,247,0.32) !important; }' +
+                '.sc-bdr-legend, #edu-scard-box.sc-bdr-legend { border: 3px solid #fbbf24 !important; box-shadow: 0 25px 55px rgba(0,0,0,0.85), 0 0 32px rgba(251,191,36,0.95), inset 0 0 22px rgba(251,191,36,0.35) !important; }' +
+                '.sc-bdr-legend-2, #edu-scard-box.sc-bdr-legend-2 { border: 3px solid #fb7185 !important; box-shadow: 0 25px 55px rgba(0,0,0,0.85), 0 0 32px rgba(251,113,133,0.95), inset 0 0 22px rgba(251,113,133,0.35) !important; }' +
+                '.sc-bdr-legend-3, #edu-scard-box.sc-bdr-legend-3 { border: 3px solid #c084fc !important; box-shadow: 0 25px 55px rgba(0,0,0,0.85), 0 0 32px rgba(192,132,252,0.95), inset 0 0 22px rgba(192,132,252,0.35) !important; }' +
+                '.sc-bdr-mythic, #edu-scard-box.sc-bdr-mythic { border: 3px solid #f472b6 !important; box-shadow: 0 25px 55px rgba(0,0,0,0.85), 0 0 36px rgba(236,72,153,0.98), inset 0 0 24px rgba(56,189,248,0.38) !important; }' +
                 'html[data-edu-gfx="lite"] .sc-holo-sheen, html[data-edu-gfx="lite"] .sc-avt-aura, html[data-edu-gfx="lite"] #sc-dynamic-foil { display: none !important; -webkit-animation: none !important; animation: none !important; }' +
-                'html[data-edu-gfx="lite"] .sc-avt-wrap img { -webkit-animation: none !important; animation: none !important; }';
+                'html[data-edu-gfx="lite"] .sc-avt-wrap img { -webkit-animation: none !important; animation: none !important; -webkit-transform: scale(1.14) translateY(3%) !important; transform: scale(1.14) translateY(3%) !important; }' +
+                '.sc-mode-btn { position: absolute; top: 12px; right: 52px; z-index: 8; height: 32px; padding: 0 10px; border-radius: 999px; background: rgba(15,23,42,0.8); color: #fde047; border: 1px solid rgba(251,191,36,0.45); font-size: 10px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; }' +
+                '.sc-mode-btn:hover { background: #1e293b; color: #fff; }' +
+                '.sc-banner-full { height: 242px; position: relative; background-size: cover; background-position: center; overflow: hidden; }' +
+                '.sc-full-char-wrap { position: absolute; right: 6px; bottom: 0; width: 64%; height: 96%; z-index: 5; display: flex; align-items: flex-end; justify-content: center; pointer-events: auto; cursor: zoom-in; }' +
+                '.sc-full-char-img { max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom center; display: block; -webkit-filter: drop-shadow(0 12px 18px rgba(0,0,0,0.78)); filter: drop-shadow(0 12px 18px rgba(0,0,0,0.78)); -webkit-animation: scBreathe 3.8s ease-in-out infinite; animation: scBreathe 3.8s ease-in-out infinite; }' +
+                '.sc-full-left-col { position: absolute; left: 16px; bottom: 14px; z-index: 6; display: flex; flex-direction: column; align-items: flex-start; max-width: 44%; }' +
+                '.sc-full-pet-box { width: 70px; height: 74px; cursor: zoom-in; display: flex; align-items: center; justify-content: center; -webkit-filter: drop-shadow(0 8px 12px rgba(0,0,0,0.7)); filter: drop-shadow(0 8px 12px rgba(0,0,0,0.7)); margin-bottom: 6px; }' +
+                '.sc-zoom-full-frame { position: relative; z-index: 2; width: 320px; height: 390px; max-width: 86vw; max-height: 66vh; border-radius: 24px; padding: 10px; background: radial-gradient(circle at 50% 45%, rgba(56,189,248,0.18), #0f172a 72%); border: 2px solid rgba(251,191,36,0.55); display: flex; align-items: flex-end; justify-content: center; box-shadow: 0 25px 60px rgba(0,0,0,0.9); }' +
+                '.sc-zoom-full-frame img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }' +
+                'html[data-edu-gfx="lite"] .sc-full-char-img { -webkit-animation: none !important; animation: none !important; -webkit-filter: none !important; filter: none !important; }' +
+                '@-webkit-keyframes epTitleShimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }' +
+                '@keyframes epTitleShimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }' +
+                '.ep-title-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.3; margin-top: 4px; }' +
+                '.ep-title-badge.ep-title-xs { padding: 1px 6px; font-size: 9px; margin-top: 2px; }' +
+                '.ep-title-common { background: rgba(51,65,85,0.85); color: #e2e8f0; border: 1px solid #64748b; }' +
+                '.ep-title-rare { background: linear-gradient(135deg, rgba(14,116,144,0.9), rgba(37,99,235,0.9)); color: #e0f2fe; border: 1px solid #38bdf8; box-shadow: 0 0 10px rgba(56,189,248,0.4); }' +
+                '.ep-title-epic { background: linear-gradient(135deg, rgba(126,34,206,0.92), rgba(219,39,119,0.92)); color: #fdf4ff; border: 1px solid #e879f9; box-shadow: 0 0 12px rgba(232,121,249,0.5); }' +
+                '.ep-title-legend { background: linear-gradient(90deg, #b45309, #fbbf24, #fef08a, #f59e0b, #b45309); background-size: 200% 100%; color: #0f172a; border: 1px solid #fde047; box-shadow: 0 0 14px rgba(251,191,36,0.75); -webkit-animation: epTitleShimmer 3.2s linear infinite; animation: epTitleShimmer 3.2s linear infinite; }' +
+                'html[data-edu-gfx="lite"] .ep-title-legend { -webkit-animation: none !important; animation: none !important; }';
             document.head.appendChild(st);
         },
 
@@ -216,6 +259,26 @@
             zm.style.display = 'flex';
         },
 
+        openZoomFull: function (imgUrl, title, desc) {
+            if (!imgUrl) return;
+            this.injectStyles();
+            var zm = document.getElementById('edu-scard-zoom');
+            if (!zm) {
+                zm = document.createElement('div');
+                zm.id = 'edu-scard-zoom';
+                zm.onclick = function (e) { if (e.target === zm) StudentCard.closeZoom(); };
+                document.body.appendChild(zm);
+            }
+            zm.innerHTML =
+                '<div class="sc-zoom-full-frame" onclick="event.stopPropagation()">' +
+                    '<img src="' + esc(imgUrl) + '" alt="' + esc(title || '') + '">' +
+                '</div>' +
+                '<div class="sc-zoom-title">' + esc(title || '') + '</div>' +
+                (desc ? '<div class="sc-zoom-sub">' + esc(desc) + '</div>' : '') +
+                '<button type="button" class="sc-zoom-close" onclick="StudentCard.closeZoom()">Đóng phóng to ✕</button>';
+            zm.style.display = 'flex';
+        },
+
         openZoom: function (imgUrl, title, desc, borderCls, isPet, showAura) {
             if (!imgUrl) return;
             this.injectStyles();
@@ -249,7 +312,9 @@
                 var a = root.EDU_MALL.getAvatar(fid);
                 if (a && a.icon) return a;
             }
-            return { id: fid, name: 'Học viên', icon: AVT_FALLBACK[fid] || AVT_FALLBACK['frame-default'], rarity: 'common' };
+            var fbIcon = AVT_FALLBACK[fid] || AVT_FALLBACK['frame-default'];
+            var fbFull = fbIcon.indexOf('.png') !== -1 ? fbIcon.replace(/\.png$/, '_full.png') : '';
+            return { id: fid, name: 'Học viên', icon: fbIcon, fullImg: fbFull, rarity: 'common' };
         },
 
         resolvePet: function (mascotId, totalCorrect, overrideStage) {
@@ -319,6 +384,7 @@
             if (!box) return;
             var data = u || {};
             var opts = previewOpts || {};
+            this._lastRenderArgs = { uid: uid, data: data, opts: opts };
             var avt = this.resolveAvatar(data.frame || 'frame-default');
             var borderId = data.borderFrame || data.frame || 'frame-default';
             var banner = this.resolveBanner(data.banner || 'banner-default');
@@ -358,34 +424,72 @@
                     '</div>';
             }
 
+            var hasFullImg = Boolean(avt.fullImg);
+            var useFullBody = hasFullImg && (this.getAvatarMode() === 'full');
+            var bdrCls = this.getBorderClass(borderId);
+            var cardBorderId = (borderId && borderId !== 'frame-default') ? borderId : (avt.defaultFrame || borderId);
+            box.className = useFullBody ? this.getBorderClass(cardBorderId) : '';
+
+            var modeToggleBtn = hasFullImg
+                ? '<button type="button" class="sc-mode-btn" onclick="StudentCard.toggleAvatarMode()" title="Đổi kiểu hiển thị Avatar Toàn thân / Khung tròn">' + (useFullBody ? '👤 Khung tròn' : '🧍 Toàn thân') + '</button>'
+                : '';
+
+            var petClickJs = 'event.stopPropagation(); if(window.EduPet3D){ StudentCard.openZoomPet3D(\'' + esc(pet.id).replace(/'/g, "\\'") + '\', ' + pet.stage + ', \'' + esc(pet.name).replace(/'/g, "\\'") + '\', \'Linh thú đồng hành • Tiến hóa Cấp ' + pet.stage + '\'); } else { StudentCard.openZoom(\'' + esc(pet.img || '').replace(/'/g, "\\'") + '\', \'' + esc(pet.name).replace(/'/g, "\\'") + '\', \'Linh thú đồng hành • Cấp ' + pet.stage + '\', \'sc-bdr-elite\', true, ' + (pet.stage >= 3 ? 'true' : 'false') + '); }';
+            var petRenderHtml = (root.EduPet3D && typeof root.EduPet3D.renderFramelessHTML === 'function')
+                ? root.EduPet3D.renderFramelessHTML(pet.id, pet.stage, { size: useFullBody ? 66 : 58, pedestal: false, allowGlb: false })
+                : (pet.img ? '<img src="' + pet.img + '" alt="" style="width:42px;height:42px;border-radius:12px;">' : pet.emoji);
+
+            var headerAndTopHtml = '';
+            if (useFullBody) {
+                headerAndTopHtml =
+                    '<div class="sc-banner-full" style="background:' + (banner.bg || 'linear-gradient(135deg,#1e3a8a,#3b82f6)') + ';">' +
+                        bannerImgHtml +
+                        '<div class="sc-banner-grad"></div>' +
+                        (opts.isPreview ? '<span class="sc-preview-pill">👁️ Đang mặc thử' + (opts.itemLabel ? (' • ' + esc(opts.itemLabel)) : '') + '</span>' : '') +
+                        modeToggleBtn +
+                        '<button type="button" class="sc-close" onclick="StudentCard.close()">✕</button>' +
+                        '<div class="sc-full-left-col">' +
+                            '<div class="sc-full-pet-box" title="Bấm để xem Mô hình Linh thú 3D: ' + esc(pet.name) + '" onclick="' + petClickJs + '">' + petRenderHtml + '</div>' +
+                            '<button type="button" id="sc-like-btn" class="sc-like-btn" onclick="StudentCard.sendLike(\'' + safeUid + '\')">❤️ Thả tim (<span id="sc-like-cnt">' + likes + '</span>)</button>' +
+                        '</div>' +
+                        '<div class="sc-full-char-wrap" title="Bấm để phóng to Toàn thân" onclick="StudentCard.openZoomFull(\'' + esc(avt.fullImg).replace(/'/g, "\\'") + '\', \'' + esc(avt.name).replace(/'/g, "\\'") + '\', \'' + esc(avt.desc || '').replace(/'/g, "\\'") + '\')">' +
+                            '<img id="sc-live-avt-img" class="sc-full-char-img" src="' + esc(avt.fullImg) + '" alt="' + esc(avt.name) + '" onerror="this.onerror=null;this.src=\'' + esc(avt.icon) + '\';">' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="sc-body" style="padding-top:12px;">';
+            } else {
+                headerAndTopHtml =
+                    '<div class="sc-banner" style="background:' + (banner.bg || 'linear-gradient(135deg,#1e3a8a,#3b82f6)') + ';">' +
+                        bannerImgHtml +
+                        '<div class="sc-banner-grad"></div>' +
+                        (opts.isPreview ? '<span class="sc-preview-pill">👁️ Đang mặc thử' + (opts.itemLabel ? (' • ' + esc(opts.itemLabel)) : '') + '</span>' : '') +
+                        modeToggleBtn +
+                        '<button type="button" class="sc-close" onclick="StudentCard.close()">✕</button>' +
+                    '</div>' +
+                    '<div class="sc-body">' +
+                        '<div class="sc-top-row">' +
+                            '<div class="sc-avt-shell ep3d-crest-host">' +
+                                (isLegendaryTier ? '<div class="sc-avt-aura"></div>' : '') +
+                                ((root.EduPet3D && typeof root.EduPet3D.renderAvatarCrestSVG === 'function')
+                                    ? root.EduPet3D.renderAvatarCrestSVG(avt.rarity || 'common', borderId, true)
+                                    : '') +
+                                '<div class="sc-avt-wrap ' + bdrCls + '" title="Bấm để phóng to Avatar" onclick="StudentCard.openZoom(\'' + esc(avt.icon).replace(/'/g, "\\'") + '\', \'' + esc(avt.name).replace(/'/g, "\\'") + '\', \'' + esc(avt.desc || '').replace(/'/g, "\\'") + '\', \'' + bdrCls + '\', false, ' + (isHighTier ? 'true' : 'false') + ')">' +
+                                    '<img id="sc-live-avt-img" class="ep3d-avt-live-' + resolvedAvtTier + '" src="' + avt.icon + '" alt="Avatar" onerror="this.style.display=\'none\';">' + (resolvedAvtTier !== 'common' ? '<div class="ep3d-avt-gloss"></div>' : '') +
+                                '</div>' +
+                                '<div class="sc-pet-mini" title="Bấm để xem Mô hình Linh thú 3D: ' + esc(pet.name) + '" onclick="' + petClickJs + '">' + petRenderHtml + '</div>' +
+                            '</div>' +
+                            '<button type="button" id="sc-like-btn" class="sc-like-btn" onclick="StudentCard.sendLike(\'' + safeUid + '\')">❤️ Thả tim (<span id="sc-like-cnt">' + likes + '</span>)</button>' +
+                        '</div>';
+            }
+
             box.innerHTML =
                 (isHighTier ? '<div class="sc-holo-sheen"></div>' : '') + (isLegendaryTier ? '<div style="position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:2;background:radial-gradient(circle at 25% 18%, rgba(251,191,36,0.22), transparent 55%);"></div>' : '') + '<div id="sc-dynamic-foil" style="position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:7;"></div>' +
-                '<div class="sc-banner" style="background:' + (banner.bg || 'linear-gradient(135deg,#1e3a8a,#3b82f6)') + ';">' +
-                    bannerImgHtml +
-                    '<div class="sc-banner-grad"></div>' +
-                    (opts.isPreview ? '<span class="sc-preview-pill">👁️ Đang mặc thử' + (opts.itemLabel ? (' • ' + esc(opts.itemLabel)) : '') + '</span>' : '') +
-                    '<button type="button" class="sc-close" onclick="StudentCard.close()">✕</button>' +
-                '</div>' +
-                '<div class="sc-body">' +
-                    '<div class="sc-top-row">' +
-                        '<div class="sc-avt-shell ep3d-crest-host">' +
-                            (isLegendaryTier ? '<div class="sc-avt-aura"></div>' : '') +
-                            ((root.EduPet3D && typeof root.EduPet3D.renderAvatarCrestSVG === 'function')
-                                ? root.EduPet3D.renderAvatarCrestSVG(avt.rarity || 'common', borderId, true)
-                                : '') +
-                            '<div class="sc-avt-wrap ' + this.getBorderClass(borderId) + '" title="Bấm để phóng to Avatar" onclick="StudentCard.openZoom(\'' + esc(avt.icon).replace(/'/g, "\\'") + '\', \'' + esc(avt.name).replace(/'/g, "\\'") + '\', \'' + esc(avt.desc || '').replace(/'/g, "\\'") + '\', \'' + this.getBorderClass(borderId) + '\', false, ' + (isHighTier ? 'true' : 'false') + ')">' +
-                                '<img id="sc-live-avt-img" class="ep3d-avt-live-' + resolvedAvtTier + '" src="' + avt.icon + '" alt="Avatar" onerror="this.style.display=\'none\';">' + (resolvedAvtTier !== 'common' ? '<div class="ep3d-avt-gloss"></div>' : '') +
-                            '</div>' +
-                            '<div class="sc-pet-mini" title="Bấm để xem Mô hình Linh thú 3D: ' + esc(pet.name) + '" onclick="event.stopPropagation(); if(window.EduPet3D){ StudentCard.openZoomPet3D(\'' + esc(pet.id).replace(/'/g, "\\'") + '\', ' + pet.stage + ', \'' + esc(pet.name).replace(/'/g, "\\'") + '\', \'Linh thú đồng hành • Tiến hóa Cấp ' + pet.stage + '\'); } else { StudentCard.openZoom(\'' + esc(pet.img || '').replace(/'/g, "\\'") + '\', \'' + esc(pet.name).replace(/'/g, "\\'") + '\', \'Linh thú đồng hành • Cấp ' + pet.stage + '\', \'sc-bdr-elite\', true, ' + (pet.stage >= 3 ? 'true' : 'false') + '); }">' +
-                                ((root.EduPet3D && typeof root.EduPet3D.renderFramelessHTML === 'function')
-                                    ? root.EduPet3D.renderFramelessHTML(pet.id, pet.stage, { size: 58, pedestal: false, allowGlb: false })
-                                    : (pet.img ? '<img src="' + pet.img + '" alt="" style="width:42px;height:42px;border-radius:12px;">' : pet.emoji)) +
-                            '</div>' +
-                        '</div>' +
-                        '<button type="button" id="sc-like-btn" class="sc-like-btn" onclick="StudentCard.sendLike(\'' + safeUid + '\')">❤️ Thả tim (<span id="sc-like-cnt">' + likes + '</span>)</button>' +
-                    '</div>' +
+                headerAndTopHtml +
                     '<h3 class="sc-name ' + auraCls + '">' + esc(data.name || 'Học sinh') + '</h3>' +
-                    '<p class="sc-meta">Lớp ' + esc(data.class || data.className || '---') + ' • 🐾 <b style="color:#38bdf8;">' + esc(pet.name) + '</b> (Cấp ' + pet.stage + (pet.isOverridden ? ' • Xem thử' : '') + ')</p>' +
+                    ((data.equippedTitle && root.EDU_MALL && typeof root.EDU_MALL.renderTitleBadge === 'function')
+                        ? ('<div style="margin-top:2px;">' + root.EDU_MALL.renderTitleBadge(data.equippedTitle, 'sm') + '</div>')
+                        : '') +
+                    '<p class="sc-meta">Lớp ' + esc(data.class || data.className || '---') +' • 🐾 <b style="color:#38bdf8;">' + esc(pet.name) + '</b> (Cấp ' + pet.stage + (pet.isOverridden ? ' • Xem thử' : '') + ')</p>' +
                     '<div class="sc-badges">' + badges + '</div>' +
                     '<div class="sc-stats">' +
                         '<div class="sc-stat"><div class="sc-stat-val" style="color:#38bdf8;">' + tc + '</div><div class="sc-stat-lbl">Câu Đúng</div></div>' +
