@@ -194,6 +194,7 @@
                 uid: uid,
                 name: name,
                 className: cls,
+                grade: (base && base.grade) || u.grade || '',
                 frame: prof.frame || 'frame-default',
                 borderFrame: prof.borderFrame || prof.frame || 'frame-default',
                 nameAura: prof.nameAura || 'default',
@@ -284,48 +285,115 @@
             if (btn) btn.classList.toggle('eye-on', on);
         },
 
+        pushPetFullContext: function() {
+            if (!window.EduPet3D || typeof window.EduPet3D.syncUserContext !== 'function') return;
+            var uData = this._cachedUserData || this.getUserInfo();
+            window.EduPet3D.syncUserContext(uData, this._dueSrsCount || 0, {
+                remedialTasks: this._remedialList || [],
+                mistakesBySubj: this._mistakesBySubj || {},
+                teacherSchedules: this._teacherSchedules || []
+            });
+        },
+
         syncBadges: function(user) {
             if (!user || !user.uid) return;
+            if (this._syncedUid === user.uid) return;
+            this._syncedUid = user.uid;
+
             var db = (window.EduCore && typeof window.EduCore.getDB === 'function')
                 ? window.EduCore.getDB()
                 : ((window.firebase && firebase.apps && firebase.apps.length) ? firebase.database() : null);
             if (!db) return;
 
             var self = this;
-            db.ref('remedial_tasks/' + user.uid).once('value').then(function(snap) {
+            // Lắng nghe realtime bài phụ đạo Giáo viên giao để Linh thú tự bật nhắc ngay khi có bài mới
+            db.ref('remedial_tasks/' + user.uid).on('value', function(snap) {
                 var val = snap.val() || {};
                 var cnt = 0;
+                var rList = [];
                 Object.keys(val).forEach(function(k) {
                     var t = val[k];
-                    if (t && t.status !== 'done' && t.status !== 'completed') cnt++;
+                    if (t && t.status !== 'done' && t.status !== 'completed') {
+                        cnt++;
+                        rList.push({
+                            id: k,
+                            title: t.title || t.lessonTitle || t.topic || 'Bài tập phụ đạo',
+                            subject: t.subject || '',
+                            grade: t.grade || '',
+                            lessonId: t.lessonId || '',
+                            roomId: t.roomId || '',
+                            deadline: t.deadline || t.dueDate || '',
+                            note: t.note || ''
+                        });
+                    }
                 });
+                self._remedialList = rList;
                 var el = document.getElementById('edu-badge-arena');
-                if (el && cnt > 0) { el.innerText = cnt; el.style.display = 'inline-block'; }
-            }).catch(function() {});
+                if (el) {
+                    if (cnt > 0) { el.innerText = cnt; el.style.display = 'inline-block'; }
+                    else { el.style.display = 'none'; }
+                }
+                self.pushPetFullContext();
+            });
 
-            db.ref('users/' + user.uid + '/mistakes').once('value').then(function(snap) {
+            // Lắng nghe realtime sổ câu sai SRS
+            db.ref('users/' + user.uid + '/mistakes').on('value', function(snap) {
                 var val = snap.val();
                 var arr = Array.isArray(val) ? val : (val ? Object.values(val) : []);
                 var nowMs = Date.now();
                 var due = 0;
+                var bySubj = {};
                 for (var i = 0; i < arr.length; i++) {
-                    if (arr[i] && arr[i].q && (!arr[i].nextReviewAt || Number(arr[i].nextReviewAt) <= nowMs)) due++;
+                    if (arr[i] && arr[i].q && (!arr[i].nextReviewAt || Number(arr[i].nextReviewAt) <= nowMs)) {
+                        due++;
+                        var sb = String(arr[i].subject || 'KHAC').toUpperCase();
+                        bySubj[sb] = (bySubj[sb] || 0) + 1;
+                    }
                 }
                 var el = document.getElementById('edu-badge-exam');
-                if (el && due > 0) { el.innerText = due > 99 ? '99+' : due; el.style.display = 'inline-block'; }
-                self._dueSrsCount = due;
-                if (window.EduPet3D && typeof window.EduPet3D.syncUserContext === 'function' && self._cachedUserData) {
-                    window.EduPet3D.syncUserContext(self._cachedUserData, due);
+                if (el) {
+                    if (due > 0) { el.innerText = due > 99 ? '99+' : due; el.style.display = 'inline-block'; }
+                    else { el.style.display = 'none'; }
                 }
-            }).catch(function() {});
+                self._dueSrsCount = due;
+                self._mistakesBySubj = bySubj;
+                self.pushPetFullContext();
+            });
+
+            // Đọc & đồng bộ lịch ca thi từ Giáo viên
+            var cacheKey = 'eduNavRoomSched_' + user.uid;
+            try {
+                var cachedRaw = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+                if (cachedRaw && cachedRaw.exp > Date.now() && Array.isArray(cachedRaw.items)) {
+                    self._teacherSchedules = cachedRaw.items;
+                    self.pushPetFullContext();
+                }
+            } catch (e) {}
+
+            var fetchRoomSchedules = function() {
+                db.ref('room_settings').once('value').then(function(snap) {
+                    var allRooms = snap.val() || {};
+                    var matched = [];
+                    if (window.EduPet3D && typeof window.EduPet3D.extractMatchingRoomSchedules === 'function') {
+                        matched = window.EduPet3D.extractMatchingRoomSchedules(allRooms, user.className, user.grade);
+                    }
+                    self._teacherSchedules = matched;
+                    try {
+                        sessionStorage.setItem(cacheKey, JSON.stringify({ exp: Date.now() + 90000, items: matched }));
+                    } catch (e2) {}
+                    self.pushPetFullContext();
+                }).catch(function() {});
+            };
+            fetchRoomSchedules();
+            if (this._roomSchedPollTimer) clearInterval(this._roomSchedPollTimer);
+            this._roomSchedPollTimer = setInterval(fetchRoomSchedules, 90000);
 
             db.ref('users/' + user.uid).on('value', function(snap) {
                 if (!snap.exists()) return;
                 var uData = snap.val() || {};
+                if (!uData.uid) uData.uid = user.uid;
                 self._cachedUserData = uData;
-                if (window.EduPet3D && typeof window.EduPet3D.syncUserContext === 'function') {
-                    window.EduPet3D.syncUserContext(uData, self._dueSrsCount || 0);
-                }
+                self.pushPetFullContext();
                 self.applyVipVisual(
                     uData.frame || 'frame-default',
                     uData.nameAura || 'default',
