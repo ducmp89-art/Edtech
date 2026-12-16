@@ -326,17 +326,6 @@
         _userContext: null,
         _chatHistory: [],
 
-        syncUserContext: function (userObj, dueSrsCount) {
-            this._userContext = {
-                name: (userObj && userObj.name) || 'Chủ nhân',
-                coins: Number((userObj && userObj.coins) || 0),
-                totalCorrect: Number((userObj && userObj.totalCorrect) || 0),
-                dueSrs: Number(dueSrsCount) || 0,
-                mascot: (userObj && userObj.mascot) || 'owl',
-                uid: (userObj && userObj.uid) || ''
-            };
-        },
-
         getGraphicsTier: function () {
             try {
                 var saved = localStorage.getItem('eduGraphicsTier');
@@ -416,10 +405,14 @@
                 '#ep3d-roamer { position: fixed; left: 16px; bottom: 14px; z-index: 9992; width: 96px; height: 106px; pointer-events: auto; cursor: pointer; transition: transform 3.2s ease-in-out, opacity 0.3s ease; -webkit-transform: translate3d(0,0,0); transform: translate3d(0,0,0); }' +
                 '#ep3d-roamer.ep3d-jumping .ep3d-body-shell { -webkit-animation: ep3dJump 0.65s ease-out; animation: ep3dJump 0.65s ease-out; }' +
                 '#ep3d-roamer.ep3d-min { width: 42px !important; height: 42px !important; left: 12px !important; bottom: 12px !important; -webkit-transform: none !important; transform: none !important; border-radius: 999px; background: rgba(15,23,42,0.95); border: 1.5px solid #38bdf8; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,0.65); }' +
-                '#ep3d-roam-speech { position: absolute; bottom: 106px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); width: 215px; padding: 9px 11px; border-radius: 16px; background: rgba(15,23,42,0.97); border: 1.5px solid rgba(56,189,248,0.65); color: #f8fafc; font-size: 11px; font-weight: 600; line-height: 1.38; text-align: center; box-shadow: 0 14px 30px rgba(0,0,0,0.85); pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity 0.25s ease; z-index: 12; }' +
+                '#ep3d-roam-speech { position: absolute; bottom: 106px; left: 50%; -webkit-transform: translateX(-50%); transform: translateX(-50%); width: 225px; padding: 9px 11px; border-radius: 16px; background: rgba(15,23,42,0.97); border: 1.5px solid rgba(56,189,248,0.65); color: #f8fafc; font-size: 11px; font-weight: 600; line-height: 1.38; text-align: center; box-shadow: 0 14px 30px rgba(0,0,0,0.85); pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity 0.25s ease; z-index: 12; }' +
                 '#ep3d-roam-speech.show { opacity: 1; visibility: visible; }' +
                 '#ep3d-roam-hidebtn { position: absolute; top: -4px; right: -4px; z-index: 10; width: 20px; height: 20px; border-radius: 999px; background: rgba(15,23,42,0.92); color: #cbd5e1; border: 1px solid #475569; font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; }' +
                 '#ep3d-roamer:hover #ep3d-roam-hidebtn { opacity: 1; }' +
+                '@-webkit-keyframes ep3dPulseBadge { 0%,100% { -webkit-transform: scale(1); transform: scale(1); } 50% { -webkit-transform: scale(1.16); transform: scale(1.16); } }' +
+                '@keyframes ep3dPulseBadge { 0%,100% { transform: scale(1); } 50% { transform: scale(1.16); } }' +
+                '#ep3d-roam-badge { position: absolute; top: -4px; left: -4px; z-index: 11; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #e11d48; color: #ffffff; border: 1.5px solid #ffffff; font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(225,29,72,0.75); -webkit-animation: ep3dPulseBadge 1.8s ease-in-out infinite; animation: ep3dPulseBadge 1.8s ease-in-out infinite; }' +
+                '#ep3d-roamer.ep3d-min #ep3d-roam-badge { top: -6px; right: -6px; left: auto; }' +
 
                 /* Live2D Avatar Motion & Vien Than Khi 4 Bac Hoanh Trang */
                 '@-webkit-keyframes ep3dAvtBreath { 0%,100% { -webkit-transform: scale(1.02) translateY(0px); transform: scale(1.02) translateY(0px); } 50% { -webkit-transform: scale(1.08) translateY(-2.5px); transform: scale(1.08) translateY(-2.5px); } }' +
@@ -438,11 +431,11 @@
                 '.ep3d-avt-gloss { position: absolute; top: 0; left: 0; width: 45%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.42), rgba(253,224,71,0.22), transparent); pointer-events: none; z-index: 12; -webkit-animation: ep3dGloss 4.5s ease-in-out infinite; animation: ep3dGloss 4.5s ease-in-out infinite; }' +
                 '.ep3d-crest-crown { -webkit-animation: ep3dCrownBob 2.2s ease-in-out infinite; animation: ep3dCrownBob 2.2s ease-in-out infinite; }' +
                 '.ep3d-popout-host { overflow: visible !important; }' +
-                '.ep3d-popout-img { -webkit-transform: scale(1.22) translateY(-6%); transform: scale(1.22) translateY(-6%); -webkit-filter: drop-shadow(0 6px 10px rgba(0,0,0,0.65)); filter: drop-shadow(0 6px 10px rgba(0,0,0,0.65)); }' +
+                '.ep3d-popout-img { -webkit-transform: scale(1.36) translateY(-7%); transform: scale(1.36) translateY(-7%); -webkit-filter: drop-shadow(0 8px 14px rgba(0,0,0,0.72)); filter: drop-shadow(0 8px 14px rgba(0,0,0,0.72)); }' +
                 'html[data-edu-gfx="lite"] .ep3d-popout-img { -webkit-transform: none !important; transform: none !important; -webkit-filter: none !important; filter: none !important; }' +
                 'html[data-edu-gfx="lite"] .ep3d-crest-svg, html[data-edu-gfx="lite"] .ep3d-avt-gloss { display: none !important; }' +
                 'html[data-edu-gfx="lite"] .ep3d-avt-live-rare, html[data-edu-gfx="lite"] .ep3d-avt-live-epic, html[data-edu-gfx="lite"] .ep3d-avt-live-legendary { -webkit-animation: none !important; animation: none !important; -webkit-filter: none !important; filter: none !important; }' +
-                '@media (max-width: 640px) { #ep3d-roamer { width: 78px; height: 88px; bottom: 12px; } #ep3d-roam-speech { left: 88%; width: 190px; font-size: 10px; } }';
+                '@media (max-width: 640px) { #ep3d-roamer { width: 78px; height: 88px; bottom: 12px; } #ep3d-roam-speech { left: 96%; width: 215px; font-size: 10px; } }';
             document.head.appendChild(st);
         },
 
@@ -468,12 +461,6 @@
             return tc >= 500 ? 3 : (tc >= 200 ? 2 : 1);
         },
 
-        /* ====================================================================
-         * PHAN CAP 4 BAC HIEU UNG AVATAR CHUAN THEO RARITY (KHONG NHAM ID)
-         * common (0): sach se | rare (1): vien sang nhe
-         * epic (2): Vong Co Ngu don xoay + 4 vien ngoc goc
-         * legendary (3): FULL VIP PRO (Thai Duong Luan kep + Doi Canh + Vuong Mien + Hat Canvas ULTRA)
-         * ==================================================================== */
         resolveAvatarTier: function (avatarRarity, borderId) {
             var rAvt = RARITY_RANK[String(avatarRarity || 'common').toLowerCase()] || 0;
             var rBdr = 0;
@@ -509,7 +496,6 @@
             var ac = this.getBorderAccentColors(borderId);
 
             if (tierName === 'rare') {
-                // BAC HIEM (RARE): 2 Vong Linh Khi nguyen to xoay nguoc chieu + 2 tia sang doi xung
                 return '<svg viewBox="-12 -12 124 124" class="ep3d-crest-svg">' +
                     '<defs><linearGradient id="' + uid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="' + ac.c1 + '"/><stop offset="100%" stop-color="' + ac.c2 + '"/></linearGradient></defs>' +
                     '<circle cx="50" cy="50" r="45" fill="none" stroke="url(#' + uid + ')" stroke-width="2" stroke-dasharray="11 5" opacity="0.95" class="ep3d-crest-cw"/>' +
@@ -520,7 +506,6 @@
             }
 
             if (tierName === 'epic') {
-                // BAC SU THI (EPIC): 2 Vong Co Ngu xoay nguoc chieu + Hat nang luong quay quanh + Doi canh vo nhip
                 return '<svg viewBox="-14 -14 128 128" class="ep3d-crest-svg">' +
                     '<defs><linearGradient id="' + uid + '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#c084fc"/><stop offset="50%" stop-color="' + ac.c1 + '"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs>' +
                     '<circle cx="50" cy="50" r="45" fill="none" stroke="url(#' + uid + ')" stroke-width="2.4" stroke-dasharray="9 4" class="ep3d-crest-cw"/>' +
@@ -533,7 +518,6 @@
                 '</svg>';
             }
 
-            // BAC HUYEN THOAI (LEGENDARY - FULL VIP PRO): 3 Vong Thai Duong Luan + Hat Quy Dao + Canh Vo Nhip + Vuong Mien + Hat Canvas ULTRA
             var legCanvas = (includeCanvas && gfx === 'ultra')
                 ? '<canvas class="ep3d-vfx-canvas" width="180" height="180" data-vfx="phoenix" data-stage="3" data-color="#fde047" data-color2="#f472b6" style="top:-28%;left:-28%;width:156%;height:156%;"></canvas>'
                 : '';
@@ -553,13 +537,12 @@
             '</svg>' + legCanvas;
         },
 
-        /* Ham dung chung cho Phong Cho Live Arena / Bang Vang hien thi Avatar 4 bac + Spotlight */
         renderArenaAvatarBadge: function (frameId, borderId, sizePx) {
             this.injectStyles();
             var sz = Number(sizePx) || 52;
             var avt = (root.EDU_MALL && typeof root.EDU_MALL.getAvatar === 'function')
                 ? root.EDU_MALL.getAvatar(frameId || 'frame-default')
-                : { icon: 'assets/mall/avatars/avt_default.jpg', rarity: 'common' };
+                : { icon: 'assets/mall/avatars/avt_ac_c1.png', rarity: 'common' };
             var bdr = borderId || frameId || 'frame-default';
             var tierName = this.resolveAvatarTier(avt.rarity || 'common', bdr);
             var crestHtml = this.renderAvatarCrestSVG(avt.rarity || 'common', bdr, tierName === 'legendary');
@@ -570,7 +553,6 @@
             '</div>';
         },
 
-        /* Render Linh Thu: Uu tien .glb -> Anh 3D PNG tach nen 3 cap -> Chibi 6 Nguyen To Doc Ban */
         renderFramelessHTML: function (petId, stage, opts) {
             this.injectStyles();
             var o = opts || {};
@@ -612,7 +594,6 @@
                     '<img src="' + esc(cloudStageImg) + '" alt="' + esc(pet.name) + '" style="max-width:100%;max-height:100%;object-fit:' + (isPng ? 'contain' : 'cover') + ';border-radius:' + (isPng ? '0' : '20px') + ';">' +
                 '</div>';
             } else {
-                // Tu dong uu tien anh 3D Pixar PNG (pet_{id}_{stage}.png) neu GV da dat trong thu muc assets/mall/pets/; neu chua co thi hien thi Chibi Vector doc ban
                 coreVisual = '<div style="position:relative;z-index:3;width:100%;height:100%;-webkit-filter:drop-shadow(0 0 10px ' + pal.ring + ');filter:drop-shadow(0 0 10px ' + pal.ring + ');">' +
                     '<img src="' + esc(local3dPng) + '" alt="' + esc(pet.name) + '" class="ep3d-rig" style="width:100%;height:100%;object-fit:contain;display:block;" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'block\';">' +
                     '<div style="display:none;width:100%;height:100%;">' + fallbackSvg + '</div>' +
@@ -731,34 +712,925 @@
             return false;
         },
 
+
+        _radarBooted: false,
+        _activeModalTab: 'chat',
+        _scheduleDayFilter: 'today',
+        _pendingPetImage: null,
+        _nudgeTimer: null,
+
+        SUBJECT_META: {
+            MATH: { name: 'Toán học', icon: '📐', snote: true },
+            LIT:  { name: 'Ngữ văn', icon: '📖', snote: true },
+            ENG:  { name: 'Tiếng Anh', icon: '🔤', snote: true },
+            SCI:  { name: 'Khoa học tự nhiên', icon: '🔬', snote: true },
+            PHY:  { name: 'Vật lí', icon: '⚡', snote: true },
+            CHEM: { name: 'Hóa học', icon: '🧪', snote: true },
+            BIO:  { name: 'Sinh học', icon: '🧬', snote: true },
+            HIST: { name: 'Lịch sử', icon: '🏛️', snote: true },
+            GEO:  { name: 'Địa lí', icon: '🌍', snote: true },
+            IT:   { name: 'Tin học', icon: '💻', snote: true },
+            CIV:  { name: 'GDCD', icon: '⚖️', snote: true },
+            ECO:  { name: 'GDKT & Pháp luật', icon: '📊', snote: true },
+            TECH: { name: 'Công nghệ', icon: '⚙️', snote: false },
+            PE:   { name: 'GD Thể chất', icon: '🏃', snote: false },
+            DEF:  { name: 'GDQP & An ninh', icon: '🛡️', snote: false },
+            EXP:  { name: 'HĐ Trải nghiệm', icon: '🌱', snote: false },
+            LOCAL:{ name: 'GD Địa phương', icon: '🏞️', snote: false },
+            ART:  { name: 'Nghệ thuật', icon: '🎨', snote: false },
+            FLAG: { name: 'Chào cờ / SHL', icon: '🇻🇳', snote: false },
+            OTHER:{ name: 'Môn khác', icon: '📘', snote: false }
+        },
+
+        SCHOOL_PERIOD_TIMES: {
+            morning: [
+                { p: 1, start: '07:00', end: '07:45' },
+                { p: 2, start: '07:50', end: '08:35' },
+                { p: 3, start: '08:50', end: '09:35' },
+                { p: 4, start: '09:40', end: '10:25' },
+                { p: 5, start: '10:30', end: '11:15' }
+            ],
+            afternoon: [
+                { p: 1, start: '13:30', end: '14:15' },
+                { p: 2, start: '14:20', end: '15:05' },
+                { p: 3, start: '15:20', end: '16:05' },
+                { p: 4, start: '16:10', end: '16:55' },
+                { p: 5, start: '17:00', end: '17:45' }
+            ]
+        },
+
+        _classTimetableMeta: null,
+
+        extendObj: function (target, src) {
+            var out = target || {};
+            if (!src || typeof src !== 'object') return out;
+            var keys = Object.keys(src);
+            for (var i = 0; i < keys.length; i++) {
+                out[keys[i]] = src[keys[i]];
+            }
+            return out;
+        },
+
+        resolveSubjectCode: function (rawSubj) {
+            var s = String(rawSubj || '').trim();
+            if (!s) return 'OTHER';
+            var up = s.toUpperCase();
+            if (this.SUBJECT_META[up]) return up;
+            var low = s.toLowerCase();
+            if (low.indexOf('chào cờ') !== -1 || low.indexOf('chao co') !== -1 || low.indexOf('sinh hoạt') !== -1 || low.indexOf('sinh hoat') !== -1 || low === 'shl' || low === 'shcn' || low === 'cc') return 'FLAG';
+            if (low.indexOf('trải nghiệm') !== -1 || low.indexOf('trai nghiem') !== -1 || low.indexOf('tn_hn') !== -1 || low.indexOf('tnhn') !== -1 || low.indexOf('tn-hn') !== -1 || low.indexOf('hđtn') !== -1 || low.indexOf('hdtn') !== -1 || low.indexOf('hướng nghiệp') !== -1) return 'EXP';
+            if (low.indexOf('địa phương') !== -1 || low.indexOf('dia phuong') !== -1 || low.indexOf('gdđp') !== -1 || low.indexOf('gddp') !== -1) return 'LOCAL';
+            if (low.indexOf('ktpl') !== -1 || low.indexOf('kt&pl') !== -1 || low.indexOf('gdkt') !== -1 || low.indexOf('kinh tế') !== -1 || low.indexOf('pháp luật') !== -1) return 'ECO';
+            if (low.indexOf('công nghệ') !== -1 || low.indexOf('cong nghe') !== -1 || low === 'cn') return 'TECH';
+            if (low.indexOf('thể dục') !== -1 || low.indexOf('the duc') !== -1 || low.indexOf('thể chất') !== -1 || low.indexOf('gdtc') !== -1 || low === 'td') return 'PE';
+            if (low.indexOf('quốc phòng') !== -1 || low.indexOf('quoc phong') !== -1 || low.indexOf('gdqp') !== -1 || low.indexOf('qpan') !== -1 || low === 'qp') return 'DEF';
+            if (low.indexOf('toán') !== -1 || low.indexOf('toan') !== -1 || low.indexOf('đại') !== -1 || low.indexOf('hình') !== -1 || low.indexOf('math') !== -1) return 'MATH';
+            if (low.indexOf('tiếng anh') !== -1 || low.indexOf('tieng anh') !== -1 || low.indexOf('ngoại ngữ') !== -1 || low === 'anh' || low.indexOf('eng') !== -1) return 'ENG';
+            if (low.indexOf('văn') !== -1 || low.indexOf('van') !== -1 || low.indexOf('lit') !== -1) return 'LIT';
+            if (low.indexOf('khtn') !== -1 || low.indexOf('khoa học') !== -1) return 'SCI';
+            if (low.indexOf('vật lí') !== -1 || low.indexOf('vật lý') !== -1 || low.indexOf('vat li') !== -1 || low.indexOf('vat ly') !== -1 || low === 'lí' || low === 'lý' || low === 'vl' || low.indexOf('phy') !== -1) return 'PHY';
+            if (low.indexOf('hóa') !== -1 || low.indexOf('hoa') !== -1 || low === 'hh' || low.indexOf('chem') !== -1) return 'CHEM';
+            if (low.indexOf('sinh') !== -1 || low === 'sh' || low.indexOf('bio') !== -1) return 'BIO';
+            if (low.indexOf('lịch sử') !== -1 || low.indexOf('lich su') !== -1 || low === 'sử' || low === 'su' || low === 'ls' || low.indexOf('hist') !== -1) return 'HIST';
+            if (low.indexOf('địa') !== -1 || low.indexOf('dia') !== -1 || low === 'đl' || low.indexOf('geo') !== -1) return 'GEO';
+            if (low.indexOf('tin') !== -1 || low.indexOf('it') !== -1) return 'IT';
+            if (low.indexOf('gdcd') !== -1 || low.indexOf('công dân') !== -1) return 'CIV';
+            if (low.indexOf('nhạc') !== -1 || low.indexOf('mĩ thuật') !== -1 || low.indexOf('mỹ thuật') !== -1 || low.indexOf('nghệ thuật') !== -1) return 'ART';
+            return 'OTHER';
+        },
+
+        isSnoteSupportedSubject: function (codeOrName) {
+            var code = this.resolveSubjectCode(codeOrName);
+            return Boolean(this.SUBJECT_META[code] && this.SUBJECT_META[code].snote);
+        },
+
+        inferSessionFromTime: function (startTime, rawSession) {
+            var rs = String(rawSession || '').toLowerCase();
+            if (rs === 'morning' || rs.indexOf('sáng') !== -1 || rs.indexOf('sang') !== -1) return 'morning';
+            if (rs === 'afternoon' || rs.indexOf('chiều') !== -1 || rs.indexOf('chieu') !== -1) return 'afternoon';
+            if (rs === 'evening' || rs.indexOf('tối') !== -1 || rs.indexOf('toi') !== -1) return 'evening';
+            var hr = Number(String(startTime || '19:30').split(':')[0]) || 0;
+            if (hr < 12) return 'morning';
+            if (hr < 18) return 'afternoon';
+            return 'evening';
+        },
+
+        getSessionMeta: function (sessionKey) {
+            if (sessionKey === 'morning') return { id: 'morning', label: 'Buổi Sáng', shortLbl: '☀️ Sáng', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)' };
+            if (sessionKey === 'afternoon') return { id: 'afternoon', label: 'Buổi Chiều', shortLbl: '🌤️ Chiều', color: '#fb923c', bg: 'rgba(251,146,60,0.14)' };
+            return { id: 'evening', label: 'Buổi Tối', shortLbl: '🌙 Tối', color: '#a855f7', bg: 'rgba(168,85,247,0.14)' };
+        },
+
+        getPeriodTimeRange: function (sessionKey, startPeriod, endPeriod) {
+            var sess = (sessionKey === 'afternoon') ? 'afternoon' : 'morning';
+            var table = this.SCHOOL_PERIOD_TIMES[sess];
+            var p1 = Math.max(1, Math.min(5, Number(startPeriod) || 1));
+            var p2 = Math.max(p1, Math.min(5, Number(endPeriod) || p1));
+            return { startTime: table[p1 - 1].start, endTime: table[p2 - 1].end };
+        },
+
+        getSubjectLabel: function (codeOrName) {
+            var code = this.resolveSubjectCode(codeOrName);
+            var meta = this.SUBJECT_META[code];
+            if (meta && String(codeOrName || '').toUpperCase() === code) return meta.icon + ' ' + meta.name;
+            return (meta ? (meta.icon + ' ') : '📘 ') + String(codeOrName || (meta ? meta.name : 'Môn học'));
+        },
+
+        getDayLabel: function (dayNum) {
+            var d = Number(dayNum);
+            var map = { 2: 'Thứ 2', 3: 'Thứ 3', 4: 'Thứ 4', 5: 'Thứ 5', 6: 'Thứ 6', 7: 'Thứ 7', 8: 'Chủ Nhật', 0: 'Chủ Nhật', 1: 'Chủ Nhật' };
+            return map[d] || ('Thứ ' + d);
+        },
+
+        getTodayEduDay: function () {
+            var jsDay = new Date().getDay();
+            return jsDay === 0 ? 8 : (jsDay + 1);
+        },
+
+        getTomorrowEduDay: function () {
+            var td = this.getTodayEduDay();
+            return td >= 8 ? 2 : (td + 1);
+        },
+
+        getLocalDateKey: function (offsetDays) {
+            var d = new Date(Date.now() + (Number(offsetDays) || 0) * 86400000);
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        },
+
+        sanitizeClassKey: function (cls) {
+            return String(cls || '').trim().toUpperCase().replace(/[.#$\[\]\/\s]+/g, '_');
+        },
+
+        getRealtimeDB: function () {
+            if (root.EduCore && typeof root.EduCore.getDB === 'function') return root.EduCore.getDB();
+            if (root.firebase && root.firebase.apps && root.firebase.apps.length) return root.firebase.database();
+            return null;
+        },
+
+        parseScheduleTimestamp: function (dateStr, timeStr, rawTs) {
+            if (rawTs && !isNaN(Number(rawTs)) && Number(rawTs) > 100000000000) return Number(rawTs);
+            if (!dateStr) return 0;
+            var dParts = String(dateStr).trim().split(/[-/]/);
+            if (dParts.length < 3) return 0;
+            var y = Number(dParts[0]), m = Number(dParts[1]) - 1, day = Number(dParts[2]);
+            if (dParts[0].length <= 2) {
+                day = Number(dParts[0]);
+                m = Number(dParts[1]) - 1;
+                y = Number(dParts[2]);
+            }
+            var hh = 0, mm = 0;
+            if (timeStr) {
+                var tParts = String(timeStr).trim().split(':');
+                hh = Number(tParts[0]) || 0;
+                mm = Number(tParts[1]) || 0;
+            }
+            var dt = new Date(y, m, day, hh, mm, 0, 0);
+            return isNaN(dt.getTime()) ? 0 : dt.getTime();
+        },
+
+        extractMatchingRoomSchedules: function (allRoomsObj, userClass, userGrade) {
+            var out = [];
+            if (!allRoomsObj || typeof allRoomsObj !== 'object') return out;
+            var uCls = String(userClass || '').trim().toUpperCase();
+            var uGrd = String(userGrade || '').replace(/\D/g, '');
+            var now = Date.now();
+            var rKeys = Object.keys(allRoomsObj);
+
+            for (var i = 0; i < rKeys.length; i++) {
+                var rKey = rKeys[i];
+                var room = allRoomsObj[rKey];
+                if (!room || !room.schedules || typeof room.schedules !== 'object') continue;
+                var roomId = room.roomId || rKey;
+                var roomTitle = room.title || room.examTitle || ('Phòng thi ' + roomId);
+                var roomSubj = room.subject || '';
+                var sKeys = Object.keys(room.schedules);
+
+                for (var j = 0; j < sKeys.length; j++) {
+                    var sk = sKeys[j];
+                    var sc = room.schedules[sk];
+                    if (!sc || typeof sc !== 'object') continue;
+                    var target = String(sc.target || sc.className || sk || '').trim().toUpperCase();
+                    var targetDigits = target.replace(/\D/g, '');
+                    var isMatch = (target === 'ALL') ||
+                        (uCls && target === uCls) ||
+                        (uGrd && (target === ('KHOI_' + uGrd) || target === ('KHỐI ' + uGrd) || target === ('LỚP ' + uGrd) || targetDigits === uGrd));
+                    if (!isMatch) continue;
+
+                    var startMs = this.parseScheduleTimestamp(sc.date || sc.examDate, sc.startTime || sc.openTime, sc.startAt || sc.openAt);
+                    var endMs = this.parseScheduleTimestamp(sc.date || sc.examDate, sc.endTime || sc.closeTime, sc.endAt || sc.closeAt);
+                    if (endMs && endMs < now - 3600000) continue;
+                    if (!endMs && startMs && startMs < now - 4 * 3600000) continue;
+
+                    out.push({
+                        roomId: roomId,
+                        title: sc.title || roomTitle,
+                        subject: sc.subject || roomSubj,
+                        target: target,
+                        date: sc.date || sc.examDate || '',
+                        startTime: sc.startTime || sc.openTime || '',
+                        endTime: sc.endTime || sc.closeTime || '',
+                        startAt: startMs,
+                        endAt: endMs,
+                        note: sc.note || ''
+                    });
+                }
+            }
+            out.sort(function (a, b) {
+                return (a.startAt || 9999999999999) - (b.startAt || 9999999999999);
+            });
+            return out;
+        },
+
+        extractRedLessonsFromSA: function (saObj) {
+            var reds = [];
+            if (!saObj || typeof saObj !== 'object') return reds;
+            var keys = Object.keys(saObj);
+            for (var i = 0; i < keys.length; i++) {
+                var rec = saObj[keys[i]];
+                if (rec && (rec.status === 'red' || rec.mustReview)) {
+                    reds.push({
+                        lessonId: rec.lessonId || keys[i],
+                        title: rec.title || rec.lessonId || 'Bài học cần ôn lại',
+                        subject: rec.subject || '',
+                        grade: rec.grade || ''
+                    });
+                }
+            }
+            return reds;
+        },
+
+        normalizeScheduleList: function (rawSched) {
+            var arr = [];
+            if (Array.isArray(rawSched)) {
+                arr = rawSched.slice();
+            } else if (rawSched && typeof rawSched === 'object') {
+                var keys = Object.keys(rawSched);
+                for (var i = 0; i < keys.length; i++) {
+                    var item = rawSched[keys[i]];
+                    if (item && typeof item === 'object') {
+                        var copy = this.extendObj({}, item);
+                        if (!copy.id) copy.id = keys[i];
+                        arr.push(copy);
+                    }
+                }
+            }
+            var clean = [];
+            for (var j = 0; j < arr.length; j++) {
+                var it = arr[j];
+                if (!it || (!it.subject && !it.title)) continue;
+                var d = Number(it.dayOfWeek || it.day || 2);
+                if (d === 0 || d === 1) d = 8;
+                if (d < 2 || d > 8) d = 2;
+
+                var sess = this.inferSessionFromTime(it.startTime || it.start || '07:00', it.session);
+                var pStart = Number(it.periodStart || it.period || 0);
+                var pEnd = Number(it.periodEnd || pStart || 0);
+                var sTime = String(it.startTime || it.start || '').slice(0, 5);
+                var eTime = String(it.endTime || it.end || '').slice(0, 5);
+
+                if ((!sTime || sTime.indexOf(':') === -1) && pStart >= 1 && pStart <= 5) {
+                    var pr = this.getPeriodTimeRange(sess, pStart, pEnd);
+                    sTime = pr.startTime;
+                    eTime = pr.endTime;
+                }
+                if (!sTime || sTime.indexOf(':') === -1) {
+                    sTime = (sess === 'morning') ? '07:00' : (sess === 'afternoon' ? '13:30' : '19:30');
+                }
+                if (!eTime || eTime.indexOf(':') === -1) {
+                    eTime = (sess === 'morning') ? '11:15' : (sess === 'afternoon' ? '17:00' : '20:30');
+                }
+                sess = this.inferSessionFromTime(sTime, it.session);
+
+                var noteStr = String(it.note || it.title || '').slice(0, 80);
+                if (!noteStr && pStart >= 1) {
+                    noteStr = (pEnd && pEnd > pStart) ? ('Tiết ' + pStart + '–' + pEnd + ' trên trường') : ('Tiết ' + pStart + ' trên trường');
+                }
+
+                var rawKind = String(it.kind || '').toLowerCase();
+                var isSchool = (rawKind === 'school') ||
+                    (it.source === 'school' || it.source === 'class_shared') ||
+                    (pStart >= 1) ||
+                    (noteStr.toLowerCase().indexOf('tiết ') !== -1) ||
+                    (sess === 'morning' && rawKind !== 'study');
+
+                var subCode = this.resolveSubjectCode(it.subjectCode || it.subject);
+                var subName = String(it.subject || '');
+                if (!subName || this.SUBJECT_META[subName.toUpperCase()]) {
+                    subName = (this.SUBJECT_META[subCode] && this.SUBJECT_META[subCode].name) ? this.SUBJECT_META[subCode].name : 'Môn học';
+                }
+
+                clean.push({
+                    id: it.id || ('sch_' + j + '_' + Date.now()),
+                    dayOfWeek: d,
+                    session: sess,
+                    kind: isSchool ? 'school' : 'study',
+                    periodStart: pStart || 0,
+                    periodEnd: pEnd || 0,
+                    startTime: sTime,
+                    endTime: eTime,
+                    subject: subName,
+                    subjectCode: subCode,
+                    note: noteStr,
+                    source: it.source || (isSchool ? 'school' : 'student')
+                });
+            }
+            clean.sort(function (a, b) {
+                if (a.dayOfWeek !== b.dayOfWeek) return a.dayOfWeek - b.dayOfWeek;
+                return a.startTime.localeCompare(b.startTime);
+            });
+            return clean;
+        },
+
+        syncUserContext: function (userObj, dueSrsCount, extraCtx) {
+            var prev = this._userContext || {};
+            var ex = extraCtx || {};
+            var uid = (userObj && userObj.uid) || prev.uid || '';
+            var redList = (userObj && userObj.self_assessment)
+                ? this.extractRedLessonsFromSA(userObj.self_assessment)
+                : (ex.redLessons || prev.redLessons || []);
+
+            var schedList = prev.petSchedule || [];
+            if (userObj && userObj.pet_schedule !== undefined) {
+                schedList = this.normalizeScheduleList(userObj.pet_schedule);
+                if (uid) {
+                    try { localStorage.setItem('eduPetSchedule_' + uid, JSON.stringify(schedList)); } catch (e) {}
+                }
+            } else if (ex.petSchedule) {
+                schedList = this.normalizeScheduleList(ex.petSchedule);
+            }
+
+            this._userContext = {
+                uid: uid,
+                name: (userObj && userObj.name) || prev.name || 'Chủ nhân',
+                className: (userObj && (userObj.class || userObj.className)) || prev.className || '',
+                grade: (userObj && userObj.grade) || prev.grade || '',
+                coins: (userObj && typeof userObj.coins === 'number') ? Number(userObj.coins) : (prev.coins || 0),
+                totalCorrect: (userObj && typeof userObj.totalCorrect === 'number') ? Number(userObj.totalCorrect) : (prev.totalCorrect || 0),
+                dueSrs: (typeof dueSrsCount === 'number') ? dueSrsCount : (prev.dueSrs || 0),
+                mascot: (userObj && userObj.mascot) || prev.mascot || 'owl',
+                remedialTasks: ex.remedialTasks || prev.remedialTasks || [],
+                mistakesBySubj: ex.mistakesBySubj || prev.mistakesBySubj || {},
+                teacherSchedules: ex.teacherSchedules || prev.teacherSchedules || [],
+                redLessons: redList,
+                petSchedule: schedList
+            };
+
+            this.refreshRoamerBadge();
+            var modal = document.getElementById('ep3d-ai-chat-modal');
+            if (modal && modal.style.display === 'flex' && this._activeModalTab === 'schedule') {
+                this.renderScheduleTabBody();
+            }
+            this.checkIncomingTasksAndNudge();
+        },
+
+        bootstrapRadar: function () {
+            if (this._radarBooted) return;
+            this._radarBooted = true;
+            var u = {};
+            try { u = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}'); } catch (e) {}
+            var uid = u.uid || '';
+            var prof = {};
+            try {
+                var allP = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
+                prof = allP[uid] || {};
+            } catch (e2) {}
+
+            var localMistakes = [];
+            try {
+                localMistakes = JSON.parse(localStorage.getItem('eduMasterMistakes_' + (uid || 'guest')) || '[]');
+            } catch (e3) {}
+            var nowMs = Date.now(), due = 0, bySubj = {};
+            if (Array.isArray(localMistakes)) {
+                for (var i = 0; i < localMistakes.length; i++) {
+                    var m = localMistakes[i];
+                    if (m && m.q && (!m.nextReviewAt || Number(m.nextReviewAt) <= nowMs)) {
+                        due++;
+                        var sb = String(m.subject || 'KHAC').toUpperCase();
+                        bySubj[sb] = (bySubj[sb] || 0) + 1;
+                    }
+                }
+            }
+
+            var localSA = {};
+            try { localSA = JSON.parse(localStorage.getItem('snoteSelfAssessment_' + (uid || 'guest')) || '{}'); } catch (e4) {}
+            var localSched = [];
+            try { localSched = JSON.parse(localStorage.getItem('eduPetSchedule_' + (uid || 'guest')) || '[]'); } catch (e5) {}
+
+            var baseUser = this.extendObj({
+                uid: uid,
+                name: u.name || 'Chủ nhân',
+                class: u.class || '',
+                grade: u.grade || '',
+                self_assessment: localSA,
+                pet_schedule: localSched
+            }, prof);
+
+            this.syncUserContext(baseUser, due, { mistakesBySubj: bySubj });
+
+            var db = this.getRealtimeDB();
+            var self = this;
+            if (db && u.class) {
+                this.checkSharedClassTimetable(u.class);
+            }
+            if (db && uid && !root.EduNavbar) {
+                db.ref('users/' + uid).once('value').then(function (snap) {
+                    if (snap.exists()) {
+                        var uVal = snap.val();
+                        self.syncUserContext(self.extendObj({ uid: uid }, uVal), self._userContext.dueSrs);
+                        if (uVal && (uVal.class || uVal.className)) self.checkSharedClassTimetable(uVal.class || uVal.className);
+                    }
+                }).catch(function () {});
+                db.ref('remedial_tasks/' + uid).once('value').then(function (snap) {
+                    var val = snap.val() || {};
+                    var list = [];
+                    Object.keys(val).forEach(function (k) {
+                        var t = val[k];
+                        if (t && t.status !== 'done' && t.status !== 'completed') {
+                            list.push({ id: k, title: t.title || t.lessonTitle || 'Bài tập phụ đạo', subject: t.subject || '', grade: t.grade || '', lessonId: t.lessonId || '', roomId: t.roomId || '', deadline: t.deadline || '' });
+                        }
+                    });
+                    self.syncUserContext(null, null, { remedialTasks: list });
+                }).catch(function () {});
+                db.ref('room_settings').once('value').then(function (snap) {
+                    var matched = self.extractMatchingRoomSchedules(snap.val() || {}, u.class || '', u.grade || '');
+                    self.syncUserContext(null, null, { teacherSchedules: matched });
+                }).catch(function () {});
+            }
+        },
+
+        checkSharedClassTimetable: function (className) {
+            var clsKey = this.sanitizeClassKey(className);
+            var db = this.getRealtimeDB();
+            if (!db || !clsKey) return;
+            var self = this;
+            db.ref('class_timetables/' + clsKey).once('value').then(function (snap) {
+                if (!snap.exists()) return;
+                var val = snap.val() || {};
+                var slots = self.normalizeScheduleList(val.slots || []);
+                if (slots.length > 0) {
+                    self._classTimetableMeta = {
+                        className: val.className || className,
+                        updatedBy: val.updatedBy || 'Lớp học',
+                        updatedAt: val.updatedAt || 0,
+                        slots: slots
+                    };
+                    var modal = document.getElementById('ep3d-ai-chat-modal');
+                    if (modal && modal.style.display === 'flex' && self._activeModalTab === 'schedule') {
+                        self.renderScheduleTabBody();
+                    }
+                }
+            }).catch(function () {});
+        },
+
+        getCurrentSessionBriefing: function () {
+            var ctx = this._userContext || {};
+            var allSlots = ctx.petSchedule || [];
+            if (allSlots.length === 0) return null;
+
+            var now = new Date();
+            var mins = now.getHours() * 60 + now.getMinutes();
+            var todayDay = this.getTodayEduDay();
+            var tomorrowDay = this.getTomorrowEduDay();
+            var todayDateKey = this.getLocalDateKey(0);
+
+            var targetDay = todayDay;
+            var targetSession = '';
+            var briefKey = '';
+            var headerLabel = '';
+
+            if (mins >= 315 && mins <= 540) {
+                targetDay = todayDay;
+                targetSession = 'morning';
+                briefKey = todayDateKey + '_morning';
+                headerLabel = '☀️ Lịch học Sáng nay (' + this.getDayLabel(todayDay) + ')';
+            } else if (mins >= 690 && mins <= 885) {
+                targetDay = todayDay;
+                targetSession = 'afternoon';
+                briefKey = todayDateKey + '_afternoon';
+                headerLabel = '🌤️ Lịch học Chiều nay (' + this.getDayLabel(todayDay) + ')';
+            } else if (mins >= 1170 && mins <= 1395) {
+                var eveSlots = [];
+                for (var e = 0; e < allSlots.length; e++) {
+                    if (Number(allSlots[e].dayOfWeek) === todayDay && allSlots[e].session === 'evening') eveSlots.push(allSlots[e]);
+                }
+                var tmrMorning = [];
+                for (var m = 0; m < allSlots.length; m++) {
+                    if (Number(allSlots[m].dayOfWeek) === tomorrowDay && allSlots[m].session === 'morning') tmrMorning.push(allSlots[m]);
+                }
+                if (tmrMorning.length > 0) {
+                    var uniqTmr = [];
+                    var seenTmr = {};
+                    for (var u = 0; u < tmrMorning.length; u++) {
+                        var sName = tmrMorning[u].subject;
+                        if (!seenTmr[sName]) { seenTmr[sName] = true; uniqTmr.push(sName); }
+                    }
+                    var firstSnoteTmr = null;
+                    for (var fs = 0; fs < tmrMorning.length; fs++) {
+                        if (this.isSnoteSupportedSubject(tmrMorning[fs].subjectCode)) { firstSnoteTmr = tmrMorning[fs]; break; }
+                    }
+                    return {
+                        briefKey: todayDateKey + '_prep_next_morning',
+                        icon: '🎒',
+                        title: 'Soạn sách Sáng mai (' + this.getDayLabel(tomorrowDay) + '): ' + uniqTmr.join(', '),
+                        sub: (eveSlots.length > 0 ? ('Tối nay tự học: ' + eveSlots[0].subject + ' • ') : '') + 'Nhớ kiểm tra vở & bài tập trước khi ngủ nhé!',
+                        cmd: firstSnoteTmr ? ('OPEN_SUBJECT:' + firstSnoteTmr.subjectCode) : 'OPEN_TIMETABLE',
+                        btnLabel: firstSnoteTmr ? ('📚 Xem bài ' + firstSnoteTmr.subject) : '📅 Xem TKB ngày mai',
+                        slots: tmrMorning
+                    };
+                }
+                if (eveSlots.length > 0) {
+                    targetDay = todayDay;
+                    targetSession = 'evening';
+                    briefKey = todayDateKey + '_evening';
+                    headerLabel = '🌙 Lịch học Tối nay (' + this.getDayLabel(todayDay) + ')';
+                }
+            }
+
+            if (!targetSession) return null;
+
+            var matched = [];
+            for (var i = 0; i < allSlots.length; i++) {
+                var sl = allSlots[i];
+                if (Number(sl.dayOfWeek) === targetDay && sl.session === targetSession) matched.push(sl);
+            }
+            if (matched.length === 0) return null;
+
+            var subjNames = [];
+            var firstSnote = null;
+            for (var k = 0; k < matched.length; k++) {
+                var item = matched[k];
+                var label = item.subject + (item.periodStart ? (' (T' + item.periodStart + (item.periodEnd > item.periodStart ? '-' + item.periodEnd : '') + ')') : '');
+                subjNames.push(label);
+                if (!firstSnote && this.isSnoteSupportedSubject(item.subjectCode)) firstSnote = item;
+            }
+
+            return {
+                briefKey: briefKey,
+                icon: targetSession === 'morning' ? '☀️' : (targetSession === 'afternoon' ? '🌤️' : '🌙'),
+                title: headerLabel + ': ' + matched.length + ' môn',
+                sub: subjNames.join(' • '),
+                cmd: firstSnote ? ('OPEN_SUBJECT:' + firstSnote.subjectCode) : 'OPEN_TIMETABLE',
+                btnLabel: firstSnote ? ('📚 Ôn nhanh ' + firstSnote.subject) : '📅 Xem chi tiết TKB',
+                slots: matched
+            };
+        },
+
+        isBrowserNotifEnabled: function () {
+            if (!('Notification' in root)) return false;
+            var pref = '0';
+            try { pref = localStorage.getItem('eduPetBrowserNotif') || '0'; } catch (e) {}
+            return Notification.permission === 'granted' && pref === '1';
+        },
+
+        requestBrowserNotifPermission: function () {
+            if (!('Notification' in root)) {
+                alert('Trình duyệt này không hỗ trợ Web Notification. Hãy bấm nút "📅 Cài chuông Lịch ĐT (.ics)" ngay bên cạnh để điện thoại tự báo thức mỗi buổi nhé!');
+                return;
+            }
+            var self = this;
+            var onResult = function (perm) {
+                if (perm === 'granted') {
+                    try { localStorage.setItem('eduPetBrowserNotif', '1'); } catch (e) {}
+                    self.fireBrowserNotification('🦉 Đã bật nhắc lịch mỗi buổi!', 'Linh thú sẽ thông báo các môn học Sáng, Chiều và nhắc soạn sách mỗi tối cho bạn.');
+                } else {
+                    try { localStorage.setItem('eduPetBrowserNotif', '0'); } catch (e2) {}
+                }
+                self.renderScheduleTabBody();
+            };
+            try {
+                var p = Notification.requestPermission(onResult);
+                if (p && typeof p.then === 'function') p.then(onResult);
+            } catch (err) {}
+        },
+
+        fireBrowserNotification: function (title, bodyText) {
+            if (!this.isBrowserNotifEnabled()) return;
+            try {
+                if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+                    navigator.serviceWorker.ready.then(function (reg) {
+                        if (reg && typeof reg.showNotification === 'function') {
+                            reg.showNotification(title, {
+                                body: bodyText,
+                                icon: 'assets/mall/pets/pet_owl_1.png',
+                                badge: 'assets/mall/pets/pet_owl_1.png',
+                                tag: 'edupet-session-briefing'
+                            });
+                        }
+                    }).catch(function () {});
+                    return;
+                }
+                new Notification(title, { body: bodyText, icon: 'assets/mall/pets/pet_owl_1.png' });
+            } catch (e) {}
+        },
+
+        checkSessionBriefingAndNotify: function () {
+            if (this.isExamInProgress()) return false;
+            var brief = this.getCurrentSessionBriefing();
+            if (!brief) return false;
+            var uid = (this._userContext && this._userContext.uid) ? this._userContext.uid : 'guest';
+            var flagKey = 'eduPetBriefed_' + uid + '_' + brief.briefKey;
+            try {
+                if (localStorage.getItem(flagKey) === '1') return false;
+                localStorage.setItem(flagKey, '1');
+            } catch (e) {}
+
+            var taskObj = {
+                priority: 2,
+                kind: 'session_briefing',
+                icon: brief.icon,
+                title: brief.title,
+                sub: brief.sub,
+                cmd: brief.cmd,
+                btnLabel: brief.btnLabel
+            };
+            this.fireBrowserNotification(brief.title, brief.sub);
+            this.fireNudgeNow(taskObj);
+            return true;
+        },
+
+        getPriorityTasks: function () {
+            var ctx = this._userContext || {};
+            var tasks = [];
+            var now = Date.now();
+            var todayDay = this.getTodayEduDay();
+            var nowDate = new Date();
+            var curMins = nowDate.getHours() * 60 + nowDate.getMinutes();
+
+            var tScheds = ctx.teacherSchedules || [];
+            for (var i = 0; i < tScheds.length; i++) {
+                var es = tScheds[i];
+                var diffMin = es.startAt ? Math.round((es.startAt - now) / 60000) : 999;
+                var isLive = (es.startAt && es.startAt <= now && (!es.endAt || es.endAt >= now));
+                if (isLive || (diffMin >= 0 && diffMin <= 45)) {
+                    tasks.push({
+                        priority: 1,
+                        kind: 'exam_urgent',
+                        icon: '🚨',
+                        title: isLive ? ('ĐANG MỞ CA THI: ' + es.title) : ('Sắp thi sau ' + diffMin + ' phút: ' + es.title),
+                        sub: 'Phòng: ' + es.roomId + (es.startTime ? (' • Giờ: ' + es.startTime) : ''),
+                        cmd: 'JOIN_ROOM:' + es.roomId,
+                        btnLabel: '🏛️ Vào phòng thi ngay'
+                    });
+                }
+            }
+
+            var rem = ctx.remedialTasks || [];
+            if (rem.length > 0) {
+                var firstRem = rem[0];
+                var remCmd = firstRem.roomId ? ('JOIN_ROOM:' + firstRem.roomId) : (firstRem.lessonId ? ('OPEN_LESSON:' + firstRem.lessonId) : 'NAV:roadmap.html');
+                tasks.push({
+                    priority: 2,
+                    kind: 'remedial',
+                    icon: '📋',
+                    title: 'Thầy/Cô giao ' + rem.length + ' bài cần hoàn thành',
+                    sub: firstRem.title + (firstRem.deadline ? (' • Hạn: ' + firstRem.deadline) : ''),
+                    cmd: remCmd,
+                    btnLabel: '▶ Làm bài giao ngay'
+                });
+            }
+
+            var sessionBrief = this.getCurrentSessionBriefing();
+            if (sessionBrief) {
+                tasks.push({
+                    priority: 3,
+                    kind: 'session_briefing',
+                    icon: sessionBrief.icon,
+                    title: sessionBrief.title,
+                    sub: sessionBrief.sub,
+                    cmd: sessionBrief.cmd,
+                    btnLabel: sessionBrief.btnLabel
+                });
+            }
+
+            var mySched = ctx.petSchedule || [];
+            var todayKey = this.getLocalDateKey(0);
+            var doneMap = {};
+            try { doneMap = JSON.parse(localStorage.getItem('eduPetSchedDone_' + (ctx.uid || 'guest') + '_' + todayKey) || '{}'); } catch (e) {}
+
+            for (var s = 0; s < mySched.length; s++) {
+                var slot = mySched[s];
+                if (Number(slot.dayOfWeek) !== todayDay || doneMap[slot.id]) continue;
+                var sp = String(slot.startTime || '19:30').split(':');
+                var ep = String(slot.endTime || '20:30').split(':');
+                var sMin = (Number(sp[0]) || 0) * 60 + (Number(sp[1]) || 0);
+                var eMin = (Number(ep[0]) || 0) * 60 + (Number(ep[1]) || 0);
+                if (curMins >= sMin - 25 && curMins <= eMin) {
+                    var canSnote = this.isSnoteSupportedSubject(slot.subjectCode || slot.subject);
+                    tasks.push({
+                        priority: 3,
+                        kind: 'timetable_now',
+                        icon: slot.kind === 'school' ? '🏫' : '⏰',
+                        title: (curMins >= sMin ? 'Đang trong giờ: ' : 'Sắp tới tiết: ') + slot.subject,
+                        sub: slot.startTime + ' – ' + slot.endTime + (slot.note ? (' • ' + slot.note) : ''),
+                        cmd: canSnote ? ('OPEN_SUBJECT:' + (slot.subjectCode || this.resolveSubjectCode(slot.subject))) : 'OPEN_TIMETABLE',
+                        btnLabel: canSnote ? '📚 Mở S-Note môn này' : '📅 Xem TKB hôm nay'
+                    });
+                    break;
+                }
+            }
+
+            var reds = ctx.redLessons || [];
+            if (reds.length > 0) {
+                tasks.push({
+                    priority: 4,
+                    kind: 'red_lesson',
+                    icon: '🔴',
+                    title: 'Còn ' + reds.length + ' bài Đỏ cần ôn lại trên S-Note',
+                    sub: 'Ưu tiên: ' + reds[0].title,
+                    cmd: 'OPEN_LESSON:' + reds[0].lessonId,
+                    btnLabel: '🩺 Vá lỗ hổng ngay'
+                });
+            }
+            if ((ctx.dueSrs || 0) > 0) {
+                tasks.push({
+                    priority: 4,
+                    kind: 'srs_due',
+                    icon: '⚡',
+                    title: 'Có ' + ctx.dueSrs + ' câu sai đến hạn ôn tập SRS',
+                    sub: 'Ôn 5 phút để xóa sổ lỗi & nhận thêm Vàng!',
+                    cmd: 'OPEN_SRS',
+                    btnLabel: '⚡ Ôn SRS ngay'
+                });
+            }
+
+            for (var k = 0; k < tScheds.length; k++) {
+                var upEx = tScheds[k];
+                var dHours = upEx.startAt ? ((upEx.startAt - now) / 3600000) : 99;
+                if (dHours > 0.75 && dHours <= 24) {
+                    tasks.push({
+                        priority: 5,
+                        kind: 'exam_upcoming',
+                        icon: '🗓️',
+                        title: 'Lịch thi sắp tới: ' + upEx.title,
+                        sub: (upEx.date ? (upEx.date + ' ') : '') + (upEx.startTime || '') + ' • Phòng ' + upEx.roomId,
+                        cmd: 'OPEN_TIMETABLE',
+                        btnLabel: '📅 Xem chi tiết lịch'
+                    });
+                    break;
+                }
+            }
+
+            tasks.sort(function (a, b) { return a.priority - b.priority; });
+            return tasks;
+        },
+
+        refreshRoamerBadge: function () {
+            var el = document.getElementById('ep3d-roamer');
+            if (!el) return;
+            var tasks = this.getPriorityTasks();
+            var badge = document.getElementById('ep3d-roam-badge');
+            if (tasks.length > 0) {
+                if (!badge) {
+                    badge = document.createElement('div');
+                    badge.id = 'ep3d-roam-badge';
+                    el.appendChild(badge);
+                }
+                badge.innerText = tasks.length > 9 ? '9+' : String(tasks.length);
+                badge.title = 'Có ' + tasks.length + ' nhắc việc & lịch học từ Thần Thú!';
+            } else if (badge && badge.parentNode) {
+                badge.parentNode.removeChild(badge);
+            }
+        },
+
+        _knownTaskKeys: {},
+        _clockWatcherTimer: null,
+        _sharedChimeCtx: null,
+
+        playSoftChime: function () {
+            try {
+                var AC = root.AudioContext || root.webkitAudioContext;
+                if (!AC) return;
+                if (!this._sharedChimeCtx) this._sharedChimeCtx = new AC();
+                var ctx = this._sharedChimeCtx;
+                if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+                var now = ctx.currentTime;
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(587.33, now);
+                osc.frequency.setValueAtTime(880, now + 0.11);
+                gain.gain.setValueAtTime(0.06, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.34);
+            } catch (e) {}
+        },
+
+        snoozeNudge: function (minutes) {
+            var mins = Number(minutes) || 30;
+            try { localStorage.setItem('eduPetSnoozeUntil', String(Date.now() + mins * 60000)); } catch (e) {}
+            var sp = document.getElementById('ep3d-roam-speech');
+            if (sp) sp.classList.remove('show');
+        },
+
+        fireNudgeNow: function (task) {
+            if (!task || this.isExamInProgress()) return;
+            var modal = document.getElementById('ep3d-ai-chat-modal');
+            if (modal && modal.style.display === 'flex') return;
+
+            this.playSoftChime();
+            if (this._isMinimized || this.getGraphicsTier() === 'lite') {
+                this.showMiniNudgeCard(task);
+            } else {
+                this.interactRoamer(task.icon + ' ' + task.title + ' (' + task.sub + ')', task);
+            }
+        },
+
+        checkIncomingTasksAndNudge: function () {
+            if (this.checkSessionBriefingAndNotify()) return;
+
+            var tasks = this.getPriorityTasks();
+            if (!tasks || tasks.length === 0) return;
+
+            var newestUnseen = null;
+            for (var i = 0; i < tasks.length; i++) {
+                var t = tasks[i];
+                var tKey = t.kind + '|' + t.title + '|' + t.sub;
+                if (!this._knownTaskKeys[tKey]) {
+                    this._knownTaskKeys[tKey] = true;
+                    if (!newestUnseen) newestUnseen = t;
+                }
+            }
+            if (!newestUnseen) return;
+
+            try {
+                var snoozeUntil = Number(localStorage.getItem('eduPetSnoozeUntil') || 0);
+                if (snoozeUntil > Date.now() && newestUnseen.priority > 1) return;
+            } catch (e) {}
+
+            if (this._nudgeTimer) clearTimeout(this._nudgeTimer);
+            var self = this;
+            var targetTask = newestUnseen;
+            this._nudgeTimer = setTimeout(function () {
+                self.fireNudgeNow(targetTask);
+            }, 750);
+        },
+
+        scheduleAutoNudge: function () {
+            this.checkIncomingTasksAndNudge();
+            if (this._clockWatcherTimer) clearInterval(this._clockWatcherTimer);
+            var self = this;
+            this._clockWatcherTimer = setInterval(function () {
+                self.refreshRoamerBadge();
+                self.checkIncomingTasksAndNudge();
+            }, 30000);
+        },
+
+        showMiniNudgeCard: function (task) {
+            var old = document.getElementById('ep3d-mini-nudge');
+            if (old && old.parentNode) old.parentNode.removeChild(old);
+            var box = document.createElement('div');
+            box.id = 'ep3d-mini-nudge';
+            box.style.cssText = 'position:fixed;left:12px;bottom:62px;z-index:9993;width:250px;max-width:84vw;padding:10px 12px;border-radius:16px;background:rgba(15,23,42,0.97);border:1.5px solid #38bdf8;color:#f8fafc;font-family:"Be Vietnam Pro",sans-serif;font-size:11px;box-shadow:0 16px 36px rgba(0,0,0,0.85);';
+            var safeCmd = esc(task.cmd || '').replace(/'/g, "\\'");
+            box.innerHTML =
+                '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+                    '<span style="color:#fde047;font-weight:900;font-size:10.5px;">🐾 Trợ lý Thần Thú nhắc việc</span>' +
+                    '<button type="button" onclick="this.parentNode.parentNode.remove()" style="background:none;border:none;color:#94a3b8;font-weight:900;cursor:pointer;">✕</button>' +
+                '</div>' +
+                '<div style="font-weight:800;color:#fff;margin-bottom:2px;">' + esc(task.icon + ' ' + task.title) + '</div>' +
+                '<div style="font-size:10px;color:#cbd5e1;margin-bottom:8px;">' + esc(task.sub) + '</div>' +
+                '<div style="display:flex;align-items:center;">' +
+                    '<button type="button" onclick="EduPet3D.executeAgentCommand(\'' + safeCmd + '\', true);this.parentNode.parentNode.remove();" style="flex:1;padding:5px 8px;border-radius:8px;background:#f59e0b;color:#0f172a;border:none;font-size:10px;font-weight:900;cursor:pointer;margin-right:5px;">' + esc(task.btnLabel) + '</button>' +
+                    '<button type="button" onclick="EduPet3D.snoozeNudge(30);this.parentNode.parentNode.remove();" style="padding:5px 7px;border-radius:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:9.5px;font-weight:700;cursor:pointer;">30p sau</button>' +
+                '</div>';
+            document.body.appendChild(box);
+            setTimeout(function () { if (box && box.parentNode) box.parentNode.removeChild(box); }, 10000);
+        },
+
         /* ====================================================================
-         * BO NAO AI 2 TANG CHO THAN THU (TANG 1: NGU CANH 0ms | TANG 2: CHAT AI)
+         * BO NAO AI 2 TANG + TRUNG TAM THOI KHOA BIEU & NHAC VIEC (V6.0)
          * ==================================================================== */
         getSmartContextMessage: function () {
+            var tasks = this.getPriorityTasks();
+            if (tasks && tasks.length > 0) {
+                var t = tasks[0];
+                return t.icon + ' ' + t.title + ' — ' + t.sub;
+            }
             var ctx = this._userContext || {};
             var hr = new Date().getHours();
             var pool = [];
 
-            if (ctx.dueSrs > 0) {
-                pool.push('Chủ nhân ơi, còn ' + ctx.dueSrs + ' câu sai trong Sổ SRS kìa! Ôn nhanh kiếm thêm Vàng nào! ⚡');
-            }
             if (ctx.totalCorrect < 200) {
-                pool.push('Còn ' + (200 - ctx.totalCorrect) + ' câu đúng nữa là mình tiến hóa lên Cấp 2 rồi đó! 🔥');
+                pool.push('Hôm nay chủ nhân đã hoàn thành hết việc gấp! Cày thêm ' + (200 - ctx.totalCorrect) + ' câu đúng nữa để mình tiến hóa Cấp 2 nhé! 🔥');
             } else if (ctx.totalCorrect < 500) {
-                pool.push('Cố thêm ' + (500 - ctx.totalCorrect) + ' câu đúng để mình thức tỉnh Thần Thú Cấp 3 nhé! 👑');
+                pool.push('Tuyệt vời! Cố thêm ' + (500 - ctx.totalCorrect) + ' câu đúng để mình thức tỉnh Thần Thú Cấp 3 nhé! 👑');
             }
             if (ctx.coins >= 300) {
-                pool.push('Túi đang rủng rỉnh ' + ctx.coins + ' 💰 rồi! Mua bánh cho mình hoặc săn Flash Sale đi chủ nhân! 🍪');
+                pool.push('Túi đang có ' + ctx.coins + ' 💰 rủng rỉnh! Ghé EduMaster Mall săn đồ hoặc cho mình ăn bánh đi chủ nhân! 🍪');
             } else {
-                pool.push('Đang có ' + ctx.coins + ' 💰 — sang Khu Giải Trí 60s làm 1 ván kiếm thêm Vàng nhé! 🎮');
+                pool.push('Đang có ' + ctx.coins + ' 💰 — sang Khu Giải Trí 60s làm 1 ván xả stress kiếm Vàng nhé! 🎮');
             }
 
             if (hr >= 22 || hr < 5) {
                 pool.push('Khuya rồi chủ nhân ơi, nhớ bật chế độ bảo vệ mắt 👁️ và ngủ sớm giữ sức khỏe nhé! 🌙');
             } else if (hr >= 5 && hr < 11) {
-                pool.push('Chào buổi sáng năng lượng! Hôm nay chúng ta cùng chinh phục điểm 10 nào! ☀️');
+                pool.push('Chào buổi sáng năng lượng! Bấm vào tab 📅 Lịch & Nhắc việc để xem kế hoạch hôm nay nhé! ☀️');
             } else if (hr >= 18) {
-                pool.push('Buổi tối ôn nhẹ 10 câu trên S-Note hoặc PvP cho nhớ bài lâu nhé! 📚');
+                pool.push('Buổi tối ôn nhẹ 10 câu trên S-Note hoặc lập Thời khóa biểu tự học cùng mình nhé! 📚');
             }
 
             return pool[Math.floor(Math.random() * pool.length)];
@@ -775,54 +1647,1222 @@
             }
             try { localStorage.setItem(key, String(cnt + 1)); } catch (e) {}
             if (root.MallApp && root.MallApp.user && typeof root.MallApp.savePatch === 'function') {
-                var aff = Object.assign({}, root.MallApp.user.petAffection || {});
+                var aff = this.extendObj({}, root.MallApp.user.petAffection || {});
                 aff[this._currentPetId] = (Number(aff[this._currentPetId]) || 0) + 5;
                 root.MallApp.savePatch({ petAffection: aff });
             }
             this.interactRoamer('Thích quá đi mất! (+5 Thân mật miễn phí • ' + (cnt + 1) + '/5 hôm nay) 💖');
         },
 
-        openPetAIChat: function () {
+        openPetAIChat: function (initialTab) {
             this.injectStyles();
+            this.bootstrapRadar();
+            this._activeModalTab = (initialTab === 'schedule') ? 'schedule' : 'chat';
+
             var modal = document.getElementById('ep3d-ai-chat-modal');
             if (!modal) {
                 modal = document.createElement('div');
                 modal.id = 'ep3d-ai-chat-modal';
-                modal.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9998;background:rgba(2,6,23,0.82);display:flex;align-items:center;justify-content:center;padding:16px;font-family:"Be Vietnam Pro",sans-serif;';
+                modal.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9998;background:rgba(2,6,23,0.84);display:flex;align-items:center;justify-content:center;padding:12px;font-family:"Be Vietnam Pro",sans-serif;';
                 modal.onclick = function (e) { if (e.target === modal) modal.style.display = 'none'; };
                 document.body.appendChild(modal);
             }
             var pet = this.resolvePetObject(this._currentPetId);
             var pal = getPalette(this._currentPetId, this._currentStage);
             var stageName = (pet.stageNames && pet.stageNames[this._currentStage - 1]) ? pet.stageNames[this._currentStage - 1] : pet.name;
+            var tasks = this.getPriorityTasks();
 
             if (this._chatHistory.length === 0) {
-                this._chatHistory.push({ role: 'pet', text: this.getSmartContextMessage() });
+                var introMsg = this.getSmartContextMessage();
+                var topAction = (tasks.length > 0) ? this.executeAgentCommand(tasks[0].cmd, false) : null;
+                this._chatHistory.push({
+                    role: 'pet',
+                    text: introMsg,
+                    actionUrl: (topAction && topAction.actionUrl) || '',
+                    actionJs: (topAction && topAction.actionJs) || '',
+                    actionLabel: (tasks.length > 0) ? tasks[0].btnLabel : ''
+                });
             }
 
+            var isSchedTab = (this._activeModalTab === 'schedule');
+            var badgeHtml = tasks.length > 0
+                ? '<span style="margin-left:5px;padding:1px 6px;border-radius:999px;background:#e11d48;color:#fff;font-size:9.5px;font-weight:900;">' + tasks.length + '</span>'
+                : '';
+
             modal.innerHTML =
-                '<div onclick="event.stopPropagation()" style="width:100%;max-width:410px;max-height:82vh;background:#0f172a;border:1.5px solid ' + pal.c1 + ';border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(0,0,0,0.85);color:#f8fafc;">' +
-                    '<div style="padding:12px 16px;background:linear-gradient(135deg,#1e1b4b,#0f172a);border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;">' +
-                        '<div style="display:flex;align-items:center;">' +
-                            '<div style="width:44px;height:44px;margin-right:10px;display:flex;align-items:center;justify-content:center;">' + this.renderFramelessHTML(this._currentPetId, this._currentStage, { size: 42, pedestal: false, vfx: false, allowGlb: false }) + '</div>' +
-                            '<div><p style="margin:0;font-size:13px;font-weight:900;color:#fff;">' + esc(stageName) + ' <span style="font-size:10px;color:' + pal.c1 + ';">(AI Companion)</span></p>' +
-                            '<p style="margin:2px 0 0;font-size:10px;color:#94a3b8;">Hỏi nhanh công thức, mẹo thi hoặc tâm sự xả stress</p></div>' +
+                '<div onclick="event.stopPropagation()" style="width:100%;max-width:440px;max-height:85vh;background:#0f172a;border:1.5px solid ' + pal.c1 + ';border-radius:24px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(0,0,0,0.88);color:#f8fafc;">' +
+                    '<div style="padding:10px 14px;background:linear-gradient(135deg,#1e1b4b,#0f172a);border-bottom:1px solid #1e293b;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">' +
+                        '<div style="display:flex;align-items:center;min-width:0;">' +
+                            '<div style="width:42px;height:42px;margin-right:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + this.renderFramelessHTML(this._currentPetId, this._currentStage, { size: 40, pedestal: false, vfx: false, allowGlb: false }) + '</div>' +
+                            '<div style="min-width:0;"><p style="margin:0;font-size:13px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(stageName) + ' <span style="font-size:10px;color:' + pal.c1 + ';">• Trợ Lý AI</span></p>' +
+                            '<p style="margin:2px 0 0;font-size:10px;color:#94a3b8;">Hỏi đáp • Nhắc việc • Đọc &amp; Lập Thời khóa biểu</p></div>' +
                         '</div>' +
-                        '<button type="button" onclick="document.getElementById(\'ep3d-ai-chat-modal\').style.display=\'none\'" style="width:28px;height:28px;border-radius:999px;background:#1e293b;color:#cbd5e1;border:none;font-weight:900;cursor:pointer;">✕</button>' +
+                        '<button type="button" onclick="document.getElementById(\'ep3d-ai-chat-modal\').style.display=\'none\'" style="width:28px;height:28px;border-radius:999px;background:#1e293b;color:#cbd5e1;border:none;font-weight:900;cursor:pointer;flex-shrink:0;">✕</button>' +
                     '</div>' +
-                    '<div id="ep3d-ai-log" style="flex:1;min-height:220px;max-height:360px;overflow-y:auto;padding:12px;background:#020617;"></div>' +
-                    '<div style="padding:6px 10px;border-top:1px solid #1e293b;background:#0f172a;display:flex;overflow-x:auto;gap:6px;">' +
-                        '<button type="button" onclick="EduPet3D.sendPetAIMessage(\'Cho mình 1 mẹo làm bài thi đạt điểm cao!\')" style="white-space:nowrap;padding:4px 9px;border-radius:999px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:10px;font-weight:700;cursor:pointer;">💡 Mẹo thi điểm cao</button>' +
-                        '<button type="button" onclick="EduPet3D.sendPetAIMessage(\'Đố vui mình 1 câu kiến thức nhanh đi!\')" style="white-space:nowrap;padding:4px 9px;border-radius:999px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:10px;font-weight:700;cursor:pointer;">🎲 Đố vui nhanh</button>' +
-                        '<button type="button" onclick="EduPet3D.sendPetAIMessage(\'Mình đang hơi mệt, cổ vũ mình đi!\')" style="white-space:nowrap;padding:4px 9px;border-radius:999px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:10px;font-weight:700;cursor:pointer;">💖 Cổ vũ mình</button>' +
+
+                    '<div style="display:flex;background:#020617;padding:5px 10px;border-bottom:1px solid #1e293b;flex-shrink:0;">' +
+                        '<button type="button" onclick="EduPet3D.switchModalTab(\'chat\')" style="flex:1;padding:7px 8px;border-radius:10px;border:none;font-size:11px;font-weight:900;cursor:pointer;margin-right:6px;' + (!isSchedTab ? 'background:#4f46e5;color:#fff;' : 'background:#1e293b;color:#94a3b8;') + '">💬 Trợ lý AI</button>' +
+                        '<button type="button" onclick="EduPet3D.switchModalTab(\'schedule\')" style="flex:1;padding:7px 8px;border-radius:10px;border:none;font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;' + (isSchedTab ? 'background:#0284c7;color:#fff;' : 'background:#1e293b;color:#94a3b8;') + '">📅 Lịch &amp; Nhắc việc' + badgeHtml + '</button>' +
                     '</div>' +
-                    '<form onsubmit="event.preventDefault();EduPet3D.submitPetAIForm();" style="padding:10px;border-top:1px solid #1e293b;background:#0f172a;display:flex;gap:8px;">' +
-                        '<input type="text" id="ep3d-ai-input" maxlength="180" autocomplete="off" placeholder="Hỏi Thần Thú điều gì đó..." style="flex:1;padding:8px 12px;border-radius:12px;background:#1e293b;border:1px solid #334155;color:#fff;font-size:12px;outline:none;">' +
-                        '<button type="submit" id="ep3d-ai-sendbtn" style="padding:8px 14px;border-radius:12px;background:#4f46e5;color:#fff;border:none;font-size:12px;font-weight:900;cursor:pointer;">Gửi</button>' +
-                    '</form>' +
+
+                    '<div id="ep3d-tab-chat-view" style="' + (isSchedTab ? 'display:none;' : 'display:flex;flex-direction:column;flex:1;min-height:0;') + '">' +
+                        '<div id="ep3d-ai-log" style="flex:1;min-height:210px;overflow-y:auto;padding:12px;background:#020617;-webkit-overflow-scrolling:touch;"></div>' +
+                        '<div id="ep3d-ai-img-bar" style="display:none;padding:6px 10px;background:#1e1b4b;border-top:1px solid #312e81;align-items:center;justify-content:space-between;flex-shrink:0;"></div>' +
+                        '<div style="padding:6px 10px;border-top:1px solid #1e293b;background:#0f172a;display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0;">' +
+                            '<button type="button" onclick="EduPet3D.sendPetAIMessage(\'Hôm nay mình có việc gì cần làm?\')" style="white-space:nowrap;padding:4px 9px;border-radius:999px;background:#1e293b;color:#fde047;border:1px solid rgba(250,204,21,0.4);font-size:10px;font-weight:800;cursor:pointer;margin-right:6px;flex-shrink:0;">📋 Việc hôm nay</button>' +
+                            '<button type="button" onclick="EduPet3D.triggerAIAutoTimetable()" style="white-space:nowrap;padding:4px 9px;border-radius:999px;background:#1e293b;color:#38bdf8;border:1px solid rgba(56,189,248,0.4);font-size:10px;font-weight:800;cursor:pointer;margin-right:6px;flex-shrink:0;">📅 Lập TKB tuần</button>' +
+                            '<button type="button" onclick="EduPet3D.sendPetAIMessage(\'Cho mình 1 mẹo làm bài thi đạt điểm cao!\')" style="white-space:nowrap;padding:4px 9px;border-radius:999px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:10px;font-weight:700;cursor:pointer;margin-right:6px;flex-shrink:0;">💡 Mẹo thi</button>' +
+                            '<button type="button" onclick="EduPet3D.sendPetAIMessage(\'Đố vui mình 1 câu kiến thức nhanh đi!\')" style="white-space:nowrap;padding:4px 9px;border-radius:999px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0;">🎲 Đố vui</button>' +
+                        '</div>' +
+                        '<form onsubmit="event.preventDefault();EduPet3D.submitPetAIForm();" style="padding:9px 10px;border-top:1px solid #1e293b;background:#0f172a;display:flex;align-items:center;flex-shrink:0;">' +
+                            '<label title="Chụp ảnh Thời khóa biểu hoặc đề bài hỏi Thần Thú" style="width:34px;height:34px;border-radius:10px;background:#1e293b;border:1px solid #334155;color:#38bdf8;display:flex;align-items:center;justify-content:center;cursor:pointer;margin-right:7px;flex-shrink:0;font-size:14px;">📷<input type="file" accept="image/*" style="display:none;" onchange="EduPet3D.handlePetImageUpload(this)"></label>' +
+                            '<input type="text" id="ep3d-ai-input" maxlength="400" autocomplete="off" placeholder="Hỏi bài, dán TKB GV hoặc ra lệnh..." style="flex:1;min-width:0;padding:8px 11px;border-radius:12px;background:#1e293b;border:1px solid #334155;color:#fff;font-size:12px;outline:none;margin-right:7px;">' +
+                            '<button type="submit" id="ep3d-ai-sendbtn" style="padding:8px 13px;border-radius:12px;background:#4f46e5;color:#fff;border:none;font-size:12px;font-weight:900;cursor:pointer;flex-shrink:0;">Gửi</button>' +
+                        '</form>' +
+                    '</div>' +
+
+                    '<div id="ep3d-tab-schedule-view" style="' + (isSchedTab ? 'display:block;flex:1;min-height:0;overflow-y:auto;padding:12px;background:#020617;-webkit-overflow-scrolling:touch;' : 'display:none;') + '"></div>' +
                 '</div>';
+
             modal.style.display = 'flex';
-            this.renderPetAIChatLog();
+            if (isSchedTab) this.renderScheduleTabBody();
+            else this.renderPetAIChatLog();
+        },
+
+        switchModalTab: function (tabName) {
+            this.openPetAIChat(tabName);
+        },
+
+        handlePetImageUpload: function (inputEl) {
+            var file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file) return;
+            var self = this;
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                var img = new Image();
+                img.onload = function () {
+                    var maxW = 1000;
+                    var scale = img.width > maxW ? (maxW / img.width) : 1;
+                    var w = Math.round(img.width * scale);
+                    var h = Math.round(img.height * scale);
+                    var canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    var ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    var dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+                    var base64 = dataUrl.split(',')[1] || '';
+                    self._pendingPetImage = { mimeType: 'image/jpeg', data: base64, dataUrl: dataUrl };
+
+                    var bar = document.getElementById('ep3d-ai-img-bar');
+                    if (bar) {
+                        bar.style.display = 'flex';
+                        bar.innerHTML =
+                            '<div style="display:flex;align-items:center;min-width:0;">' +
+                                '<img src="' + dataUrl + '" style="width:36px;height:36px;object-fit:cover;border-radius:8px;margin-right:8px;border:1px solid #38bdf8;">' +
+                                '<span style="font-size:11px;font-weight:800;color:#e0e7ff;">📷 Đã gắn ảnh (TKB hoặc đề bài) • Bấm Gửi!</span>' +
+                            '</div>' +
+                            '<button type="button" onclick="EduPet3D.clearPetImage()" style="background:#be123c;color:#fff;border:none;border-radius:8px;padding:3px 8px;font-size:10px;font-weight:900;cursor:pointer;">✕</button>';
+                    }
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            inputEl.value = '';
+        },
+
+        clearPetImage: function () {
+            this._pendingPetImage = null;
+            var bar = document.getElementById('ep3d-ai-img-bar');
+            if (bar) { bar.style.display = 'none'; bar.innerHTML = ''; }
+        },
+
+        saveScheduleSlots: function (newSlots, replaceExisting) {
+            var ctx = this._userContext || {};
+            var uid = ctx.uid || '';
+            var cur = replaceExisting ? [] : (ctx.petSchedule || []).slice();
+            var normalized = this.normalizeScheduleList(newSlots);
+            for (var i = 0; i < normalized.length; i++) {
+                var ns = normalized[i];
+                ns.id = 'sch_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 999);
+                var dup = false;
+                for (var j = 0; j < cur.length; j++) {
+                    if (cur[j].dayOfWeek === ns.dayOfWeek && cur[j].startTime === ns.startTime && cur[j].subjectCode === ns.subjectCode) {
+                        cur[j] = ns;
+                        dup = true;
+                        break;
+                    }
+                }
+                if (!dup) cur.push(ns);
+            }
+            cur = this.normalizeScheduleList(cur);
+            this._userContext.petSchedule = cur;
+            try { localStorage.setItem('eduPetSchedule_' + (uid || 'guest'), JSON.stringify(cur)); } catch (e) {}
+            var db = this.getRealtimeDB();
+            if (db && uid) {
+                db.ref('users/' + uid + '/pet_schedule').set(JSON.parse(JSON.stringify(cur))).catch(function () {});
+            }
+            this.refreshRoamerBadge();
+            return cur;
+        },
+
+        deleteScheduleSlot: function (slotId) {
+            var ctx = this._userContext || {};
+            var uid = ctx.uid || '';
+            var next = (ctx.petSchedule || []).filter(function (s) { return s.id !== slotId; });
+            this._userContext.petSchedule = next;
+            try { localStorage.setItem('eduPetSchedule_' + (uid || 'guest'), JSON.stringify(next)); } catch (e) {}
+            var db = this.getRealtimeDB();
+            if (db && uid) {
+                db.ref('users/' + uid + '/pet_schedule').set(JSON.parse(JSON.stringify(next))).catch(function () {});
+            }
+            this.refreshRoamerBadge();
+            this.renderScheduleTabBody();
+        },
+
+        markSlotDoneToday: function (slotId) {
+            var ctx = this._userContext || {};
+            var uid = ctx.uid || 'guest';
+            var todayKey = new Date().toISOString().slice(0, 10);
+            var lsKey = 'eduPetSchedDone_' + uid + '_' + todayKey;
+            var doneMap = {};
+            try { doneMap = JSON.parse(localStorage.getItem(lsKey) || '{}'); } catch (e) {}
+            if (doneMap[slotId]) return;
+            doneMap[slotId] = true;
+            try { localStorage.setItem(lsKey, JSON.stringify(doneMap)); } catch (e2) {}
+
+            if (root.MallApp && root.MallApp.user && typeof root.MallApp.savePatch === 'function') {
+                var aff = this.extendObj({}, root.MallApp.user.petAffection || {});
+                aff[this._currentPetId] = (Number(aff[this._currentPetId]) || 0) + 10;
+                root.MallApp.savePatch({ petAffection: aff });
+            } else {
+                var db = this.getRealtimeDB();
+                if (db && uid && uid !== 'guest') {
+                    db.ref('users/' + uid + '/petAffection/' + this._currentPetId).transaction(function (c) { return (Number(c) || 0) + 10; });
+                }
+            }
+            this.refreshRoamerBadge();
+            this.renderScheduleTabBody();
+        },
+
+        downloadExamICS: function (idx) {
+            var ctx = this._userContext || {};
+            var item = (ctx.teacherSchedules || [])[idx];
+            if (!item) return;
+            var startMs = item.startAt || (Date.now() + 3600000);
+            var endMs = item.endAt || (startMs + 45 * 60000);
+            var fmtUTC = function (ms) {
+                var d = new Date(ms);
+                var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+                return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z';
+            };
+            var title = 'Thi EduMaster: ' + (item.title || item.roomId);
+            var desc = 'Phong thi Live Arena: ' + item.roomId + (item.note ? (' - ' + item.note) : '');
+            var isIOS = /iP(ad|hone|od)/i.test(navigator.userAgent || '');
+            if (isIOS) {
+                var ics = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//EduMaster//PetAssistant//VI\r\nBEGIN:VEVENT\r\nUID:edu_' + item.roomId + '_' + startMs + '@edumaster\r\nDTSTAMP:' + fmtUTC(Date.now()) + '\r\nDTSTART:' + fmtUTC(startMs) + '\r\nDTEND:' + fmtUTC(endMs) + '\r\nSUMMARY:' + title + '\r\nDESCRIPTION:' + desc + '\r\nBEGIN:VALARM\r\nTRIGGER:-PT15M\r\nACTION:DISPLAY\r\nDESCRIPTION:Nhac lich thi EduMaster\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR';
+                window.location.href = 'data:text/calendar;charset=utf8,' + encodeURIComponent(ics);
+            } else {
+                var gUrl = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + fmtUTC(startMs) + '/' + fmtUTC(endMs) + '&details=' + encodeURIComponent(desc);
+                window.open(gUrl, '_blank');
+            }
+        },
+
+        applyManualSessionPreset: function (selVal) {
+            var sEl = document.getElementById('ep3d-sch-start');
+            var eEl = document.getElementById('ep3d-sch-end');
+            if (!sEl || !eEl) return;
+            if (selVal === 'morning') { sEl.value = '07:00'; eEl.value = '11:15'; }
+            else if (selVal === 'afternoon') { sEl.value = '13:30'; eEl.value = '17:00'; }
+            else { sEl.value = '19:30'; eEl.value = '20:30'; }
+        },
+
+        applyManualSessionPreset: function (selVal) {
+            var sEl = document.getElementById('ep3d-sch-start');
+            var eEl = document.getElementById('ep3d-sch-end');
+            if (!sEl || !eEl) return;
+            if (selVal === 'morning') { sEl.value = '07:00'; eEl.value = '11:15'; }
+            else if (selVal === 'afternoon') { sEl.value = '13:30'; eEl.value = '17:00'; }
+            else { sEl.value = '19:30'; eEl.value = '20:30'; }
+        },
+
+        addManualScheduleSlot: function () {
+            var dEl = document.getElementById('ep3d-sch-day');
+            var sessEl = document.getElementById('ep3d-sch-session');
+            var sEl = document.getElementById('ep3d-sch-start');
+            var eEl = document.getElementById('ep3d-sch-end');
+            var subEl = document.getElementById('ep3d-sch-subj');
+            var nEl = document.getElementById('ep3d-sch-note');
+            if (!dEl || !subEl) return;
+            var subjCode = subEl.value || 'MATH';
+            var subjName = (this.SUBJECT_META[subjCode] && this.SUBJECT_META[subjCode].name) ? this.SUBJECT_META[subjCode].name : subjCode;
+            var sessVal = (sessEl && sessEl.value) ? sessEl.value : 'evening';
+            var isSchoolSlot = (sessVal === 'morning' || sessVal === 'afternoon');
+            this.saveScheduleSlots([{
+                dayOfWeek: Number(dEl.value) || 2,
+                session: sessVal,
+                kind: isSchoolSlot ? 'school' : 'study',
+                startTime: (sEl && sEl.value) ? sEl.value : '19:30',
+                endTime: (eEl && eEl.value) ? eEl.value : '20:30',
+                subject: subjName,
+                subjectCode: subjCode,
+                note: (nEl && nEl.value) ? nEl.value.trim() : (isSchoolSlot ? 'Lịch học trên trường' : 'Tự học & luyện đề')
+            }], false);
+            if (nEl) nEl.value = '';
+            this.renderScheduleTabBody();
+        },
+
+        clearSchoolScheduleSlots: function () {
+            var ctx = this._userContext || {};
+            var cur = ctx.petSchedule || [];
+            var schoolCnt = 0;
+            for (var i = 0; i < cur.length; i++) { if (cur[i].kind === 'school') schoolCnt++; }
+            if (schoolCnt === 0) return;
+            if (!confirm('Xóa ' + schoolCnt + ' tiết học trên trường để nhập lại TKB mới? (Lịch tự học buổi tối vẫn giữ nguyên)')) return;
+            var uid = ctx.uid || '';
+            var kept = cur.filter(function (s) { return s.kind !== 'school'; });
+            this._userContext.petSchedule = kept;
+            try { localStorage.setItem('eduPetSchedule_' + (uid || 'guest'), JSON.stringify(kept)); } catch (e) {}
+            var db = this.getRealtimeDB();
+            if (db && uid) {
+                db.ref('users/' + uid + '/pet_schedule').set(JSON.parse(JSON.stringify(kept))).catch(function () {});
+            }
+            this.refreshRoamerBadge();
+            this.renderScheduleTabBody();
+        },
+
+        mergeConsecutivePeriodSlots: function (rawPeriodItems) {
+            var byBucket = {};
+            for (var i = 0; i < rawPeriodItems.length; i++) {
+                var it = rawPeriodItems[i];
+                if (!it || !it.subject) continue;
+                var bKey = it.dayOfWeek + '_' + it.session;
+                if (!byBucket[bKey]) byBucket[bKey] = [];
+                byBucket[bKey].push(it);
+            }
+            var merged = [];
+            var bKeys = Object.keys(byBucket);
+            for (var b = 0; b < bKeys.length; b++) {
+                var list = byBucket[bKeys[b]];
+                list.sort(function (x, y) { return (x.periodStart || 1) - (y.periodStart || 1); });
+                var idx = 0;
+                while (idx < list.length) {
+                    var cur = this.extendObj({}, list[idx]);
+                    var code = this.resolveSubjectCode(cur.subject);
+                    cur.subjectCode = code;
+                    if (code !== 'OTHER' && this.SUBJECT_META[code]) cur.subject = this.SUBJECT_META[code].name;
+                    while (idx + 1 < list.length) {
+                        var nxt = list[idx + 1];
+                        var nxtCode = this.resolveSubjectCode(nxt.subject);
+                        var sameSubj = (code !== 'OTHER' && nxtCode === code) || (String(nxt.subject).toLowerCase() === String(list[idx].subject).toLowerCase());
+                        if (sameSubj && Number(nxt.periodStart) === Number(cur.periodEnd) + 1) {
+                            cur.periodEnd = Number(nxt.periodEnd || nxt.periodStart);
+                            idx++;
+                        } else {
+                            break;
+                        }
+                    }
+                    var tr = this.getPeriodTimeRange(cur.session, cur.periodStart, cur.periodEnd);
+                    cur.startTime = tr.startTime;
+                    cur.endTime = tr.endTime;
+                    cur.kind = 'school';
+                    cur.note = 'Tiết ' + cur.periodStart + (cur.periodEnd > cur.periodStart ? ('–' + cur.periodEnd) : '') + ' trên trường';
+                    merged.push(cur);
+                    idx++;
+                }
+            }
+            return merged;
+        },
+
+        parseExcelGridTimetable: function (rawText) {
+            var text = String(rawText || '');
+            if (text.indexOf('\t') === -1 && text.indexOf('|') === -1 && !/buổi\s*sáng|buoi\s*sang/i.test(text)) return [];
+            var lines = text.split(/\r?\n/);
+            var curSession = 'morning';
+            var colToDay = {};
+            var rawItems = [];
+
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i];
+                if (!line || !line.trim()) continue;
+                var lowLine = line.toLowerCase();
+
+                if (lowLine.indexOf('buổi sáng') !== -1 || lowLine.indexOf('buoi sang') !== -1) curSession = 'morning';
+                else if (lowLine.indexOf('buổi chiều') !== -1 || lowLine.indexOf('buoi chieu') !== -1) curSession = 'afternoon';
+
+                var sep = line.indexOf('\t') !== -1 ? '\t' : (line.indexOf('|') !== -1 ? '|' : ',');
+                var cells = line.split(sep).map(function (c) { return c.trim(); });
+
+                var headerHits = 0;
+                var tempMap = {};
+                for (var c = 0; c < cells.length; c++) {
+                    var hm = cells[c].toLowerCase().match(/(?:thứ\s*|thu\s*|\bt)([2-7])\b|^(chủ\s*nhật|chu\s*nhat|cn)$/i);
+                    if (hm) {
+                        tempMap[c] = hm[1] ? Number(hm[1]) : 8;
+                        headerHits++;
+                    }
+                }
+                if (headerHits >= 3) {
+                    colToDay = tempMap;
+                    continue;
+                }
+
+                if (Object.keys(colToDay).length >= 3 && cells.length >= 2) {
+                    var pMatch = 0;
+                    var pColIdx = -1;
+                    for (var pc = 0; pc < Math.min(2, cells.length); pc++) {
+                        var mNum = cells[pc].match(/^(?:tiết\s*|tiet\s*)?([1-5])$/i);
+                        if (mNum) { pMatch = Number(mNum[1]); pColIdx = pc; break; }
+                    }
+                    if (pMatch >= 1 && pMatch <= 5) {
+                        var dayCols = Object.keys(colToDay);
+                        for (var dc = 0; dc < dayCols.length; dc++) {
+                            var colIdx = Number(dayCols[dc]);
+                            if (colIdx <= pColIdx || colIdx >= cells.length) continue;
+                            var subjCell = cells[colIdx].trim();
+                            if (!subjCell || subjCell === '-' || subjCell === '_' || subjCell.toLowerCase() === 'nghỉ') continue;
+                            rawItems.push({
+                                dayOfWeek: colToDay[colIdx],
+                                session: curSession,
+                                periodStart: pMatch,
+                                periodEnd: pMatch,
+                                subject: subjCell
+                            });
+                        }
+                    }
+                }
+            }
+            return rawItems.length >= 3 ? this.mergeConsecutivePeriodSlots(rawItems) : [];
+        },
+
+        parseSchoolTimetableFast: function (rawText) {
+            var gridSlots = this.parseExcelGridTimetable(rawText);
+            if (gridSlots.length >= 3) return gridSlots;
+
+            var lines = String(rawText || '').split(/\r?\n|;/);
+            var out = [];
+            var curSession = 'morning';
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                if (!line) continue;
+                var low = line.toLowerCase();
+                if (low.indexOf('chiều') !== -1 || low.indexOf('chieu') !== -1) curSession = 'afternoon';
+                else if (low.indexOf('sáng') !== -1 || low.indexOf('sang') !== -1) curSession = 'morning';
+                else if (low.indexOf('tối') !== -1 || low.indexOf('toi') !== -1) curSession = 'evening';
+
+                var dayMatch = low.match(/(?:thứ\s*|thu\s*|t)([2-7])|(chủ\s*nhật|chu\s*nhat|\bcn\b)/i);
+                if (!dayMatch) continue;
+                var dayNum = dayMatch[1] ? Number(dayMatch[1]) : 8;
+                var colonIdx = line.indexOf(':');
+                if (colonIdx === -1) colonIdx = line.indexOf('-');
+                if (colonIdx === -1) continue;
+
+                var rhs = line.slice(colonIdx + 1).trim();
+                if (!rhs || /\d{1,2}\s*(?:h|:)\s*\d{0,2}/i.test(rhs)) return [];
+
+                var rawSubjs = rhs.split(/[,/–—-]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+                if (rawSubjs.length === 0) continue;
+
+                var pIdx = 1;
+                var k = 0;
+                while (k < rawSubjs.length && pIdx <= 5) {
+                    var sClean = rawSubjs[k].replace(/^tiết\s*\d+\s*[:.]?\s*/i, '').trim();
+                    if (!sClean || sClean === '_' || sClean.toLowerCase() === 'nghỉ') {
+                        pIdx++;
+                        k++;
+                        continue;
+                    }
+                    var code = this.resolveSubjectCode(sClean);
+                    var startP = pIdx;
+                    var endP = pIdx;
+                    while (k + 1 < rawSubjs.length && endP < 5) {
+                        var nextClean = rawSubjs[k + 1].replace(/^tiết\s*\d+\s*[:.]?\s*/i, '').trim();
+                        if (nextClean && this.resolveSubjectCode(nextClean) === code && code !== 'OTHER') {
+                            k++;
+                            endP++;
+                        } else {
+                            break;
+                        }
+                    }
+                    var tr = this.getPeriodTimeRange(curSession === 'evening' ? 'afternoon' : curSession, startP, endP);
+                    var dispName = (code !== 'OTHER' && this.SUBJECT_META[code]) ? this.SUBJECT_META[code].name : sClean;
+                    out.push({
+                        dayOfWeek: dayNum,
+                        session: curSession,
+                        kind: curSession === 'evening' ? 'study' : 'school',
+                        periodStart: startP,
+                        periodEnd: endP,
+                        startTime: curSession === 'evening' ? '19:30' : tr.startTime,
+                        endTime: curSession === 'evening' ? '21:00' : tr.endTime,
+                        subject: dispName,
+                        subjectCode: code,
+                        note: curSession === 'evening' ? 'Học buổi tối' : ('Tiết ' + startP + (endP > startP ? ('–' + endP) : '') + ' trên trường')
+                    });
+                    pIdx = endP + 1;
+                    k++;
+                }
+            }
+            return out.length >= 2 ? out : [];
+        },
+
+        extractScheduleArrayFromAIReply: function (rawReply) {
+            var txt = String(rawReply || '').replace(/```json/gi, '').replace(/```/g, '').trim();
+            if (!txt) return [];
+            var m = txt.match(/\[SCHEDULE_JSON\]([\s\S]*?)(?:\[\/SCHEDULE_JSON\]|$)/i);
+            var candidate = m ? m[1].trim() : txt;
+            var b1 = candidate.indexOf('[');
+            var b2 = candidate.lastIndexOf(']');
+            if (b1 !== -1 && b2 > b1) {
+                var sliceStr = candidate.slice(b1, b2 + 1).replace(/,\s*]/g, ']');
+                try {
+                    var arr = JSON.parse(sliceStr);
+                    if (Array.isArray(arr) && arr.length > 0) return arr;
+                } catch (e1) {}
+            }
+            var recovered = [];
+            var objRegex = /\{[^{}]*"subject"\s*:\s*"[^"]+"[^{}]*\}/g;
+            var matchObj;
+            while ((matchObj = objRegex.exec(candidate)) !== null) {
+                try { recovered.push(JSON.parse(matchObj[0])); } catch (e2) {}
+            }
+            return recovered;
+        },
+
+        ensureXlsxLib: function (cb) {
+            if (root.XLSX) { cb(root.XLSX); return; }
+            var sc = document.createElement('script');
+            sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+            sc.onload = function () { cb(root.XLSX || null); };
+            sc.onerror = function () { cb(null); };
+            document.head.appendChild(sc);
+        },
+
+        ensureTesseractLib: function (cb) {
+            if (root.Tesseract) { cb(root.Tesseract); return; }
+            var sc = document.createElement('script');
+            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            sc.onload = function () { cb(root.Tesseract || null); };
+            sc.onerror = function () { cb(null); };
+            document.head.appendChild(sc);
+        },
+
+        /* OCR Du phong chay ngay tren trinh duyet (khong can Server AI, vuot moi tuong lua & file:///) */
+        runLocalBrowserTableOcr: function (canvas, statusBox) {
+            var self = this;
+            return new Promise(function (resolve, reject) {
+                if (statusBox) {
+                    statusBox.style.color = '#38bdf8';
+                    statusBox.innerText = '⏳ Trạm AI bị mạng chặn, đang chuyển sang Quét OCR Nội Bộ ngay trên trình duyệt (~6s)...';
+                }
+                self.ensureTesseractLib(function (Tesseract) {
+                    if (!Tesseract || typeof Tesseract.recognize !== 'function') {
+                        reject(new Error('NO_LOCAL_OCR'));
+                        return;
+                    }
+                    Tesseract.recognize(canvas, 'vie').then(function (res) {
+                        var words = (res && res.data && res.data.words) ? res.data.words : [];
+                        if (!words.length) {
+                            var plain = (res && res.data && res.data.text) ? res.data.text : '';
+                            var fallbackFast = self.parseSchoolTimetableFast(plain);
+                            if (fallbackFast.length >= 2) { resolve(fallbackFast); return; }
+                            reject(new Error('LOCAL_OCR_EMPTY'));
+                            return;
+                        }
+                        // Xac dinh toa do X cua cac cot Thu 2..Thu 7 va toa do Y cua Buoi sang / Buoi chieu
+                        var rows = [];
+                        for (var i = 0; i < words.length; i++) {
+                            var wd = words[i];
+                            if (!wd || !wd.text || !wd.bbox) continue;
+                            var cy = Math.round((wd.bbox.y0 + wd.bbox.y1) / 2);
+                            var cx = Math.round((wd.bbox.x0 + wd.bbox.x1) / 2);
+                            var placed = false;
+                            for (var r = 0; r < rows.length; r++) {
+                                if (Math.abs(rows[r].y - cy) <= 14) {
+                                    rows[r].items.push({ x: cx, text: wd.text });
+                                    placed = true;
+                                    break;
+                                }
+                            }
+                            if (!placed) rows.push({ y: cy, items: [{ x: cx, text: wd.text }] });
+                        }
+                        rows.sort(function (a, b) { return a.y - b.y; });
+
+                        var dayCenters = [];
+                        var curSession = 'morning';
+                        var rawSlots = [];
+
+                        for (var ri = 0; ri < rows.length; ri++) {
+                            var rItems = rows[ri].items;
+                            rItems.sort(function (a, b) { return a.x - b.x; });
+                            var joined = rItems.map(function (it) { return it.text; }).join(' ');
+                            var lowJ = joined.toLowerCase();
+
+                            if (lowJ.indexOf('buổi chiều') !== -1 || lowJ.indexOf('buoi chieu') !== -1 || lowJ.indexOf('chiều') === 0) {
+                                curSession = 'afternoon';
+                                continue;
+                            }
+                            if (lowJ.indexOf('buổi sáng') !== -1 || lowJ.indexOf('buoi sang') !== -1) {
+                                curSession = 'morning';
+                                continue;
+                            }
+
+                            // Tim dong tieu de Thu 2 .. Thu 7
+                            var foundDays = [];
+                            for (var wi = 0; wi < rItems.length; wi++) {
+                                var tok = rItems[wi].text.replace(/[^a-zA-Z0-9]/g, '');
+                                var nextTok = (wi + 1 < rItems.length) ? rItems[wi + 1].text.replace(/[^0-9]/g, '') : '';
+                                if (/^(thứ|thu)$/i.test(rItems[wi].text) && /^[2-7]$/.test(nextTok)) {
+                                    foundDays.push({ day: Number(nextTok), x: Math.round((rItems[wi].x + rItems[wi + 1].x) / 2) });
+                                    wi++;
+                                } else if (/^t([2-7])$/i.test(tok)) {
+                                    foundDays.push({ day: Number(tok.slice(1)), x: rItems[wi].x });
+                                }
+                            }
+                            if (foundDays.length >= 3) {
+                                dayCenters = foundDays;
+                                continue;
+                            }
+
+                            if (dayCenters.length >= 3 && rItems.length >= 2) {
+                                var firstTxt = rItems[0].text.replace(/[^1-5]/g, '');
+                                if (firstTxt.length === 1 && rItems[0].x < dayCenters[0].x - 15) {
+                                    var pNum = Number(firstTxt);
+                                    var colBuckets = {};
+                                    for (var ci = 1; ci < rItems.length; ci++) {
+                                        var wx = rItems[ci].x;
+                                        var bestDay = 0;
+                                        var bestDist = 99999;
+                                        for (var di = 0; di < dayCenters.length; di++) {
+                                            var dist = Math.abs(wx - dayCenters[di].x);
+                                            if (dist < bestDist) { bestDist = dist; bestDay = dayCenters[di].day; }
+                                        }
+                                        if (bestDay && bestDist < 85) {
+                                            colBuckets[bestDay] = (colBuckets[bestDay] ? (colBuckets[bestDay] + ' ') : '') + rItems[ci].text;
+                                        }
+                                    }
+                                    var dKeys = Object.keys(colBuckets);
+                                    for (var dk = 0; dk < dKeys.length; dk++) {
+                                        var cellTxt = colBuckets[dKeys[dk]].trim();
+                                        if (cellTxt.length >= 2) {
+                                            rawSlots.push({
+                                                dayOfWeek: Number(dKeys[dk]),
+                                                session: curSession,
+                                                periodStart: pNum,
+                                                periodEnd: pNum,
+                                                subject: cellTxt
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        var merged = self.mergeConsecutivePeriodSlots(rawSlots);
+                        if (merged.length >= 3) resolve(merged);
+                        else reject(new Error('LOCAL_GRID_LOW'));
+                    }).catch(reject);
+                });
+            });
+        },
+
+        ensureEduAILoaded: function () {
+            if (root.EduAI && typeof root.EduAI.call === 'function') {
+                return Promise.resolve(root.EduAI);
+            }
+            if (this._loadingCoreAiPromise) return this._loadingCoreAiPromise;
+            var self = this;
+            this._loadingCoreAiPromise = new Promise(function (resolve) {
+                var sc = document.createElement('script');
+                sc.src = 'assets/core-ai.js';
+                sc.onload = function () {
+                    self._loadingCoreAiPromise = null;
+                    resolve((root.EduAI && typeof root.EduAI.call === 'function') ? root.EduAI : null);
+                };
+                sc.onerror = function () {
+                    self._loadingCoreAiPromise = null;
+                    resolve(null);
+                };
+                document.head.appendChild(sc);
+            });
+            return this._loadingCoreAiPromise;
+        },
+
+        invokeUnifiedEduAI: function (promptStr, sysInstruction, opts) {
+            var o = opts || {};
+            return this.ensureEduAILoaded().then(function (eduAi) {
+                if (eduAi && typeof eduAi.call === 'function') {
+                    return eduAi.call(promptStr, sysInstruction || '', o).then(function (res) {
+                        return (typeof res === 'string') ? res : ((res && res.text) ? res.text : '');
+                    });
+                }
+                throw new Error('NO_CORE_AI');
+            });
+        },
+
+        handleDirectSchoolTkbImage: function (inputEl) {
+            var file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file) return;
+            var statusBox = document.getElementById('ep3d-tkb-scan-status');
+            var fName = String(file.name || '').toLowerCase();
+            var self = this;
+
+            var applyImportedSchoolSlots = function (normalized, srcLabel) {
+                for (var p = 0; p < normalized.length; p++) normalized[p].kind = 'school';
+                var studyKept = (self._userContext.petSchedule || []).filter(function (s) { return s.kind !== 'school'; });
+                self.saveScheduleSlots(studyKept.concat(normalized), true);
+                self._scheduleDayFilter = 'all';
+                if (statusBox) {
+                    statusBox.style.display = 'block';
+                    statusBox.style.color = '#34d399';
+                    statusBox.innerText = '✅ Đã nhập thành công ' + normalized.length + ' cụm tiết học (Sáng & Chiều) từ ' + srcLabel + '!';
+                }
+                self.renderScheduleTabBody();
+            };
+
+            if (/\.(csv|tsv|txt)$/i.test(fName)) {
+                var txtReader = new FileReader();
+                txtReader.onload = function (eTxt) {
+                    var rawCsv = String(eTxt.target.result || '');
+                    var fast = self.parseSchoolTimetableFast(rawCsv);
+                    if (fast.length >= 2) {
+                        applyImportedSchoolSlots(self.normalizeScheduleList(fast), 'file ' + file.name);
+                    } else if (statusBox) {
+                        statusBox.style.display = 'block';
+                        statusBox.style.color = '#fda4af';
+                        statusBox.innerText = '⚠️ Không tìm thấy cột Thứ 2..Thứ 7 trong file văn bản này.';
+                    }
+                };
+                txtReader.readAsText(file, 'UTF-8');
+                inputEl.value = '';
+                return;
+            }
+
+            if (/\.(xlsx|xls)$/i.test(fName)) {
+                if (statusBox) {
+                    statusBox.style.display = 'block';
+                    statusBox.style.color = '#fde047';
+                    statusBox.innerText = '⏳ Đang đọc trực tiếp bảng Thời khóa biểu Excel...';
+                }
+                this.ensureXlsxLib(function (XLSX) {
+                    if (!XLSX) {
+                        if (statusBox) {
+                            statusBox.style.color = '#fda4af';
+                            statusBox.innerText = '⚠️ Không tải được bộ đọc Excel. Hãy bôi đen bảng trong Excel bấm Ctrl+C rồi dán vào ô bên dưới nhé!';
+                        }
+                        return;
+                    }
+                    var xlReader = new FileReader();
+                    xlReader.onload = function (eXl) {
+                        try {
+                            var data = new Uint8Array(eXl.target.result);
+                            var wb = XLSX.read(data, { type: 'array' });
+                            var allPicked = [];
+                            for (var s = 0; s < wb.SheetNames.length; s++) {
+                                var ws = wb.Sheets[wb.SheetNames[s]];
+                                var tsv = XLSX.utils.sheet_to_csv(ws, { FS: '\t' });
+                                var slots = self.parseExcelGridTimetable(tsv);
+                                if (slots.length > allPicked.length) allPicked = slots;
+                            }
+                            if (allPicked.length >= 2) {
+                                applyImportedSchoolSlots(self.normalizeScheduleList(allPicked), 'file Excel ' + file.name);
+                            } else {
+                                throw new Error('NO_GRID');
+                            }
+                        } catch (ex) {
+                            if (statusBox) {
+                                statusBox.style.color = '#fda4af';
+                                statusBox.innerText = '⚠️ File Excel có gộp ô lạ. Bạn hãy mở Excel, bôi đen vùng bảng TKB -> Ctrl+C rồi dán vào ô bên dưới nhé!';
+                            }
+                        }
+                    };
+                    xlReader.readAsArrayBuffer(file);
+                });
+                inputEl.value = '';
+                return;
+            }
+
+            if (statusBox) {
+                statusBox.style.display = 'block';
+                statusBox.style.color = '#fde047';
+                statusBox.innerText = '⏳ Đang quét bảng Thời khóa biểu từ ảnh...';
+            }
+            try { sessionStorage.removeItem('edumaster_dead_ai_nodes_v4'); } catch (eClr) {}
+
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+                var img = new Image();
+                img.onload = function () {
+                    var maxW = 780;
+                    var scale = img.width > maxW ? (maxW / img.width) : 1;
+                    var w = Math.max(1, Math.round(img.width * scale));
+                    var h = Math.max(1, Math.round(img.height * scale));
+                    var canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    var c2d = canvas.getContext('2d');
+                    c2d.fillStyle = '#ffffff';
+                    c2d.fillRect(0, 0, w, h);
+                    c2d.drawImage(img, 0, 0, w, h);
+                    var dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+                    var base64 = dataUrl.split(',')[1] || '';
+
+                    // Neu dang mo file:/// cuc bo, uu tien chay OCR noi bo Tesseract truoc de khong doi 55s khi Vercel/Worker bi chan CORS!
+                    if (window.location.protocol === 'file:') {
+                        self.runLocalBrowserTableOcr(canvas, statusBox).then(function (localSlots) {
+                            applyImportedSchoolSlots(self.normalizeScheduleList(localSlots), 'ảnh TKB (OCR Nội bộ)');
+                        }).catch(function () {
+                            if (statusBox) {
+                                statusBox.style.color = '#fda4af';
+                                statusBox.innerText = '⚠️ Trình duyệt đang mở ở chế độ file:/// ổ cứng nên chặn gửi ảnh lên AI. Hãy mở trên web hoặc chọn trực tiếp File Excel (.xlsx) / dán văn bản TKB bên dưới nhé!';
+                            }
+                        });
+                        return;
+                    }
+
+                    var sysOcr = 'Bạn là máy OCR đọc bảng Thời khóa biểu trường học Việt Nam. Chỉ xuất các dòng kết quả ngắn gọn theo đúng khuôn mẫu, không giải thích.';
+                    var ocrPrompt =
+                        'Đọc bảng Thời khóa biểu trong ảnh (các cột Thứ 2 đến Thứ 7/CN; khối Buổi sáng tiết 1->5 và khối Buổi chiều tiết 1->5 nếu có).\n' +
+                        'Liệt kê đúng thứ tự tiết 1, 2, 3, 4, 5 của từng ngày có học (ô trống ở giữa ghi "_", tiết trống ở cuối bỏ qua), mỗi buổi 1 dòng theo mẫu:\n' +
+                        'Sáng T2: Chào cờ, Thể dục, Vật lí, Công nghệ\n' +
+                        'Chiều T2: Công nghệ, GDĐP, GDKT&PL\n' +
+                        'CHỈ XUẤT CÁC DÒNG "Sáng T..." và "Chiều T..." NHƯ MẪU TRÊN!';
+
+                    self.invokeUnifiedEduAI(ocrPrompt, sysOcr, {
+                        taskType: 'vision_ocr',
+                        temperature: 0.1,
+                        maxOutputTokens: 900,
+                        timeoutMs: 55000,
+                        images: [{ mimeType: 'image/jpeg', data: base64 }]
+                    }).then(function (rawReply) {
+                        var cleanReply = String(rawReply || '').replace(/```[a-z]*/gi, '').replace(/```/g, '').trim();
+                        var parsedSlots = self.parseSchoolTimetableFast(cleanReply);
+                        if (!parsedSlots || parsedSlots.length === 0) {
+                            parsedSlots = self.extractScheduleArrayFromAIReply(cleanReply);
+                        }
+                        if (!parsedSlots || parsedSlots.length === 0) throw new Error('EMPTY_OCR');
+                        return self.normalizeScheduleList(parsedSlots);
+                    }).catch(function () {
+                        return self.runLocalBrowserTableOcr(canvas, statusBox).then(function (localSlots) {
+                            return self.normalizeScheduleList(localSlots);
+                        });
+                    }).then(function (normalized) {
+                        if (!normalized || normalized.length === 0) throw new Error('NORMALIZE_EMPTY');
+                        applyImportedSchoolSlots(normalized, 'ảnh TKB trường');
+                    }).catch(function (err) {
+                        if (statusBox) {
+                            statusBox.style.color = '#fda4af';
+                            statusBox.innerText = '⚠️ Không đọc được ảnh (' + ((err && err.message) || 'OCR') + '). Bạn có thể chọn trực tiếp File Excel (.xlsx) hoặc dán văn bản TKB bên dưới nhé!';
+                        }
+                    });
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            inputEl.value = '';
+        },
+
+        shareSchoolTimetableToClass: function () {
+            var ctx = this._userContext || {};
+            var cls = String(ctx.className || '').trim().toUpperCase();
+            var clsKey = this.sanitizeClassKey(cls);
+            if (!clsKey) { alert('Tài khoản của bạn chưa cập nhật tên Lớp (VD: 12A1).'); return; }
+            var schoolSlots = (ctx.petSchedule || []).filter(function (s) { return s.kind === 'school'; });
+            if (schoolSlots.length === 0) { alert('Chưa có tiết học trên trường nào để chia sẻ cho lớp ' + cls + '!'); return; }
+            var db = this.getRealtimeDB();
+            if (!db) return;
+            var payload = {
+                className: cls,
+                updatedBy: ctx.name || 'Bạn cùng lớp',
+                updatedAt: Date.now(),
+                slots: JSON.parse(JSON.stringify(schoolSlots))
+            };
+            var self = this;
+            db.ref('class_timetables/' + clsKey).set(payload).then(function () {
+                self._classTimetableMeta = payload;
+                self.renderScheduleTabBody();
+                alert('🎉 Đã chia sẻ ' + schoolSlots.length + ' cụm tiết TKB trường cho cả lớp ' + cls + '!');
+            }).catch(function () {
+                alert('Không thể đẩy TKB lớp lúc này, vui lòng kiểm tra kết nối mạng.');
+            });
+        },
+
+        importSharedClassTimetable: function () {
+            var meta = this._classTimetableMeta;
+            if (!meta || !Array.isArray(meta.slots) || meta.slots.length === 0) return;
+            var studyKept = ((this._userContext && this._userContext.petSchedule) || []).filter(function (s) { return s.kind !== 'school'; });
+            var imported = meta.slots.map(function (s) {
+                var copy = EduPet3D.extendObj({}, s);
+                copy.kind = 'school';
+                copy.source = 'class_shared';
+                return copy;
+            });
+            this.saveScheduleSlots(studyKept.concat(imported), true);
+            this.renderScheduleTabBody();
+            this.playSoftChime();
+        },
+
+        downloadWeeklySchoolICS: function () {
+            var ctx = this._userContext || {};
+            var allSlots = ctx.petSchedule || [];
+            if (allSlots.length === 0) { alert('Chưa có Thời khóa biểu để cài chuông!'); return; }
+            var dayCodeMap = { 2: 'MO', 3: 'TU', 4: 'WE', 5: 'TH', 6: 'FR', 7: 'SA', 8: 'SU' };
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            var fmtLocal = function (dtObj) {
+                return dtObj.getFullYear() + pad(dtObj.getMonth() + 1) + pad(dtObj.getDate()) + 'T' +
+                    pad(dtObj.getHours()) + pad(dtObj.getMinutes()) + '00';
+            };
+            var nextDateForEduDay = function (eduDay, hh, mm) {
+                var now = new Date();
+                var curEdu = now.getDay() === 0 ? 8 : (now.getDay() + 1);
+                var diff = eduDay - curEdu;
+                if (diff < 0) diff += 7;
+                return new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff, hh, mm, 0, 0);
+            };
+
+            var events = [];
+            for (var d = 2; d <= 8; d++) {
+                var sessions = ['morning', 'afternoon', 'evening'];
+                for (var si = 0; si < sessions.length; si++) {
+                    var sess = sessions[si];
+                    var list = [];
+                    for (var k = 0; k < allSlots.length; k++) {
+                        if (Number(allSlots[k].dayOfWeek) === d && allSlots[k].session === sess) list.push(allSlots[k]);
+                    }
+                    if (list.length === 0) continue;
+
+                    var names = list.map(function (it) {
+                        return it.subject + (it.periodStart ? (' (T' + it.periodStart + (it.periodEnd > it.periodStart ? '-' + it.periodEnd : '') + ')') : '');
+                    }).join(', ');
+
+                    var startParts = String(list[0].startTime || '07:00').split(':');
+                    var endParts = String(list[list.length - 1].endTime || '11:15').split(':');
+                    var dtStart = nextDateForEduDay(d, Number(startParts[0]) || 7, Number(startParts[1]) || 0);
+                    var dtEnd = nextDateForEduDay(d, Number(endParts[0]) || 11, Number(endParts[1]) || 15);
+                    var sessTitle = sess === 'morning' ? 'TKB Sáng' : (sess === 'afternoon' ? 'TKB Chiều' : 'Tự học Tối');
+                    var rruleDay = dayCodeMap[d] || 'MO';
+
+                    var alarms =
+                        'BEGIN:VALARM\r\nTRIGGER:-PT45M\r\nACTION:DISPLAY\r\nDESCRIPTION:Nhac ' + sessTitle + ': ' + names + '\r\nEND:VALARM\r\n' +
+                        (sess === 'morning' ? 'BEGIN:VALARM\r\nTRIGGER:-PT630M\r\nACTION:DISPLAY\r\nDESCRIPTION:Soan sach vo Sang mai: ' + names + '\r\nEND:VALARM\r\n' : '');
+
+                    events.push(
+                        'BEGIN:VEVENT\r\n' +
+                        'UID:edupet_tkb_' + d + '_' + sess + '@edumaster\r\n' +
+                        'DTSTAMP:' + fmtLocal(new Date()) + '\r\n' +
+                        'DTSTART:' + fmtLocal(dtStart) + '\r\n' +
+                        'DTEND:' + fmtLocal(dtEnd) + '\r\n' +
+                        'RRULE:FREQ=WEEKLY;BYDAY=' + rruleDay + '\r\n' +
+                        'SUMMARY:🦉 ' + sessTitle + ': ' + names + '\r\n' +
+                        'DESCRIPTION:Linh thu EduMaster nhac lich hoc moi buoi: ' + names + '\r\n' +
+                        alarms +
+                        'END:VEVENT'
+                    );
+                }
+            }
+
+            var icsContent = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//EduMaster//SchoolTimetable//VI\r\nCALSCALE:GREGORIAN\r\n' + events.join('\r\n') + '\r\nEND:VCALENDAR';
+            var isIOS = /iP(ad|hone|od)/i.test(navigator.userAgent || '');
+            if (isIOS) {
+                window.location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsContent);
+            } else {
+                try {
+                    var blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'TKB_EduMaster_' + (ctx.className || 'HocSinh') + '.ics';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+                } catch (e) {
+                    window.location.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(icsContent);
+                }
+            }
+        },
+
+        triggerAIAutoTimetable: function () {
+            this.switchModalTab('chat');
+            var ctx = this._userContext || {};
+            var weakParts = [];
+            var reds = ctx.redLessons || [];
+            for (var i = 0; i < Math.min(3, reds.length); i++) weakParts.push(reds[i].title);
+            var bySubj = ctx.mistakesBySubj || {};
+            var sKeys = Object.keys(bySubj);
+            for (var j = 0; j < sKeys.length; j++) {
+                weakParts.push(this.getSubjectLabel(sKeys[j]) + ' (' + bySubj[sKeys[j]] + ' câu sai)');
+            }
+            var promptTxt = 'Hãy lập giúp mình Thời khóa biểu tự học cả tuần (từ Thứ 2 đến Chủ Nhật, khung giờ buổi tối 19:30–21:00, giữ nguyên lịch học trên trường) ưu tiên vá các điểm yếu hiện tại' +
+                (weakParts.length > 0 ? (': ' + weakParts.join(', ')) : ' cho các môn chính Toán, Ngữ văn, Tiếng Anh') +
+                ' và lưu giúp mình nhé!';
+            this.sendPetAIMessage(promptTxt);
+        },
+
+        parseTeacherMessageToSchedule: function () {
+            var ta = document.getElementById('ep3d-paste-tkb');
+            if (!ta) return;
+            var raw = (ta.value || '').trim();
+            if (!raw) return;
+
+            var fastSlots = this.parseSchoolTimetableFast(raw);
+            if (fastSlots.length >= 2) {
+                ta.value = '';
+                this.saveScheduleSlots(fastSlots, false);
+                var stBox = document.getElementById('ep3d-tkb-scan-status');
+                if (stBox) {
+                    stBox.style.display = 'block';
+                    stBox.style.color = '#34d399';
+                    stBox.innerText = '⚡ Đã đọc tức thì & lưu ' + fastSlots.length + ' cụm tiết vào Thời khóa biểu!';
+                }
+                this.renderScheduleTabBody();
+                return;
+            }
+
+            ta.value = '';
+            this.switchModalTab('chat');
+            this.sendPetAIMessage('Hãy đọc và trích xuất đầy đủ Thời khóa biểu trên trường (Sáng/Chiều) và lịch học thêm từ nội dung sau rồi lưu vào lịch giúp mình:\n--- NỘI DUNG TKB ---\n' + raw);
+        },
+
+        saveCachedAiSchedule: function (cacheIdx) {
+            var list = (this._aiProposedSchedules && this._aiProposedSchedules[cacheIdx]) ? this._aiProposedSchedules[cacheIdx] : null;
+            if (!list || list.length === 0) return;
+            this.saveScheduleSlots(list, false);
+            var btn = document.getElementById('ep3d-save-sch-btn-' + cacheIdx);
+            if (btn) {
+                btn.disabled = true;
+                btn.style.background = '#059669';
+                btn.style.color = '#ffffff';
+                btn.innerText = '✓ Đã lưu ' + list.length + ' buổi vào TKB!';
+            }
+        },
+
+        renderScheduleTabBody: function () {
+            var box = document.getElementById('ep3d-tab-schedule-view');
+            if (!box) return;
+            var ctx = this._userContext || {};
+            var self = this;
+            var todayDay = this.getTodayEduDay();
+            var todayKey = this.getLocalDateKey(0);
+            var doneMap = {};
+            try { doneMap = JSON.parse(localStorage.getItem('eduPetSchedDone_' + (ctx.uid || 'guest') + '_' + todayKey) || '{}'); } catch (e) {}
+
+            var activeBrief = this.getCurrentSessionBriefing();
+            var briefBannerHtml = '';
+            if (activeBrief) {
+                var safeBriefCmd = esc(activeBrief.cmd).replace(/'/g, "\\'");
+                briefBannerHtml =
+                    '<div style="margin-bottom:10px;padding:10px;border-radius:14px;background:linear-gradient(135deg,rgba(2,132,199,0.24),rgba(30,27,75,0.9));border:1px solid #38bdf8;">' +
+                        '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+                            '<span style="font-size:10px;font-weight:900;color:#38bdf8;text-transform:uppercase;">🔔 Điểm báo buổi học từ Thần Thú</span>' +
+                            '<button type="button" onclick="EduPet3D.executeAgentCommand(\'' + safeBriefCmd + '\', true)" style="padding:3px 8px;border-radius:7px;background:#38bdf8;color:#020617;border:none;font-size:9.5px;font-weight:900;cursor:pointer;">' + esc(activeBrief.btnLabel) + '</button>' +
+                        '</div>' +
+                        '<p style="margin:4px 0 2px;font-size:11.5px;font-weight:900;color:#fff;">' + esc(activeBrief.icon + ' ' + activeBrief.title) + '</p>' +
+                        '<p style="margin:0;font-size:10.5px;color:#e2e8f0;line-height:1.4;">' + esc(activeBrief.sub) + '</p>' +
+                    '</div>';
+            }
+
+            var teacherHtml = '';
+            var tScheds = ctx.teacherSchedules || [];
+            var remTasks = ctx.remedialTasks || [];
+            var reds = ctx.redLessons || [];
+
+            if (tScheds.length > 0 || remTasks.length > 0 || reds.length > 0 || (ctx.dueSrs || 0) > 0) {
+                teacherHtml += '<div style="margin-bottom:12px;padding:10px;border-radius:16px;background:#0f172a;border:1px solid #334155;">' +
+                    '<p style="margin:0 0 8px;font-size:11px;font-weight:900;color:#fde047;text-transform:uppercase;">🔔 Nhắc việc &amp; Lịch thi từ Giáo viên</p>';
+
+                for (var i = 0; i < tScheds.length; i++) {
+                    var es = tScheds[i];
+                    var safeRoom = esc(es.roomId).replace(/'/g, "\\'");
+                    teacherHtml +=
+                        '<div style="padding:8px 10px;border-radius:12px;background:#1e1b4b;border:1px solid #4338ca;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">' +
+                            '<div style="min-width:0;padding-right:8px;">' +
+                                '<p style="margin:0;font-size:11.5px;font-weight:900;color:#fff;">🏛️ ' + esc(es.title) + '</p>' +
+                                '<p style="margin:2px 0 0;font-size:10px;color:#a5b4fc;">' + esc((es.date ? (es.date + ' ') : '') + (es.startTime || '') + (es.endTime ? ('–' + es.endTime) : '')) + ' • Mã: <b>' + esc(es.roomId) + '</b></p>' +
+                            '</div>' +
+                            '<div style="display:flex;flex-direction:column;flex-shrink:0;">' +
+                                '<button type="button" onclick="EduPet3D.executeAgentCommand(\'JOIN_ROOM:' + safeRoom + '\', true)" style="padding:4px 9px;border-radius:8px;background:#10b981;color:#020617;border:none;font-size:10px;font-weight:900;cursor:pointer;margin-bottom:4px;">▶ Vào thi</button>' +
+                                '<button type="button" onclick="EduPet3D.downloadExamICS(' + i + ')" style="padding:3px 8px;border-radius:8px;background:#1e293b;color:#38bdf8;border:1px solid #334155;font-size:9.5px;font-weight:800;cursor:pointer;">📲 Lưu lịch</button>' +
+                            '</div>' +
+                        '</div>';
+                }
+
+                for (var r = 0; r < remTasks.length; r++) {
+                    var rt = remTasks[r];
+                    var rCmd = rt.roomId ? ('JOIN_ROOM:' + rt.roomId) : (rt.lessonId ? ('OPEN_LESSON:' + rt.lessonId) : 'NAV:roadmap.html');
+                    teacherHtml +=
+                        '<div style="padding:8px 10px;border-radius:12px;background:#1e293b;border:1px solid #475569;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">' +
+                            '<div style="min-width:0;padding-right:8px;">' +
+                                '<p style="margin:0;font-size:11px;font-weight:800;color:#fda4af;">📋 Bài giao: ' + esc(rt.title) + '</p>' +
+                                '<p style="margin:2px 0 0;font-size:9.5px;color:#94a3b8;">' + (rt.deadline ? ('Hạn nộp: ' + esc(rt.deadline)) : 'Giáo viên giao phụ đạo') + '</p>' +
+                            '</div>' +
+                            '<button type="button" onclick="EduPet3D.executeAgentCommand(\'' + esc(rCmd).replace(/'/g, "\\'") + '\', true)" style="padding:5px 9px;border-radius:8px;background:#f43f5e;color:#fff;border:none;font-size:10px;font-weight:900;cursor:pointer;flex-shrink:0;">Làm ngay</button>' +
+                        '</div>';
+                }
+
+                if (reds.length > 0 || (ctx.dueSrs || 0) > 0) {
+                    var weakCmd = reds.length > 0 ? ('OPEN_LESSON:' + reds[0].lessonId) : 'OPEN_SRS';
+                    teacherHtml +=
+                        '<div style="padding:8px 10px;border-radius:12px;background:#1e293b;border:1px solid #475569;display:flex;align-items:center;justify-content:space-between;">' +
+                            '<div style="min-width:0;padding-right:8px;">' +
+                                '<p style="margin:0;font-size:11px;font-weight:800;color:#fbbf24;">⚡ Lỗ hổng cần vá: ' + reds.length + ' bài Đỏ • ' + (ctx.dueSrs || 0) + ' câu SRS</p>' +
+                                '<p style="margin:2px 0 0;font-size:9.5px;color:#94a3b8;">Hoàn thành để chuyển Đèn Xanh &amp; nhận Vàng</p>' +
+                            '</div>' +
+                            '<button type="button" onclick="EduPet3D.executeAgentCommand(\'' + esc(weakCmd).replace(/'/g, "\\'") + '\', true)" style="padding:5px 9px;border-radius:8px;background:#f59e0b;color:#0f172a;border:none;font-size:10px;font-weight:900;cursor:pointer;flex-shrink:0;">Ôn ngay</button>' +
+                        '</div>';
+                }
+                teacherHtml += '</div>';
+            }
+
+            var allSlots = ctx.petSchedule || [];
+            var schoolSlotsCount = 0;
+            for (var sc = 0; sc < allSlots.length; sc++) { if (allSlots[sc].kind === 'school') schoolSlotsCount++; }
+            var notifOn = this.isBrowserNotifEnabled();
+
+            var reminderBarHtml =
+                '<div style="display:flex;flex-wrap:wrap;margin-bottom:8px;">' +
+                    '<button type="button" onclick="EduPet3D.downloadWeeklySchoolICS()" style="flex:1;min-width:145px;padding:6px 8px;border-radius:9px;background:#0284c7;color:#fff;border:none;font-size:10px;font-weight:900;cursor:pointer;margin-right:5px;margin-bottom:4px;">📅 Cài chuông Lịch ĐT (.ics)</button>' +
+                    '<button type="button" onclick="EduPet3D.requestBrowserNotifPermission()" style="flex:1;min-width:135px;padding:6px 8px;border-radius:9px;background:' + (notifOn ? 'rgba(16,185,129,0.2)' : '#1e293b') + ';color:' + (notifOn ? '#34d399' : '#cbd5e1') + ';border:1px solid ' + (notifOn ? '#10b981' : '#334155') + ';font-size:10px;font-weight:800;cursor:pointer;margin-bottom:4px;">' + (notifOn ? '🔔 Đã bật TB mỗi buổi' : '🔕 Bật TB trình duyệt') + '</button>' +
+                '</div>';
+
+            var classSyncBanner = '';
+            if (this._classTimetableMeta && this._classTimetableMeta.slots && this._classTimetableMeta.slots.length > 0) {
+                classSyncBanner =
+                    '<div style="margin-bottom:8px;padding:7px 10px;border-radius:11px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.45);display:flex;align-items:center;justify-content:space-between;">' +
+                        '<div style="min-width:0;padding-right:6px;">' +
+                            '<p style="margin:0;font-size:10.5px;font-weight:900;color:#34d399;">🏫 Đã có TKB trường lớp ' + esc(this._classTimetableMeta.className) + ' (' + this._classTimetableMeta.slots.length + ' cụm tiết)</p>' +
+                            '<p style="margin:1px 0 0;font-size:9.5px;color:#94a3b8;">Cập nhật bởi: ' + esc(this._classTimetableMeta.updatedBy) + '</p>' +
+                        '</div>' +
+                        '<button type="button" onclick="EduPet3D.importSharedClassTimetable()" style="padding:5px 9px;border-radius:8px;background:#10b981;color:#020617;border:none;font-size:10px;font-weight:900;cursor:pointer;flex-shrink:0;">📥 Lấy TKB lớp</button>' +
+                    '</div>';
+            }
+
+            var dayPills = [
+                { id: 'today', lbl: 'Hôm nay (' + this.getDayLabel(todayDay).replace('Thứ ', 'T').replace('Chủ Nhật', 'CN') + ')' },
+                { id: 'all', lbl: 'Cả tuần' },
+                { id: '2', lbl: 'T2' }, { id: '3', lbl: 'T3' }, { id: '4', lbl: 'T4' },
+                { id: '5', lbl: 'T5' }, { id: '6', lbl: 'T6' }, { id: '7', lbl: 'T7' }, { id: '8', lbl: 'CN' }
+            ];
+            var filterBar = '<div style="display:flex;overflow-x:auto;margin-bottom:8px;padding-bottom:2px;">' +
+                dayPills.map(function (p) {
+                    var isOn = (String(self._scheduleDayFilter) === p.id);
+                    return '<button type="button" onclick="EduPet3D._scheduleDayFilter=\'' + p.id + '\';EduPet3D.renderScheduleTabBody();" style="white-space:nowrap;padding:4px 9px;border-radius:8px;border:none;font-size:10px;font-weight:800;cursor:pointer;margin-right:5px;flex-shrink:0;' + (isOn ? 'background:#38bdf8;color:#020617;' : 'background:#1e293b;color:#cbd5e1;') + '">' + p.lbl + '</button>';
+                }).join('') +
+            '</div>';
+
+            var filteredSlots = allSlots.filter(function (s) {
+                if (self._scheduleDayFilter === 'all') return true;
+                if (self._scheduleDayFilter === 'today') return Number(s.dayOfWeek) === todayDay;
+                return Number(s.dayOfWeek) === Number(self._scheduleDayFilter);
+            });
+
+            var renderOneSlotRow = function (sl) {
+                var isDone = (Number(sl.dayOfWeek) === todayDay && doneMap[sl.id]);
+                var safeId = esc(sl.id).replace(/'/g, "\\'");
+                var subCode = sl.subjectCode || self.resolveSubjectCode(sl.subject);
+                var canSnote = self.isSnoteSupportedSubject(subCode);
+                var sessMeta = self.getSessionMeta(sl.session);
+                var kindBadge = sl.kind === 'school'
+                    ? '<span style="padding:1px 5px;border-radius:5px;background:rgba(56,189,248,0.16);color:#38bdf8;font-size:9px;font-weight:900;margin-right:4px;">🏫 Trường</span>'
+                    : '<span style="padding:1px 5px;border-radius:5px;background:rgba(168,85,247,0.16);color:#c084fc;font-size:9px;font-weight:900;margin-right:4px;">🏠 Tự học</span>';
+
+                return '<div style="padding:8px 10px;border-radius:12px;background:#0f172a;border:1px solid ' + (isDone ? '#10b981' : '#1e293b') + ';margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">' +
+                    '<div style="min-width:0;padding-right:8px;">' +
+                        '<div style="display:flex;align-items:center;flex-wrap:wrap;">' +
+                            (self._scheduleDayFilter === 'all'
+                                ? '<span style="padding:2px 6px;border-radius:6px;background:#1e293b;color:' + sessMeta.color + ';font-size:9.5px;font-weight:900;margin-right:5px;">' + esc(self.getDayLabel(sl.dayOfWeek)) + ' • ' + sessMeta.shortLbl + '</span>'
+                                : '') +
+                            kindBadge +
+                            '<span style="padding:1px 6px;border-radius:6px;background:#1e293b;color:#cbd5e1;font-size:9.5px;font-weight:800;margin-right:5px;">' + esc(sl.startTime + '–' + sl.endTime) + '</span>' +
+                            '<span style="font-size:11.5px;font-weight:900;color:' + (isDone ? '#6ee7b7' : '#fff') + ';text-decoration:' + (isDone ? 'line-through' : 'none') + ';">' + esc(self.getSubjectLabel(sl.subject)) + '</span>' +
+                        '</div>' +
+                        (sl.note ? '<p style="margin:3px 0 0;font-size:10px;color:#94a3b8;">' + esc(sl.note) + '</p>' : '') +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;flex-shrink:0;">' +
+                        (Number(sl.dayOfWeek) === todayDay
+                            ? '<button type="button" onclick="EduPet3D.markSlotDoneToday(\'' + safeId + '\')" style="padding:4px 7px;border-radius:7px;border:none;font-size:9.5px;font-weight:900;cursor:pointer;margin-right:4px;' + (isDone ? 'background:#059669;color:#fff;' : 'background:#1e293b;color:#34d399;') + '">' + (isDone ? '✓ Xong' : '✓') + '</button>'
+                            : '') +
+                        (canSnote
+                            ? '<button type="button" onclick="EduPet3D.executeAgentCommand(\'OPEN_SUBJECT:' + subCode + '\', true)" style="padding:4px 7px;border-radius:7px;background:#4f46e5;color:#fff;border:none;font-size:9.5px;font-weight:900;cursor:pointer;margin-right:4px;">Ôn</button>'
+                            : '') +
+                        '<button type="button" onclick="EduPet3D.deleteScheduleSlot(\'' + safeId + '\')" style="padding:4px 6px;border-radius:7px;background:#1e293b;color:#94a3b8;border:none;font-size:9.5px;font-weight:900;cursor:pointer;">✕</button>' +
+                    '</div>' +
+                '</div>';
+            };
+
+            var slotsHtml = '';
+            if (filteredSlots.length === 0) {
+                slotsHtml = '<div style="padding:14px;border-radius:14px;background:#0f172a;border:1px dashed #334155;text-align:center;font-size:11px;color:#94a3b8;margin-bottom:10px;">Chưa có lịch học cho mục này. Bấm <b>📷 Quét Ảnh / Excel TKB</b> hoặc dán văn bản TKB bên dưới nhé!</div>';
+            } else if (this._scheduleDayFilter !== 'all') {
+                var sessOrder = ['morning', 'afternoon', 'evening'];
+                slotsHtml = '<div style="margin-bottom:10px;">';
+                for (var g = 0; g < sessOrder.length; g++) {
+                    var sk = sessOrder[g];
+                    var groupItems = filteredSlots.filter(function (it) { return it.session === sk; });
+                    if (groupItems.length === 0) continue;
+                    var sm = this.getSessionMeta(sk);
+                    slotsHtml +=
+                        '<div style="margin:6px 0 4px;display:flex;align-items:center;">' +
+                            '<span style="padding:2px 8px;border-radius:999px;background:' + sm.bg + ';color:' + sm.color + ';font-size:10px;font-weight:900;">' + sm.shortLbl + ' (' + groupItems.length + ' môn)</span>' +
+                        '</div>' +
+                        groupItems.map(renderOneSlotRow).join('');
+                }
+                slotsHtml += '</div>';
+            } else {
+                slotsHtml = '<div style="margin-bottom:10px;">' + filteredSlots.map(renderOneSlotRow).join('') + '</div>';
+            }
+
+            var subjOpts = Object.keys(this.SUBJECT_META).map(function (k) {
+                return '<option value="' + k + '">' + esc(self.SUBJECT_META[k].name) + '</option>';
+            }).join('');
+
+            var classActionsHtml = '';
+            if (ctx.className && schoolSlotsCount > 0) {
+                classActionsHtml =
+                    '<div style="display:flex;margin-bottom:8px;">' +
+                        '<button type="button" onclick="EduPet3D.shareSchoolTimetableToClass()" style="flex:1;padding:6px 8px;border-radius:9px;background:rgba(56,189,248,0.14);color:#38bdf8;border:1px solid rgba(56,189,248,0.4);font-size:10px;font-weight:900;cursor:pointer;margin-right:5px;">🏫 Chia sẻ TKB cho lớp ' + esc(ctx.className) + '</button>' +
+                        '<button type="button" onclick="EduPet3D.clearSchoolScheduleSlots()" style="padding:6px 8px;border-radius:9px;background:#1e293b;color:#fda4af;border:1px solid #334155;font-size:10px;font-weight:800;cursor:pointer;">🗑️ Xóa TKB trường</button>' +
+                    '</div>';
+            }
+
+            var toolsHtml =
+                '<div style="padding:10px;border-radius:16px;background:#0f172a;border:1px solid #1e293b;margin-bottom:10px;">' +
+                    '<p style="margin:0 0 8px;font-size:11px;font-weight:900;color:#38bdf8;text-transform:uppercase;">🏫 Import TKB Trường &amp; Xếp Lịch Thông Minh</p>' +
+                    '<div style="display:flex;flex-wrap:wrap;margin-bottom:8px;">' +
+                        '<label style="flex:1;min-width:155px;padding:8px 9px;border-radius:10px;background:linear-gradient(135deg,#059669,#0284c7);color:#fff;font-size:10.5px;font-weight:900;cursor:pointer;text-align:center;margin-right:5px;margin-bottom:4px;">📷 Quét Ảnh / Excel TKB<input type="file" accept="image/*,.xlsx,.xls,.csv,.tsv,.txt" style="display:none;" onchange="EduPet3D.handleDirectSchoolTkbImage(this)"></label>' +
+                        '<button type="button" onclick="EduPet3D.triggerAIAutoTimetable()" style="flex:1;min-width:145px;padding:8px 9px;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border:none;font-size:10.5px;font-weight:900;cursor:pointer;margin-bottom:4px;">✨ AI Xếp lịch tự ôn tối</button>' +
+                    '</div>' +
+                    '<div id="ep3d-tkb-scan-status" style="display:none;margin-bottom:8px;padding:6px 9px;border-radius:9px;background:#1e293b;font-size:10.5px;font-weight:800;"></div>' +
+                    classActionsHtml +
+                    '<div style="margin-bottom:8px;">' +
+                        '<textarea id="ep3d-paste-tkb" rows="2" placeholder="Dán TKB trường hoặc bảng Excel (VD: Sáng T2: Chào cờ, Toán, Toán, Văn, Anh; Chiều T4: Lý, Hóa)..." style="width:100%;box-sizing:border-box;padding:7px 9px;border-radius:10px;background:#1e293b;border:1px solid #334155;color:#fff;font-size:11px;outline:none;resize:vertical;"></textarea>' +
+                        '<button type="button" onclick="EduPet3D.parseTeacherMessageToSchedule()" style="margin-top:4px;width:100%;padding:6px 10px;border-radius:9px;background:#1e293b;color:#fde047;border:1px solid rgba(250,204,21,0.4);font-size:10.5px;font-weight:800;cursor:pointer;">📥 Đọc &amp; Lưu TKB từ văn bản trên</button>' +
+                    '</div>' +
+                    '<div style="border-top:1px solid #1e293b;padding-top:8px;">' +
+                        '<p style="margin:0 0 6px;font-size:10px;font-weight:800;color:#94a3b8;">➕ Thêm nhanh 1 môn / buổi học:</p>' +
+                        '<div style="display:flex;flex-wrap:wrap;margin-bottom:6px;">' +
+                            '<select id="ep3d-sch-day" style="padding:5px 6px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#fff;font-size:11px;margin-right:4px;margin-bottom:4px;">' +
+                                '<option value="2">Thứ 2</option><option value="3">Thứ 3</option><option value="4">Thứ 4</option><option value="5">Thứ 5</option><option value="6">Thứ 6</option><option value="7">Thứ 7</option><option value="8">Chủ Nhật</option>' +
+                            '</select>' +
+                            '<select id="ep3d-sch-session" onchange="EduPet3D.applyManualSessionPreset(this.value)" style="padding:5px 6px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#38bdf8;font-size:11px;font-weight:800;margin-right:4px;margin-bottom:4px;">' +
+                                '<option value="morning">☀️ Sáng (Trường)</option><option value="afternoon">🌤️ Chiều (Trường)</option><option value="evening" selected>🌙 Tối (Tự học)</option>' +
+                            '</select>' +
+                            '<select id="ep3d-sch-subj" style="flex:1;min-width:105px;padding:5px 6px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#fff;font-size:11px;margin-bottom:4px;">' + subjOpts + '</select>' +
+                        '</div>' +
+                        '<div style="display:flex;align-items:center;">' +
+                            '<input type="time" id="ep3d-sch-start" value="19:30" style="padding:4px 6px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#fff;font-size:11px;margin-right:4px;">' +
+                            '<span style="color:#64748b;font-size:11px;margin-right:4px;">–</span>' +
+                            '<input type="time" id="ep3d-sch-end" value="20:30" style="padding:4px 6px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#fff;font-size:11px;margin-right:5px;">' +
+                            '<input type="text" id="ep3d-sch-note" placeholder="Tiết / Ghi chú..." style="flex:1;min-width:0;padding:5px 8px;border-radius:8px;background:#1e293b;border:1px solid #334155;color:#fff;font-size:11px;margin-right:5px;">' +
+                            '<button type="button" onclick="EduPet3D.addManualScheduleSlot()" style="padding:5px 10px;border-radius:8px;background:#10b981;color:#020617;border:none;font-size:11px;font-weight:900;cursor:pointer;flex-shrink:0;">+ Thêm</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+
+            box.innerHTML = briefBannerHtml + teacherHtml +
+                '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">' +
+                    '<p style="margin:0;font-size:11px;font-weight:900;color:#fff;text-transform:uppercase;">📅 Thời Khóa Biểu Của Bạn (' + allSlots.length + ' buổi)</p>' +
+                    (schoolSlotsCount > 0 ? '<span style="font-size:9.5px;font-weight:800;color:#38bdf8;">🏫 ' + schoolSlotsCount + ' tiết trường</span>' : '') +
+                '</div>' +
+                reminderBarHtml + classSyncBanner + filterBar + slotsHtml + toolsHtml;
         },
 
         getCurrentPageName: function () {
@@ -852,7 +2892,7 @@
                     'index.html': '🏠 Về Trang chủ'
                 };
                 if (autoRun) {
-                    setTimeout(function () { window.location.href = arg; }, 850);
+                    setTimeout(function () { window.location.href = arg; }, 750);
                 }
                 return { actionUrl: arg, actionLabel: (navLabels[arg] || ('🚀 Đi tới ' + arg)) + ' →' };
             }
@@ -860,9 +2900,42 @@
             if (act === 'OPEN_SRS') {
                 try { localStorage.setItem('eduMaster_autoStartMistakes', '1'); } catch (e) {}
                 if (autoRun) {
-                    setTimeout(function () { window.location.href = 'exam.html'; }, 850);
+                    setTimeout(function () { window.location.href = 'exam.html'; }, 750);
                 }
                 return { actionUrl: 'exam.html', actionLabel: '⚡ Mở ngay Sổ tay SRS →' };
+            }
+
+            if (act === 'OPEN_SUBJECT' && arg) {
+                var sCode = this.resolveSubjectCode(arg);
+                var sMeta = this.SUBJECT_META[sCode];
+                try { localStorage.setItem('snote_last_subject', sCode); } catch (e) {}
+                if (autoRun) {
+                    setTimeout(function () { window.location.href = 'snote.html'; }, 750);
+                }
+                return { actionUrl: 'snote.html', actionLabel: '📚 Học ' + (sMeta ? sMeta.name : sCode) + ' trên S-Note →' };
+            }
+
+            if (act === 'OPEN_LESSON' && arg) {
+                try { localStorage.setItem('snote_jump_lesson', arg); } catch (e) {}
+                if (autoRun) {
+                    setTimeout(function () { window.location.href = 'snote.html'; }, 750);
+                }
+                return { actionUrl: 'snote.html', actionLabel: '📖 Mở thẳng bài học này →' };
+            }
+
+            if (act === 'JOIN_ROOM' && arg) {
+                var targetUrl = 'arena.html?room=' + encodeURIComponent(arg);
+                if (autoRun) {
+                    setTimeout(function () { window.location.href = targetUrl; }, 750);
+                }
+                return { actionUrl: targetUrl, actionLabel: '🏛️ Vào phòng thi ' + arg + ' →' };
+            }
+
+            if (act === 'OPEN_TIMETABLE') {
+                if (autoRun) {
+                    this.openPetAIChat('schedule');
+                }
+                return { actionJs: "EduPet3D.openPetAIChat('schedule');", actionLabel: '📅 Mở Thời khóa biểu & Nhắc việc' };
             }
 
             if (act === 'MALL_TAB' && arg) {
@@ -872,12 +2945,12 @@
                             root.MallApp.switchTab(arg);
                             var m = document.getElementById('ep3d-ai-chat-modal');
                             if (m) m.style.display = 'none';
-                        }, 700);
+                        }, 650);
                     }
                     return { actionJs: "MallApp.switchTab('" + esc(arg) + "');document.getElementById('ep3d-ai-chat-modal').style.display='none';", actionLabel: '✨ Mở ngay mục này →' };
                 } else {
                     if (autoRun) {
-                        setTimeout(function () { window.location.href = 'mall.html'; }, 850);
+                        setTimeout(function () { window.location.href = 'mall.html'; }, 750);
                     }
                     return { actionUrl: 'mall.html', actionLabel: '🛍️ Sang EduMaster Mall →' };
                 }
@@ -912,8 +2985,21 @@
         renderPetAIChatLog: function () {
             var log = document.getElementById('ep3d-ai-log');
             if (!log) return;
+            var self = this;
             log.innerHTML = this._chatHistory.map(function (m) {
                 var isMe = m.role === 'user';
+                var thumbHtml = (!isMe || !m.imgDataUrl) ? '' : '<img src="' + m.imgDataUrl + '" style="display:block;max-width:100%;max-height:130px;border-radius:10px;margin-bottom:6px;">';
+                var schedCardHtml = '';
+                if (!isMe && Array.isArray(m.scheduleSlots) && m.scheduleSlots.length > 0) {
+                    var rows = m.scheduleSlots.map(function (sl) {
+                        return '<div style="font-size:10.5px;padding:3px 0;border-bottom:1px dashed #334155;color:#e2e8f0;"><b>' + esc(self.getDayLabel(sl.dayOfWeek)) + '</b> (' + esc(sl.startTime + '–' + sl.endTime) + '): <span style="color:#38bdf8;font-weight:800;">' + esc(sl.subject) + '</span>' + (sl.note ? (' • ' + esc(sl.note)) : '') + '</div>';
+                    }).join('');
+                    var saveBtnHtml = m.scheduleAutoSaved
+                        ? '<div style="margin-top:6px;font-size:10.5px;font-weight:900;color:#34d399;">✓ Đã tự động lưu ' + m.scheduleSlots.length + ' buổi vào Thời khóa biểu!</div>'
+                        : '<button type="button" id="ep3d-save-sch-btn-' + m.scheduleCacheIdx + '" onclick="EduPet3D.saveCachedAiSchedule(' + m.scheduleCacheIdx + ')" style="margin-top:6px;width:100%;padding:6px 10px;border-radius:8px;background:#10b981;color:#020617;border:none;font-size:10.5px;font-weight:900;cursor:pointer;">✅ Lưu ' + m.scheduleSlots.length + ' buổi vào Thời khóa biểu</button>';
+                    schedCardHtml = '<div style="margin-top:7px;padding:8px;border-radius:10px;background:#0f172a;border:1px solid #38bdf8;">' + rows + saveBtnHtml + '</div>';
+                }
+
                 var actionBtn = '';
                 if (!isMe && m.actionLabel) {
                     if (m.actionJs) {
@@ -923,8 +3009,8 @@
                     }
                 }
                 return '<div style="display:flex;justify-content:' + (isMe ? 'flex-end' : 'flex-start') + ';margin-bottom:8px;">' +
-                    '<div style="max-width:86%;padding:8px 11px;border-radius:14px;font-size:12px;line-height:1.45;' + (isMe ? 'background:#4f46e5;color:#fff;' : 'background:#1e293b;color:#e2e8f0;border:1px solid #334155;') + '">' +
-                        esc(m.text).replace(/\n/g, '<br>') + actionBtn +
+                    '<div style="max-width:88%;padding:8px 11px;border-radius:14px;font-size:12px;line-height:1.45;' + (isMe ? 'background:#4f46e5;color:#fff;' : 'background:#1e293b;color:#e2e8f0;border:1px solid #334155;') + '">' +
+                        thumbHtml + esc(m.text).replace(/\n/g, '<br>') + schedCardHtml + actionBtn +
                     '</div>' +
                 '</div>';
             }).join('');
@@ -935,12 +3021,12 @@
             var inp = document.getElementById('ep3d-ai-input');
             if (!inp) return;
             var txt = (inp.value || '').trim();
-            if (!txt) return;
+            if (!txt && !this._pendingPetImage) return;
             inp.value = '';
-            this.sendPetAIMessage(txt);
+            this.sendPetAIMessage(txt || '📷 Hãy đọc ảnh này (nếu là Thời khóa biểu hãy trích xuất lịch giúp mình, nếu là bài tập hãy hướng dẫn giải nhé!)');
         },
 
-        /* Bo nao Agent 0ms: Hieu lenh dieu huong, mo tinh nang & tu thuc thi */
+        /* Bo nao Agent 0ms: Hieu lenh dieu huong, nhac viec, mo dung mon/bai & tu thuc thi */
         resolveLocalSmartIntent: function (q) {
             var low = String(q || '').toLowerCase().trim();
             var ctx = this._userContext || {};
@@ -953,10 +3039,33 @@
                 }
             }
 
-            var isCmd = (low.indexOf('về ') !== -1 || low.indexOf('ve ') !== -1 || low.indexOf('mở ') !== -1 || low.indexOf('mo ') !== -1 || low.indexOf('vào ') !== -1 || low.indexOf('vao ') !== -1 || low.indexOf('sang ') !== -1 || low.indexOf('đi tới') !== -1 || low.indexOf('chuyển') !== -1 || low.indexOf('bật ') !== -1 || low.indexOf('hạ ') !== -1 || low.length <= 16);
+            var isCmd = (low.indexOf('về ') !== -1 || low.indexOf('ve ') !== -1 || low.indexOf('mở ') !== -1 || low.indexOf('mo ') !== -1 || low.indexOf('vào ') !== -1 || low.indexOf('vao ') !== -1 || low.indexOf('sang ') !== -1 || low.indexOf('đi tới') !== -1 || low.indexOf('chuyển') !== -1 || low.indexOf('bật ') !== -1 || low.indexOf('hạ ') !== -1 || low.indexOf('học ') !== -1 || low.length <= 18);
             var isAskingWhere = (low.indexOf('ở đâu') !== -1 || low.indexOf('o dau') !== -1 || low.indexOf('vào đâu') !== -1 || low.indexOf('chỗ nào') !== -1);
 
-            // 1. Lenh ve Shop / Mall
+            if (low.indexOf('việc gì') !== -1 || low.indexOf('viec gi') !== -1 || low.indexOf('nhắc việc') !== -1 || low.indexOf('cần làm') !== -1 || low.indexOf('can lam') !== -1) {
+                var tasks = this.getPriorityTasks();
+                if (tasks.length === 0) {
+                    return { text: 'Tuyệt vời! Hôm nay chủ nhân không có ca thi gấp hay bài giao tồn đọng nào. Có thể sang S-Note ôn trước bài mới hoặc giải trí 1 ván nhé! ✨', cmd: 'OPEN_TIMETABLE', autoRun: false };
+                }
+                var lines = tasks.slice(0, 4).map(function (t, idx) {
+                    return (idx + 1) + '. ' + t.icon + ' ' + t.title + ' (' + t.sub + ')';
+                }).join('\n');
+                return {
+                    text: 'Chủ nhân đang có ' + tasks.length + ' việc ưu tiên sau:\n' + lines,
+                    cmd: tasks[0].cmd,
+                    autoRun: false
+                };
+            }
+
+            if ((low.indexOf('thời khóa biểu') !== -1 || low.indexOf('thoi khoa bieu') !== -1 || low.indexOf('xem lịch') !== -1 || low.indexOf('lịch thi') !== -1) &&
+                low.indexOf('lập') === -1 && low.indexOf('tạo') === -1 && low.indexOf('đọc') === -1 && low.indexOf('trích') === -1 && low.length < 40) {
+                return {
+                    text: 'Mình mở ngay sổ 📅 Lịch & Nhắc việc để chủ nhân xem Lịch thi của Thầy/Cô và Thời khóa biểu tuần nhé!',
+                    cmd: 'OPEN_TIMETABLE',
+                    autoRun: true
+                };
+            }
+
             if (low.indexOf('mall') !== -1 || low.indexOf('shop') !== -1 || low.indexOf('siêu thị') !== -1 || low.indexOf('cửa hàng') !== -1) {
                 if (curPage === 'mall') {
                     return { text: 'Chủ nhân đang ở ngay trong EduMaster Mall rồi nè! Muốn mở tab Avatar, Linh Thú hay Giải Trí 60s cứ bảo mình nhé! 🛍️' };
@@ -964,7 +3073,6 @@
                 return { text: 'Tuân lệnh! Đang đưa chủ nhân bay thẳng về EduMaster Mall ngay đây... 🚀', cmd: 'NAV:mall.html', autoRun: isCmd };
             }
 
-            // 2. Lenh mo cac Tab trong Mall (Giai tri, Dau gia, Ruong, Linh thu, Avatar)
             if (low.indexOf('giải trí') !== -1 || low.indexOf('giai tri') !== -1 || low.indexOf('chơi game') !== -1 || (isAskingWhere && lastPetMsg.indexOf('giải trí') !== -1)) {
                 return { text: 'Okela! Mở ngay Khu Giải Trí 60s để xả stress & rinh Vàng nhé! 🎮', cmd: 'MALL_TAB:arcade', autoRun: isCmd };
             }
@@ -975,7 +3083,6 @@
                 return { text: 'Mở gian hàng Rương Gacha thử vận may nào! 🎁', cmd: 'MALL_TAB:chest', autoRun: isCmd };
             }
 
-            // 3. Lenh mo SRS / On cau sai
             if (low.indexOf('srs') !== -1 || low.indexOf('câu sai') !== -1 || low.indexOf('cau sai') !== -1 || (isAskingWhere && (lastPetMsg.indexOf('srs') !== -1 || lastPetMsg.indexOf('câu sai') !== -1))) {
                 return {
                     text: 'Chủ nhân có ' + (ctx.dueSrs || 0) + ' câu sai cần ôn. Mình mở thẳng Sổ tay SRS bên PvP & SRS cho chủ nhân nhé! ⚡',
@@ -984,11 +3091,42 @@
                 };
             }
 
-            // 4. Lenh chuyen sang S-Note / Arena / Lo trinh / Trang chu / The 3D
+            if (isCmd && low.length <= 28 && (low.indexOf('học ') !== -1 || low.indexOf('mở ') !== -1 || low.indexOf('ôn ') !== -1)) {
+                var subjKeywords = [
+                    { k: 'toán', c: 'MATH', n: 'Toán học' },
+                    { k: 'tiếng anh', c: 'ENG', n: 'Tiếng Anh' },
+                    { k: 'môn anh', c: 'ENG', n: 'Tiếng Anh' },
+                    { k: 'ngữ văn', c: 'LIT', n: 'Ngữ văn' },
+                    { k: 'môn văn', c: 'LIT', n: 'Ngữ văn' },
+                    { k: 'khtn', c: 'SCI', n: 'Khoa học tự nhiên' },
+                    { k: 'vật lí', c: 'PHY', n: 'Vật lí' },
+                    { k: 'vật lý', c: 'PHY', n: 'Vật lí' },
+                    { k: 'hóa học', c: 'CHEM', n: 'Hóa học' },
+                    { k: 'sinh học', c: 'BIO', n: 'Sinh học' },
+                    { k: 'lịch sử', c: 'HIST', n: 'Lịch sử' },
+                    { k: 'địa lí', c: 'GEO', n: 'Địa lí' },
+                    { k: 'địa lý', c: 'GEO', n: 'Địa lí' },
+                    { k: 'tin học', c: 'IT', n: 'Tin học' }
+                ];
+                for (var sk = 0; sk < subjKeywords.length; sk++) {
+                    if (low.indexOf(subjKeywords[sk].k) !== -1) {
+                        return {
+                            text: 'Mở ngay sổ tay ' + subjKeywords[sk].n + ' trên S-Note AI cho chủ nhân đây! 📚',
+                            cmd: 'OPEN_SUBJECT:' + subjKeywords[sk].c,
+                            autoRun: true
+                        };
+                    }
+                }
+            }
+
             if (low.indexOf('s-note') !== -1 || low.indexOf('snote') !== -1 || low.indexOf('lý thuyết') !== -1) {
                 return { text: 'Đang mở Sổ tay S-Note AI chuẩn SGK cho chủ nhân! 📚', cmd: 'NAV:snote.html', autoRun: isCmd };
             }
             if (low.indexOf('arena') !== -1 || low.indexOf('phòng thi') !== -1) {
+                var rList = ctx.teacherSchedules || [];
+                if (rList.length > 0 && rList[0].roomId) {
+                    return { text: 'Phát hiện phòng thi ' + rList[0].roomId + ' (' + rList[0].title + ')! Đưa chủ nhân vào ngay đây! 🏛️', cmd: 'JOIN_ROOM:' + rList[0].roomId, autoRun: isCmd };
+                }
                 return { text: 'Đưa chủ nhân vào Phòng thi Live Arena ngay đây! 🏛️', cmd: 'NAV:arena.html', autoRun: isCmd };
             }
             if (low.indexOf('lộ trình') !== -1 || low.indexOf('lo trinh') !== -1) {
@@ -998,7 +3136,6 @@
                 return { text: 'Mở ngay Thẻ Căn Cước 3D VIP của chủ nhân đây! 🪪', cmd: 'OPEN_CARD', autoRun: true };
             }
 
-            // 5. Lenh dieu khien he thong (Do hoa ULTRA/HIGH/LITE, Bao ve mat)
             if (low.indexOf('lite') !== -1 || low.indexOf('hạ đồ họa') !== -1 || low.indexOf('siêu mượt') !== -1) {
                 return { text: 'Đã chuyển sang chế độ ⚡ LITE siêu mượt tiết kiệm pin cho chủ nhân!', cmd: 'GFX:lite', autoRun: true };
             }
@@ -1013,9 +3150,12 @@
         },
 
         sendPetAIMessage: function (txt) {
-            if (!txt) return;
-            var localAns = this.resolveLocalSmartIntent(txt);
-            this._chatHistory.push({ role: 'user', text: txt });
+            var imgObj = this._pendingPetImage;
+            if (!txt && !imgObj) return;
+            this.clearPetImage();
+
+            var localAns = imgObj ? null : this.resolveLocalSmartIntent(txt);
+            this._chatHistory.push({ role: 'user', text: txt, imgDataUrl: imgObj ? imgObj.dataUrl : '' });
             if (localAns) {
                 var actInfo = localAns.cmd ? this.executeAgentCommand(localAns.cmd, localAns.autoRun) : null;
                 this._chatHistory.push({
@@ -1029,7 +3169,7 @@
                 return;
             }
 
-            var pendingMsg = { role: 'pet', text: '⏳ Thần Thú đang suy nghĩ...' };
+            var pendingMsg = { role: 'pet', text: imgObj ? '⏳ Thần Thú đang đọc ảnh & phân tích...' : '⏳ Thần Thú đang suy nghĩ...' };
             this._chatHistory.push(pendingMsg);
             this.renderPetAIChatLog();
 
@@ -1038,6 +3178,18 @@
             var persona = (PET_PALETTES[pid] && PET_PALETTES[pid].persona) ? PET_PALETTES[pid].persona : 'Linh thú đồng hành thông minh, thân thiện';
             var ctx = this._userContext || {};
             var curPage = this.getCurrentPageName();
+            var lowQ = String(txt || '').toLowerCase();
+            var isScheduleReq = Boolean(imgObj) || (lowQ.indexOf('thời khóa biểu') !== -1 || lowQ.indexOf('thoi khoa bieu') !== -1 || lowQ.indexOf('lập lịch') !== -1 || lowQ.indexOf('xếp lịch') !== -1 || lowQ.indexOf('tkb') !== -1 || lowQ.indexOf('tin nhắn') !== -1);
+            var wantAutoSave = (lowQ.indexOf('lưu') !== -1 || lowQ.indexOf('trích xuất') !== -1 || lowQ.indexOf('đọc') !== -1 || lowQ.indexOf('lập giúp') !== -1);
+
+            var weakSummary = [];
+            var reds = ctx.redLessons || [];
+            for (var r = 0; r < Math.min(3, reds.length); r++) weakSummary.push('Bài Đỏ: ' + reds[r].title);
+            var bySubj = ctx.mistakesBySubj || {};
+            Object.keys(bySubj).forEach(function (k) { weakSummary.push('SRS ' + k + ': ' + bySubj[k] + ' câu'); });
+            var curSchedSummary = (ctx.petSchedule || []).slice(0, 8).map(function (s) {
+                return self.getDayLabel(s.dayOfWeek) + ' ' + s.startTime + '-' + s.endTime + ' ' + s.subject;
+            }).join('; ');
 
             var recentHist = '';
             var startIdx = Math.max(0, this._chatHistory.length - 6);
@@ -1047,18 +3199,55 @@
                 recentHist += (item.role === 'user' ? 'Học sinh: ' : 'Thần Thú: ') + item.text + '\n';
             }
 
-            var sysPrompt = 'Bạn là Trợ lý AI Linh Thú thông minh trong EduMaster. Trang hiện tại: ' + curPage + '. Tính cách: ' + persona + '. Dữ liệu học sinh: ' + (ctx.coins || 0) + ' Vàng, ' + (ctx.totalCorrect || 0) + ' câu đúng, ' + (ctx.dueSrs || 0) + ' câu sai SRS. QUY TẮC BẮT BUỘC: 1) Không chào lại tên đầy đủ ở mỗi câu, trả lời thẳng vào ý học sinh (1-3 câu tự nhiên, thông minh). 2) Nếu học sinh muốn chuyển trang hoặc mở tính năng, gắn ĐÚNG 1 thẻ lệnh vào cuối câu trả lời: [CMD:NAV:mall.html], [CMD:NAV:exam.html], [CMD:NAV:arena.html], [CMD:NAV:snote.html], [CMD:NAV:roadmap.html], [CMD:OPEN_SRS], [CMD:MALL_TAB:arcade], [CMD:OPEN_CARD].';
-            var combinedPrompt = sysPrompt + '\n\n' + (recentHist ? ('Hội thoại gần nhất:\n' + recentHist + '\n') : '') + 'Học sinh vừa nói: ' + txt + '\nTrả lời ngắn gọn bằng tiếng Việt:';
+            var sysPrompt =
+                'Bạn là Trợ lý Học tập AI cá nhân (Linh Thú) trong hệ sinh thái EduMaster. Trang hiện tại: ' + curPage + '. ' +
+                'Tính cách: ' + persona + '. ' +
+                'Hồ sơ chủ nhân: Khối ' + (ctx.grade || '?') + ', Lớp ' + (ctx.className || '?') + ', ' + (ctx.coins || 0) + ' Vàng, ' + (ctx.totalCorrect || 0) + ' câu đúng, ' + (ctx.dueSrs || 0) + ' câu sai SRS. ' +
+                (weakSummary.length > 0 ? ('Điểm yếu cần ưu tiên: ' + weakSummary.join(', ') + '. ') : '') +
+                (curSchedSummary ? ('TKB hiện có: ' + curSchedSummary + '. ') : '') +
+                'QUY TẮC BẮT BUỘC:\n' +
+                '1) Không chào lại tên đầy đủ ở mỗi câu; trả lời thẳng vào ý học sinh, rõ ràng, dễ hiểu (2–4 câu súc tích; nếu giải bài tập thì hướng dẫn từng bước gọn gàng).\n' +
+                '2) Nếu học sinh yêu cầu LẬP THỜI KHÓA BIỂU hoặc GỬI TIN NHẮN / ẢNH THỜI KHÓA BIỂU TRÊN TRƯỜNG (Buổi Sáng tiết 1-5 từ 07:00-11:15, Buổi Chiều tiết 1-5 từ 13:30-17:45) hoặc lịch học thêm tối, hãy gộp các tiết liền nhau cùng môn, tóm tắt ngắn gọn bằng lời và gắn THÊM đúng 1 khối JSON ở cuối cùng theo mẫu:\n' +
+                '[SCHEDULE_JSON][{"dayOfWeek":2,"session":"morning","kind":"school","periodStart":1,"periodEnd":2,"startTime":"07:00","endTime":"08:35","subject":"Toán học","note":"Tiết 1–2 trên trường"}][/SCHEDULE_JSON]\n' +
+                '(Quy ước dayOfWeek: 2=Thứ 2 ... 7=Thứ 7, 8=Chủ Nhật; kind="school" cho lịch trên trường và kind="study" cho lịch tự học tối).\n' +
+                '3) Nếu học sinh muốn mở trang/tính năng, gắn 1 thẻ lệnh vào cuối: [CMD:NAV:mall.html], [CMD:NAV:exam.html], [CMD:NAV:arena.html], [CMD:NAV:snote.html], [CMD:OPEN_SRS], [CMD:OPEN_SUBJECT:MATH], [CMD:OPEN_TIMETABLE], [CMD:OPEN_CARD].';
+
+            var combinedPrompt = sysPrompt + '\n\n' + (recentHist ? ('Hội thoại gần nhất:\n' + recentHist + '\n') : '') + 'Học sinh vừa nói: ' + txt;
 
             var finishReply = function (rawReply) {
                 var cleanText = String(rawReply || '').trim();
+                var parsedSlots = [];
+                var schMatch = cleanText.match(/\[SCHEDULE_JSON\]([\s\S]*?)\[\/SCHEDULE_JSON\]/i);
+                if (schMatch && schMatch[1]) {
+                    cleanText = cleanText.replace(schMatch[0], '').trim();
+                    try {
+                        var arr = JSON.parse(schMatch[1].trim());
+                        parsedSlots = self.normalizeScheduleList(arr);
+                    } catch (eSch) {}
+                }
+
                 var cmdMatch = cleanText.match(/\[CMD:([A-Z0-9_.:-]+)\]/i);
                 var actInfo = null;
                 if (cmdMatch && cmdMatch[1]) {
                     cleanText = cleanText.replace(cmdMatch[0], '').trim();
                     actInfo = self.executeAgentCommand(cmdMatch[1], false);
                 }
+
                 pendingMsg.text = cleanText || self.buildOfflinePetReply(txt);
+                if (parsedSlots.length > 0) {
+                    if (!self._aiProposedSchedules) self._aiProposedSchedules = [];
+                    var cIdx = self._aiProposedSchedules.length;
+                    self._aiProposedSchedules.push(parsedSlots);
+                    pendingMsg.scheduleSlots = parsedSlots;
+                    pendingMsg.scheduleCacheIdx = cIdx;
+                    if (wantAutoSave) {
+                        self.saveScheduleSlots(parsedSlots, false);
+                        pendingMsg.scheduleAutoSaved = true;
+                    }
+                    if (!actInfo) {
+                        actInfo = self.executeAgentCommand('OPEN_TIMETABLE', false);
+                    }
+                }
                 if (actInfo) {
                     pendingMsg.actionUrl = actInfo.actionUrl || '';
                     pendingMsg.actionJs = actInfo.actionJs || '';
@@ -1067,13 +3256,17 @@
                 self.renderPetAIChatLog();
             };
 
-            var aiOpts = { systemInstruction: sysPrompt, taskType: 'fast_json', temperature: 0.35 };
-            var aiPromise = null;
-            if (root.EduAI) {
-                if (typeof root.EduAI.ask === 'function') aiPromise = root.EduAI.ask(combinedPrompt, aiOpts);
-                else if (typeof root.EduAI.call === 'function') aiPromise = root.EduAI.call(combinedPrompt, aiOpts);
-                else if (typeof root.EduAI.generate === 'function') aiPromise = root.EduAI.generate(combinedPrompt, aiOpts);
+            var isHeavy = isScheduleReq || (String(txt || '').length > 65);
+            var aiOpts = {
+                systemInstruction: sysPrompt,
+                taskType: imgObj ? 'vision_ocr' : (isHeavy ? 'heavy_author' : 'fast_json'),
+                temperature: 0.35
+            };
+            if (imgObj && imgObj.data) {
+                aiOpts.images = [{ mimeType: imgObj.mimeType, data: imgObj.data }];
             }
+
+            var aiPromise = this.invokeUnifiedEduAI(combinedPrompt, sysPrompt, aiOpts);
 
             if (aiPromise && typeof aiPromise.then === 'function') {
                 aiPromise.then(function (res) {
@@ -1105,11 +3298,12 @@
             if (low.indexOf('mẹo') !== -1 || low.indexOf('điểm') !== -1) {
                 return 'Mẹo VIP: Gặp câu trắc nghiệm dài hãy gạch chân từ phủ định (KHÔNG, NGOẠI TRỪ) trước, dùng nút gạch bỏ đáp án sai để tăng tỷ lệ trúng lên 99%! ⚡';
             }
-            return 'Mình đang nghe đây! Chủ nhân có thể bảo mình "về shop mall", "mở SRS", "mở giải trí", "bật bảo vệ mắt" hoặc hỏi bài trực tiếp nhé! ✨';
+            return 'Mình đang nghe đây! Chủ nhân có thể bảo mình "hôm nay có việc gì", "lập thời khóa biểu", "học Toán", "mở SRS" hoặc chụp ảnh TKB/đề bài gửi mình nhé! ✨';
         },
 
         mountRoamingCompanion: function (petId, totalCorrect, displayStageOverride) {
             this.injectStyles();
+            this.bootstrapRadar();
             var tier = this.getGraphicsTier();
             var realStage = this.getStageFromCorrect(totalCorrect);
             var ov = Number(displayStageOverride) || 0;
@@ -1131,7 +3325,9 @@
             }
 
             this.refreshRoamerDOM();
+            this.refreshRoamerBadge();
             this.startRoamLoop();
+            this.scheduleAutoNudge();
         },
 
         refreshRoamerDOM: function () {
@@ -1143,12 +3339,17 @@
 
             if (this._isMinimized || tier === 'lite') {
                 el.className = 'ep3d-min';
-                el.title = 'Gọi Linh thú ra đi dạo (' + (pet.name || '') + ')';
+                el.title = 'Mở Trợ lý Thần Thú & Lịch học (' + (pet.name || '') + ')';
                 el.onclick = function () {
-                    if (EduPet3D.getGraphicsTier() === 'lite') EduPet3D.setGraphicsTier('high');
+                    var tasks = EduPet3D.getPriorityTasks();
+                    if (tasks.length > 0 || EduPet3D.getGraphicsTier() === 'lite') {
+                        EduPet3D.openPetAIChat(tasks.length > 0 ? 'schedule' : 'chat');
+                        return;
+                    }
                     EduPet3D.toggleMinimize(false);
                 };
                 el.innerHTML = '<div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;">' + buildChibiElementalSVG(this._currentPetId, this._currentStage) + '</div>';
+                this.refreshRoamerBadge();
                 return;
             }
 
@@ -1168,6 +3369,7 @@
                 '<div id="ep3d-roam-flip" style="position:relative;z-index:2;transition:transform 0.35s ease;">' +
                     this.renderFramelessHTML(this._currentPetId, this._currentStage, { size: size, pedestal: true, allowGlb: false }) +
                 '</div>';
+            this.refreshRoamerBadge();
         },
 
         toggleMinimize: function (minFlag) {
@@ -1176,7 +3378,7 @@
             this.refreshRoamerDOM();
         },
 
-        interactRoamer: function (customMsg) {
+        interactRoamer: function (customMsg, priorityTask) {
             var el = document.getElementById('ep3d-roamer');
             if (!el || this._isMinimized || this.getGraphicsTier() === 'lite') return;
             el.classList.remove('ep3d-jumping');
@@ -1185,22 +3387,36 @@
 
             var pet = this.resolvePetObject(this._currentPetId);
             var stageName = (pet.stageNames && pet.stageNames[this._currentStage - 1]) ? pet.stageNames[this._currentStage - 1] : pet.name;
+            var tasks = this.getPriorityTasks();
+            var activeTask = priorityTask || (tasks.length > 0 ? tasks[0] : null);
             var msg = customMsg || this.getSmartContextMessage();
+
+            var quickTaskRow = '';
+            if (activeTask && activeTask.cmd) {
+                var safeCmd = esc(activeTask.cmd).replace(/'/g, "\\'");
+                quickTaskRow =
+                    '<div style="display:flex;justify-content:center;margin-bottom:6px;">' +
+                        '<button type="button" onclick="event.stopPropagation();EduPet3D.executeAgentCommand(\'' + safeCmd + '\', true);" style="padding:4px 9px;border-radius:8px;background:#f59e0b;color:#0f172a;border:none;font-size:9.5px;font-weight:900;cursor:pointer;margin-right:4px;">' + esc(activeTask.btnLabel) + '</button>' +
+                        '<button type="button" onclick="event.stopPropagation();EduPet3D.snoozeNudge(30);" style="padding:4px 7px;border-radius:8px;background:#1e293b;color:#94a3b8;border:1px solid #334155;font-size:9px;font-weight:700;cursor:pointer;">30p sau</button>' +
+                    '</div>';
+            }
 
             var sp = document.getElementById('ep3d-roam-speech');
             if (sp) {
                 sp.innerHTML =
                     '<div style="color:#fde047;font-weight:900;margin-bottom:3px;">' + esc(stageName) + ' (Lv.' + this._currentStage + ')</div>' +
                     '<div style="margin-bottom:7px;">' + esc(msg) + '</div>' +
-                    '<div style="display:flex;justify-content:center;gap:5px;">' +
-                        '<button type="button" onclick="event.stopPropagation();EduPet3D.petCompanion();" style="padding:3px 7px;border-radius:8px;background:#ec4899;color:#fff;border:none;font-size:9.5px;font-weight:900;cursor:pointer;">👋 Vuốt ve</button>' +
-                        '<button type="button" onclick="event.stopPropagation();EduPet3D.openPetAIChat();" style="padding:3px 7px;border-radius:8px;background:#4f46e5;color:#fff;border:none;font-size:9.5px;font-weight:900;cursor:pointer;">💬 Trò chuyện AI</button>' +
+                    quickTaskRow +
+                    '<div style="display:flex;justify-content:center;flex-wrap:wrap;">' +
+                        '<button type="button" onclick="event.stopPropagation();EduPet3D.petCompanion();" style="padding:3px 7px;border-radius:8px;background:#ec4899;color:#fff;border:none;font-size:9.5px;font-weight:900;cursor:pointer;margin-right:4px;margin-bottom:2px;">👋 Vuốt ve</button>' +
+                        '<button type="button" onclick="event.stopPropagation();EduPet3D.openPetAIChat(\'schedule\');" style="padding:3px 7px;border-radius:8px;background:#0284c7;color:#fff;border:none;font-size:9.5px;font-weight:900;cursor:pointer;margin-right:4px;margin-bottom:2px;">📅 Lịch' + (tasks.length > 0 ? (' (' + tasks.length + ')') : '') + '</button>' +
+                        '<button type="button" onclick="event.stopPropagation();EduPet3D.openPetAIChat(\'chat\');" style="padding:3px 7px;border-radius:8px;background:#4f46e5;color:#fff;border:none;font-size:9.5px;font-weight:900;cursor:pointer;margin-bottom:2px;">💬 Hỏi AI</button>' +
                     '</div>';
                 sp.classList.add('show');
                 clearTimeout(this._speechTimer);
                 this._speechTimer = setTimeout(function () {
                     if (sp) sp.classList.remove('show');
-                }, 6200);
+                }, 15000);
             }
         },
 
