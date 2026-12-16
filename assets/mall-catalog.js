@@ -968,6 +968,26 @@
             desc: 'Cơ hội trúng Avatar & Linh Thú bậc Hiếm / Sử Thi + Bảo hiểm Pity 10/10 chắc chắn ra đồ Sử Thi! (Đồ Huyền Thoại chỉ mở bằng thực lực).'
         }
     };
+    /* ------------------------------------------------------------------------
+     * GIAI DOAN 2: LO REN MANH VO TINH HOA (CHONG QUAY TRUNG GACHA)
+     * ------------------------------------------------------------------------ */
+    var SHARD_VALUES = {
+        common: 15,
+        rare: 40,
+        epic: 100,
+        legendary: 250
+    };
+
+    var FORGE_RECIPES = [
+        { id: 'fg_avt_ac_leg', kind: 'avatar', targetId: 'avt-ac-leg', shards: 320, tag: 'Huyền Thoại' },
+        { id: 'fg_avt_cy_leg', kind: 'avatar', targetId: 'frame-thunder', shards: 340, tag: 'Huyền Thoại' },
+        { id: 'fg_avt_ani_leg', kind: 'avatar', targetId: 'avt-ani-leg', shards: 350, tag: 'Huyền Thoại' },
+        { id: 'fg_pet_thin', kind: 'pet', targetId: 'z_thin', shards: 300, tag: 'Huyền Thoại' },
+        { id: 'fg_pet_than', kind: 'pet', targetId: 'z_than', shards: 280, tag: 'Huyền Thoại' },
+        { id: 'fg_title_emp', kind: 'title', targetId: 'title_emperor', shards: 200, tag: 'Danh Hiệu' },
+        { id: 'fg_vfx_gold', kind: 'entrance', targetId: 'vfx_golden_throne', shards: 260, tag: 'Xuất Trận' },
+        { id: 'fg_gold_pack', kind: 'gold', targetId: 'gold_500', name: 'Túi 500 Vàng Tinh Luyện', icon: '💰', desc: 'Chuyển hóa 80 Mảnh Vỡ thành 500 Vàng ngay lập tức', shards: 80, goldAmount: 500, tag: 'Quy Đổi' }
+    ];
 
     /* ------------------------------------------------------------------------
      * GIAN HANG 6: KE QUA THUC TE (MAC DINH — GV TUY CHINH TU ADMIN.HTML)
@@ -1215,9 +1235,11 @@
     }
 
     root.EDU_MALL = {
-        VERSION: '3.1.0',
+        VERSION: '3.2.0',
         COLLECTIONS: COLLECTIONS,
         RARITIES: RARITIES,
+        SHARD_VALUES: SHARD_VALUES,
+        FORGE_RECIPES: FORGE_RECIPES,
         AVATARS: AVATARS,
         FRAMES: FRAMES,
         PET_STAGES: PET_STAGES,
