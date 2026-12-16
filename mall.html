@@ -192,6 +192,10 @@
                     <span id="mall-coins-val" class="text-base sm:text-lg font-black text-amber-400">0</span>
                     <span class="text-base">💰</span>
                 </div>
+                <div class="px-3.5 py-2 rounded-2xl bg-slate-900 border border-fuchsia-500/40 flex items-center space-x-1.5 shadow-inner" title="Mảnh Vỡ Tinh Hoa dùng để đúc vật phẩm tại Lò Rèn">
+                    <span id="mall-shards-val" class="text-base sm:text-lg font-black text-fuchsia-300">0</span>
+                    <span class="text-base">💎</span>
+                </div>
                 <button type="button" id="mall-hero-gfx-btn" onclick="MallApp.cycleGfx()" class="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-amber-300 text-xs font-black uppercase tracking-wider shadow transition" title="Chuyển mức Đồ họa: ULTRA (3D & Hạt VFX) / HIGH (2.5D) / LITE (Siêu mượt iOS 12)">🔥 Đồ họa: ULTRA</button>
                 <button type="button" id="mall-hero-audio-btn" onclick="MallAudioEngine.cycleMode()" class="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-sky-400/50 text-sky-300 text-xs font-black uppercase tracking-wider shadow transition" title="Chuyển chế độ âm thanh: Đầy đủ (Nhạc + SFX) / Chỉ SFX / Tắt tiếng">🔊 Âm thanh: Đầy đủ</button>
                 <a href="exam.html" class="px-3.5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-wider shadow transition">⚡ Kiếm thêm Vàng</a>
@@ -311,6 +315,7 @@
                         <button type="button" id="mtab-pet" onclick="MallApp.switchTab('pet')" class="mall-tab-btn px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-black transition">🐾 Linh Thú</button>
                         <button type="button" id="mtab-powerup" onclick="MallApp.switchTab('powerup')" class="mall-tab-btn px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-black transition">⚡ Trợ Giúp</button>
                         <button type="button" id="mtab-chest" onclick="MallApp.switchTab('chest')" class="mall-tab-btn px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-black transition">🎁 Rương Gacha</button>
+                        <button type="button" id="mtab-forge" onclick="MallApp.switchTab('forge')" class="mall-tab-btn px-3.5 py-2 rounded-xl border border-fuchsia-500/50 bg-slate-900 text-fuchsia-300 text-xs font-black transition">⚒️ Lò Rèn</button>
                         <button type="button" id="mtab-arcade" onclick="MallApp.switchTab('arcade')" class="mall-tab-btn px-3.5 py-2 rounded-xl border border-emerald-500/50 bg-slate-900 text-emerald-300 text-xs font-black transition">🎮 Giải Trí 60s</button>
                         <button type="button" id="mtab-auction" onclick="MallApp.switchTab('auction')" class="mall-tab-btn px-3.5 py-2 rounded-xl border border-amber-500/50 bg-slate-900 text-amber-300 text-xs font-black transition">🔨 Đấu Giá <span id="mtab-auction-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px]">0</span></button>
                         <button type="button" id="mtab-social" onclick="MallApp.switchTab('social')" class="mall-tab-btn px-3.5 py-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 text-xs font-black transition">🎆 Cộng Đồng <span id="mtab-gift-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-pink-600 text-white text-[9px]">0</span></button>
@@ -844,6 +849,9 @@
                 u.equippedEntrance = val.equippedEntrance || '';
                 u.inventory = Object.assign({ fifty: 0, shield: 0, freeze: 0, streak_save: 0, gold_x2: 0, boss_x2: 0 }, val.inventory || {});
                 u.elitePity = Number(val.elitePity) || 0;
+                u.shards = Number(val.shards) || 0;
+                u.arcadeWeeklyWins = Number(val.arcadeWeeklyWins) || 0;
+                u.claimedArcadeWeeks = (val.claimedArcadeWeeks && typeof val.claimedArcadeWeeks === 'object') ? val.claimedArcadeWeeks : {};
                 u.petAffection = (val.petAffection && typeof val.petAffection === 'object') ? val.petAffection : {};
                 u.petDisplayStages = (val.petDisplayStages && typeof val.petDisplayStages === 'object') ? val.petDisplayStages : {};
                 u.goldX2Until = Number(val.goldX2Until) || 0;
@@ -948,6 +956,8 @@
             renderAll: function() {
                 var cEl = document.getElementById('mall-coins-val');
                 if (cEl) cEl.innerText = this.user.coins || 0;
+                var sEl = document.getElementById('mall-shards-val');
+                if (sEl) sEl.innerText = this.user.shards || 0;
                 this.renderTryOnCard();
                 this.renderVipPassives();
                 this.renderFlashSale();
@@ -1908,7 +1918,6 @@
                 try {
                     var ctx = (window.MallAudioEngine && MallAudioEngine.getCtx()) || null;
                     if (!ctx) return;
-                    var ctx = this._walkoutAudioCtx;
                     if (ctx.state === 'suspended') ctx.resume();
                     var now = ctx.currentTime;
                     var freqs = rarity === 'legendary' ? [330, 440, 554, 659, 880] : (rarity === 'epic' ? [293, 392, 493, 587] : [261, 329, 392]);
@@ -2002,6 +2011,7 @@
                 var pity = Number(this.user.elitePity) || 0;
                 if (type === 'elite') pity++;
                 var nextCoins = this.user.coins - cost;
+                var nextShards = Number(this.user.shards) || 0;
                 var inv = Object.assign({}, this.user.inventory);
                 var unlockedFrames = this.user.unlockedFrames.slice();
                 var unlockedMascots = this.user.unlockedMascots.slice();
@@ -2027,7 +2037,7 @@
                                 unlockedFrames.push(wa.id); rewardText = '👑 NỔ HŨ SỬ THI: Avatar ' + wa.name + '!'; jackpot = true;
                                 walkout.title = wa.name; walkout.desc = wa.desc;
                                 walkout.equipAction = function() { self.buyOrEquipAvatar(wa.id); };
-                            } else { nextCoins += 300; rewardText = 'Trùng Avatar ' + wa.name + ' → Hoàn +300 💰!'; walkout.title = wa.name + ' (Trùng → +300 💰)'; }
+                            } else { nextCoins += 150; nextShards += 100; rewardText = 'Trùng Avatar ' + wa.name + ' → +150 💰 & +100 💎 Mảnh Vỡ!'; walkout.title = wa.name + ' (+150 💰 & +100 💎)'; }
                         } else if (epicPets.length) {
                             var wp = epicPets[Math.floor(Math.random() * epicPets.length)];
                             walkout.rarity = 'epic'; walkout.tierLabel = 'SỬ THI • LINH THÚ ĐỒNG HÀNH'; walkout.img = wp.img;
@@ -2035,7 +2045,7 @@
                                 unlockedMascots.push(wp.id); rewardText = '🐾 NỔ HŨ SỬ THI: Linh thú ' + wp.name + '!'; jackpot = true;
                                 walkout.title = wp.name; walkout.desc = wp.desc;
                                 walkout.equipAction = function() { self.buyOrEquipPet(wp.id); };
-                            } else { nextCoins += 300; rewardText = 'Trùng Linh thú ' + wp.name + ' → Hoàn +300 💰!'; walkout.title = wp.name + ' (Trùng → +300 💰)'; }
+                            } else { nextCoins += 150; nextShards += 100; rewardText = 'Trùng Linh thú ' + wp.name + ' → +150 💰 & +100 💎 Mảnh Vỡ!'; walkout.title = wp.name + ' (+150 💰 & +100 💎)'; }
                         }
                     } else if (roll < 0.7) {
                         inv.fifty += 2; inv.shield += 2; inv.streak_save += 1;
@@ -2048,7 +2058,7 @@
                 }
 
                 walkout.jackpot = jackpot;
-                this.savePatch({ coins: nextCoins, elitePity: pity, inventory: inv, unlockedFrames: unlockedFrames, unlockedMascots: unlockedMascots });
+                this.savePatch({ coins: nextCoins, elitePity: pity, inventory: inv, unlockedFrames: unlockedFrames, unlockedMascots: unlockedMascots, shards: nextShards, });
                 var bn = document.getElementById('mall-chest-banner');
                 if (bn) { bn.classList.remove('hidden'); bn.innerHTML = '<p class="text-[10px] font-black uppercase text-amber-300">🎁 KẾT QUẢ MỞ RƯƠNG</p><p class="text-sm font-black text-white mt-1">' + rewardText + '</p>'; }
                 this.showGachaWalkout(walkout);
@@ -2059,6 +2069,80 @@
                 { id: 'gift_tea', icon: '🧋', name: 'Trà Sữa Cổ Vũ', price: 120, desc: 'Khao bạn 1 ly trà sữa ảo nạp năng lượng cày bài' },
                 { id: 'gift_boom', icon: '🎉', name: 'Pháo Hoa Chúc Mừng', price: 200, desc: 'Bắn pháo giấy rực rỡ chúc mừng thành tích của bạn' }
             ],
+            renderForge: function() {
+                var self = this;
+                var myShards = Number(this.user.shards) || 0;
+                var recipes = (window.EDU_MALL && window.EDU_MALL.FORGE_RECIPES) ? window.EDU_MALL.FORGE_RECIPES : [];
+                var intro = '<div class="p-3.5 rounded-2xl bg-fuchsia-500/15 border border-fuchsia-400/40 text-xs text-fuchsia-200 font-semibold mb-3 flex flex-wrap items-center justify-between">' +
+                    '<span>⚒️ <b>Lò Rèn Mảnh Vỡ:</b> Quay trùng Rương Gacha hoặc đua Top Giải Đấu Tuần Arcade để tích <b>💎 Mảnh Vỡ Tinh Hoa</b>, đúc thẳng đồ Huyền Thoại!</span>' +
+                    '<span class="px-2.5 py-1 rounded-xl bg-fuchsia-600 text-white font-black text-xs mt-1 sm:mt-0">Đang có: ' + myShards + ' 💎</span>' +
+                '</div>';
+
+                return intro + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + recipes.map(function(rc) {
+                    var name = rc.name || '', desc = rc.desc || '', thumb = '<div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-2xl shrink-0">' + (rc.icon || '⚒️') + '</div>', owned = false;
+                    if (rc.kind === 'avatar') {
+                        var av = window.EDU_MALL.getAvatar(rc.targetId);
+                        name = av.name; desc = av.desc; owned = self.user.unlockedFrames.indexOf(rc.targetId) !== -1;
+                        thumb = '<img src="' + av.icon + '" class="w-12 h-12 rounded-full object-cover border-2 border-amber-400 shrink-0">';
+                    } else if (rc.kind === 'pet') {
+                        var pt = window.EDU_MALL.getPet(rc.targetId);
+                        name = pt.name; desc = pt.desc; owned = self.user.unlockedMascots.indexOf(rc.targetId) !== -1;
+                        thumb = '<img src="' + pt.img + '" class="w-12 h-12 rounded-xl object-cover border-2 border-amber-400 shrink-0">';
+                    } else if (rc.kind === 'title') {
+                        var tt = window.EDU_MALL.getTitle(rc.targetId);
+                        if (tt) { name = tt.name; desc = tt.desc; }
+                        owned = (self.user.ownedTitles || []).indexOf(rc.targetId) !== -1;
+                        thumb = '<div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-2xl shrink-0">👑</div>';
+                    } else if (rc.kind === 'entrance') {
+                        var en = window.EDU_MALL.getEntrance(rc.targetId);
+                        if (en) { name = en.name; desc = en.desc; }
+                        owned = (self.user.ownedEntrances || []).indexOf(rc.targetId) !== -1;
+                        thumb = '<div class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-2xl shrink-0">⚡</div>';
+                    }
+                    var btn = owned
+                        ? '<span class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-black shrink-0">✓ Đã sở hữu</span>'
+                        : '<button type="button" onclick="MallApp.forgeItem(\'' + rc.id + '\')" class="px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11px] font-black shrink-0 shadow">Đúc • ' + rc.shards + ' 💎</button>';
+                    return '<div class="p-3.5 rounded-2xl bg-slate-900 border border-fuchsia-500/30 flex items-center justify-between">' +
+                        '<div class="flex items-center space-x-3 min-w-0 pr-2">' + thumb +
+                            '<div class="min-w-0"><p class="text-xs font-black text-white truncate">' + MallUtils.esc(name) + '</p>' +
+                            '<span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-800 text-fuchsia-300">' + MallUtils.esc(rc.tag || 'Lò Rèn') + '</span>' +
+                            '<p class="text-[10px] text-slate-400 mt-0.5 truncate">' + MallUtils.esc(desc) + '</p></div>' +
+                        '</div>' + btn +
+                    '</div>';
+                }).join('') + '</div>';
+            },
+
+            forgeItem: function(recipeId) {
+                var recipes = (window.EDU_MALL && window.EDU_MALL.FORGE_RECIPES) ? window.EDU_MALL.FORGE_RECIPES : [];
+                var rc = recipes.find(function(x) { return x.id === recipeId; });
+                if (!rc) return;
+                var curShards = Number(this.user.shards) || 0;
+                if (curShards < rc.shards) return MallUtils.toast('Cần thêm ' + (rc.shards - curShards) + ' 💎 Mảnh Vỡ nữa!', 'error');
+
+                var patch = { shards: curShards - rc.shards };
+                if (rc.kind === 'avatar') {
+                    if (this.user.unlockedFrames.indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Avatar này rồi!', 'info');
+                    patch.unlockedFrames = this.user.unlockedFrames.concat([rc.targetId]);
+                    patch.frame = rc.targetId;
+                } else if (rc.kind === 'pet') {
+                    if (this.user.unlockedMascots.indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Linh thú này rồi!', 'info');
+                    patch.unlockedMascots = this.user.unlockedMascots.concat([rc.targetId]);
+                    patch.mascot = rc.targetId;
+                } else if (rc.kind === 'title') {
+                    if ((this.user.ownedTitles || []).indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Danh hiệu này rồi!', 'info');
+                    patch.ownedTitles = (this.user.ownedTitles || []).concat([rc.targetId]);
+                    patch.equippedTitle = rc.targetId;
+                } else if (rc.kind === 'entrance') {
+                    if ((this.user.ownedEntrances || []).indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Hiệu ứng này rồi!', 'info');
+                    patch.ownedEntrances = (this.user.ownedEntrances || []).concat([rc.targetId]);
+                    patch.equippedEntrance = rc.targetId;
+                } else if (rc.kind === 'gold') {
+                    patch.coins = (Number(this.user.coins) || 0) + (Number(rc.goldAmount) || 500);
+                }
+                this.savePatch(patch);
+                try { confetti({ particleCount: 110, spread: 80, origin: { y: 0.58 } }); } catch (e) {}
+                MallUtils.toast('⚒️ Đúc thành công từ Lò Rèn Mảnh Vỡ!', 'success');
+            },
 
             initAuctionsAndGifts: function(db) {
                 var self = this;
@@ -2261,8 +2345,11 @@
                 var key = 'eduArcadeReward_' + this.uid + '_' + today;
                 try { return Number(localStorage.getItem(key)) || 0; } catch (e) { return 0; }
             },
-
+            
             awardArcadeGold: function(baseGold, gameLabel) {
+                if (window.EduArcadeV2 && typeof window.EduArcadeV2.submitWeeklyScore === 'function') {
+                window.EduArcadeV2.submitWeeklyScore(baseGold, gameLabel);
+            }
                 var today = new Date().toISOString().slice(0, 10);
                 var key = 'eduArcadeReward_' + this.uid + '_' + today;
                 var cnt = this.getArcadeDailyCount();
@@ -2359,7 +2446,8 @@
                         '</div></div>';
                 }
 
-                return header + builtInHtml + cloudHtml;
+                var weeklyHtml = (window.EduArcadeV2 && typeof window.EduArcadeV2.renderWeeklyBoardHTML === 'function') ? window.EduArcadeV2.renderWeeklyBoardHTML() : '';
+            return header + weeklyHtml + builtInHtml + cloudHtml;
             },
 
             // --- GAME 1: MEMORY MATCH (4x3) ---
