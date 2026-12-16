@@ -45,17 +45,29 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
-    <script src="assets/core-firebase.js"></script>
+    <script src="assets/core-firebase.js?v=10.5"></script>
     <script src="assets/core-ai.js"></script>
-    <script src="assets/mall-catalog.js?v=10.2"></script>
-    <script src="assets/student-card.js?v=10.2"></script>
-    <script src="assets/roaming-pet.js?v=10.2"></script>
+    <script src="assets/mall-catalog.js?v=10.5"></script>
+    <script src="assets/student-card.js?v=10.5"></script>
+    <script src="assets/roaming-pet.js?v=10.5"></script>
     <script>
         const firebaseConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
         if (!firebase.apps.length) {
             firebase.initializeApp(firebaseConfig);
         }
         const db = firebase.database();
+        (function syncDynamicCatalogForArena() {
+            if (!window.firebase || !firebase.database) return;
+            firebase.database().ref('mall_dynamic_catalog').once('value').then(function(snap) {
+                var val = snap.val();
+                if (val && window.EDU_MALL && typeof window.EDU_MALL.mergeDynamicCatalog === 'function') {
+                    window.EDU_MALL.mergeDynamicCatalog(val);
+                    if (window.ArenaEngine && typeof window.ArenaEngine.renderLobbyProfile === 'function') {
+                        window.ArenaEngine.renderLobbyProfile();
+                    }
+                }
+            }).catch(function() {});
+        })();
     </script>
 
     <!-- BỘ NẠP DỮ LIỆU LAI -->
@@ -270,6 +282,16 @@
         .stg-avt-ready { -webkit-animation: stgAvtReady 1.8s ease-in-out infinite; animation: stgAvtReady 1.8s ease-in-out infinite; }
         .stg-avt-cheer { -webkit-animation: stgAvtCheer 0.65s ease-in-out infinite; animation: stgAvtCheer 0.65s ease-in-out infinite; }
         .lobby-avt-float { -webkit-animation: stgAvtFloat 3.4s ease-in-out infinite; animation: stgAvtFloat 3.4s ease-in-out infinite; box-shadow: 0 0 18px rgba(96, 165, 250, 0.35); }
+        /* Danh hiệu Esports trên Sảnh & Banner Xuất trận Arena */
+@-webkit-keyframes epTitleShimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+@keyframes epTitleShimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+.ep-title-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.3; }
+.ep-title-badge.ep-title-xs { padding: 1px 6px; font-size: 9px; }
+.ep-title-common { background: rgba(51,65,85,0.9); color: #e2e8f0; border: 1px solid #64748b; }
+.ep-title-rare { background: linear-gradient(135deg, #0e7490, #2563eb); color: #e0f2fe; border: 1px solid #38bdf8; }
+.ep-title-epic { background: linear-gradient(135deg, #7e22ce, #db2777); color: #fdf4ff; border: 1px solid #e879f9; }
+.ep-title-legend { background: linear-gradient(90deg, #b45309, #fbbf24, #fef08a, #f59e0b, #b45309); background-size: 200% 100%; color: #0f172a; border: 1px solid #fde047; box-shadow: 0 0 12px rgba(251,191,36,0.75); -webkit-animation: epTitleShimmer 3.2s linear infinite; animation: epTitleShimmer 3.2s linear infinite; }
+html[data-edu-gfx="lite"] .ep-title-legend { -webkit-animation: none !important; animation: none !important; }
     </style>
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col relative text-slate-800" oncontextmenu="return false;">
@@ -5010,7 +5032,7 @@ var ArenaSimilarDrill = {
                 return this.AVATAR_MAP[fid] || this.AVATAR_MAP['frame-default'];
             },
 
-            applyLobbyStyleFromCloud: function(frameId, nameAura, mascotId, borderFrameId) {
+            applyLobbyStyleFromCloud: function(frameId, nameAura, mascotId, borderFrameId, extraUser) {
                 this._myVipFrame = frameId || 'frame-default';
                 this._myVipBorder = borderFrameId || this._myVipFrame;
                 this._myVipAura = nameAura || 'default';
@@ -5034,6 +5056,7 @@ var ArenaSimilarDrill = {
                         avtEl.style.border = borderCss;
                     }
                 }
+                var uExtra = arguments[4] || {};
                 var petBadgeEl = document.getElementById('lobby-pet-badge');
                 if (petBadgeEl) {
                     var petFallback = {
@@ -5047,9 +5070,16 @@ var ArenaSimilarDrill = {
                     var petObj = (window.EDU_MALL && typeof window.EDU_MALL.getPet === 'function')
                         ? window.EDU_MALL.getPet(this._myMascotId)
                         : (petFallback[this._myMascotId] || petFallback['owl']);
-                    petBadgeEl.title = 'Linh thú đồng hành: ' + (petObj.name || 'Linh thú');
-                    petBadgeEl.innerHTML = petObj.img
-                        ? '<img src="' + petObj.img + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display=\'none\';this.parentNode.innerText=\'' + (petObj.emoji || '🐾') + '\';">'
+                    var tcVal = Number(uExtra.totalCorrect) || 0;
+                    var dispMap = uExtra.petDisplayStages || {};
+                    var petStage = Number(dispMap[this._myMascotId]) || (tcVal >= 500 ? 3 : (tcVal >= 200 ? 2 : 1));
+                    var petStageImg = (window.EDU_MALL && typeof window.EDU_MALL.getPetStageImage === 'function')
+                        ? window.EDU_MALL.getPetStageImage(this._myMascotId, petStage)
+                        : (petObj.img || '');
+                    var petStageName = (petObj.stageNames && petObj.stageNames[petStage - 1]) ? petObj.stageNames[petStage - 1] : (petObj.name || 'Linh thú');
+                    petBadgeEl.title = 'Linh thú đồng hành: ' + petStageName + ' (Cấp ' + petStage + ')';
+                    petBadgeEl.innerHTML = petStageImg
+                        ? '<img src="' + petStageImg + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display=\'none\';this.parentNode.innerText=\'' + (petObj.emoji || '🐾') + '\';">'
                         : (petObj.emoji || '🐾');
                     petBadgeEl.classList.remove('hidden');
                 }
@@ -5065,6 +5095,19 @@ var ArenaSimilarDrill = {
                     if (nameAura && nameAura !== 'default') {
                         nameEl.classList.add('aura-' + nameAura);
                     }
+                    var titleSlot = document.getElementById('lobby-pro-title');
+                    if (!titleSlot && nameEl.parentNode) {
+                        titleSlot = document.createElement('div');
+                        titleSlot.id = 'lobby-pro-title';
+                        titleSlot.className = 'mt-1 mb-1';
+                        nameEl.parentNode.insertBefore(titleSlot, nameEl.nextSibling);
+                    }
+                    if (titleSlot) {
+                        var tId = uExtra.equippedTitle || '';
+                        titleSlot.innerHTML = (tId && window.EDU_MALL && typeof window.EDU_MALL.renderTitleBadge === 'function')
+                            ? window.EDU_MALL.renderTitleBadge(tId, 'sm')
+                            : '';
+                    }
                 }
             },
 
@@ -5072,6 +5115,20 @@ var ArenaSimilarDrill = {
                 var rawUid = this.getRawAuthUid();
                 if (!rawUid || !window.firebase || !firebase.database) return;
                 var self = this;
+                self._lastCloudUser = null;
+
+                // Đồng bộ danh mục Avatar/Linh thú tự đăng từ Cloud rồi vẽ lại Sảnh
+                firebase.database().ref('mall_dynamic_catalog').once('value').then(function(snap) {
+                    var val = snap.val();
+                    if (val && window.EDU_MALL && typeof window.EDU_MALL.mergeDynamicCatalog === 'function') {
+                        window.EDU_MALL.mergeDynamicCatalog(val);
+                        if (self._lastCloudUser) {
+                            var lu = self._lastCloudUser;
+                            self.applyLobbyStyleFromCloud(lu.frame || '', lu.nameAura || 'default', lu.mascot || 'owl', lu.borderFrame || lu.frame || '', lu);
+                        }
+                    }
+                }).catch(function() {});
+
                 firebase.database().ref('users/' + rawUid + '/laurels').on('value', function(snap) {
                     var cnt = Number(snap.val()) || 0;
                     var badge = document.getElementById('lobby-laurel-badge');
@@ -5088,7 +5145,8 @@ var ArenaSimilarDrill = {
                 firebase.database().ref('users/' + rawUid).on('value', function(snap) {
                     if (!snap.exists()) return;
                     var u = snap.val() || {};
-                    self.applyLobbyStyleFromCloud(u.frame || '', u.nameAura || 'default', u.mascot || 'owl', u.borderFrame || u.frame || '');
+                    self._lastCloudUser = u;
+                    self.applyLobbyStyleFromCloud(u.frame || '', u.nameAura || 'default', u.mascot || 'owl', u.borderFrame || u.frame || '', u);
                 });
             },
 
@@ -5561,7 +5619,13 @@ var ArenaSimilarDrill = {
             timerId: null,
             autoEnterTimer: null,
             seenLaurelUids: {},
+            seenLaurelUids: {},
             seenVipUids: {},
+            seenEntranceUids: {},
+            lobbyEnteredAt: 0,
+            entranceQueue: [],
+            entrancePlaying: false,
+            entranceTimer: null,
 
             getAvatarTier: function(frameId, borderId) {
                 var fid = String(frameId || 'frame-default');
@@ -5727,6 +5791,10 @@ var ArenaSimilarDrill = {
                 this.launched = false;
                 this.seenLaurelUids = {};
                 this.seenVipUids = {};
+                this.seenEntranceUids = {};
+                this.lobbyEnteredAt = Date.now();
+                this.entranceQueue = [];
+                this.entrancePlaying = false;
                 this.lastBeepSec = -1;
 
                 var schInfo = ArenaEngine.getStudentSchedule(room.roomId);
@@ -5779,9 +5847,12 @@ var ArenaSimilarDrill = {
                         banner: (profile && profile.banner) ? profile.banner : 'banner-default',
                         mascot: (profile && profile.mascot) ? profile.mascot : 'owl',
                         totalCorrect: tc,
+                        petStage: (profile && profile.petDisplayStages && profile.petDisplayStages[profile.mascot || 'owl']) ? Number(profile.petDisplayStages[profile.mascot || 'owl']) : (tc >= 500 ? 3 : (tc >= 200 ? 2 : 1)),
                         nameAura: (profile && profile.nameAura) ? profile.nameAura : 'default',
                         laurels: (profile && Number(profile.laurels)) ? Number(profile.laurels) : 0,
                         activeTitle: (profile && profile.activeTitle) ? String(profile.activeTitle) : '',
+                        proTitle: (profile && profile.equippedTitle) ? String(profile.equippedTitle) : (function() { try { return (JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}').equippedTitle) || ''; } catch (e) { return ''; } })(),
+                        entranceVfx: (profile && profile.equippedEntrance) ? String(profile.equippedEntrance) : (function() { try { return (JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}').equippedEntrance) || ''; } catch (e) { return ''; } })(),
                         rankName: rankName,
                         ready: false,
                         reaction: '',
@@ -6065,6 +6136,13 @@ var ArenaSimilarDrill = {
                         this.updateTicker('👑 Huyền Thoại ' + stItem.name + ' (' + vipTitle + ') đã xuất hiện!', 'vip_' + stItem.uid);
                         this.launchFirework();
                     }
+                    if (stItem.entranceVfx && !this.seenEntranceUids[stItem.uid]) {
+                        this.seenEntranceUids[stItem.uid] = true;
+                        var jAt = Number(stItem.joinedAt) || 0;
+                        if (jAt >= (this.lobbyEnteredAt - 3000)) {
+                            this.enqueueEntrance(stItem);
+                        }
+                    }
                     if (stItem.reaction && stItem.reactionAt && (now - Number(stItem.reactionAt) < 7000)) {
                         if (!latestReact || Number(stItem.reactionAt) > Number(latestReact.reactionAt)) {
                             latestReact = stItem;
@@ -6125,9 +6203,12 @@ var ArenaSimilarDrill = {
                     var rankTag = st.rankName
                         ? '<span class="inline-block mt-1 px-2 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-[9px] font-bold text-amber-300">' + Utils.escapeHTML(st.rankName) + '</span>'
                         : '';
-                    var titleTag = st.activeTitle
-                        ? '<p class="text-[9px] font-bold text-indigo-300 truncate mt-0.5">✦ ' + Utils.escapeHTML(st.activeTitle) + '</p>'
+                    var proTitleHtml = (st.proTitle && window.EDU_MALL && typeof window.EDU_MALL.renderTitleBadge === 'function')
+                        ? ('<div class="mt-0.5">' + window.EDU_MALL.renderTitleBadge(st.proTitle, 'xs') + '</div>')
                         : '';
+                    var titleTag = proTitleHtml || (st.activeTitle
+                        ? '<p class="text-[9px] font-bold text-indigo-300 truncate mt-0.5">✦ ' + Utils.escapeHTML(st.activeTitle) + '</p>'
+                        : '');
                     var laurelTag = Number(st.laurels) > 0
                         ? '<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-amber-500/30 border border-amber-400/50 text-amber-200 text-[9px] font-black">🌿 ' + st.laurels + ' Nguyệt Quế</span>'
                         : '';
@@ -6141,11 +6222,13 @@ var ArenaSimilarDrill = {
                     var petObj = (window.EDU_MALL && typeof window.EDU_MALL.getPet === 'function')
                         ? window.EDU_MALL.getPet(st.mascot || 'owl')
                         : { img: 'assets/mall/pets/pet_owl.jpg', emoji: '🦉', name: 'Linh thú' };
+                        var petStageImg = (window.EDU_MALL && typeof window.EDU_MALL.getPetStageImage === 'function')
+                        ? window.EDU_MALL.getPetStageImage(st.mascot || 'owl', st.petStage || st.totalCorrect || 1)
+                        : (petObj.img || '');
                     var safeStUid = Utils.escapeHTML(st.uid || '').replace(/'/g, "\\'");
                     var safeStName = Utils.escapeHTML(st.name || 'Thí sinh').replace(/'/g, "\\'");
                     var safeStCls = Utils.escapeHTML(st.className || '').replace(/'/g, "\\'");
-                    var openCardJs = "if(window.StudentCard){ StudentCard.open('" + safeStUid + "', { name:'" + safeStName + "', class:'" + safeStCls + "', frame:'" + Utils.escapeHTML(st.frame || 'frame-default') + "', borderFrame:'" + Utils.escapeHTML(st.borderFrame || st.frame || 'frame-default') + "', banner:'" + Utils.escapeHTML(st.banner || 'banner-default') + "', mascot:'" + Utils.escapeHTML(st.mascot || 'owl') + "', nameAura:'" + Utils.escapeHTML(st.nameAura || 'default') + "', laurels:" + (Number(st.laurels) || 0) + ", totalCorrect:" + (Number(st.totalCorrect) || 0) + " }); }";
-
+                    var openCardJs = "if(window.StudentCard){ StudentCard.open('" + safeStUid + "', { name:'" + safeStName + "', class:'" + safeStCls + "', frame:'" + Utils.escapeHTML(st.frame || 'frame-default') + "', borderFrame:'" + Utils.escapeHTML(st.borderFrame || st.frame || 'frame-default') + "', banner:'" + Utils.escapeHTML(st.banner || 'banner-default') + "', mascot:'" + Utils.escapeHTML(st.mascot || 'owl') + "',nameAura:'" + Utils.escapeHTML(st.nameAura || 'default') + "', equippedTitle:'" + Utils.escapeHTML(st.proTitle || '') + "', laurels:"
                     return '<div onclick="' + openCardJs + '" title="Bấm xem Thẻ Căn Cước 3D & Thả tim" class="rounded-2xl border-2 text-center transition relative overflow-hidden cursor-pointer hover:scale-[1.02]" style="' + cardStyle + '">' +
                         '<div style="height:44px;position:relative;background:' + (bnObj.bg || 'linear-gradient(135deg,#1e3a8a,#3b82f6)') + ';">' +
                             (bnObj.img ? '<img src="' + bnObj.img + '" alt="" style="width:100%;height:100%;object-fit:cover;opacity:0.85;display:block;" onerror="this.style.display=\'none\';">' : '') +
@@ -6157,7 +6240,7 @@ var ArenaSimilarDrill = {
                             '<div style="position:relative;display:inline-block;">' +
                                 avtHTML +
                                 '<div style="position:absolute;bottom:-2px;right:-6px;width:22px;height:22px;border-radius:7px;border:1.5px solid #38bdf8;background:#0f172a;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:11px;">' +
-                                    (petObj.img ? '<img src="' + petObj.img + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display=\'none\';this.parentNode.innerText=\'' + (petObj.emoji || '🐾') + '\';">' : (petObj.emoji || '🐾')) +
+                                    (petStageImg ? '<img src="' + petStageImg + '" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display=\'none\';this.parentNode.innerText=\'' + (petObj.emoji || '🐾') + '\';">' : (petObj.emoji || '🐾')) +
                                 '</div>' +
                             '</div>' +
                             '<p class="text-xs font-black truncate mt-2 ' + auraCls + '">' + Utils.escapeHTML(st.name) + '</p>' +
@@ -6169,6 +6252,81 @@ var ArenaSimilarDrill = {
                         '</div>' +
                     '</div>';
                 }).join('');
+            },
+            enqueueEntrance: function(stItem) {
+                if (!stItem || !stItem.entranceVfx || !window.EDU_MALL || typeof window.EDU_MALL.getEntrance !== 'function') return;
+                var vfx = window.EDU_MALL.getEntrance(stItem.entranceVfx);
+                if (!vfx) return;
+                var prioMap = { legendary: 3, epic: 2, rare: 1, common: 0 };
+                var item = {
+                    name: stItem.name || 'Thí sinh',
+                    className: stItem.className || '',
+                    frame: stItem.frame || 'frame-default',
+                    proTitle: stItem.proTitle || '',
+                    vfx: vfx,
+                    prio: prioMap[vfx.rarity] || 1
+                };
+                this.entranceQueue.push(item);
+                this.entranceQueue.sort(function(a, b) { return b.prio - a.prio; });
+                if (this.entranceQueue.length > 3) this.entranceQueue = this.entranceQueue.slice(0, 3);
+                if (!this.entrancePlaying) this.playNextEntrance();
+            },
+
+            playNextEntrance: function() {
+                if (!this.activeRoomId || this.entranceQueue.length === 0) {
+                    this.entrancePlaying = false;
+                    return;
+                }
+                this.entrancePlaying = true;
+                var cur = this.entranceQueue.shift();
+                var v = cur.vfx;
+                var isLite = document.documentElement.getAttribute('data-edu-gfx') === 'lite' || document.documentElement.className.indexOf('ios12-fallback') !== -1;
+
+                var old = document.getElementById('stg-entrance-banner');
+                if (old && old.parentNode) old.parentNode.removeChild(old);
+
+                var banner = document.createElement('div');
+                banner.id = 'stg-entrance-banner';
+                banner.style.cssText = 'position:fixed;top:16px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);z-index:9992;width:92%;max-width:440px;pointer-events:none;';
+                var titleHtml = (cur.proTitle && window.EDU_MALL && window.EDU_MALL.renderTitleBadge)
+                    ? (' ' + window.EDU_MALL.renderTitleBadge(cur.proTitle, 'xs'))
+                    : '';
+                var glowStyle = isLite ? '' : ('box-shadow:0 16px 36px rgba(0,0,0,0.75), 0 0 28px ' + v.color + '88;');
+                banner.innerHTML =
+                    '<div style="border-radius:18px;padding:12px 16px;background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);border:2px solid ' + v.color + ';' + glowStyle + 'display:flex;align-items:center;">' +
+                        '<div style="width:42px;height:42px;border-radius:14px;background:' + v.color + '26;border:1.5px solid ' + v.color + ';display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;margin-right:12px;">' + (v.icon || '⚡') + '</div>' +
+                        '<div style="min-width:0;flex:1;">' +
+                            '<p style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:0.08em;color:' + v.color + ';margin:0;">' + Utils.escapeHTML(v.name) + ' • XUẤT TRẬN</p>' +
+                            '<p style="font-size:14px;font-weight:900;color:#ffffff;margin:2px 0 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + Utils.escapeHTML(cur.name) + (cur.className ? (' <span style="font-size:11px;color:#94a3b8;">(' + Utils.escapeHTML(cur.className) + ')</span>') : '') + '</p>' +
+                            (titleHtml ? ('<div style="margin-top:2px;">' + titleHtml + '</div>') : '') +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(banner);
+
+                // Âm thanh chào sân nhẹ (dùng chung 1 AudioContext)
+                if (v.sound === 'fanfare') {
+                    this.playBeep(523, 0.12);
+                    var selfSfx = this;
+                    setTimeout(function() { selfSfx.playBeep(659, 0.12); }, 110);
+                    setTimeout(function() { selfSfx.playBeep(784, 0.22); }, 220);
+                    if (!isLite) this.launchFirework();
+                } else if (v.sound === 'chime') {
+                    this.playBeep(784, 0.14);
+                    var selfCh = this;
+                    setTimeout(function() { selfCh.playBeep(1046, 0.2); }, 130);
+                } else {
+                    this.playBeep(440, 0.1);
+                    var selfTh = this;
+                    setTimeout(function() { selfTh.playBeep(880, 0.18); }, 90);
+                }
+
+                var self = this;
+                if (this.entranceTimer) clearTimeout(this.entranceTimer);
+                this.entranceTimer = setTimeout(function() {
+                    var el = document.getElementById('stg-entrance-banner');
+                    if (el && el.parentNode) el.parentNode.removeChild(el);
+                    self.playNextEntrance();
+                }, 2600);
             },
 
             showSpotlight: function(msg) {
@@ -6269,6 +6427,11 @@ var ArenaSimilarDrill = {
 
             leave: function(silent) {
                 this.stopFireworks();
+                if (this.entranceTimer) { clearTimeout(this.entranceTimer); this.entranceTimer = null; }
+                this.entranceQueue = [];
+                this.entrancePlaying = false;
+                var entEl = document.getElementById('stg-entrance-banner');
+                if (entEl && entEl.parentNode) entEl.parentNode.removeChild(entEl);
                 if (this.timerId) { clearInterval(this.timerId); this.timerId = null; }
                 if (this.autoEnterTimer) { clearTimeout(this.autoEnterTimer); this.autoEnterTimer = null; }
                 if (this.lobbyListRef) { try { this.lobbyListRef.off(); } catch (e) {} this.lobbyListRef = null; }
