@@ -42,6 +42,7 @@ window.EduCore = {
     _presenceHeartbeat: null,
     _watchingBroadcast: false,
     _watchingGrading: false,
+    _watchingAppVersion: false,
     _recentPublishedSubs: {},
 
     getDB: function() {
@@ -567,5 +568,135 @@ window.EduCore = {
         setTimeout(function() {
             self.renderMathInBox(document.getElementById('educore-fb-math-body'));
         }, 60);
+    },
+
+    // Kiểm tra học sinh có đang thi thật trên Arena hay không (chống F5 giữa giờ thi)
+    isInActiveExam: function() {
+        var examScr = document.getElementById('exam-screen');
+        if (!examScr) return false;
+        var st = window.getComputedStyle ? window.getComputedStyle(examScr) : examScr.style;
+        var isHidden = examScr.className.indexOf('hidden') !== -1 || (st && st.display === 'none');
+        return !isHidden;
+    },
+
+    // Xóa sạch Cache PWA + Service Worker và tải lại trang vượt cache Safari iOS 12
+    forceClearAndReload: function(targetVer) {
+        try {
+            if (targetVer) localStorage.setItem('eduMasterAppVersion', String(targetVer));
+        } catch (e) {}
+
+        var doReload = function() {
+            var base = window.location.href.split('#')[0];
+            var clean = base.replace(/([?&])_sync=\d+/g, '$1').replace(/[?&]$/, '');
+            var sep = clean.indexOf('?') !== -1 ? '&' : '?';
+            window.location.replace(clean + sep + '_sync=' + Date.now());
+        };
+
+        var tasks = [];
+        try {
+            if (window.caches && typeof window.caches.keys === 'function') {
+                tasks.push(window.caches.keys().then(function(names) {
+                    return Promise.all(names.map(function(n) { return window.caches.delete(n); }));
+                }).catch(function() {}));
+            }
+            if (navigator.serviceWorker && typeof navigator.serviceWorker.getRegistrations === 'function') {
+                tasks.push(navigator.serviceWorker.getRegistrations().then(function(regs) {
+                    return Promise.all(regs.map(function(r) { return r.update().catch(function() {}); }));
+                }).catch(function() {}));
+            }
+        } catch (e) {}
+
+        if (tasks.length > 0 && typeof Promise !== 'undefined') {
+            Promise.all(tasks).then(doReload, doReload);
+            setTimeout(doReload, 1800);
+        } else {
+            doReload();
+        }
+    },
+
+    // Lắng nghe lệnh ép đồng bộ toàn hệ thống từ Admin (system_meta/appVersion)
+    watchAppVersion: function() {
+        var db = this.getDB();
+        if (!db || this._watchingAppVersion) return;
+        this._watchingAppVersion = true;
+        var self = this;
+
+        db.ref('system_meta/appVersion').on('value', function(snap) {
+            var data = snap.val();
+            if (!data || !data.version) return;
+            var cloudVer = String(data.version);
+            var localVer = '';
+            var hasUser = false;
+            try {
+                localVer = localStorage.getItem('eduMasterAppVersion') || '';
+                hasUser = !!localStorage.getItem('eduMasterLastUser');
+            } catch (e) {}
+
+            if (!localVer && !hasUser) {
+                try { localStorage.setItem('eduMasterAppVersion', cloudVer); } catch (e) {}
+                return;
+            }
+            if (localVer === cloudVer) return;
+
+            try { localStorage.setItem('eduMasterAppVersion', cloudVer); } catch (e) {}
+
+            var isAdminPage = window.location.pathname.toLowerCase().indexOf('admin.html') !== -1;
+            if (isAdminPage) {
+                self.showToast('✅ Đã phát lệnh đồng bộ phiên bản ' + cloudVer + ' tới toàn hệ thống!', 'success');
+                return;
+            }
+
+            if (self.isInActiveExam()) {
+                self.showToast('🚀 Hệ thống có bản cập nhật mới. Em cứ yên tâm thi xong rồi bấm cập nhật nhé!', 'info', '🔄 Cập nhật ngay', function() {
+                    self.forceClearAndReload(cloudVer);
+                });
+                return;
+            }
+
+            var noteTxt = data.note ? (' (' + data.note + ')') : '';
+            self.showToast('🚀 Đang đồng bộ bản cập nhật mới nhất' + noteTxt + ' trong 3 giây...', 'info');
+            setTimeout(function() {
+                self.forceClearAndReload(cloudVer);
+            }, 2800);
+        });
+    },
+
+    // Nút bấm 1 chạm dùng trong admin.html để ép toàn trường cập nhật
+    pushForceSyncFromAdmin: function(customNote) {
+        var db = this.getDB();
+        if (!db) return this.showToast('Chưa kết nối Firebase!', 'error');
+        var note = customNote;
+        if (note === undefined) {
+            note = prompt('Nhập ghi chú ngắn cho bản cập nhật (có thể để trống):', 'Cập nhật tính năng mới');
+            if (note === null) return;
+        }
+        var newVer = 'v_' + Date.now();
+        var self = this;
+        db.ref('system_meta/appVersion').set({
+            version: newVer,
+            note: String(note || '').trim(),
+            updatedAt: Date.now()
+        }).then(function() {
+            try { localStorage.setItem('eduMasterAppVersion', newVer); } catch (e) {}
+            self.showToast('🚀 Đã gửi lệnh ép đồng bộ toàn trường thành công!', 'success');
+        }).catch(function(err) {
+            self.showToast('Lỗi gửi lệnh đồng bộ: ' + (err && err.message ? err.message : err), 'error');
+        });
     }
 };
+
+// Tự động kích hoạt bộ lắng nghe đồng bộ phiên bản trên mọi trang
+(function autoBootAppVersionSync() {
+    var start = function() {
+        setTimeout(function() {
+            if (window.EduCore && typeof window.EduCore.watchAppVersion === 'function') {
+                window.EduCore.watchAppVersion();
+            }
+        }, 1200);
+    };
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})();
