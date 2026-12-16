@@ -34,11 +34,11 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
-    <script src="assets/core-firebase.js"></script>
+    <script src="assets/core-firebase.js?v=10.5"></script>
     <script src="assets/core-ai.js"></script>
-    <script src="assets/mall-catalog.js?v=10.4"></script>
-    <script src="assets/student-card.js?v=10.4"></script>
-    <script src="assets/roaming-pet.js?v=10.4"></script>
+    <script src="assets/mall-catalog.js?v=10.5"></script>
+    <script src="assets/student-card.js?v=10.5"></script>
+    <script src="assets/roaming-pet.js?v=10.5"></script>
     <script src="assets/mall-arcade-v2.js?v=10.4"></script>
     <script>
         var firebaseConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
@@ -137,6 +137,33 @@
         html[data-edu-gfx="lite"] .mall-live-pet,
         html[data-edu-gfx="lite"] .sale-pulse { -webkit-animation: none !important; animation: none !important; }
         html[data-edu-gfx="lite"] .mall-card-3d:hover { -webkit-transform: none !important; transform: none !important; }
+        .tryon-avt-zoom { -webkit-transform: scale(1.18); transform: scale(1.18); }
+        .tryon-avt-zoom img { object-position: 50% 22%; }
+        .tryon-avt-fit { -webkit-transform: none !important; transform: none !important; }
+        .tryon-avt-fit img { object-position: 50% 20%; }
+        html[data-edu-gfx="lite"] .tryon-avt-zoom { -webkit-transform: scale(1.14) !important; transform: scale(1.14) !important; }
+        .tryon-full-char { max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom center; display: block; -webkit-filter: drop-shadow(0 10px 16px rgba(0,0,0,0.78)); filter: drop-shadow(0 10px 16px rgba(0,0,0,0.78)); }
+        html[data-edu-gfx="lite"] .tryon-full-char { -webkit-filter: none !important; filter: none !important; }
+        /* Danh hiệu Esports (dùng trên cột Thử Đồ & Gian hàng) */
+        @-webkit-keyframes epTitleShimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+        @keyframes epTitleShimmer { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+        .ep-title-badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.3; }
+        .ep-title-common { background: rgba(51,65,85,0.85); color: #e2e8f0; border: 1px solid #64748b; }
+        .ep-title-rare { background: linear-gradient(135deg, #0e7490, #2563eb); color: #e0f2fe; border: 1px solid #38bdf8; box-shadow: 0 0 10px rgba(56,189,248,0.4); }
+        .ep-title-epic { background: linear-gradient(135deg, #7e22ce, #db2777); color: #fdf4ff; border: 1px solid #e879f9; box-shadow: 0 0 12px rgba(232,121,249,0.5); }
+        .ep-title-legend { background: linear-gradient(90deg, #b45309, #fbbf24, #fef08a, #f59e0b, #b45309); background-size: 200% 100%; color: #0f172a; border: 1px solid #fde047; box-shadow: 0 0 14px rgba(251,191,36,0.75); -webkit-animation: epTitleShimmer 3.2s linear infinite; animation: epTitleShimmer 3.2s linear infinite; }
+        html[data-edu-gfx="lite"] .ep-title-legend { -webkit-animation: none !important; animation: none !important; }
+
+        /* Gacha Walkout Esports Stage (No backdrop-blur for iOS 12 60fps) */
+        @-webkit-keyframes gwShake { 0%,100% { -webkit-transform: translate3d(0,0,0) scale(1); } 20% { -webkit-transform: translate3d(-8px,0,0) rotate(-3deg) scale(1.05); } 40% { -webkit-transform: translate3d(8px,0,0) rotate(3deg) scale(1.08); } 60% { -webkit-transform: translate3d(-6px,0,0) rotate(-2deg) scale(1.1); } 80% { -webkit-transform: translate3d(6px,0,0) rotate(2deg) scale(1.12); } }
+        @keyframes gwShake { 0%,100% { transform: translate3d(0,0,0) scale(1); } 20% { transform: translate3d(-8px,0,0) rotate(-3deg) scale(1.05); } 40% { transform: translate3d(8px,0,0) rotate(3deg) scale(1.08); } 60% { transform: translate3d(-6px,0,0) rotate(-2deg) scale(1.1); } 80% { transform: translate3d(6px,0,0) rotate(2deg) scale(1.12); } }
+        @-webkit-keyframes gwPopIn { 0% { opacity: 0; -webkit-transform: scale(0.45) translateY(30px); } 70% { opacity: 1; -webkit-transform: scale(1.06) translateY(-4px); } 100% { opacity: 1; -webkit-transform: scale(1) translateY(0); } }
+        @keyframes gwPopIn { 0% { opacity: 0; transform: scale(0.45) translateY(30px); } 70% { opacity: 1; transform: scale(1.06) translateY(-4px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+        #gacha-walkout-stage { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9997; background: rgba(2, 6, 23, 0.94); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        .gw-chest-shake { -webkit-animation: gwShake 0.55s ease-in-out infinite; animation: gwShake 0.55s ease-in-out infinite; }
+        .gw-card-pop { -webkit-animation: gwPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation: gwPopIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .gw-beam { position: absolute; top: 0; bottom: 0; left: 50%; width: 220px; margin-left: -110px; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
+        html[data-edu-gfx="lite"] .gw-chest-shake, html.ios12-fallback .gw-chest-shake { -webkit-animation: none !important; animation: none !important; }
     </style>
 </head>
 <body class="pb-14">
@@ -166,6 +193,7 @@
                     <span class="text-base">💰</span>
                 </div>
                 <button type="button" id="mall-hero-gfx-btn" onclick="MallApp.cycleGfx()" class="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-amber-300 text-xs font-black uppercase tracking-wider shadow transition" title="Chuyển mức Đồ họa: ULTRA (3D & Hạt VFX) / HIGH (2.5D) / LITE (Siêu mượt iOS 12)">🔥 Đồ họa: ULTRA</button>
+                <button type="button" id="mall-hero-audio-btn" onclick="MallAudioEngine.cycleMode()" class="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-sky-400/50 text-sky-300 text-xs font-black uppercase tracking-wider shadow transition" title="Chuyển chế độ âm thanh: Đầy đủ (Nhạc + SFX) / Chỉ SFX / Tắt tiếng">🔊 Âm thanh: Đầy đủ</button>
                 <a href="exam.html" class="px-3.5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-wider shadow transition">⚡ Kiếm thêm Vàng</a>
             </div>
         </div>
@@ -188,21 +216,38 @@
             <!-- CỘT TRÁI (4 CỘT): PHÒNG THỬ ĐỒ TRỰC TIẾP & CHỈ SỐ VIP -->
             <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-16">
                 <!-- THẺ CĂN CƯỚC MẶC THỬ LIVE -->
-                <div class="mall-glass rounded-3xl overflow-hidden">
-                    <div id="tryon-banner-wrap" class="h-32 relative overflow-hidden" style="background: linear-gradient(135deg, #1e3a8a, #3b82f6);">
+                <div id="tryon-card-box" class="mall-glass rounded-3xl overflow-hidden transition-all">
+                    <div id="tryon-banner-wrap" class="h-48 relative overflow-hidden" style="background: linear-gradient(135deg, #1e3a8a, #3b82f6);">
                         <img id="tryon-banner-img" src="" alt="" class="w-full h-full object-cover opacity-90 hidden" onerror="this.classList.add('hidden');">
                         <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(180deg,rgba(2,6,23,0.12) 0%,rgba(15,23,42,0.96) 100%);"></div>
-                        <span id="tryon-mode-pill" class="hidden absolute top-3 left-3 px-2.5 py-1 rounded-full bg-amber-400 text-slate-900 text-[10px] font-black uppercase shadow">👁️ Đang mặc thử</span>
-                        <button type="button" onclick="MallApp.openMyStudentCard()" class="absolute top-3 right-3 px-2.5 py-1 rounded-xl bg-slate-900/80 hover:bg-indigo-600 text-slate-200 hover:text-white border border-slate-700 text-[10px] font-black transition">🪪 Xem Thẻ Lớn</button>
+                        <span id="tryon-mode-pill" class="hidden absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-amber-400 text-slate-900 text-[10px] font-black uppercase shadow">👁️ Mặc thử</span>
+                        <div class="absolute top-3 right-3 z-20 flex items-center space-x-1.5">
+                            <button type="button" id="tryon-mode-toggle-btn" onclick="MallApp.toggleCardAvatarMode()" class="px-2.5 py-1 rounded-xl bg-slate-900/80 hover:bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black transition" title="Đổi kiểu hiển thị Avatar Toàn thân / Khung tròn">👤 Khung tròn</button>
+                            <button type="button" onclick="MallApp.openMyStudentCard()" class="px-2.5 py-1 rounded-xl bg-slate-900/80 hover:bg-indigo-600 text-slate-200 hover:text-white border border-slate-700 text-[10px] font-black transition">🪪 Xem Thẻ Lớn</button>
+                        </div>
+
+                        <!-- Sân khấu Toàn thân 3D trên cột trái -->
+                        <div id="tryon-full-stage" class="relative z-10 w-full h-full">
+                            <div class="absolute left-4 bottom-3 z-20 flex flex-col items-start">
+                                <div id="tryon-full-pet-wrap" onclick="MallApp.switchTab('pet')" class="w-16 h-16 flex items-center justify-center cursor-pointer mb-1.5" style="overflow:visible;-webkit-filter:drop-shadow(0 6px 10px rgba(0,0,0,0.7));filter:drop-shadow(0 6px 10px rgba(0,0,0,0.7));" title="Bấm vào Linh thú 3D để sang Trại Linh Thú"></div>
+                                <span id="tryon-full-rank-pill" class="px-2.5 py-1 rounded-xl bg-slate-900/85 border border-slate-700 text-[11px] font-black text-amber-300">🥉 Đồng</span>
+                            </div>
+                            <div onclick="MallApp.openMyStudentCard()" class="absolute right-1 bottom-0 z-10 flex items-end justify-center cursor-pointer" style="width:64%;height:94%;" title="Bấm để mở Thẻ Căn Cước 3D Lớn">
+                                <img id="tryon-full-avt-img" src="assets/mall/avatars/avt_ac_c1_full.png" alt="Avatar Toàn Thân" class="tryon-full-char mall-live-avt">
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="px-5 pb-5 relative">
-                        <div class="flex items-end justify-between -mt-11 mb-3 relative z-10">
+                    <div id="tryon-card-body" class="px-5 pb-5 pt-3 relative">
+                        <div id="tryon-circle-row" class="hidden flex items-end justify-between -mt-14 mb-5 relative z-10">
                             <div class="relative">
                                 <div class="relative ep3d-crest-host">
                                     <div id="tryon-avt-crest"></div>
-                                    <div id="tryon-avt-ring" class="w-20 h-20 rounded-full p-1 bg-slate-900 bdr-frame-default overflow-hidden relative z-10">
-                                        <img id="tryon-avt-img" src="assets/mall/avatars/avt_default.jpg" alt="Avatar" class="w-full h-full rounded-full object-cover ep3d-avt-live-rare"><div id="tryon-avt-gloss" class="ep3d-avt-gloss"></div>
+                                    <div id="tryon-avt-ring" class="w-28 h-28 rounded-full bg-slate-900 bdr-frame-default overflow-hidden relative z-10">
+                                        <div class="w-full h-full tryon-avt-zoom">
+                                            <img id="tryon-avt-img" src="assets/mall/avatars/avt_ac_c1.png" alt="Avatar" class="w-full h-full rounded-full object-cover ep3d-avt-live-rare">
+                                        </div>
+                                        <div id="tryon-avt-gloss" class="ep3d-avt-gloss"></div>
                                     </div>
                                 </div>
                                 <div id="tryon-pet-wrap" onclick="MallApp.switchTab('pet')" class="absolute -bottom-3 -right-5 w-14 h-14 flex items-center justify-center cursor-pointer" style="overflow:visible;z-index:12;-webkit-filter:drop-shadow(0 6px 10px rgba(0,0,0,0.65));filter:drop-shadow(0 6px 10px rgba(0,0,0,0.65));" title="Bấm vào Linh thú 3D để sang Trại Linh Thú">
@@ -213,6 +258,7 @@
                         </div>
 
                         <h2 id="tryon-name" class="text-lg font-black text-white truncate">Đang tải...</h2>
+                        <div id="tryon-pro-title" class="mt-1"></div>
                         <p id="tryon-sub" class="text-xs text-slate-400 font-semibold mt-0.5">Lớp --- • Linh thú Cấp 1</p>
 
                         <!-- Thông tin bộ đang mặc / mặc thử -->
@@ -326,6 +372,258 @@
     </div>
 
     <script>
+        var MallAudioEngine = {
+            BGM_URL: 'assets/mall/bgm_lobby.mp3', // Tự động chuyển sang Cyber Synth Loop 0 KB nếu chưa có file .mp3 này
+            LS_KEY: 'eduMallAudioMode',
+            mode: 'full', // 'full' | 'sfx' | 'mute'
+            ctx: null,
+            bgmEl: null,
+            bgmGain: null,
+            synthTimer: null,
+            synthStep: 0,
+            unlocked: false,
+            ducked: false,
+
+            // Vòng hợp âm Lo-fi Cyber Esports (Am9 -> Fmaj7 -> Cmaj7 -> G6)
+            SYNTH_CHORDS: [
+                { bass: 110.00, pad: [220.00, 261.63, 329.63], arp: [440.00, 523.25, 659.25, 493.88] },
+                { bass: 87.31,  pad: [174.61, 220.00, 261.63], arp: [349.23, 440.00, 523.25, 659.25] },
+                { bass: 130.81, pad: [196.00, 246.94, 329.63], arp: [523.25, 659.25, 783.99, 493.88] },
+                { bass: 98.00,  pad: [196.00, 246.94, 293.66], arp: [392.00, 493.88, 587.33, 659.25] }
+            ],
+
+            init: function() {
+                try {
+                    var saved = localStorage.getItem(this.LS_KEY);
+                    if (saved === 'full' || saved === 'sfx' || saved === 'mute') this.mode = saved;
+                } catch (e) {}
+                this.refreshBtn();
+
+                var self = this;
+                var unlock = function() {
+                    if (self.unlocked) return;
+                    self.unlocked = true;
+                    self.getCtx();
+                    if (self.mode === 'full') self.startBgm();
+                    document.removeEventListener('touchstart', unlock, true);
+                    document.removeEventListener('click', unlock, true);
+                };
+                document.addEventListener('touchstart', unlock, true);
+                document.addEventListener('click', unlock, true);
+
+                document.addEventListener('visibilitychange', function() {
+                    if (document.hidden) {
+                        self.stopBgm();
+                    } else if (self.mode === 'full' && self.unlocked) {
+                        self.startBgm();
+                    }
+                });
+            },
+
+            getCtx: function() {
+                try {
+                    var AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return null;
+                    if (!this.ctx) this.ctx = new AC();
+                    if (this.ctx.state === 'suspended') this.ctx.resume();
+                    return this.ctx;
+                } catch (e) { return null; }
+            },
+
+            getBgmGain: function(ctx) {
+                if (!ctx) return null;
+                if (!this.bgmGain) {
+                    this.bgmGain = ctx.createGain();
+                    this.bgmGain.gain.value = this.ducked ? 0.22 : 1.0;
+                    this.bgmGain.connect(ctx.destination);
+                }
+                return this.bgmGain;
+            },
+
+            startSynthLoop: function() {
+                if (this.mode !== 'full' || this.synthTimer) return;
+                var self = this;
+                var tick = function() {
+                    if (self.mode !== 'full' || document.hidden) return;
+                    var ctx = self.getCtx();
+                    if (!ctx) return;
+                    var bus = self.getBgmGain(ctx);
+                    if (!bus) return;
+                    try {
+                        var step = self.synthStep;
+                        var chordIdx = Math.floor(step / 4) % self.SYNTH_CHORDS.length;
+                        var subStep = step % 4;
+                        var ch = self.SYNTH_CHORDS[chordIdx];
+                        var now = ctx.currentTime;
+
+                        // Nhịp đầu mỗi ô nhịp (2.4s): Đánh hợp âm Pad + Sub Bass ấm
+                        if (subStep === 0) {
+                            self.synthNote(ctx, bus, 'sine', ch.bass, 2.35, 0.22, now, 0.15);
+                            for (var i = 0; i < ch.pad.length; i++) {
+                                self.synthNote(ctx, bus, 'triangle', ch.pad[i], 2.3, 0.085, now, 0.2);
+                            }
+                        }
+
+                        // Mỗi 0.6s: Rải 1 nốt Arpeggio Cyber rõ nét
+                        var arpFreq = ch.arp[subStep];
+                        if (arpFreq) {
+                            self.synthNote(ctx, bus, 'sine', arpFreq, 0.52, 0.11, now, 0.025);
+                        }
+                        self.synthStep = (step + 1) % 16;
+                    } catch (e) {}
+                };
+                tick();
+                this.synthTimer = setInterval(tick, 600);
+            },
+
+            synthNote: function(ctx, dest, type, freq, dur, peakVol, t0, attack) {
+                var osc = ctx.createOscillator();
+                var g = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t0);
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.linearRampToValueAtTime(peakVol, t0 + (attack || 0.05));
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+                osc.connect(g);
+                g.connect(dest);
+                osc.start(t0);
+                osc.stop(t0 + dur + 0.04);
+            },
+
+            stopSynthLoop: function() {
+                if (this.synthTimer) {
+                    clearInterval(this.synthTimer);
+                    this.synthTimer = null;
+                }
+            },
+
+            startBgm: function() {
+                if (this.mode !== 'full') return;
+                var self = this;
+                if (!this.BGM_URL) {
+                    this.startSynthLoop();
+                    return;
+                }
+                if (!this.bgmEl) {
+                    var a = document.createElement('audio');
+                    a.loop = true;
+                    a.preload = 'none';
+                    a.volume = this.ducked ? 0.15 : 0.55;
+                    a.src = this.BGM_URL;
+                    a.onerror = function() {
+                        a._broken = true;
+                        if (self.mode === 'full' && self.unlocked) self.startSynthLoop();
+                    };
+                    this.bgmEl = a;
+                }
+                if (this.bgmEl._broken) {
+                    this.startSynthLoop();
+                    return;
+                }
+                try {
+                    var p = this.bgmEl.play();
+                    if (p && typeof p.catch === 'function') {
+                        p.catch(function() {
+                            if (self.mode === 'full' && self.unlocked) self.startSynthLoop();
+                        });
+                    }
+                } catch (e) {
+                    this.startSynthLoop();
+                }
+            },
+
+            stopBgm: function() {
+                if (this.bgmEl) {
+                    try { this.bgmEl.pause(); } catch (e) {}
+                }
+                this.stopSynthLoop();
+            },
+
+            setDuck: function(isDucked) {
+                this.ducked = !!isDucked;
+                if (this.bgmEl && !this.bgmEl._broken) {
+                    this.bgmEl.volume = this.ducked ? 0.15 : 0.55;
+                }
+                if (this.bgmGain && this.ctx) {
+                    try {
+                        this.bgmGain.gain.setTargetAtTime(this.ducked ? 0.22 : 1.0, this.ctx.currentTime, 0.15);
+                    } catch (e) {
+                        this.bgmGain.gain.value = this.ducked ? 0.22 : 1.0;
+                    }
+                }
+            },
+
+            cycleMode: function() {
+                var order = ['full', 'sfx', 'mute'];
+                var idx = order.indexOf(this.mode);
+                this.mode = order[(idx + 1) % order.length];
+                try { localStorage.setItem(this.LS_KEY, this.mode); } catch (e) {}
+                this.refreshBtn();
+                if (this.mode === 'full') {
+                    this.startBgm();
+                    this.play('tab');
+                } else {
+                    this.stopBgm();
+                    if (this.mode === 'sfx') this.play('tab');
+                }
+            },
+
+            refreshBtn: function() {
+                var btn = document.getElementById('mall-hero-audio-btn');
+                if (!btn) return;
+                if (this.mode === 'mute') {
+                    btn.innerText = '🔇 Âm thanh: Tắt';
+                    btn.className = 'px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-600 text-slate-400 text-xs font-black uppercase tracking-wider transition';
+                } else if (this.mode === 'sfx') {
+                    btn.innerText = '🔔 Âm thanh: Chỉ SFX';
+                    btn.className = 'px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-indigo-400/50 text-indigo-300 text-xs font-black uppercase tracking-wider shadow transition';
+                } else {
+                    btn.innerText = '🔊 Âm thanh: Đầy đủ';
+                    btn.className = 'px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-sky-400/50 text-sky-300 text-xs font-black uppercase tracking-wider shadow transition';
+                }
+            },
+
+            tone: function(ctx, type, fStart, fEnd, dur, vol, delay) {
+                var t0 = ctx.currentTime + (delay || 0);
+                var osc = ctx.createOscillator();
+                var g = ctx.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(fStart, t0);
+                if (fEnd && fEnd !== fStart) {
+                    osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur);
+                }
+                g.gain.setValueAtTime(vol || 0.1, t0);
+                g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+                osc.connect(g);
+                g.connect(ctx.destination);
+                osc.start(t0);
+                osc.stop(t0 + dur + 0.02);
+            },
+
+            play: function(kind) {
+                if (this.mode === 'mute') return;
+                var ctx = this.getCtx();
+                if (!ctx) return;
+                try {
+                    if (kind === 'tab') {
+                        this.tone(ctx, 'triangle', 720, 960, 0.045, 0.22, 0);
+                    } else if (kind === 'pop') {
+                        this.tone(ctx, 'sine', 420, 680, 0.07, 0.25, 0);
+                    } else if (kind === 'equip') {
+                        this.tone(ctx, 'triangle', 320, 640, 0.08, 0.26, 0);
+                        this.tone(ctx, 'sine', 640, 960, 0.12, 0.22, 0.06);
+                    } else if (kind === 'buy') {
+                        this.tone(ctx, 'sine', 880, 880, 0.09, 0.30, 0);
+                        this.tone(ctx, 'sine', 1318, 1318, 0.22, 0.30, 0.08);
+                    } else if (kind === 'gavel') {
+                        this.tone(ctx, 'square', 220, 110, 0.09, 0.26, 0);
+                        this.tone(ctx, 'triangle', 520, 780, 0.14, 0.26, 0.08);
+                    } else if (kind === 'error') {
+                        this.tone(ctx, 'sawtooth', 190, 120, 0.14, 0.24, 0);
+                    }
+                } catch (e) {}
+            }
+        };
         var MallUtils = {
             esc: function(str) {
                 if (!str) return '';
@@ -340,6 +638,13 @@
                 var bg = type === 'error' ? 'bg-rose-600' : (type === 'info' ? 'bg-blue-600' : 'bg-emerald-600');
                 t.className = bg + ' text-white px-4 py-2.5 rounded-xl shadow-xl border border-white/20 text-xs font-bold pointer-events-auto';
                 t.innerText = msg;
+                if (window.MallAudioEngine) {
+                    var low = String(msg || '').toLowerCase();
+                    if (type === 'error') MallAudioEngine.play('error');
+                    else if (low.indexOf('đặt giá') !== -1) MallAudioEngine.play('gavel');
+                    else if (low.indexOf('sở hữu') !== -1 || low.indexOf('mở khóa') !== -1 || low.indexOf('đã mua') !== -1 || low.indexOf('nhặt +') !== -1) MallAudioEngine.play('buy');
+                    else if (low.indexOf('trang bị') !== -1 || low.indexOf('đã đổi') !== -1 || low.indexOf('đã bật') !== -1 || low.indexOf('đã đeo') !== -1 || low.indexOf('đã chọn') !== -1 || low.indexOf('kích hoạt') !== -1) MallAudioEngine.play('equip');
+                }
                 c.appendChild(t);
                 setTimeout(function() { if (t && t.parentNode) t.parentNode.removeChild(t); }, 3200);
             }
@@ -533,6 +838,10 @@
                 u.unlockedMascots = Array.isArray(val.unlockedMascots) ? val.unlockedMascots : ['owl'];
                 u.unlockedThemes = Array.isArray(val.unlockedThemes) ? val.unlockedThemes : ['default'];
                 u.unlockedAuras = Array.isArray(val.unlockedAuras) ? val.unlockedAuras : ['default'];
+                u.ownedTitles = Array.isArray(val.ownedTitles) ? val.ownedTitles : [];
+                u.equippedTitle = val.equippedTitle || '';
+                u.ownedEntrances = Array.isArray(val.ownedEntrances) ? val.ownedEntrances : [];
+                u.equippedEntrance = val.equippedEntrance || '';
                 u.inventory = Object.assign({ fifty: 0, shield: 0, freeze: 0, streak_save: 0, gold_x2: 0, boss_x2: 0 }, val.inventory || {});
                 u.elitePity = Number(val.elitePity) || 0;
                 u.petAffection = (val.petAffection && typeof val.petAffection === 'object') ? val.petAffection : {};
@@ -549,6 +858,14 @@
                     var allP = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
                     allP[this.uid] = Object.assign(allP[this.uid] || {}, clean);
                     localStorage.setItem('eduMasterProfiles', JSON.stringify(allP));
+                } catch (e) {}
+                try {
+                    if (clean.equippedTitle !== undefined || clean.equippedEntrance !== undefined) {
+                        var lu = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}');
+                        if (clean.equippedTitle !== undefined) lu.equippedTitle = clean.equippedTitle;
+                        if (clean.equippedEntrance !== undefined) lu.equippedEntrance = clean.equippedEntrance;
+                        localStorage.setItem('eduMasterLastUser', JSON.stringify(lu));
+                    }
                 } catch (e) {}
                 var db = this.getDB();
                 if (db && this.uid) {
@@ -573,6 +890,7 @@
 
             setPreview: function(field, val, buyAction, itemLabel, buyLabel) {
                 this.preview[field] = val;
+                if (window.MallAudioEngine) MallAudioEngine.play('pop');
                 this.previewBuyAction = buyAction || null;
                 this.refreshHeroGfxBtn();
                 this.renderTryOnCard();
@@ -600,6 +918,27 @@
                 }
             },
 
+            getCardAvatarMode: function() {
+                if (window.StudentCard && typeof window.StudentCard.getAvatarMode === 'function') {
+                    return window.StudentCard.getAvatarMode();
+                }
+                try {
+                    var m = localStorage.getItem('eduCardAvatarMode');
+                    if (m === 'circle' || m === 'full') return m;
+                } catch (e) {}
+                return 'full';
+            },
+
+            toggleCardAvatarMode: function() {
+                var next = this.getCardAvatarMode() === 'full' ? 'circle' : 'full';
+                if (window.StudentCard && typeof window.StudentCard.setAvatarMode === 'function') {
+                    window.StudentCard.setAvatarMode(next);
+                } else {
+                    try { localStorage.setItem('eduCardAvatarMode', next); } catch (e) {}
+                    this.renderTryOnCard();
+                }
+            },
+
             openMyStudentCard: function() {
                 if (window.StudentCard && typeof window.StudentCard.open === 'function') {
                     window.StudentCard.open(this.uid, this.user);
@@ -623,7 +962,7 @@
                 var petId = this.preview.mascot || u.mascot || 'owl';
                 var auraId = this.preview.nameAura || u.nameAura || 'default';
 
-                var avtObj = window.EDU_MALL ? window.EDU_MALL.getAvatar(avtId) : { name: avtId, icon: 'assets/mall/avatars/avt_default.jpg' };
+                var avtObj = window.EDU_MALL ? window.EDU_MALL.getAvatar(avtId) : { name: avtId, icon: 'assets/mall/avatars/avt_ac_c1.png', fullImg: 'assets/mall/avatars/avt_ac_c1_full.png' };
                 var bdrObj = window.EDU_MALL ? window.EDU_MALL.getFrame(bdrId) : { name: bdrId };
                 var bnObj = window.EDU_MALL && window.EDU_MALL.getBanner ? window.EDU_MALL.getBanner(bnId) : { name: 'Thẻ Học Viện', bg: 'linear-gradient(135deg,#1e3a8a,#3b82f6)' };
                 var petObj = window.EDU_MALL ? window.EDU_MALL.getPet(petId) : { name: 'Cú Đêm', img: 'assets/mall/pets/pet_owl.jpg' };
@@ -637,40 +976,89 @@
                     : { stage: activeStageNum, label: 'Cấp ' + activeStageNum + (activeStageNum < realStageObj.stage ? ' (Đổi hình thái)' : (' • ' + (realStageObj.stage === 3 ? 'Thần Thú' : (realStageObj.stage === 2 ? 'Trưởng Thành' : 'Ấu Thú')))) };
                 var petStageName = (petObj.stageNames && petObj.stageNames[activeStageNum - 1]) ? petObj.stageNames[activeStageNum - 1] : petObj.name;
 
+                var hasFullImg = Boolean(avtObj.fullImg);
+                var useFullBody = hasFullImg && (this.getCardAvatarMode() === 'full');
+                var safeBdr = (typeof bdrId === 'string' && bdrId.indexOf('frame-') === 0) ? bdrId : 'frame-mythic';
+                var effectiveCardBdr = (safeBdr && safeBdr !== 'frame-default') ? safeBdr : (avtObj.defaultFrame || safeBdr);
+
+                var cardBox = document.getElementById('tryon-card-box');
+                if (cardBox) {
+                    cardBox.className = 'mall-glass rounded-3xl overflow-hidden transition-all' + (useFullBody ? (' bdr-' + effectiveCardBdr) : '');
+                }
+
                 var bnWrap = document.getElementById('tryon-banner-wrap');
-                if (bnWrap) bnWrap.style.background = bnObj.bg || 'linear-gradient(135deg,#1e3a8a,#3b82f6)';
+                if (bnWrap) {
+                    bnWrap.style.background = bnObj.bg || 'linear-gradient(135deg,#1e3a8a,#3b82f6)';
+                    bnWrap.className = (useFullBody ? 'h-48' : 'h-36') + ' relative overflow-hidden';
+                }
                 var bnImg = document.getElementById('tryon-banner-img');
                 if (bnImg) {
                     if (bnObj.img) { bnImg.src = bnObj.img; bnImg.classList.remove('hidden'); }
                     else { bnImg.classList.add('hidden'); }
                 }
 
-                var avtRing = document.getElementById('tryon-avt-ring');
-                var safeBdr = (typeof bdrId === 'string' && bdrId.indexOf('frame-') === 0) ? bdrId : 'frame-mythic';
-                if (avtRing) avtRing.className = 'w-20 h-20 rounded-full p-1 bg-slate-900 overflow-hidden relative z-10 bdr-' + safeBdr;
-                var crestEl = document.getElementById('tryon-avt-crest');
-                if (crestEl) {
-                    crestEl.innerHTML = (window.EduPet3D && typeof window.EduPet3D.renderAvatarCrestSVG === 'function')
-                        ? window.EduPet3D.renderAvatarCrestSVG(avtObj.rarity || 'common', safeBdr, true)
-                        : '';
-                }
-                var avtImg = document.getElementById('tryon-avt-img');
-                if (avtImg) {
-                    avtImg.src = avtObj.icon;
-                    var tTier = (window.EduPet3D && typeof window.EduPet3D.resolveAvatarTier === 'function')
-                        ? window.EduPet3D.resolveAvatarTier(avtObj.rarity || 'common', safeBdr)
-                        : (avtObj.rarity || 'common');
-                    avtImg.className = 'w-full h-full rounded-full object-cover ' + (tTier === 'common' ? '' : ('ep3d-avt-live-' + tTier));
-                    var gEl = document.getElementById('tryon-avt-gloss');
-                    if (gEl) gEl.style.display = (tTier === 'common') ? 'none' : 'block';
+                var modeBtn = document.getElementById('tryon-mode-toggle-btn');
+                if (modeBtn) {
+                    modeBtn.classList.toggle('hidden', !hasFullImg);
+                    modeBtn.innerText = useFullBody ? '👤 Khung tròn' : '🧍 Toàn thân';
                 }
 
-                var petWrap = document.getElementById('tryon-pet-wrap');
-                if (petWrap && window.EduPet3D && typeof window.EduPet3D.renderFramelessHTML === 'function') {
-                    petWrap.innerHTML = window.EduPet3D.renderFramelessHTML(petId, stageObj.stage, { size: 54, pedestal: false, allowGlb: false });
+                var fullStage = document.getElementById('tryon-full-stage');
+                var circleRow = document.getElementById('tryon-circle-row');
+                var cardBody = document.getElementById('tryon-card-body');
+                if (fullStage) fullStage.classList.toggle('hidden', !useFullBody);
+                if (circleRow) circleRow.classList.toggle('hidden', useFullBody);
+                if (cardBody) cardBody.className = useFullBody ? 'px-5 pb-5 pt-3 relative' : 'px-5 pb-5 relative';
+
+                var tc = Number(u.totalCorrect) || 0;
+                var rankName = tc >= 500 ? '👑 Cao Thủ' : (tc >= 300 ? '💎 Kim Cương' : (tc >= 180 ? '💠 Bạch Kim' : (tc >= 100 ? '🥇 Vàng' : (tc >= 40 ? '🥈 Bạc' : '🥉 Đồng'))));
+
+                if (useFullBody) {
+                    var fullAvtImg = document.getElementById('tryon-full-avt-img');
+                    if (fullAvtImg) {
+                        fullAvtImg.src = avtObj.fullImg;
+                        fullAvtImg.onerror = function() { this.onerror = null; this.src = avtObj.icon; };
+                    }
+                    var fullPetWrap = document.getElementById('tryon-full-pet-wrap');
+                    if (fullPetWrap) {
+                        fullPetWrap.innerHTML = (window.EduPet3D && typeof window.EduPet3D.renderFramelessHTML === 'function')
+                            ? window.EduPet3D.renderFramelessHTML(petId, stageObj.stage, { size: 58, pedestal: false, allowGlb: false })
+                            : '<img src="' + petObj.img + '" class="w-11 h-11 rounded-xl object-cover">';
+                    }
+                    var frPill = document.getElementById('tryon-full-rank-pill');
+                    if (frPill) frPill.innerText = rankName;
                 } else {
-                    var petImg = document.getElementById('tryon-pet-img');
-                    if (petImg) petImg.src = petObj.img;
+                    var avtRing = document.getElementById('tryon-avt-ring');
+                    if (avtRing) avtRing.className = 'w-28 h-28 rounded-full bg-slate-900 overflow-hidden relative z-10 bdr-' + safeBdr;
+                    var crestEl = document.getElementById('tryon-avt-crest');
+                    if (crestEl) {
+                        crestEl.innerHTML = (window.EduPet3D && typeof window.EduPet3D.renderAvatarCrestSVG === 'function')
+                            ? window.EduPet3D.renderAvatarCrestSVG(avtObj.rarity || 'common', safeBdr, true)
+                            : '';
+                    }
+                    var avtImg = document.getElementById('tryon-avt-img');
+                    if (avtImg) {
+                        avtImg.src = avtObj.icon;
+                        if (avtImg.parentNode && avtImg.parentNode.id !== 'tryon-avt-ring') {
+                            avtImg.parentNode.className = 'w-full h-full ' + (avtObj.isCloud ? 'tryon-avt-fit' : 'tryon-avt-zoom');
+                        }
+                        var tTier = (window.EduPet3D && typeof window.EduPet3D.resolveAvatarTier === 'function')
+                            ? window.EduPet3D.resolveAvatarTier(avtObj.rarity || 'common', safeBdr)
+                            : (avtObj.rarity || 'common');
+                        avtImg.className = 'w-full h-full rounded-full object-cover ' + (tTier === 'common' ? '' : ('ep3d-avt-live-' + tTier));
+                        var gEl = document.getElementById('tryon-avt-gloss');
+                        if (gEl) gEl.style.display = (tTier === 'common') ? 'none' : 'block';
+                    }
+
+                    var petWrap = document.getElementById('tryon-pet-wrap');
+                    if (petWrap && window.EduPet3D && typeof window.EduPet3D.renderFramelessHTML === 'function') {
+                        petWrap.innerHTML = window.EduPet3D.renderFramelessHTML(petId, stageObj.stage, { size: 56, pedestal: false, allowGlb: false });
+                    } else {
+                        var petImg = document.getElementById('tryon-pet-img');
+                        if (petImg) petImg.src = petObj.img;
+                    }
+                    var rEl = document.getElementById('tryon-rank-pill');
+                    if (rEl) rEl.innerText = rankName;
                 }
 
                 var nameEl = document.getElementById('tryon-name');
@@ -678,10 +1066,13 @@
                     nameEl.innerText = u.name || 'Học sinh';
                     nameEl.className = 'text-lg font-black truncate ' + (auraId !== 'default' ? ('aura-' + auraId) : 'text-white');
                 }
-                var tc = Number(u.totalCorrect) || 0;
-                var rankName = tc >= 500 ? '👑 Cao Thủ' : (tc >= 300 ? '💎 Kim Cương' : (tc >= 180 ? '💠 Bạch Kim' : (tc >= 100 ? '🥇 Vàng' : (tc >= 40 ? '🥈 Bạc' : '🥉 Đồng'))));
-                var rEl = document.getElementById('tryon-rank-pill');
-                if (rEl) rEl.innerText = rankName;
+                var titleId = (this.preview.equippedTitle !== undefined) ? this.preview.equippedTitle : (u.equippedTitle || '');
+                var ptEl = document.getElementById('tryon-pro-title');
+                if (ptEl) {
+                    ptEl.innerHTML = (titleId && window.EDU_MALL && typeof window.EDU_MALL.renderTitleBadge === 'function')
+                        ? window.EDU_MALL.renderTitleBadge(titleId, 'sm')
+                        : '';
+                }
 
                 var subEl = document.getElementById('tryon-sub');
                 if (subEl) subEl.innerText = 'Lớp ' + (u.class || '---') + ' • ' + stageObj.label + ' (' + tc + ' câu đúng)';
@@ -770,6 +1161,10 @@
             switchTab: function(tab) {
                 if (this.activeTab === 'arcade' && tab !== 'arcade') this.stopArcadeTimers();
                 this.activeTab = tab;
+                if (window.MallAudioEngine) {
+                    MallAudioEngine.play('tab');
+                    MallAudioEngine.setDuck(tab === 'arcade');
+                }
                 var tabs = ['avatar', 'mix', 'pet', 'powerup', 'chest', 'arcade', 'auction', 'social', 'real'];
                 for (var i = 0; i < tabs.length; i++) {
                     var btn = document.getElementById('mtab-' + tabs[i]);
@@ -838,7 +1233,9 @@
                             '<div class="w-14 h-14 rounded-full p-0.5 shrink-0 relative ep3d-crest-host ' + ((item.id && item.id.indexOf('frame-') === 0) ? ('bdr-' + item.id) : (item.rarity === 'legendary' ? 'bdr-frame-mythic' : (item.rarity === 'epic' ? 'bdr-frame-thunder' : (item.rarity === 'rare' ? 'bdr-frame-elite' : 'bdr-frame-default')))) + '">' +
                                 ((window.EduPet3D && typeof window.EduPet3D.renderAvatarCrestSVG === 'function') ? window.EduPet3D.renderAvatarCrestSVG(item.rarity || 'common', item.id || '', false) : '') +
                                 '<div class="w-full h-full rounded-full overflow-hidden relative z-10">' +
-                                    '<img src="' + item.icon + '" loading="lazy" class="w-full h-full rounded-full object-cover ' + liveCls + '">' +
+                                    '<div class="w-full h-full ' + (item.isCloud ? 'tryon-avt-fit' : 'tryon-avt-zoom') + '">' +
+                                        '<img src="' + item.icon + '" loading="lazy" class="w-full h-full rounded-full object-cover ' + liveCls + '">' +
+                                    '</div>' +
                                     (item.rarity !== 'common' ? '<div class="ep3d-avt-gloss"></div>' : '') +
                                 '</div>' +
                             '</div>' +
@@ -971,7 +1368,41 @@
                         return '<div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between"><div class="flex items-center space-x-2.5 min-w-0 pr-2"><div class="w-9 h-9 rounded-xl flex items-center justify-center text-lg shrink-0" style="background:' + t.preview + ';">' + t.icon + '</div><div class="min-w-0"><p class="text-xs font-black text-white truncate">Nền: ' + t.name + '</p><p class="text-[10px] text-slate-400 truncate">' + t.desc + '</p></div></div>' + btn + '</div>';
                     }).join('') + '</div>';
 
-                return bordersHtml + bannersHtml + aurasHtml;
+                // 4. Danh hiệu Esports (Pro Titles)
+                var titlesHtml = '<p class="text-[11px] font-black uppercase tracking-wider text-amber-300 mt-5 mb-2">🏷️ 4. Danh Hiệu Esports (Hiển thị trên Thẻ 3D &amp; Sảnh Arena)</p>' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">' +
+                    (window.EDU_MALL.PRO_TITLES || []).map(function(t) {
+                        var owned = (self.user.ownedTitles || []).indexOf(t.id) !== -1;
+                        var eq = self.user.equippedTitle === t.id;
+                        var btn = eq
+                            ? '<button type="button" onclick="MallApp.buyOrEquipTitle(\'\')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-black">✓ Đang đeo (Gỡ)</button>'
+                            : (owned
+                                ? '<button type="button" onclick="MallApp.buyOrEquipTitle(\'' + t.id + '\')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-black">Đeo ngay</button>'
+                                : '<button type="button" onclick="MallApp.buyOrEquipTitle(\'' + t.id + '\')" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-900 text-[10px] font-black">' + t.price + ' 💰</button>');
+                        return '<div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between">' +
+                            '<div class="min-w-0 pr-2">' + window.EDU_MALL.renderTitleBadge(t.id, 'sm') + '<p class="text-[10px] text-slate-400 mt-1.5 truncate">' + MallUtils.esc(t.desc) + '</p></div>' +
+                            '<div class="flex flex-col items-end space-y-1 shrink-0">' + btn + '<button type="button" onclick="MallApp.tryTitle(\'' + t.id + '\')" class="text-[10px] font-bold text-amber-300">👁️ Thử</button></div>' +
+                        '</div>';
+                    }).join('') + '</div>';
+
+                // 5. Hiệu ứng Xuất trận Arena (Entrance VFX)
+                var entrancesHtml = '<p class="text-[11px] font-black uppercase tracking-wider text-cyan-300 mb-2">⚡ 5. Hiệu Ứng Xuất Trận Arena (Chào sân Phòng Chờ Khai Mạc)</p>' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+                    (window.EDU_MALL.ENTRANCE_VFX || []).map(function(v) {
+                        var owned = (self.user.ownedEntrances || []).indexOf(v.id) !== -1;
+                        var eq = self.user.equippedEntrance === v.id;
+                        var btn = eq
+                            ? '<button type="button" onclick="MallApp.buyOrEquipEntrance(\'\')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-black">✓ Đang bật (Tắt)</button>'
+                            : (owned
+                                ? '<button type="button" onclick="MallApp.buyOrEquipEntrance(\'' + v.id + '\')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-black">Kích hoạt</button>'
+                                : '<button type="button" onclick="MallApp.buyOrEquipEntrance(\'' + v.id + '\')" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-900 text-[10px] font-black">' + v.price + ' 💰</button>');
+                        return '<div class="p-3 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between" style="border-left:3px solid ' + v.color + ';">' +
+                            '<div class="flex items-center space-x-2.5 min-w-0 pr-2"><div class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-lg shrink-0">' + v.icon + '</div><div class="min-w-0"><p class="text-xs font-black text-white truncate">' + MallUtils.esc(v.name) + '</p><p class="text-[10px] text-slate-400 truncate">' + MallUtils.esc(v.desc) + '</p></div></div>' +
+                            '<div class="shrink-0">' + btn + '</div>' +
+                        '</div>';
+                    }).join('') + '</div>';
+
+                return bordersHtml + bannersHtml + aurasHtml + titlesHtml + entrancesHtml;
             },
 
             tryBorder: function(id) {
@@ -1050,6 +1481,55 @@
                     if (this.user.coins < disc.finalPrice) return MallUtils.toast('Cần ' + disc.finalPrice + ' 💰!', 'error');
                     this.savePatch({ coins: this.user.coins - disc.finalPrice, unlockedThemes: this.user.unlockedThemes.concat([id]), theme: id });
                     MallUtils.toast('🎉 Đã mở khóa nền ' + item.name + '!', 'success');
+                }
+            },
+            tryTitle: function(id) {
+                var self = this;
+                var item = window.EDU_MALL.getTitle(id);
+                var owned = (this.user.ownedTitles || []).indexOf(id) !== -1;
+                this.setPreview('equippedTitle', id, owned ? null : function() { self.buyOrEquipTitle(id); }, item ? item.name : '', 'Mua ' + (item ? item.price : 0) + ' 💰');
+            },
+
+            buyOrEquipTitle: function(id) {
+                if (!id) {
+                    this.resetPreview();
+                    this.savePatch({ equippedTitle: '' });
+                    return MallUtils.toast('Đã gỡ Danh hiệu Esports.', 'info');
+                }
+                var item = window.EDU_MALL.getTitle(id);
+                if (!item) return;
+                var owned = (this.user.ownedTitles || []).indexOf(id) !== -1;
+                if (owned) {
+                    this.resetPreview();
+                    this.savePatch({ equippedTitle: id });
+                    MallUtils.toast('🏷️ Đã đeo Danh hiệu ' + item.name + '!', 'success');
+                } else {
+                    if (this.user.coins < item.price) return MallUtils.toast('Cần ' + item.price + ' 💰!', 'error');
+                    var next = (this.user.ownedTitles || []).concat([id]);
+                    this.resetPreview();
+                    this.savePatch({ coins: this.user.coins - item.price, ownedTitles: next, equippedTitle: id });
+                    try { confetti({ particleCount: 85, spread: 70, origin: { y: 0.6 } }); } catch (e) {}
+                    MallUtils.toast('🎉 Đã mở khóa Danh hiệu ' + item.name + '!', 'success');
+                }
+            },
+
+            buyOrEquipEntrance: function(id) {
+                if (!id) {
+                    this.savePatch({ equippedEntrance: '' });
+                    return MallUtils.toast('Đã tắt Hiệu ứng Xuất trận Arena.', 'info');
+                }
+                var item = window.EDU_MALL.getEntrance(id);
+                if (!item) return;
+                var owned = (this.user.ownedEntrances || []).indexOf(id) !== -1;
+                if (owned) {
+                    this.savePatch({ equippedEntrance: id });
+                    MallUtils.toast('⚡ Đã kích hoạt Hiệu ứng ' + item.name + ' cho Sảnh Arena!', 'success');
+                } else {
+                    if (this.user.coins < item.price) return MallUtils.toast('Cần ' + item.price + ' 💰!', 'error');
+                    var next = (this.user.ownedEntrances || []).concat([id]);
+                    this.savePatch({ coins: this.user.coins - item.price, ownedEntrances: next, equippedEntrance: id });
+                    try { confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 } }); } catch (e) {}
+                    MallUtils.toast('🎉 Đã sở hữu Hiệu ứng Xuất trận ' + item.name + '!', 'success');
                 }
             },
 
@@ -1219,17 +1699,17 @@
                 // SAN KHAU BE TRIEU HOI 3D & LOT XAC 3 CAP TIEN HOA
                 var sanctuaryStageHtml =
                     '<div class="p-4 sm:p-5 rounded-3xl border-2 border-indigo-500/40 mb-3 relative overflow-hidden" style="background:radial-gradient(circle at 30% 35%, rgba(56,189,248,0.18), rgba(15,23,42,0.96) 65%);">' +
-                        '<div class="flex flex-col md:flex-row items-center gap-4">' +
+                        '<div class="flex flex-col md:flex-row items-center space-x-4">' +
                             '<div class="flex flex-col items-center justify-center shrink-0 px-3 pt-1 cursor-pointer" onclick="if(window.EduPet3D){ EduPet3D.interactRoamer(); }" title="Chạm vào Linh thú để tương tác">' +
                                 stage3dVisual +
                             '</div>' +
                             '<div class="flex-1 w-full space-y-2.5">' +
-                                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                                '<div class="flex flex-wrap items-center justify-between space-x-2">' +
                                     '<div>' +
                                         '<span class="text-[10px] font-black uppercase tracking-widest text-sky-300">✨ Bệ Triệu Hồi Linh Thú 3D ' + (focusId !== activePetId ? '(Đang xem mẫu)' : '(Đang đồng hành)') + '</span>' +
                                         '<h3 class="text-lg font-black text-white leading-tight mt-0.5">' + MallUtils.esc(dispStageName) + '</h3>' +
                                     '</div>' +
-                                    '<div class="flex flex-wrap items-center gap-1.5">' + upgradeActionBtn +
+                                    '<div class="flex flex-wrap items-center space-x-1.5">' + upgradeActionBtn +
                                         '<button type="button" onclick="MallApp.cycleGfx()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/40 text-amber-300 text-[10px] font-black transition" title="Đổi chất lượng đồ họa">' + (window.EduPet3D ? window.EduPet3D.getTierMeta().fullLbl : '🔥 ULTRA') + '</button>' +
                                         '<button type="button" onclick="MallApp.toggleRoamingPetFromMall()" class="px-3 py-1.5 rounded-xl border text-[10px] font-black transition ' + (roamPaused ? 'bg-slate-800 border-slate-600 text-slate-300' : 'bg-emerald-500/20 border-emerald-400 text-emerald-300') + '">' + (roamPaused ? '🐾 Gọi Thú Đi Dạo' : '✓ Thú Đang Đi Dạo') + '</button>' +
                                     '</div>' +
@@ -1237,9 +1717,9 @@
                                 '<p class="text-xs text-emerald-300 font-bold">' + MallUtils.esc(skillTxt) + '</p>' +
                                 '<div>' +
                                     '<p class="text-[10px] font-black uppercase text-slate-400 mb-1.5">👁️ Xem trước Diện mạo Lột xác 3 Cấp Tiến Hóa:</p>' +
-                                    '<div class="flex flex-wrap gap-1.5">' + stageSwitchBtns + '</div>' +
+                                    '<div class="flex flex-wrap space-x-1.5">' + stageSwitchBtns + '</div>' +
                                 '</div>' +
-                                '<div class="pt-2 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2">' +
+                                '<div class="pt-2 border-t border-slate-800/90 flex flex-wrap items-center justify-between space-x-2">' +
                                     '<div class="min-w-0">' +
                                         '<span class="text-[11px] font-black text-pink-300">💖 Thân mật Lv.' + affLv + ' (' + affPct + '/100)</span>' +
                                         '<div class="w-40 h-1.5 rounded-full bg-slate-800 mt-1 overflow-hidden"><div class="h-full bg-pink-500" style="width:' + affPct + '%;"></div></div>' +
@@ -1420,6 +1900,99 @@
                     '</div>';
             },
 
+            _walkoutAudioCtx: null,
+            _walkoutTimers: [],
+
+            playWalkoutSfx: function(rarity) {
+                if (window.MallAudioEngine && MallAudioEngine.mode === 'mute') return;
+                try {
+                    var ctx = (window.MallAudioEngine && MallAudioEngine.getCtx()) || null;
+                    if (!ctx) return;
+                    var ctx = this._walkoutAudioCtx;
+                    if (ctx.state === 'suspended') ctx.resume();
+                    var now = ctx.currentTime;
+                    var freqs = rarity === 'legendary' ? [330, 440, 554, 659, 880] : (rarity === 'epic' ? [293, 392, 493, 587] : [261, 329, 392]);
+                    for (var i = 0; i < freqs.length; i++) {
+                        var osc = ctx.createOscillator();
+                        var gain = ctx.createGain();
+                        osc.type = rarity === 'legendary' ? 'triangle' : 'sine';
+                        osc.frequency.setValueAtTime(freqs[i], now + i * 0.08);
+                        gain.gain.setValueAtTime(0.14, now + i * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + i * 0.08);
+                        osc.stop(now + i * 0.08 + 0.38);
+                    }
+                } catch (e) {}
+            },
+
+            closeWalkout: function() {
+                for (var i = 0; i < this._walkoutTimers.length; i++) clearTimeout(this._walkoutTimers[i]);
+                this._walkoutTimers = [];
+                var st = document.getElementById('gacha-walkout-stage');
+                if (st) st.style.display = 'none';
+                this.isOpeningChest = false;
+            },
+
+            showGachaWalkout: function(payload) {
+                var self = this;
+                var st = document.getElementById('gacha-walkout-stage');
+                if (!st) {
+                    st = document.createElement('div');
+                    st.id = 'gacha-walkout-stage';
+                    document.body.appendChild(st);
+                }
+                var colorMap = { common: '#94a3b8', rare: '#38bdf8', epic: '#c084fc', legendary: '#fbbf24' };
+                var col = colorMap[payload.rarity] || '#38bdf8';
+                var isLite = document.documentElement.getAttribute('data-edu-gfx') === 'lite' || document.documentElement.className.indexOf('ios12-fallback') !== -1;
+
+                var renderReveal = function() {
+                    self.playWalkoutSfx(payload.rarity);
+                    if (payload.jackpot) { try { confetti({ particleCount: isLite ? 55 : 140, spread: 85, origin: { y: 0.58 } }); } catch (e) {} }
+                    var mediaHtml = payload.img
+                        ? '<img src="' + MallUtils.esc(payload.img) + '" class="w-36 h-36 object-contain mx-auto mb-3" style="filter:drop-shadow(0 12px 24px ' + col + ');">'
+                        : '<div class="text-6xl mb-3">' + (payload.emoji || '🎁') + '</div>';
+                    var equipBtn = payload.equipAction
+                        ? '<button type="button" id="gw-equip-btn" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-xs uppercase shadow">⚡ Trang bị ngay</button>'
+                        : '';
+                    st.innerHTML =
+                        '<div class="gw-beam" style="opacity:0.45;background:linear-gradient(180deg, transparent, ' + col + ', transparent);"></div>' +
+                        '<div class="gw-card-pop relative z-10 w-full max-w-sm rounded-3xl p-6 text-center bg-slate-900" style="border:2px solid ' + col + ';box-shadow:0 0 40px ' + col + '66;">' +
+                            '<span class="inline-block px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-3" style="background:' + col + '26;color:' + col + ';border:1px solid ' + col + ';">' + MallUtils.esc(payload.tierLabel || 'KẾT QUẢ MỞ RƯƠNG') + '</span>' +
+                            mediaHtml +
+                            '<h3 class="text-lg font-black text-white leading-snug">' + MallUtils.esc(payload.title) + '</h3>' +
+                            '<p class="text-xs text-slate-300 mt-1.5">' + MallUtils.esc(payload.desc || '') + '</p>' +
+                            '<div class="mt-5 flex items-center space-x-2">' +
+                                equipBtn +
+                                '<button type="button" onclick="MallApp.closeWalkout()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-xs uppercase border border-slate-600">Đóng ✕</button>' +
+                            '</div>' +
+                        '</div>';
+                    if (payload.equipAction) {
+                        var eb = document.getElementById('gw-equip-btn');
+                        if (eb) eb.onclick = function() { self.closeWalkout(); payload.equipAction(); };
+                    }
+                };
+
+                st.style.display = 'flex';
+                st.innerHTML =
+                    '<button type="button" id="gw-skip-btn" class="absolute top-5 right-5 z-20 px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-black border border-slate-600">Bỏ qua ⏭</button>' +
+                    '<div class="text-center relative z-10">' +
+                        '<div class="text-7xl gw-chest-shake" style="filter:drop-shadow(0 0 28px ' + col + ');">' + (payload.chestIcon || '🎁') + '</div>' +
+                        '<p class="mt-4 text-xs font-black uppercase tracking-widest" style="color:' + col + ';">Đang khai mở năng lượng...</p>' +
+                    '</div>';
+
+                var skipBtn = document.getElementById('gw-skip-btn');
+                if (skipBtn) skipBtn.onclick = function() {
+                    for (var i = 0; i < self._walkoutTimers.length; i++) clearTimeout(self._walkoutTimers[i]);
+                    self._walkoutTimers = [];
+                    renderReveal();
+                };
+
+                var t1 = setTimeout(renderReveal, isLite ? 550 : 1150);
+                this._walkoutTimers.push(t1);
+            },
+
             openChest: function(type) {
                 if (this.isOpeningChest) return;
                 var cost = type === 'elite' ? 500 : 150;
@@ -1434,12 +2007,14 @@
                 var unlockedMascots = this.user.unlockedMascots.slice();
                 var rewardText = '';
                 var jackpot = false;
+                var walkout = { rarity: 'rare', tierLabel: 'HIẾM • RƯƠNG MAY MẮN', title: '', desc: '', emoji: '🎁', img: '', chestIcon: type === 'elite' ? '👑' : '🧰', jackpot: false, equipAction: null };
                 var roll = Math.random();
+                var self = this;
 
                 if (type !== 'elite') {
-                    if (roll < 0.4) { inv.fifty += 2; inv.shield += 1; rewardText = '✂️ x2 50/50 + 🛡️ x1 Khiên Bảo Vệ'; }
-                    else if (roll < 0.75) { inv.freeze += 2; inv.gold_x2 += 1; rewardText = '❄️ x2 Đóng Băng + 💰 x1 Thẻ x2 Vàng'; }
-                    else { var gb = (Math.floor(Math.random() * 13) + 10) * 10; nextCoins += gb; rewardText = '💰 Túi Vàng May Mắn +' + gb + ' 💰!'; if (gb >= 180) jackpot = true; }
+                    if (roll < 0.4) { inv.fifty += 2; inv.shield += 1; rewardText = '✂️ x2 50/50 + 🛡️ x1 Khiên Bảo Vệ'; walkout.title = rewardText; walkout.emoji = '🛡️'; }
+                    else if (roll < 0.75) { inv.freeze += 2; inv.gold_x2 += 1; rewardText = '❄️ x2 Đóng Băng + 💰 x1 Thẻ x2 Vàng'; walkout.title = rewardText; walkout.emoji = '❄️'; }
+                    else { var gb = (Math.floor(Math.random() * 13) + 10) * 10; nextCoins += gb; rewardText = '💰 Túi Vàng May Mắn +' + gb + ' 💰!'; walkout.title = '+' + gb + ' Vàng May Mắn'; walkout.emoji = '💰'; if (gb >= 180) { jackpot = true; walkout.rarity = 'epic'; walkout.tierLabel = 'SỬ THI • TÚI VÀNG LỚN'; } }
                 } else {
                     if (pity >= 10 || roll < 0.35) {
                         pity = 0;
@@ -1447,27 +2022,36 @@
                         var epicPets = window.EDU_MALL.PETS.filter(function(m) { return m.rarity === 'epic' && !m.chestLocked; });
                         if (Math.random() < 0.5 && epicAvts.length) {
                             var wa = epicAvts[Math.floor(Math.random() * epicAvts.length)];
-                            if (unlockedFrames.indexOf(wa.id) === -1) { unlockedFrames.push(wa.id); rewardText = '👑 NỔ HŨ SỬ THI: Avatar ' + wa.name + '!'; jackpot = true; }
-                            else { nextCoins += 300; rewardText = 'Trùng Avatar ' + wa.name + ' → Hoàn +300 💰!'; }
+                            walkout.rarity = 'epic'; walkout.tierLabel = 'SỬ THI • AVATAR ĐỘC QUYỀN'; walkout.img = wa.fullImg || wa.icon;
+                            if (unlockedFrames.indexOf(wa.id) === -1) {
+                                unlockedFrames.push(wa.id); rewardText = '👑 NỔ HŨ SỬ THI: Avatar ' + wa.name + '!'; jackpot = true;
+                                walkout.title = wa.name; walkout.desc = wa.desc;
+                                walkout.equipAction = function() { self.buyOrEquipAvatar(wa.id); };
+                            } else { nextCoins += 300; rewardText = 'Trùng Avatar ' + wa.name + ' → Hoàn +300 💰!'; walkout.title = wa.name + ' (Trùng → +300 💰)'; }
                         } else if (epicPets.length) {
                             var wp = epicPets[Math.floor(Math.random() * epicPets.length)];
-                            if (unlockedMascots.indexOf(wp.id) === -1) { unlockedMascots.push(wp.id); rewardText = '🐾 NỔ HŨ SỬ THI: Linh thú ' + wp.name + '!'; jackpot = true; }
-                            else { nextCoins += 300; rewardText = 'Trùng Linh thú ' + wp.name + ' → Hoàn +300 💰!'; }
+                            walkout.rarity = 'epic'; walkout.tierLabel = 'SỬ THI • LINH THÚ ĐỒNG HÀNH'; walkout.img = wp.img;
+                            if (unlockedMascots.indexOf(wp.id) === -1) {
+                                unlockedMascots.push(wp.id); rewardText = '🐾 NỔ HŨ SỬ THI: Linh thú ' + wp.name + '!'; jackpot = true;
+                                walkout.title = wp.name; walkout.desc = wp.desc;
+                                walkout.equipAction = function() { self.buyOrEquipPet(wp.id); };
+                            } else { nextCoins += 300; rewardText = 'Trùng Linh thú ' + wp.name + ' → Hoàn +300 💰!'; walkout.title = wp.name + ' (Trùng → +300 💰)'; }
                         }
                     } else if (roll < 0.7) {
                         inv.fifty += 2; inv.shield += 2; inv.streak_save += 1;
                         rewardText = '⚡ Gói Tinh Anh: x2 50/50 + x2 Khiên + x1 Bảo Toàn Chuỗi!';
+                        walkout.title = rewardText; walkout.emoji = '⚡'; walkout.tierLabel = 'HIẾM • GÓI TINH ANH';
                     } else {
                         nextCoins += 350; rewardText = '💎 Hộp Vàng Tinh Anh +350 💰!';
+                        walkout.title = '+350 Vàng Tinh Anh'; walkout.emoji = '💎'; walkout.tierLabel = 'HIẾM • HỘP VÀNG';
                     }
                 }
 
-                this.isOpeningChest = false;
+                walkout.jackpot = jackpot;
                 this.savePatch({ coins: nextCoins, elitePity: pity, inventory: inv, unlockedFrames: unlockedFrames, unlockedMascots: unlockedMascots });
-                if (jackpot) { try { confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } }); } catch (e) {} }
                 var bn = document.getElementById('mall-chest-banner');
                 if (bn) { bn.classList.remove('hidden'); bn.innerHTML = '<p class="text-[10px] font-black uppercase text-amber-300">🎁 KẾT QUẢ MỞ RƯƠNG</p><p class="text-sm font-black text-white mt-1">' + rewardText + '</p>'; }
-                MallUtils.toast(rewardText, 'success');
+                this.showGachaWalkout(walkout);
             },
 
             GIFT_ITEMS: [
@@ -2294,7 +2878,7 @@
                         : '<button type="button" id="cloud-game-claim-btn" disabled class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-400 text-xs font-bold">⏳ Thưởng sau ' + st.remainSec + 's</button>');
 
                 return '<div class="rounded-2xl bg-slate-900 border border-emerald-500/40 overflow-hidden">' +
-                    '<div class="p-3 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">' +
+                    '<div class="p-3 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between space-x-2">' +
                         '<div class="flex items-center space-x-2 min-w-0">' +
                             '<span class="text-lg">' + MallUtils.esc(g.icon || '🕹️') + '</span>' +
                             '<span class="text-xs font-black text-white truncate">' + MallUtils.esc(g.title || 'Game Online') + '</span>' +
@@ -2343,7 +2927,7 @@
                             actionBar = '<div class="mt-3 p-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black text-center">👑 Bạn đang dẫn đầu phiên đấu giá này!</div>';
                         } else {
                             var baseAdd = a.highestBidderUid ? step : 0;
-                            actionBar = '<div class="mt-3 flex flex-wrap items-center gap-2">' +
+                            actionBar = '<div class="mt-3 flex flex-wrap items-center space-x-2">' +
                                 '<button type="button" onclick="MallApp.placeBid(\'' + a._id + '\', ' + baseAdd + ')" class="flex-1 py-2 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-xs shadow">🔨 Đặt ' + (curBid + baseAdd) + ' 💰</button>' +
                                 '<button type="button" onclick="MallApp.placeBid(\'' + a._id + '\', ' + (step * 2) + ')" class="py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs">+' + (step * 2) + ' 💰</button>' +
                                 '<button type="button" onclick="MallApp.placeBid(\'' + a._id + '\', ' + (step * 4) + ')" class="py-2 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs">+' + (step * 4) + ' 💰</button>' +
@@ -2789,7 +3373,7 @@
                 if (!strip) return;
 
                 strip.innerHTML = this.onlineList.map(function(p) {
-                    var avt = (window.EDU_MALL && window.EDU_MALL.getAvatar) ? window.EDU_MALL.getAvatar(p.frame || 'frame-default') : { icon: 'assets/mall/avatars/avt_default.jpg' };
+                    var avt = (window.EDU_MALL && window.EDU_MALL.getAvatar) ? window.EDU_MALL.getAvatar(p.frame || 'frame-default') : { icon: 'assets/mall/avatars/avt_ac_c1.png' };
                     var safeUid = MallUtils.esc(p.uid || '').replace(/'/g, "\\'");
                     var safeName = MallUtils.esc(p.name || 'Học sinh').replace(/'/g, "\\'");
                     var safeCls = MallUtils.esc(p.className || '').replace(/'/g, "\\'");
@@ -2814,7 +3398,7 @@
                 }
                 box.innerHTML = this.messages.map(function(m) {
                     var isMe = m.uid === MallApp.uid;
-                    var avt = (window.EDU_MALL && window.EDU_MALL.getAvatar) ? window.EDU_MALL.getAvatar(m.frame || 'frame-default') : { icon: 'assets/mall/avatars/avt_default.jpg' };
+                    var avt = (window.EDU_MALL && window.EDU_MALL.getAvatar) ? window.EDU_MALL.getAvatar(m.frame || 'frame-default') : { icon: 'assets/mall/avatars/avt_ac_c1.png' };
                     var safeUid = MallUtils.esc(m.uid || '').replace(/'/g, "\\'");
                     var safeName = MallUtils.esc(m.name || 'Học sinh').replace(/'/g, "\\'");
                     var safeCls = MallUtils.esc(m.className || '').replace(/'/g, "\\'");
@@ -2838,6 +3422,7 @@
 
         document.addEventListener('DOMContentLoaded', function() {
             MallApp.init();
+            MallAudioEngine.init();
             (function bootMallStarfield() {
                 var cv = document.getElementById('mall-bg-stars-canvas');
                 if (!cv) return;
