@@ -44,7 +44,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
     <script src="assets/core-firebase.js?v=10.5"></script>
-    <script src="assets/core-ai.js"></script>
+    <script src="assets/core-ai.js?v=4.2"></script>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -452,10 +452,10 @@
         // CẤU HÌNH HYBRID AI GATEWAY (CHỈ CẦN DÁN LINK TẠI ĐÂY)
         // ============================================================
         var SNOTE_AI_CONFIG = {
-            WORKER_URL: "https://snote-ai.ducmp89.workers.dev",
-            GAS_URL: "https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec",
-            VERCEL_URL: "https://edumaster-ai-sin1.vercel.app/api/ai",
-            TIMEOUT_MS: 55000,
+            WORKER_URL: window.EduAI ? window.EduAI.WORKER_URL : "",
+            GAS_URL: window.EduAI ? window.EduAI.GAS_URL : "",
+            VERCEL_URL: window.EduAI ? window.EduAI.VERCEL_URL : "",
+            TIMEOUT_MS: window.EduAI ? window.EduAI.TIMEOUT_MS : 55000,
             DAILY_LIMIT: 0 // 0 = Không giới hạn lượt gọi AI trực tiếp
         };
 
@@ -859,7 +859,8 @@
             if (typeof renderMathInElement === 'function') {
                 renderMathInElement(targetEl || document.body, {
                     delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}],
-                    throwOnError: false
+                    throwOnError: false,
+                    strict: 'ignore'
                 });
             }
         }
@@ -2769,10 +2770,8 @@
                     isCriticalError = true;
                 }
 
-                // 7. Chặn lỗi AI lộ tự thoại / tự sửa đề ngay trong nội dung Lý thuyết & 5 Bài tập Vận dụng
-                var leakQaRe = (typeof SnoteBlindVerifier !== 'undefined' && SnoteBlindVerifier.leakRe)
-                    ? SnoteBlindVerifier.leakRe
-                    : /(?:^|[\s>.,;:(])(khoan|nhầm|ta\s+chỉnh\s+lại|chỉnh\s+lại\s+đáp\s+án|sửa\s+lại\s+đáp\s+án|đợi\s+chút|tính\s+lại|kiểm\s+tra\s+lại|xin\s+lỗi|à\s+không)(?:[\s,.:;!?]|$)/i;
+                // 7. Chặn lỗi AI lộ tự thoại / tự sửa đề (tách riêng khỏi SnoteBlindVerifier để không bắt nhầm từ sư phạm như "dễ nhầm", "kiểm tra lại")
+                var leakQaRe = /(?:^|[\s>.,;:(])(khoan\s+đã|khoan\s*,|ta\s+chỉnh\s+lại|chỉnh\s+lại\s+đáp\s+án|sửa\s+lại\s+đáp\s+án|sửa\s+lại\s+đề|đợi\s+chút|chờ\s+chút|xin\s+lỗi|à\s+không|nhầm\s+rồi|tôi\s+nhầm|mình\s+nhầm|ơ\s+khoan)(?:[\s,.:;!?]|$)/i;
                 var leakMatch = text.match(leakQaRe);
                 if (leakMatch) {
                     warnings.push('Phát hiện dấu hiệu AI tự thoại/tự sửa trong bài ("' + String(leakMatch[0]).trim() + '").');
@@ -3462,6 +3461,26 @@
                 }
             }
         };
+        // --- BỘ ĐỊNH TUYẾN ĐA TRẠM (ỦY QUYỀN VỀ CỔNG CHUNG assets/core-ai.js V4.2) ---
+        var SnoteNodeRouter = {
+            KEY_PREF: window.EduAI ? window.EduAI.KEY_PREF : 'edumaster_best_ai_node_v4',
+            KEY_DEAD: window.EduAI ? window.EduAI.KEY_DEAD : 'edumaster_dead_ai_nodes_v4',
+            TTL_MS: window.EduAI ? window.EduAI.TTL_MS : 30 * 60 * 1000,
+
+            getOrderedNodes: function() {
+                return window.EduAI ? window.EduAI.getOrderedNodes() : [];
+            },
+            markSuccess: function(nodeId) {
+                if (window.EduAI) window.EduAI.markNodeSuccess(nodeId);
+            },
+            markFailed: function(nodeId, cooldownMs) {
+                if (window.EduAI) window.EduAI.markNodeDead(nodeId, cooldownMs);
+            },
+            fetchNode: function(node, payload, timeoutMs) {
+                if (!window.EduAI) return Promise.reject(new Error('Thiếu file assets/core-ai.js'));
+                return window.EduAI.fetchSingleNodeV4(node, payload, timeoutMs).promise;
+            }
+        };
         // --- BỘ ĐỊNH TUYẾN ĐA TRẠM QUỐC TẾ (TỰ NHỚ TRẠM NHANH NHẤT 30 PHÚT - iOS 12 SAFE) ---
         var SnoteNodeRouter = {
             KEY_PREF: 'snote_best_ai_node_v2',
@@ -3587,278 +3606,62 @@
             },
 
             fetchWithTimeout: function(url, options, timeoutMs) {
-                var timerId = null;
-                var timeoutPromise = new Promise(function(_, reject) {
-                    timerId = setTimeout(function() { reject(new Error('Quá thời gian chờ phản hồi AI')); }, timeoutMs || 45000);
-                });
-                return Promise.race([
-                    fetch(url, options).then(function(res) { clearTimeout(timerId); return res; }, function(err) { clearTimeout(timerId); throw err; }),
-                    timeoutPromise
-                ]);
+                if (!window.EduAI) return Promise.reject(new Error('Thiếu file assets/core-ai.js'));
+                return window.EduAI.fetchWithTimeout(url, options, timeoutMs);
             },
 
             _inFlightRequests: {},
             _warmedUp: false,
 
             warmUpGatewayNodes: function() {
-                if (this._warmedUp) return;
-                this._warmedUp = true;
-                var urls = [];
-                if (SNOTE_AI_CONFIG.VERCEL_URL) urls.push(SNOTE_AI_CONFIG.VERCEL_URL);
-                if (SNOTE_AI_CONFIG.WORKER_URL) urls.push(SNOTE_AI_CONFIG.WORKER_URL);
-                for (var i = 0; i < urls.length; i++) {
-                    try {
-                        fetch(urls[i] + '?ping=1', { method: 'GET', mode: 'no-cors' }).catch(function() {});
-                    } catch (e) {}
-                }
+                if (window.EduAI) window.EduAI.warmUpNodes();
             },
 
-            // Sắp xếp ưu tiên V4: Vercel SIN1 -> Cloudflare Worker -> GAS USA
             getV4OrderedNodes: function() {
-                var base = (typeof SnoteNodeRouter !== 'undefined' && SnoteNodeRouter.getOrderedNodes)
-                    ? SnoteNodeRouter.getOrderedNodes().slice()
-                    : [];
-                var rank = function(n) {
-                    var id = String((n && n.id) || '').toLowerCase();
-                    if (id.indexOf('vercel') !== -1) return 1;
-                    if (id.indexOf('worker') !== -1) return 2;
-                    return 3;
-                };
-                base.sort(function(a, b) { return rank(a) - rank(b); });
-                return base;
+                return window.EduAI ? window.EduAI.getOrderedNodes() : [];
             },
 
-            // Gọi 1 trạm hỗ trợ cả JSON thường lẫn Streaming SSE (iOS 12 Safe)
             fetchSingleNodeV4: function(node, reqBody, timeoutMs, onChunk) {
-                var self = this;
-                var isGas = String(node.id || '').toLowerCase().indexOf('gas') !== -1;
-                var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-                var timer = null;
-
-                var fetchPromise = new Promise(function(resolve, reject) {
-                    timer = setTimeout(function() {
-                        if (controller) { try { controller.abort(); } catch (e) {} }
-                        reject(new Error('Quá thời gian chờ trạm ' + node.label));
-                    }, timeoutMs);
-
-                    var payloadToSend = reqBody;
-                    if (!isGas && typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined') {
-                        payloadToSend = Object.assign({}, reqBody, { stream: true });
-                    }
-                    var fetchOpts = {
-                        method: 'POST',
-                        headers: { 'Content-Type': isGas ? 'text/plain;charset=utf-8' : 'application/json' },
-                        body: JSON.stringify(payloadToSend)
+                if (!window.EduAI) {
+                    return {
+                        promise: Promise.reject(new Error('Thiếu file assets/core-ai.js')),
+                        abort: function() {}
                     };
-                    if (controller) fetchOpts.signal = controller.signal;
-
-                    fetch(node.url, fetchOpts).then(function(res) {
-                        var httpStatus = res.status;
-                        var ctype = (res.headers && res.headers.get) ? String(res.headers.get('content-type') || '').toLowerCase() : '';
-
-                        // Nhánh 1: Máy chủ trả luồng Streaming SSE (Bước 2 & 3)
-                        if (httpStatus === 200 && ctype.indexOf('text/event-stream') !== -1 && res.body && res.body.getReader) {
-                            var reader = res.body.getReader();
-                            var decoder = new TextDecoder('utf-8');
-                            var fullText = '';
-                            var buf = '';
-                            var isTrunc = false;
-
-                            function readLoop() {
-                                return reader.read().then(function(chunk) {
-                                    if (chunk.done) {
-                                        clearTimeout(timer);
-                                        if (fullText) {
-                                            resolve({ httpStatus: 200, data: { status: 'success', text: fullText, truncated: isTrunc } });
-                                        } else {
-                                            reject(new Error('Luồng SSE trống từ ' + node.label));
-                                        }
-                                        return;
-                                    }
-                                    buf += decoder.decode(chunk.value, { stream: true });
-                                    var lines = buf.split('\n');
-                                    buf = lines.pop() || '';
-                                    for (var i = 0; i < lines.length; i++) {
-                                        var line = lines[i].trim();
-                                        if (line.indexOf('data:') !== 0) continue;
-                                        var dataStr = line.slice(5).trim();
-                                        if (!dataStr || dataStr === '[DONE]') continue;
-                                        try {
-                                            var ev = JSON.parse(dataStr);
-                                            if (ev.text) {
-                                                fullText += ev.text;
-                                                if (typeof onChunk === 'function') onChunk(fullText);
-                                            }
-                                            if (ev.truncated) isTrunc = true;
-                                            if (ev.error) {
-                                                clearTimeout(timer);
-                                                reject(new Error(ev.error));
-                                                return;
-                                            }
-                                        } catch (e) {}
-                                    }
-                                    return readLoop();
-                                });
-                            }
-                            return readLoop();
-                        }
-
-                        // Nhánh 2: Máy chủ trả JSON trọn gói (tương thích 100% V3 & GAS & iOS 12)
-                        return res.text().then(function(rawText) {
-                            clearTimeout(timer);
-                            var parsed = {};
-                            try { parsed = JSON.parse(rawText); } catch (e) { parsed = { status: 'error', error: rawText.slice(0, 120) }; }
-                            resolve({ httpStatus: httpStatus, data: parsed });
-                        });
-                    }).catch(function(err) {
-                        clearTimeout(timer);
-                        reject(err);
-                    });
-                });
-
-                return {
-                    promise: fetchPromise,
-                    abort: function() {
-                        if (timer) clearTimeout(timer);
-                        if (controller) { try { controller.abort(); } catch (e) {} }
-                    }
-                };
+                }
+                return window.EduAI.fetchSingleNodeV4(node, reqBody, timeoutMs, onChunk);
             },
 
             callHybridGateway: async function(prompt, sys, opts) {
-                this.warmUpGatewayNodes();
+                if (!window.EduAI) {
+                    throw new Error('Không tìm thấy cổng AI dùng chung (assets/core-ai.js).');
+                }
                 if (prompt) this.lastPromptSent = String(prompt);
 
-                // Chuẩn hóa opts (hỗ trợ cả kiểu truyền số temperature cũ lẫn kiểu object)
                 var optObj = (typeof opts === 'number') ? { temperature: opts } : (opts || {});
                 var hasImages = Array.isArray(optObj.images) && optObj.images.length > 0;
+                var explicitTask = optObj.taskType ? String(optObj.taskType) : '';
+                var hasMaxTok = (typeof optObj.maxOutputTokens === 'number' && !isNaN(optObj.maxOutputTokens));
                 var isFastTask = !hasImages && (
-                    optObj.taskType === 'fast_json' ||
-                    (typeof optObj.maxOutputTokens === 'number' && optObj.maxOutputTokens <= 2500) ||
-                    /trả về duy nhất 1 (đối tượng|mảng) json|<svg/i.test(String(prompt || ''))
+                    explicitTask === 'fast_json' ||
+                    (!explicitTask && (
+                        (hasMaxTok && optObj.maxOutputTokens <= 2500) ||
+                        (!hasMaxTok && /trả về duy nhất 1 (đối tượng|mảng) json|<svg/i.test(String(prompt || '')))
+                    ))
                 );
 
-                var reqBody = {
-                    prompt: prompt,
-                    systemInstruction: sys || '',
+                var callOpts = {
                     temperature: (typeof optObj.temperature === 'number') ? optObj.temperature : 0.25,
-                    maxOutputTokens: (typeof optObj.maxOutputTokens === 'number') ? optObj.maxOutputTokens : (isFastTask ? 2500 : 8192),
-                    taskType: optObj.taskType || (hasImages ? 'vision_ocr' : (isFastTask ? 'fast_json' : 'heavy_author'))
+                    maxOutputTokens: hasMaxTok ? optObj.maxOutputTokens : (isFastTask ? 2500 : 8192),
+                    taskType: explicitTask || (hasImages ? 'vision_ocr' : (isFastTask ? 'fast_json' : 'heavy_author')),
+                    timeoutMs: optObj.timeoutMs || SNOTE_AI_CONFIG.TIMEOUT_MS || 55000
                 };
-                if (hasImages) reqBody.images = optObj.images;
+                if (optObj.preferredModel) callOpts.preferredModel = optObj.preferredModel;
+                if (optObj.onChunk) callOpts.onChunk = optObj.onChunk;
+                if (optObj.onStatus) callOpts.onStatus = optObj.onStatus;
+                if (optObj.noDedup) callOpts.noDedup = true;
+                if (hasImages) callOpts.images = optObj.images;
 
-                // Chống gọi trùng khi học sinh bấm đúp cùng 1 yêu cầu
-                var dedupKey = hasImages ? '' : (String(prompt || '').slice(0, 160) + '|' + reqBody.taskType);
-                if (dedupKey && this._inFlightRequests[dedupKey]) {
-                    return this._inFlightRequests[dedupKey];
-                }
-
-                var self = this;
-                var runPromise = (async function() {
-                    var nodes = self.getV4OrderedNodes();
-                    var timeoutMs = SNOTE_AI_CONFIG.TIMEOUT_MS || 55000;
-                    var hedgeDelayMs = isFastTask ? 4500 : 6500;
-                    var lastErr = 'Không kết nối được trạm AI nào.';
-
-                    // Tách 2 trạm nhanh (Vercel SIN1 & Worker) để đua có trễ (Hedged Racing), giữ GAS làm phao cuối
-                    var fastNodes = [];
-                    var backupNodes = [];
-                    for (var i = 0; i < nodes.length; i++) {
-                        if (String(nodes[i].id || '').toLowerCase().indexOf('gas') !== -1) backupNodes.push(nodes[i]);
-                        else fastNodes.push(nodes[i]);
-                    }
-
-                    if (fastNodes.length >= 2) {
-                        try {
-                            var raceWinner = await new Promise(function(resolve, reject) {
-                                var settled = false;
-                                var failedCount = 0;
-                                var handles = [];
-                                var hedgeTimer = null;
-
-                                function launchNode(nodeIdx) {
-                                    if (settled || !fastNodes[nodeIdx]) return;
-                                    var node = fastNodes[nodeIdx];
-                                    var h = self.fetchSingleNodeV4(node, reqBody, timeoutMs, optObj.onChunk);
-                                    handles.push(h);
-
-                                    h.promise.then(function(resp) {
-                                        var d = resp && resp.data ? resp.data : {};
-                                        if (!settled && d && d.status === 'success' && d.text) {
-                                            settled = true;
-                                            if (hedgeTimer) clearTimeout(hedgeTimer);
-                                            for (var k = 0; k < handles.length; k++) {
-                                                if (handles[k] !== h) handles[k].abort();
-                                            }
-                                            if (typeof SnoteNodeRouter !== 'undefined') SnoteNodeRouter.markSuccess(node.id);
-                                            resolve({ text: d.text, channel: node.label, truncated: Boolean(d.truncated) });
-                                            return;
-                                        }
-                                        if (typeof SnoteNodeRouter !== 'undefined') {
-                                            SnoteNodeRouter.markFailed(node.id, resp.httpStatus === 451 ? (30 * 60 * 1000) : (5 * 60 * 1000));
-                                        }
-                                        lastErr = d.error || ('Trạm ' + node.label + ' phản hồi lỗi.');
-                                        onNodeFail(nodeIdx);
-                                    }).catch(function(err) {
-                                        if (settled) return;
-                                        if (typeof SnoteNodeRouter !== 'undefined') SnoteNodeRouter.markFailed(node.id, 10 * 60 * 1000);
-                                        lastErr = (err && err.message) ? err.message : ('Lỗi trạm ' + node.label);
-                                        onNodeFail(nodeIdx);
-                                    });
-                                }
-
-                                function onNodeFail(nodeIdx) {
-                                    failedCount++;
-                                    // Nếu trạm 1 lỗi ngay trước mốc hedge -> bắn trạm 2 tức thì không chờ
-                                    if (nodeIdx === 0 && handles.length === 1 && !settled) {
-                                        if (hedgeTimer) clearTimeout(hedgeTimer);
-                                        launchNode(1);
-                                        return;
-                                    }
-                                    if (failedCount >= 2 && !settled) {
-                                        settled = true;
-                                        if (hedgeTimer) clearTimeout(hedgeTimer);
-                                        reject(new Error(lastErr));
-                                    }
-                                }
-
-                                // Giây 0: bắn Trạm 1 (Vercel SIN1)
-                                launchNode(0);
-                                // Sau 4.5s - 6.5s nếu Trạm 1 vẫn im lặng -> bắn song song Trạm 2 (Worker)
-                                hedgeTimer = setTimeout(function() {
-                                    if (!settled && handles.length === 1) launchNode(1);
-                                }, hedgeDelayMs);
-                            });
-                            return raceWinner;
-                        } catch (raceErr) {
-                            lastErr = (raceErr && raceErr.message) ? raceErr.message : lastErr;
-                        }
-                    }
-
-                    // Fallback tuần tự cho trạm nhanh còn lại (nếu chỉ có 1) và trạm dự phòng GAS USA
-                    var fallbackList = (fastNodes.length === 1) ? fastNodes.concat(backupNodes) : backupNodes;
-                    for (var fi = 0; fi < fallbackList.length; fi++) {
-                        var fNode = fallbackList[fi];
-                        try {
-                            var fResp = await self.fetchSingleNodeV4(fNode, reqBody, timeoutMs, optObj.onChunk).promise;
-                            var fd = fResp && fResp.data ? fResp.data : {};
-                            if (fd && fd.status === 'success' && fd.text) {
-                                if (typeof SnoteNodeRouter !== 'undefined') SnoteNodeRouter.markSuccess(fNode.id);
-                                return { text: fd.text, channel: fNode.label, truncated: Boolean(fd.truncated) };
-                            }
-                            lastErr = fd.error || ('Trạm ' + fNode.label + ' phản hồi lỗi.');
-                        } catch (fErr) {
-                            lastErr = (fErr && fErr.message) ? fErr.message : ('Lỗi trạm ' + fNode.label);
-                        }
-                    }
-                    throw new Error(lastErr);
-                })();
-
-                if (dedupKey) {
-                    this._inFlightRequests[dedupKey] = runPromise;
-                    runPromise.then(function() { delete self._inFlightRequests[dedupKey]; }, function() { delete self._inFlightRequests[dedupKey]; });
-                }
-                return runPromise;
+                return window.EduAI.call(prompt, sys || '', callOpts);
             },
 
             getCacheFromFirebase: function(lessonId, slot) {
