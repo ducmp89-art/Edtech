@@ -1456,8 +1456,28 @@
                     : '🔓 Đã chuyển sang chế độ Tra cứu tự do', 'info');
             },
 
+            getChapterInfoByLesson: function(lessonId) {
+                if (!lessonId || typeof SnoteChapterExam === 'undefined' || !SnoteChapterExam.chaptersMap) return null;
+                var keys = Object.keys(SnoteChapterExam.chaptersMap);
+                for (var i = 0; i < keys.length; i++) {
+                    var info = SnoteChapterExam.chaptersMap[keys[i]];
+                    if (info && info.lessonIds && info.lessonIds.indexOf(lessonId) !== -1) {
+                        return info;
+                    }
+                }
+                return null;
+            },
+
+            isStrictlyLocked: function() {
+                if (typeof SnoteFlashcardGate !== 'undefined' && typeof SnoteFlashcardGate.isFreeMode === 'function') {
+                    return !SnoteFlashcardGate.isFreeMode();
+                }
+                return Boolean(this.gatingEnabled);
+            },
+
             isLessonLocked: function(lessonId) {
-                if (!this.gatingEnabled || !lessonId) return false;
+                if (!this.isStrictlyLocked() || !lessonId) return false;
+
                 var list = window.SNOTE_ORDERED_LESSONS || [];
                 var idx = list.indexOf(lessonId);
                 if (idx <= 0) return false;
@@ -1467,20 +1487,40 @@
                 var prevItem = window.MASTER_DB_GLOBAL[prevId];
                 if (!curItem || !prevItem) return false;
 
-                // Bài đầu tiên của mỗi chương luôn mở sẵn
-                if ((curItem.chapter || '') !== (prevItem.chapter || '')) return false;
-
+                // 1. Bài trước liền kề chưa đạt Đèn Xanh -> Khóa ngay
                 var prevRec = SelfAssessmentEngine.getRecord(prevId);
-                return !(prevRec && prevRec.status === 'green');
+                if (!(prevRec && prevRec.status === 'green')) return true;
+
+                // 2. Nếu chuyển sang Chương mới -> Bắt buộc đã vượt qua Đề 45p của Chương trước
+                if ((curItem.chapter || '') !== (prevItem.chapter || '')) {
+                    var prevChapInfo = this.getChapterInfoByLesson(prevId);
+                    if (prevChapInfo && typeof SnoteChapterExam !== 'undefined') {
+                        if (!SnoteChapterExam.isChapterPassed(prevChapInfo)) return true;
+                    }
+                }
+
+                return false;
             },
 
             handleLockedClick: function(lessonId) {
                 var list = window.SNOTE_ORDERED_LESSONS || [];
                 var idx = list.indexOf(lessonId);
-                var prevTitle = (idx > 0 && window.MASTER_DB_GLOBAL[list[idx - 1]])
-                    ? window.MASTER_DB_GLOBAL[list[idx - 1]].title
-                    : 'bài trước đó';
-                showToast('🔒 Hãy hoàn thành và đạt 🟢 Đèn Xanh ở "' + prevTitle + '" để mở khóa bài này!', 'error');
+                if (idx > 0) {
+                    var curItem = window.MASTER_DB_GLOBAL[lessonId];
+                    var prevId = list[idx - 1];
+                    var prevItem = window.MASTER_DB_GLOBAL[prevId];
+                    var prevRec = SelfAssessmentEngine.getRecord(prevId);
+
+                    if (curItem && prevItem && (curItem.chapter || '') !== (prevItem.chapter || '') && prevRec && prevRec.status === 'green') {
+                        showToast('🔒 Chế độ Lộ trình: Bạn cần thi đạt Đề 45 phút (≥ 8.0) của "' + (prevItem.chapter || 'chương trước') + '" để mở khóa chương mới!', 'error');
+                        return;
+                    }
+                    if (prevItem) {
+                        showToast('🔒 Hãy hoàn thành và đạt 🟢 Đèn Xanh ở "' + prevItem.title + '" để mở khóa bài này!', 'error');
+                        return;
+                    }
+                }
+                showToast('🔒 Hãy hoàn thành bài trước đó để mở khóa bài này!', 'error');
             },
 
             getStages: function(lessonId) {
@@ -1700,6 +1740,7 @@
                 if (!items || items.length === 0) return { kept: [], rejected: 0, crossChecked: true };
                 var grade = (meta && meta.grade) ? meta.grade : '';
                 var subjName = (meta && meta.subjName) ? meta.subjName : '';
+                var isStem = /(toán|vật\s*l[íý]|hóa|khtn|khoa\s*học\s*tự\s*nhiên)/i.test(subjName);
 
                 // Lột sạch dấu * và [GIAI], chỉ gửi đề + 4 phương án cho AI thứ 2 giải độc lập
                 var blindedText = items.map(function(it, idx) {
@@ -1709,20 +1750,27 @@
 
                 var sysPrompt =
                     'Bạn là Hội đồng Thẩm định Đề thi độc lập (' + subjName + ' Lớp ' + grade + ' - SGK Kết nối tri thức).\n' +
-                    'Nhiệm vụ: Tự giải ĐỘC LẬP từng câu hỏi trắc nghiệm từ đầu để kiểm tra đáp án.\n' +
-                    'Nếu câu nào đề sai, thiếu dữ kiện, có từ 2 đáp án đúng hoặc không có đáp án đúng, ghi "ERR".\n' +
-                    'CHỈ trả về DUY NHẤT 1 mảng JSON chứa đúng ' + items.length + ' phần tử là "A", "B", "C", "D" hoặc "ERR" theo đúng thứ tự câu. Ví dụ: ["B","A","ERR","D"]. KHÔNG giải thích thêm.';
+                    'Nhiệm vụ: Tự tính nháp cực ngắn (tối đa 1 dòng/câu) để giải ĐỘC LẬP từng câu, sau đó chốt DUY NHẤT 1 mảng JSON bọc trong cặp thẻ [ANS]...[/ANS] gồm đúng ' + items.length + ' phần tử là "A", "B", "C", "D" hoặc "ERR" (chỉ ghi "ERR" nếu đề sai hẳn/vô nghiệm).\n' +
+                    'Ví dụ cuối cùng bắt buộc:\n[ANS]["B","A","C","D","A"][/ANS]';
 
                 try {
                     var res = await SnoteAIEngine.callHybridGateway(
-                        'Hãy giải độc lập ' + items.length + ' câu sau và trả về mảng JSON đáp án:\n\n' + blindedText,
+                        'Hãy giải độc lập ' + items.length + ' câu sau và chốt mảng đáp án trong [ANS]...[/ANS]:\n\n' + blindedText,
                         sysPrompt,
-                        { temperature: 0.1, taskType: 'fast_json', maxOutputTokens: 1200 }
+                        {
+                            temperature: 0.1,
+                            taskType: isStem ? 'heavy_author' : 'fast_json',
+                            maxOutputTokens: isStem ? 2400 : 1200
+                        }
                     );
                     var raw = String((res && res.text) ? res.text : '').trim();
-                    var arrMatch = raw.match(/\[[\s\S]*?\]/);
-                    if (!arrMatch) return { kept: items, rejected: 0, crossChecked: false };
-                    var parsed = JSON.parse(arrMatch[0]);
+                    var ansTagMatch = raw.match(/\[ANS\]([\s\S]*?)\[\/ANS\]/i);
+                    var jsonZone = ansTagMatch ? ansTagMatch[1] : raw;
+                    var arrMatches = jsonZone.match(/\[(?:\s*"(?:A|B|C|D|ERR)"\s*,?)+\]/gi);
+                    if (!arrMatches || arrMatches.length === 0) {
+                        return { kept: items, rejected: 0, crossChecked: false };
+                    }
+                    var parsed = JSON.parse(arrMatches[arrMatches.length - 1]);
                     if (!Array.isArray(parsed) || parsed.length !== items.length) {
                         return { kept: items, rejected: 0, crossChecked: false };
                     }
@@ -1736,6 +1784,10 @@
                         } else {
                             rejected++;
                         }
+                    }
+                    // Khiên chống loại oan hàng loạt nếu AI2 lệch chỉ số hoặc giải sai đồng loạt
+                    if (items.length >= 4 && kept.length < Math.ceil(items.length * 0.4)) {
+                        return { kept: items, rejected: 0, crossChecked: false };
                     }
                     return { kept: kept, rejected: rejected, crossChecked: true };
                 } catch (e) {
@@ -1761,10 +1813,10 @@
                     return { verifiedBlocks: [], verifiedText: '', verifiedCount: 0, rejectedCount: rawBlocks.length, crossChecked: false };
                 }
 
-                // Chia lô tối đa 10 câu chạy song song để giải mù siêu tốc (2-3 giây)
+                // Chia lô 5 câu chạy song song để AI giải chính xác và không bị cụt
                 var chunks = [];
-                for (var c = 0; c < validItems.length; c += 10) {
-                    chunks.push(validItems.slice(c, c + 10));
+                for (var c = 0; c < validItems.length; c += 5) {
+                    chunks.push(validItems.slice(c, c + 5));
                 }
                 var chunkResults = await Promise.all(chunks.map(function(ch) {
                     return self.verifyChunkBlind(ch, meta);
@@ -1825,16 +1877,23 @@
             },
 
             checkEligibility: function(info) {
+                var isLockedMode = (typeof SnoteMasteryGate !== 'undefined' && typeof SnoteMasteryGate.isStrictlyLocked === 'function')
+                    ? SnoteMasteryGate.isStrictlyLocked()
+                    : Boolean(typeof SnoteMasteryGate !== 'undefined' && SnoteMasteryGate.gatingEnabled);
+
+                // Tài khoản được GV mở Tự do -> Cho phép thi 45p thoải mái (kể cả khi có bài Đỏ)
+                if (!isLockedMode) return { ok: true, reason: '' };
+
                 var redTitles = [];
-                var untouchedTitles = [];
+                var notGreenTitles = [];
                 (info.lessonIds || []).forEach(function(lid) {
                     var rec = SelfAssessmentEngine.getRecord(lid);
                     var d = window.MASTER_DB_GLOBAL[lid] || {};
                     var t = d.title || lid;
                     if (rec && (rec.status === 'red' || rec.mustReview)) {
                         redTitles.push(t);
-                    } else if (!rec || !rec.status) {
-                        untouchedTitles.push(t);
+                    } else if (!rec || rec.status !== 'green') {
+                        notGreenTitles.push(t);
                     }
                 });
                 if (redTitles.length > 0) {
@@ -1843,10 +1902,10 @@
                         reason: '🔒 Chưa thể thi 45p! Bạn cần học lại và gỡ cảnh báo Đỏ ở: ' + redTitles.slice(0, 2).join(', ') + (redTitles.length > 2 ? '...' : '')
                     };
                 }
-                if (typeof SnoteMasteryGate !== 'undefined' && SnoteMasteryGate.gatingEnabled && untouchedTitles.length > 0) {
+                if (notGreenTitles.length > 0) {
                     return {
                         ok: false,
-                        reason: '🔒 Chế độ Lộ trình: Hãy học qua các bài trong chương trước khi thi 45p (còn ' + untouchedTitles.length + ' bài chưa học)!'
+                        reason: '🔒 Chế độ Lộ trình: Cần đạt 🟢 Đã vượt ải (≥ 8.0) toàn bộ các bài trong chương trước khi thi 45p (còn ' + notGreenTitles.length + ' bài chưa qua)!'
                     };
                 }
                 return { ok: true, reason: '' };
@@ -1931,15 +1990,49 @@
                     var verified45 = await SnoteBlindVerifier.verifyBlocks(rawCombined45, vMeta45);
                     var acceptedBlocks45 = verified45.verifiedBlocks.slice();
 
-                    for (var chapTry = 0; chapTry < 2 && acceptedBlocks45.length < 20; chapTry++) {
+                    var getCleanBlocks45 = function(blocksArr) {
+                        var seen = {};
+                        var out = [];
+                        for (var i = 0; i < blocksArr.length; i++) {
+                            var blk = blocksArr[i];
+                            var parsed = MockExamEngine.parseQuizzesFromText(blk);
+                            if (!parsed || parsed.length === 0) continue;
+                            var info = SnoteBlindVerifier.inspectSingleBlock(blk);
+                            var stemTxt = info ? info.stem : String(parsed[0].q || parsed[0].text || parsed[0].stem || parsed[0].question || '');
+                            var key = stemTxt.replace(/^Câu\s+\d+\s*(\([^)]+\))?\s*[:.]?\s*/i, '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 75);
+                            if (key && seen[key]) continue;
+                            if (key) seen[key] = true;
+                            out.push(blk);
+                        }
+                        return out;
+                    };
+
+                    acceptedBlocks45 = getCleanBlocks45(acceptedBlocks45);
+
+                    for (var chapTry = 0; chapTry < 3 && acceptedBlocks45.length < 20; chapTry++) {
                         var miss45 = 20 - acceptedBlocks45.length;
-                        showToast('🔄 Đã loại câu chưa đạt, đang bổ sung & thẩm định ' + miss45 + ' câu mới...', 'info');
-                        var pTopup45 = 'Biên soạn bổ sung ĐÚNG ' + miss45 + ' CÂU TRẮC NGHIỆM 4 LỰA CHỌN sạch cho Chương "' + info.chapTitle + '" (' + subjName + ' Lớp ' + info.grade + ').\nBẮT BUỘC mỗi câu có đủ `[QUIZ]...[/QUIZ]`, 4 phương án `[A]`, `[B]`, `[C]`, `[D]` ngắn gọn khác nhau hoàn toàn, KHÔNG tự thoại sửa đề, gắn dấu `*` vào ĐÚNG 1 đáp án đúng dạng `[*B]`, kèm `[GIAI]...[/GIAI]`.' + blacklist45;
+                        var reqCnt45 = (miss45 <= 4) ? (miss45 + 2) : miss45;
+                        showToast('🔄 Đang bổ sung & thẩm định thêm ' + miss45 + ' câu cho đủ 20/20...', 'info');
+                        var makeTopupPrompt = function(cnt, partLabel) {
+                            return 'Biên soạn bổ sung ĐÚNG ' + cnt + ' CÂU TRẮC NGHIỆM 4 LỰA CHỌN (' + partLabel + ') sạch, KHÔNG trùng các câu cơ bản đã ra cho Chương "' + info.chapTitle + '" (' + subjName + ' Lớp ' + info.grade + ').\nBẮT BUỘC mỗi câu có đủ `[QUIZ]...[/QUIZ]`, 4 phương án `[A]`, `[B]`, `[C]`, `[D]` ngắn gọn khác nhau hoàn toàn, KHÔNG tự thoại sửa đề, gắn dấu `*` vào ĐÚNG 1 đáp án đúng dạng `[*B]`, kèm `[GIAI]...[/GIAI]`.' + blacklist45;
+                        };
                         try {
-                            var topup45Res = await SnoteAIEngine.callHybridGateway(pTopup45, sysPrompt, { temperature: 0.2 });
-                            if (topup45Res && topup45Res.text) {
-                                var vTop45 = await SnoteBlindVerifier.verifyBlocks(topup45Res.text, vMeta45);
-                                acceptedBlocks45 = acceptedBlocks45.concat(vTop45.verifiedBlocks);
+                            var topupRawText = '';
+                            if (reqCnt45 <= 8) {
+                                var topup45Res = await SnoteAIEngine.callHybridGateway(makeTopupPrompt(reqCnt45, 'Đủ mức độ'), sysPrompt, { temperature: 0.25, maxOutputTokens: 8192 });
+                                topupRawText = (topup45Res && topup45Res.text) ? topup45Res.text : '';
+                            } else {
+                                var h1 = Math.ceil(reqCnt45 / 2);
+                                var h2 = reqCnt45 - h1;
+                                var tPair = await Promise.all([
+                                    SnoteAIEngine.callHybridGateway(makeTopupPrompt(h1, 'Phần bù 1'), sysPrompt, { temperature: 0.25, maxOutputTokens: 8192 }),
+                                    SnoteAIEngine.callHybridGateway(makeTopupPrompt(h2, 'Phần bù 2'), sysPrompt, { temperature: 0.25, maxOutputTokens: 8192 })
+                                ]);
+                                topupRawText = ((tPair[0] && tPair[0].text) ? tPair[0].text : '') + '\n\n' + ((tPair[1] && tPair[1].text) ? tPair[1].text : '');
+                            }
+                            if (topupRawText.trim()) {
+                                var vTop45 = await SnoteBlindVerifier.verifyBlocks(topupRawText, vMeta45);
+                                acceptedBlocks45 = getCleanBlocks45(acceptedBlocks45.concat(vTop45.verifiedBlocks));
                             }
                         } catch (eT45) { break; }
                     }
@@ -3851,7 +3944,8 @@
                     CIV:  'Môn GDCD (' + levelLabel + '): Gắn chuẩn mực đạo đức/pháp luật với tình huống đời sống học đường cụ thể.',
                     ECO:  'Môn GDKT & Pháp luật (' + levelLabel + '): Bám sát luật hiện hành tại Việt Nam, phân tích tình huống thực tế và chỉ rõ căn cứ pháp lý.'
                 };
-                return map[subjCode] || ('Chuẩn chương trình GDPT 2018 (' + levelLabel + ').');
+                var baseSpec = map[subjCode] || ('Chuẩn chương trình GDPT 2018 (' + levelLabel + ').');
+                return baseSpec + ' KHÓA RANH GIỚI SGK KNTT (GDPT 2018): Tuyệt đối KHÔNG dùng kiến thức đã lược bỏ của SGK cũ 2006 (VD: Đường trung bình hình thang, danh pháp Hóa cũ...) và KHÔNG dùng kiến thức của chương/bài học sau.';
             },
 
             buildLessonPrompt: function(slot) {
@@ -5107,13 +5201,18 @@
                         : 'px-3 py-2 bg-slate-100/90 border-b border-slate-200 text-xs font-bold text-slate-700');
 
                 var barColor = needChapReview ? 'bg-rose-500' : (pctDone === 100 ? 'bg-emerald-500' : 'bg-blue-600');
-                var reviewBtnCls = needChapReview
-                    ? 'px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[9px] font-extrabold shadow-xs transition shrink-0'
-                    : 'px-2 py-0.5 rounded-md bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 text-[9px] font-extrabold transition shrink-0';
+                var chapElig = (typeof SnoteChapterExam !== 'undefined' && SnoteChapterExam.chaptersMap[chapKey])
+                    ? SnoteChapterExam.checkEligibility(SnoteChapterExam.chaptersMap[chapKey])
+                    : { ok: true, reason: '' };
                 var isChapPassed = (typeof SnoteChapterExam !== 'undefined' && SnoteChapterExam.chaptersMap[chapKey])
                     ? SnoteChapterExam.isChapterPassed(SnoteChapterExam.chaptersMap[chapKey])
                     : false;
-                var reviewBtnLabel = needChapReview ? '🔥 Thi lại 45p' : (isChapPassed ? '✅ Đã qua 45p' : '🏆 Thi 45p');
+                var reviewBtnCls = !chapElig.ok
+                    ? 'px-2 py-0.5 rounded-md bg-slate-200 text-slate-500 border border-slate-300 text-[9px] font-bold transition shrink-0'
+                    : (needChapReview
+                        ? 'px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[9px] font-extrabold shadow-xs transition shrink-0'
+                        : 'px-2 py-0.5 rounded-md bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 text-[9px] font-extrabold transition shrink-0');
+                var reviewBtnLabel = !chapElig.ok ? '🔒 Thi 45p' : (needChapReview ? '🔥 Thi lại 45p' : (isChapPassed ? '✅ Đã qua 45p' : '🏆 Thi 45p'));var reviewBtnLabel = needChapReview ? '🔥 Thi lại 45p' : (isChapPassed ? '✅ Đã qua 45p' : '🏆 Thi 45p');
 
                 html +=
                     '<div class="' + chapBoxCls + '">' +
@@ -5405,7 +5504,10 @@
 
             parseQuizzesFromText: function(rawText) {
                 var quizzes = [];
-                var cleanRaw = String(rawText || '').replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '');
+                var cleanRaw = String(rawText || '')
+                    .replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '')
+                    .replace(/\\u0020|\\u00a0|\\u2009|\\u202f/gi, ' ')
+                    .replace(/\[\/?Q\]\s*/gi, '');
                 var regex = /\[QUIZ\]([\s\S]*?)\[\/QUIZ\](?:\s*\[GIAI\]([\s\S]*?)\[\/GIAI\])?/gi;
                 var match;
                 while ((match = regex.exec(cleanRaw)) !== null) {
@@ -6609,9 +6711,11 @@
                     localStorage.setItem('snote_free_mode', isFree ? '1' : '0');
                     localStorage.setItem('snote_unlock_all', isFree ? 'true' : 'false');
                     localStorage.setItem('snote_mastery_mode', isFree ? 'free' : 'roadmap');
+                    localStorage.setItem('snote_gating_mode', isFree ? '0' : '1');
                 } catch (e) {}
 
                 if (typeof SnoteMasteryGate !== 'undefined') {
+                    SnoteMasteryGate.gatingEnabled = !isFree;
                     SnoteMasteryGate.enabled = !isFree;
                     SnoteMasteryGate.active = !isFree;
                     SnoteMasteryGate.strict = !isFree;
@@ -6621,11 +6725,14 @@
 
                 this.lockSidebarModeButton();
 
-                // Vẽ lại danh sách bài học để gỡ/hiện icon ổ khóa ngay lập tức
-                if (typeof renderLessonList === 'function') {
+                // Vẽ lại danh sách bài học & thanh nút thi 45p ngay lập tức
+                if (typeof applyFilter === 'function') {
+                    try { applyFilter(true); } catch (e) {}
+                } else if (typeof renderLessonList === 'function') {
                     try { renderLessonList(); } catch (e) {}
-                } else if (typeof applyFilter === 'function') {
-                    try { applyFilter(); } catch (e) {}
+                }
+                if (typeof SnoteAIEngine !== 'undefined' && typeof SnoteAIEngine.renderExamArenaStrip === 'function') {
+                    try { SnoteAIEngine.renderExamArenaStrip(); } catch (e) {}
                 }
             },
 
@@ -8135,10 +8242,14 @@
         window.addEventListener('pagehide', function() {
             if (typeof SnoteAudioReader !== 'undefined') SnoteAudioReader.stop(true);
         });
-        // --- 18. SƠ ĐỒ TƯ DUY ĐÓNG/MỞ NHÁNH & TỜ ÔN THI 1 TRANG A4 (CACHE DÙNG CHUNG - iOS 12 SAFE) ---
+        // --- 18. SƠ ĐỒ SKETCHNOTE ULTRA V4 (SVG TỪNG Ô + SƠ ĐỒ PHẢ HỆ + CHI TIẾT CAO + IN MÀU & PNG - iOS 12 SAFE) ---
         var SnoteMindmapEngine = {
             currentMode: 'lesson',
             isLoading: false,
+            showExtended: true,
+            recallMode: false,
+            lastParsed: null,
+            lastMeta: null,
 
             updateModeButtons: function() {
                 var bL = document.getElementById('mm-mode-lesson');
@@ -8162,6 +8273,8 @@
                 }
                 if (this.isLoading) return;
                 this.currentMode = (mode === 'chapter') ? 'chapter' : 'lesson';
+                this.showExtended = true;
+                this.recallMode = false;
 
                 var modal = document.getElementById('snote-mindmap-modal');
                 if (!modal) return;
@@ -8170,6 +8283,23 @@
                 this.updateModeButtons();
 
                 await this.loadMindmap(Boolean(forceRegen));
+            },
+
+            sanitizeSvg: function(rawSvg, defaultVb) {
+                if (!rawSvg) return '';
+                var m = String(rawSvg).match(/<svg[\s\S]*?<\/svg>/i);
+                if (!m) return '';
+                var svg = m[0]
+                    .replace(/<script[\s\S]*?<\/script>/gi, '')
+                    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+                    .replace(/javascript\s*:/gi, '');
+                if (svg.indexOf('viewBox') === -1) {
+                    svg = svg.replace(/<svg/i, '<svg viewBox="' + (defaultVb || '0 0 240 100') + '"');
+                }
+                if (svg.indexOf('style=') === -1) {
+                    svg = svg.replace(/<svg/i, '<svg style="width:100%;height:auto;display:block;"');
+                }
+                return svg;
             },
 
             loadMindmap: async function(forceRegen) {
@@ -8195,13 +8325,13 @@
                 var cacheOwnerId = isChap
                     ? ('CHAPTER_MM_' + chapInfo.grade + '_' + chapInfo.subject + '_' + SnoteAIEngine.safeKey(chapInfo.chapTitle).slice(0, 40))
                     : currentLessonId;
-                var cacheSlot = isChap ? 'mindmap_chap_v1' : 'mindmap_v1';
+                var cacheSlot = isChap ? 'mindmap_chap_v4' : 'mindmap_v4';
 
-                if (titleEl) titleEl.innerText = (isChap ? '📚 Sơ đồ Chương: ' : '🗺️ Sơ đồ Bài: ') + targetTitle;
-                if (subEl) subEl.innerText = subjName + ' • ' + getGradeMeta(grade).label + ' • Bấm vào từng nhánh để đóng/mở';
+                if (titleEl) titleEl.innerText = (isChap ? '📚 Sketchnote Tổng ôn Chương: ' : '🗺️ Sketchnote Chi tiết Bài: ') + targetTitle;
+                if (subEl) subEl.innerText = subjName + ' • ' + getGradeMeta(grade).label + ' • Đồ họa SVG từng mục • In màu A4 & Xuất PNG';
 
                 this.isLoading = true;
-                body.innerHTML = '<div class="py-14 text-center text-purple-700 font-bold text-xs"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2 block"></i>Đang tải &amp; dựng Sơ đồ tư duy 1 trang...</div>';
+                body.innerHTML = '<div class="py-14 text-center text-purple-700 font-bold text-xs"><i class="fa-solid fa-spinner fa-spin text-2xl mb-2 block"></i>Đang thiết kế Sketchnote Ultra HD (Vẽ hình minh họa riêng cho từng mục &amp; tổng hợp chi tiết)...</div>';
 
                 try {
                     var cached = await SnoteAIEngine.getCacheFromFirebase(cacheOwnerId, cacheSlot);
@@ -8210,26 +8340,50 @@
                         forceRegen = false;
                     }
 
+                    var minBranches = isChap ? 6 : 4;
+
                     if (!forceRegen && cached && cached.text) {
                         var parsedCached = this.parseMindmap(cached.text, targetTitle);
-                        if (parsedCached.branches.length > 0) {
-                            this.renderTree(parsedCached, subjName, grade, isChap ? 'Kho chung Chương' : 'Kho chung Bài học');
+                        if (parsedCached.branches.length >= minBranches) {
+                            this.lastParsed = parsedCached;
+                            this.lastMeta = { subjName: subjName, grade: grade, sourceLabel: isChap ? 'Kho chung Chương V4' : 'Kho chung Bài học V4' };
+                            this.renderTree(parsedCached, subjName, grade, this.lastMeta.sourceLabel);
                             return;
                         }
                     }
 
                     var bgdSpec = SnoteAIEngine.getSubjectBGDStandards(subjCode, grade);
+                    var isStem = ['MATH', 'PHY', 'CHEM', 'SCI', 'BIO'].indexOf(String(subjCode)) !== -1;
+
+                    var svgBannerRule = isStem
+                        ? 'Vẽ 1 SƠ ĐỒ TỔNG QUAN / PHẢ HỆ BẢN RỘNG `<svg viewBox="0 0 640 150">` kết nối TẤT CẢ các đối tượng/hình/khái niệm chính của bài hoặc chương bằng các hộp bo tròn màu pastel (`rx="8"`) nối mũi tên rõ ràng (CẤM vẽ sơ sài chỉ 1-2 hình, CẤM để chữ đè lên nét vẽ).'
+                        : 'Vẽ 1 SƠ ĐỒ TRỤC THỜI GIAN / LUỒNG KIẾN THỨC BẢN RỘNG `<svg viewBox="0 0 640 135">` nối tất cả các phần trọng tâm bằng các khối màu pastel bo tròn & mũi tên sạch đẹp.';
+
+                    var svgCardRule = isStem
+                        ? 'Trong mỗi ô kiến thức trọng tâm, BẮT BUỘC thêm 1 dòng `SVG:` chứa hình vẽ vector `<svg viewBox="0 0 240 95">` minh họa ĐÚNG riêng đối tượng của ô đó (VD: ô Hình thang cân vẽ hình thang cân có ký hiệu 2 cạnh bên & 2 góc đáy bằng nhau; ô Hình bình hành vẽ hình bình hành có 2 đường chéo cắt nhau tại trung điểm; ô Hình chữ nhật vẽ góc vuông; ô Hình thoi vẽ 2 đường chéo vuông góc...). Dùng tô màu pastel (`#e0f2fe`, `#dcfce7`, `#fef3c7`, `#f3e8ff`), nét đậm `stroke-width="2"`, đặt nhãn đỉnh/tên ở NGOÀI nét vẽ, chữ trong khung màu dùng màu tối tương phản (#0f172a) cách viền khung ít nhất 10px, viết thật ngắn gọn để không bao giờ chạm hay tràn viền!'
+                        : 'Với các ô lý thuyết/cấu trúc quan trọng, thêm 1 dòng `SVG:` chứa sơ đồ khối mini `<svg viewBox="0 0 240 70">` trực quan (2-3 hộp nối mũi tên).';
+
                     var sysPrompt =
-                        'Bạn là Chuyên gia thiết kế Sơ đồ tư duy ôn thi siêu gọn chuẩn SGK Kết nối tri thức (GDPT 2018 - 2026–2027).\n' +
+                        'Bạn là Chuyên gia thiết kế Tài liệu Sketchnote / Infographic ôn thi cao cấp chuẩn SGK Kết nối tri thức (GDPT 2018 - 2026–2027).\n' +
                         '1. ' + bgdSpec + '\n' +
-                        '2. Viết CỰC KỲ CÔ ĐỌNG dạng từ khóa + công thức ($...$), mỗi ý tối đa 1–2 dòng để in vừa gọn 1 trang A4 ôn cấp tốc trước giờ thi. Không viết lời chào.\n' +
-                        '3. BẮT BUỘC dùng đúng định dạng thẻ sau (KHÔNG dùng JSON):\n' +
-                        '[TRUNG_TAM]Tên chủ đề cốt lõi[/TRUNG_TAM]\n' +
+                        '1b. CHÍNH XÁC SƠ ĐỒ PHẢ HỆ SVG: Mọi mũi tên trong SVG phải đúng 100% quan hệ bao hàm (VD: Hình bình hành rẽ 2 nhánh song song ra Hình chữ nhật và Hình thoi, rồi cả 2 cùng chụm về Hình vuông — CẤM nối nối tiếp Hình chữ nhật sang Hình thoi).\n' +
+                        '2. NỘI DUNG CHI TIẾT & ĐẦY ĐỦ: Mỗi ô phải đủ chiều sâu để học sinh in ra học thuộc & thi đạt 9–10 điểm (gồm 4–5 ý `Y:` rõ ràng: Định nghĩa/Bản chất, Tính chất đầy đủ, Dấu hiệu nhận biết đầy đủ, Ví dụ áp dụng). Công thức chuẩn LaTeX (`$...$`), KHÔNG viết lời chào.\n' +
+                        '3. ĐỒ HỌA VECTOR CAO CẤP:\n' +
+                        '   - ' + svgBannerRule + '\n' +
+                        '   - ' + svgCardRule + '\n' +
+                        '4. BẮT BUỘC xuất đúng cấu trúc thẻ sau (KHÔNG dùng JSON, viết mỗi `<svg>...</svg>` trên 1 dòng gọn):\n' +
+                        '[TRUNG_TAM]Tên chủ đề[/TRUNG_TAM]\n' +
+                        '[CHOT_BAN_CHAT]1 câu chốt bản chất bao quát nhất (dùng $...$ nếu có công thức)[/CHOT_BAN_CHAT]\n' +
+                        '[HINH_SVG]<svg viewBox="0 0 640 150" xmlns="http://www.w3.org/2000/svg">...</svg>[/HINH_SVG]\n' +
                         '[NHANH]\n' +
-                        'TIEUDE: 1. Tên nhánh chính\n' +
-                        'MAU: blue (chọn 1 trong: blue, emerald, amber, rose, indigo, purple)\n' +
-                        'Y: **Từ khóa 1:** nội dung siêu gọn kèm công thức $...$\n' +
-                        'Y: **Từ khóa 2:** ...\n' +
+                        'TIEUDE: Tên ô\n' +
+                        'MAU: blue (chọn: blue, emerald, amber, rose, indigo, purple)\n' +
+                        'CAP: cot_loi (hoặc mo_rong)\n' +
+                        'CT: $công thức đinh quan trọng nhất$ (có thể 1–2 dòng CT:)\n' +
+                        'SVG: <svg viewBox="0 0 240 95" xmlns="http://www.w3.org/2000/svg">...</svg>\n' +
+                        'Y: **Mục 1:** nội dung chi tiết, đầy đủ chuẩn SGK kèm $...$\n' +
+                        'Y: **Mục 2:** ...\n' +
+                        'MEO: Mẹo nhớ siêu tốc hoặc lưu ý tránh bẫy của riêng ô này\n' +
                         '[/NHANH]';
 
                     var userPrompt = '';
@@ -8237,18 +8391,52 @@
                         var lessonTitles = chapInfo.lessonIds.map(function(lid) {
                             return (window.MASTER_DB_GLOBAL[lid] && window.MASTER_DB_GLOBAL[lid].title) ? window.MASTER_DB_GLOBAL[lid].title : lid;
                         }).slice(0, 12).join('; ');
-                        userPrompt = 'Lập Sơ đồ tư duy tổng ôn CẢ CHƯƠNG "' + chapInfo.chapTitle + '" (' + subjName + ' Lớp ' + grade + '). Các bài trong chương: ' + lessonTitles + '.\nGồm đúng 5–6 nhánh [NHANH] phủ đều các bài trọng tâm + 1 nhánh cuối là "Bẫy mất điểm & Mẹo thi 45p" (mỗi nhánh 3–4 ý Y: ngắn gọn).';
+                        userPrompt =
+                            'Thiết kế TỜ SKETCHNOTE TỔNG ÔN CẢ CHƯƠNG (BẢN ĐẦY ĐỦ CHI TIẾT & ĐỒ HỌA CAO NHẤT) cho "' + chapInfo.chapTitle + '" (' + subjName + ' Lớp ' + grade + '). Các bài trong chương: ' + lessonTitles + '.\n' +
+                            'BẮT BUỘC xuất ĐỦ 9 khối `[NHANH]...[/NHANH]`:\n' +
+                            '- Ô 1 đến Ô 5 (`CAP: cot_loi`, màu luân phiên blue/emerald/indigo/amber/purple): Mỗi ô ứng với từng bài/loại hình/chuyên đề trọng tâm trong chương. MỖI Ô PHẢI CÓ: dòng `CT:` công thức đinh + dòng `SVG:` vẽ hình minh họa RIÊNG cho đúng đối tượng của ô đó + 4 ý `Y:` đầy đủ (Định nghĩa, Tính chất cạnh/góc/đường chéo, Đầy đủ các Dấu hiệu nhận biết) + 1 dòng `MEO:`.\n' +
+                            '- Ô 6 (`CAP: cot_loi`, MAU: amber): Bảng/Ý So sánh & Phân biệt cốt lõi giữa các đối tượng trong chương.\n' +
+                            '- Ô 7 (`CAP: cot_loi`, MAU: emerald): Phương pháp giải & Ví dụ mẫu chuẩn mực (trình bày từng bước rõ ràng).\n' +
+                            '- Ô 8 (`CAP: mo_rong`, MAU: purple): Bẫy mất điểm kinh điển thi 45p & Kiến thức Mở rộng nâng cao (8.5–10đ).\n' +
+                            '- Ô 9 (`CAP: cot_loi`, MAU: rose): Checklist Ghi nhớ nhanh 30 giây trước khi vào phòng thi (4 gạch đầu dòng chốt hạ).';
                     } else {
-                        userPrompt = 'Lập Sơ đồ tư duy 1 trang cho bài "' + targetTitle + '" (' + (data.chapter || '') + ' - ' + subjName + ' Lớp ' + grade + ').\nGồm đúng 4 nhánh [NHANH]:\n- Nhánh 1 (MAU: blue): Khái niệm & Bản chất cốt lõi\n- Nhánh 2 (MAU: emerald): Công thức / Quy tắc & Điều kiện áp dụng\n- Nhánh 3 (MAU: indigo): Dạng bài trọng tâm & Bước giải nhanh\n- Nhánh 4 (MAU: rose): Bẫy hay sai & Mẹo nhớ 5 giây\n(Mỗi nhánh 3–4 ý Y: cô đọng, chuẩn xác 100%).';
+                        userPrompt =
+                            'Thiết kế TỜ SKETCHNOTE CHI TIẾT 6 Ô (ĐỒ HỌA CAO NHẤT) cho bài "' + targetTitle + '" (' + (data.chapter || '') + ' - ' + subjName + ' Lớp ' + grade + ').\n' +
+                            'BẮT BUỘC xuất ĐỦ 6 khối `[NHANH]...[/NHANH]` (mỗi ô 4 ý `Y:` chi tiết + dòng `MEO:`):\n' +
+                            '- Ô 1 (`CAP: cot_loi`, MAU: blue): Mở đầu, Định nghĩa & Hình ảnh bản chất (có dòng `SVG:` minh họa riêng).\n' +
+                            '- Ô 2 (`CAP: cot_loi`, MAU: emerald): Công thức / Định lí / Tính chất đầy đủ (có dòng `CT:` đóng khung + `SVG:` minh họa).\n' +
+                            '- Ô 3 (`CAP: cot_loi`, MAU: amber): Dấu hiệu nhận biết / So sánh phân biệt & Mẹo nhớ 5 giây.\n' +
+                            '- Ô 4 (`CAP: cot_loi`, MAU: indigo): Phương pháp giải & Ví dụ giải mẫu từng bước (1–2 ví dụ số đẹp rõ ràng).\n' +
+                            '- Ô 5 (`CAP: cot_loi`, MAU: rose): Các bẫy hay sai kinh điển & Điều kiện sống còn.\n' +
+                            '- Ô 6 (`CAP: mo_rong`, MAU: purple): Kiến thức Mở rộng nâng cao (8.5–10đ) & Checklist Ghi nhớ nhanh.';
                     }
 
-                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, { temperature: 0.25, maxOutputTokens: 4096 });
+                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, { temperature: 0.25, maxOutputTokens: 10000 });
                     var parsed = this.parseMindmap(res.text, targetTitle);
+
+                    if (parsed.branches.length < minBranches) {
+                        showToast('🔄 AI mới xuất ' + parsed.branches.length + ' ô, đang dựng lại bản đầy đủ ' + (isChap ? '9' : '6') + ' ô...', 'info');
+                        var retryRes = await SnoteAIEngine.callHybridGateway(
+                            userPrompt + '\n\nLƯU Ý KHẨN: Bắt buộc xuất ĐỦ ' + (isChap ? '9' : '6') + ' khối [NHANH]...[/NHANH], không dừng sớm!',
+                            sysPrompt,
+                            { temperature: 0.2, maxOutputTokens: 10000 }
+                        );
+                        var parsedRetry = this.parseMindmap(retryRes.text, targetTitle);
+                        if (parsedRetry.branches.length > parsed.branches.length) {
+                            res = retryRes;
+                            parsed = parsedRetry;
+                        }
+                    }
+
                     if (parsed.branches.length === 0) throw new Error('AI chưa xuất đúng định dạng thẻ [NHANH]. Hãy bấm Tạo lại!');
 
-                    SnoteAIEngine.saveCacheToFirebase(cacheOwnerId, cacheSlot, res.text, res.channel);
-                    this.renderTree(parsed, subjName, grade, 'AI vừa dựng (' + res.channel + ')');
-                    showToast('🗺️ Đã dựng xong Sơ đồ tư duy & lưu kho chung cho lớp!', 'success');
+                    if (parsed.branches.length >= minBranches) {
+                        SnoteAIEngine.saveCacheToFirebase(cacheOwnerId, cacheSlot, res.text, res.channel);
+                    }
+                    this.lastParsed = parsed;
+                    this.lastMeta = { subjName: subjName, grade: grade, sourceLabel: 'AI Ultra V4 (' + res.channel + ')' };
+                    this.renderTree(parsed, subjName, grade, this.lastMeta.sourceLabel);
+                    showToast('🗺️ Đã dựng Sketchnote Ultra V4 (' + parsed.branches.length + ' ô) kèm hình minh họa riêng!', 'success');
                 } catch (err) {
                     body.innerHTML =
                         '<div class="p-6 bg-rose-50 border border-rose-200 rounded-2xl text-center space-y-2">' +
@@ -8263,76 +8451,289 @@
             parseMindmap: function(rawText, fallbackTitle) {
                 var txt = String(rawText || '').replace(/\r\n/g, '\n');
                 var cMatch = txt.match(/\[TRUNG_TAM\]([\s\S]*?)\[\/TRUNG_TAM\]/i);
+                var coreMatch = txt.match(/\[CHOT_BAN_CHAT\]([\s\S]*?)\[\/CHOT_BAN_CHAT\]/i);
+                var svgMatch = txt.match(/\[HINH_SVG\]([\s\S]*?)\[\/HINH_SVG\]/i);
+
                 var center = cMatch ? cMatch[1].trim() : (fallbackTitle || 'Chủ đề trọng tâm');
+                var coreTakeaway = coreMatch ? coreMatch[1].trim() : '';
+                var svgHtml = svgMatch ? this.sanitizeSvg(svgMatch[1], '0 0 640 150') : '';
 
                 var branches = [];
-                var bRe = /\[NHANH\]([\s\S]*?)\[\/NHANH\]/gi;
-                var m;
-                while ((m = bRe.exec(txt)) !== null) {
-                    var blk = m[1];
+                var parts = txt.split(/\[NHANH\]/i);
+                for (var p = 1; p < parts.length; p++) {
+                    var blk = parts[p].split(/\[\/NHANH\]/i)[0] || '';
+                    if (!blk.trim()) continue;
                     var tM = blk.match(/TIEUDE\s*:\s*([^\n]+)/i);
                     var colM = blk.match(/MAU\s*:\s*([a-z]+)/i);
+                    var capM = blk.match(/CAP\s*:\s*([a-z_]+)/i);
+
+                    // Tách SVG riêng trong từng ô (hỗ trợ cả viết 1 dòng hoặc nhiều dòng)
+                    var cardSvg = '';
+                    var cardSvgM = blk.match(/<svg[\s\S]*?<\/svg>/i);
+                    if (cardSvgM) {
+                        cardSvg = this.sanitizeSvg(cardSvgM[0], '0 0 240 95');
+                        blk = blk.replace(/SVG\s*:\s*<svg[\s\S]*?<\/svg>/i, '').replace(/<svg[\s\S]*?<\/svg>/i, '');
+                    }
+
                     var lines = blk.split('\n');
+                    var formulas = [];
                     var items = [];
+                    var tipNote = '';
                     for (var i = 0; i < lines.length; i++) {
-                        var ym = lines[i].match(/^\s*Y\s*:\s*(.+)$/i);
+                        var ln = lines[i];
+                        var ctm = ln.match(/^\s*CT\s*:\s*(.+)$/i);
+                        if (ctm && ctm[1].trim()) { formulas.push(ctm[1].trim()); continue; }
+                        var meoM = ln.match(/^\s*MEO\s*:\s*(.+)$/i);
+                        if (meoM && meoM[1].trim()) { tipNote = meoM[1].trim(); continue; }
+                        var ym = ln.match(/^\s*(?:Y\s*:|[-•*]\s+)(.+)$/i);
                         if (ym && ym[1].trim()) items.push(ym[1].trim());
                     }
-                    if (tM && items.length > 0) {
+                    if (tM && (items.length > 0 || formulas.length > 0)) {
+                        var cleanTitle = tM[1].trim().replace(/^(?:(?:Ô|Mục|Phần)\s*)?\d+\s*[\.\)\-–—:\s]+/i, '');
+                        var isExt = (capM && capM[1].toLowerCase() === 'mo_rong') || /mở\s*rộng|nâng\s*cao/i.test(cleanTitle);
                         branches.push({
-                            title: tM[1].trim(),
-                            color: colM ? colM[1].toLowerCase() : 'blue',
-                            items: items
+                            title: cleanTitle,
+                            color: colM ? colM[1].toLowerCase() : (isExt ? 'purple' : 'blue'),
+                            isExtended: isExt,
+                            formulas: formulas,
+                            svgHtml: cardSvg,
+                            items: items,
+                            tipNote: tipNote
                         });
                     }
                 }
-                return { center: center, branches: branches };
+                return { center: center, coreTakeaway: coreTakeaway, svgHtml: svgHtml, branches: branches };
+            },
+
+            toggleScope: function(showExt) {
+                this.showExtended = Boolean(showExt);
+                if (this.lastParsed && this.lastMeta) {
+                    this.renderTree(this.lastParsed, this.lastMeta.subjName, this.lastMeta.grade, this.lastMeta.sourceLabel);
+                }
+            },
+
+            toggleRecallMode: function() {
+                this.recallMode = !this.recallMode;
+                if (this.lastParsed && this.lastMeta) {
+                    this.renderTree(this.lastParsed, this.lastMeta.subjName, this.lastMeta.grade, this.lastMeta.sourceLabel);
+                }
+                if (this.recallMode) {
+                    showToast('🙈 Đã che công thức & từ khóa! Tự nhẩm rồi chạm vào từng ô để lật mở.', 'info');
+                }
+            },
+
+            revealRecallCard: function(el) {
+                if (!this.recallMode || !el) return;
+                el.classList.toggle('mm-revealed');
             },
 
             renderTree: function(mm, subjName, grade, sourceLabel) {
                 var body = document.getElementById('mm-stage-body');
                 if (!body) return;
 
+                var self = this;
                 var colorStyles = {
-                    blue:    { card: 'border-blue-200 bg-blue-50/40',       head: 'bg-blue-600 text-white',       dot: 'bg-blue-500' },
-                    emerald: { card: 'border-emerald-200 bg-emerald-50/40', head: 'bg-emerald-600 text-white',    dot: 'bg-emerald-500' },
-                    amber:   { card: 'border-amber-200 bg-amber-50/50',     head: 'bg-amber-500 text-white',      dot: 'bg-amber-500' },
-                    rose:    { card: 'border-rose-200 bg-rose-50/40',       head: 'bg-rose-600 text-white',       dot: 'bg-rose-500' },
-                    indigo:  { card: 'border-indigo-200 bg-indigo-50/40',   head: 'bg-indigo-600 text-white',     dot: 'bg-indigo-500' },
-                    purple:  { card: 'border-purple-200 bg-purple-50/40',   head: 'bg-purple-600 text-white',     dot: 'bg-purple-500' }
+                    blue:    { card: 'border-sky-300 bg-sky-50/35',         num: 'bg-sky-600 text-white',     title: 'text-sky-900',     dot: 'bg-sky-500',     ct: 'bg-sky-100/80 border-sky-300 text-sky-950' },
+                    emerald: { card: 'border-emerald-300 bg-emerald-50/35', num: 'bg-emerald-600 text-white', title: 'text-emerald-900', dot: 'bg-emerald-500', ct: 'bg-emerald-100/80 border-emerald-300 text-emerald-950' },
+                    amber:   { card: 'border-amber-300 bg-amber-50/40',     num: 'bg-amber-500 text-white',   title: 'text-amber-900',   dot: 'bg-amber-500',   ct: 'bg-amber-100/80 border-amber-300 text-amber-950' },
+                    rose:    { card: 'border-rose-300 bg-rose-50/35',       num: 'bg-rose-600 text-white',    title: 'text-rose-900',    dot: 'bg-rose-500',    ct: 'bg-rose-100/80 border-rose-300 text-rose-950' },
+                    indigo:  { card: 'border-indigo-300 bg-indigo-50/35',   num: 'bg-indigo-600 text-white',  title: 'text-indigo-900',  dot: 'bg-indigo-500',  ct: 'bg-indigo-100/80 border-indigo-300 text-indigo-950' },
+                    purple:  { card: 'border-purple-300 bg-purple-50/35',   num: 'bg-purple-600 text-white',  title: 'text-purple-900',  dot: 'bg-purple-500',  ct: 'bg-purple-100/80 border-purple-300 text-purple-950' }
                 };
-                var fallbackOrder = ['blue', 'emerald', 'indigo', 'rose', 'amber', 'purple'];
+                var fallbackOrder = ['blue', 'emerald', 'indigo', 'amber', 'purple', 'rose'];
 
-                var centerHtml =
-                    '<div class="mb-4 p-3.5 rounded-2xl bg-slate-900 text-white text-center shadow-sm">' +
-                        '<p class="text-[10px] font-bold uppercase tracking-widest text-amber-300 mb-1">' + escapeHTMLSafe(subjName + ' • ' + getGradeMeta(grade).label + ' • ' + sourceLabel) + '</p>' +
-                        '<h4 class="text-sm sm:text-base font-black leading-snug">' + escapeHTMLSafe(mm.center) + '</h4>' +
+                var visibleBranches = mm.branches.filter(function(b) {
+                    return self.showExtended || !b.isExtended;
+                });
+
+                var sketchnoteCss =
+                    '<style>' +
+                    '.mm-sketch-paper { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background-color: #fffdf7; background-image: radial-gradient(#d6d3c4 0.9px, transparent 0.9px); background-size: 16px 16px; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+                    '.mm-node-card { break-inside: avoid; page-break-inside: avoid; -webkit-column-break-inside: avoid; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+                    '.mm-node-title { letter-spacing: 0.03em; font-size: 13.5px; line-height: 1.3; }' +
+                    '.mm-formula-box { font-size: 14.5px; letter-spacing: 0.02em; }' +
+                    '.mm-formula-box .katex { font-size: 1.15em !important; }' +
+                    '.mm-item-text { font-size: 12.5px; line-height: 1.62; color: #1e293b; }' +
+                    '.mm-item-text strong, .mm-item-text b { color: #0f172a; font-weight: 800; background: linear-gradient(180deg, transparent 58%, #fef08a 58%); padding: 0 3px; border-radius: 2px; }' +
+                    '.mm-tip-box { background-color: #fef3c7 !important; border: 1.5px solid #f59e0b !important; border-left: 5px solid #ea580c !important; color: #1c1917 !important; font-weight: 700 !important; font-size: 13px !important; }' +
+                    '.mm-tip-box > span:first-child { color: #9a3412 !important; font-weight: 900 !important; }' +
+                    '.mm-tip-box .katex { color: #0f172a !important; font-weight: 700 !important; }' +
+                    '.mm-svg-wrap svg { overflow: visible !important; max-width: 100%; height: auto; }' +
+                    '.mm-svg-wrap svg text { fill: #0f172a !important; font-family: "Segoe UI", system-ui, sans-serif !important; font-weight: 800 !important; paint-order: stroke; stroke: rgba(255,255,255,0.65); stroke-width: 1.2px; stroke-linejoin: round; }' +
+                    '.mm-recall-on .mm-node-body:not(.mm-revealed) .katex,' +
+                    '.mm-recall-on .mm-node-body:not(.mm-revealed) strong,' +
+                    '.mm-recall-on .mm-node-body:not(.mm-revealed) b { filter: blur(5px); opacity: 0.22; transition: all 0.2s; cursor: pointer; background: none !important; }' +
+                    '.mm-recall-on .mm-node-body.mm-revealed .katex,' +
+                    '.mm-recall-on .mm-node-body.mm-revealed strong,' +
+                    '.mm-recall-on .mm-node-body.mm-revealed b { filter: none; opacity: 1; }' +
+                    '@media print {' +
+                        '@page { size: A4 portrait; margin: 6mm; }' +
+                        '.mm-sketch-paper { padding: 9px !important; border-width: 1px !important; }' +
+                        '.mm-print-grid { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; align-items: stretch !important; gap: 0 !important; column-gap: 0 !important; row-gap: 0 !important; }' +
+                        '.mm-node-card { width: 49% !important; box-sizing: border-box !important; padding: 10px 12px !important; margin-bottom: 10px !important; break-inside: avoid !important; page-break-inside: avoid !important; }' +
+                        '.mm-node-title { font-size: 12.5px !important; line-height: 1.3 !important; }' +
+                        '.mm-formula-box { font-size: 13px !important; padding: 6px 8px !important; margin-bottom: 7px !important; }' +
+                        '.mm-formula-box .katex { font-size: 1.12em !important; }' +
+                        '.mm-branch-body li { margin-bottom: 4px !important; }' +
+                        '.mm-item-text { font-size: 11.5px !important; line-height: 1.48 !important; }' +
+                        '.mm-tip-box { font-size: 11px !important; line-height: 1.42 !important; padding: 7px 10px !important; margin-top: 7px !important; }' +
+                        '.mm-svg-wrap { padding: 5px !important; margin-bottom: 7px !important; }' +
+                        '.mm-svg-wrap svg { max-height: 92px !important; width: auto !important; margin: 0 auto !important; }' +
+                        '.mm-no-print { display: none !important; }' +
+                    '}' +
+                    '</style>';
+
+                var toolbarHtml =
+                    '<div class="mm-no-print mb-3 flex flex-wrap items-center justify-between bg-slate-100/90 border border-slate-200 rounded-xl px-2.5 py-2">' +
+                        '<div class="flex flex-wrap items-center">' +
+                            '<button type="button" onclick="SnoteMindmapEngine.toggleScope(false)" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition ' + (!this.showExtended ? 'bg-blue-600 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50') + '">🎯 Chỉ Cốt lõi</button>' +
+                            '<button type="button" onclick="SnoteMindmapEngine.toggleScope(true)" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition ' + (this.showExtended ? 'bg-purple-600 text-white shadow-xs' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50') + '">🚀 Đủ (Cốt lõi + Mở rộng)</button>' +
+                            '<button type="button" onclick="SnoteMindmapEngine.toggleRecallMode()" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition ' + (this.recallMode ? 'bg-amber-500 text-white shadow-xs' : 'bg-white text-amber-700 border border-amber-300 hover:bg-amber-50') + '">' + (this.recallMode ? '👁️ Đang che (Chạm ô để mở)' : '🙈 Tự nhẩm') + '</button>' +
+                            '<button type="button" id="btn-mm-export-png" onclick="SnoteMindmapEngine.exportPNG()" class="mb-1 px-3 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition">📸 Lưu ảnh PNG (HD)</button>' +
+                        '</div>' +
+                        '<span class="text-[10px] font-bold text-slate-500 mb-1">' + escapeHTMLSafe(sourceLabel) + '</span>' +
                     '</div>';
 
-                var branchesHtml = '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + mm.branches.map(function(br, idx) {
+                var takeawayParsed = mm.coreTakeaway ? renderMarkdownSafe(mm.coreTakeaway).replace(/^<p>|<\/p>$/g, '') : '';
+
+                var bannerHtml =
+                    '<div class="mb-3 pb-3 border-b-2 border-dashed border-amber-300/80 text-center">' +
+                        '<div class="inline-block px-5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-black uppercase tracking-widest shadow-xs mb-1.5">' +
+                            '✨ TỔNG HỢP KIẾN THỨC • ' + escapeHTMLSafe(subjName + ' • ' + getGradeMeta(grade).label) +
+                        '</div>' +
+                        '<h3 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-snug">' + escapeHTMLSafe(mm.center) + '</h3>' +
+                        (takeawayParsed ? '<div class="mt-1.5 inline-block px-3.5 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-xs font-bold text-amber-950">💡 ' + takeawayParsed + '</div>' : '') +
+                        (mm.svgHtml ? '<div class="mm-svg-wrap mt-2.5 mx-auto p-3 bg-white rounded-2xl border-2 border-dashed border-indigo-200 flex items-center justify-center shadow-2xs" style="max-width:680px;">' + mm.svgHtml + '</div>' : '') +
+                    '</div>';
+
+                var cardsHtml = visibleBranches.map(function(br, idx) {
                     var cKey = colorStyles[br.color] ? br.color : fallbackOrder[idx % fallbackOrder.length];
                     var st = colorStyles[cKey];
+                    var badgeHtml = br.isExtended
+                        ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-purple-600 text-white text-[9px] font-black uppercase shrink-0">Mở rộng</span>'
+                        : '';
+
+                    var formulasHtml = (br.formulas && br.formulas.length > 0)
+                        ? br.formulas.map(function(ct) {
+                            var pCt = renderMarkdownSafe(ct).replace(/^<p>|<\/p>$/g, '');
+                            return '<div class="mm-formula-box mb-2.5 px-3 py-2 rounded-xl border-2 border-dashed font-extrabold text-center shadow-2xs ' + st.ct + '">' + pCt + '</div>';
+                        }).join('')
+                        : '';
+
+                    var cardSvgHtml = br.svgHtml
+                        ? '<div class="mm-svg-wrap mb-2.5 p-2.5 bg-white rounded-xl border border-slate-200/90 flex items-center justify-center">' + br.svgHtml + '</div>'
+                        : '';
+
                     var itemsHtml = br.items.map(function(it) {
                         var parsedIt = renderMarkdownSafe(it).replace(/^<p>|<\/p>$/g, '');
-                        return '<li class="flex items-start space-x-2 text-xs text-slate-800 leading-relaxed py-1">' +
-                            '<span class="w-1.5 h-1.5 rounded-full ' + st.dot + ' mt-1.5 shrink-0"></span>' +
-                            '<div class="flex-1 markdown-body text-xs">' + parsedIt + '</div>' +
+                        return '<li class="flex items-start space-x-2 py-0.5">' +
+                            '<span class="w-2 h-2 rounded-full ' + st.dot + ' mt-1.5 shrink-0"></span>' +
+                            '<div class="flex-1 markdown-body mm-item-text">' + parsedIt + '</div>' +
                         '</li>';
                     }).join('');
 
-                    return '<div class="mm-node-card rounded-2xl border-2 ' + st.card + ' overflow-hidden shadow-2xs">' +
-                        '<button type="button" onclick="SnoteMindmapEngine.toggleBranch(' + idx + ')" class="w-full px-3.5 py-2.5 ' + st.head + ' flex items-center justify-between text-left font-extrabold text-xs transition">' +
-                            '<span class="pr-2">' + escapeHTMLSafe(br.title) + '</span>' +
-                            '<span id="mm-chev-' + idx + '" class="mm-no-print text-[11px] shrink-0">▾</span>' +
+                    var tipHtml = br.tipNote
+                        ? '<div class="mm-tip-box mt-2.5 px-3 py-2 rounded-xl text-xs font-semibold leading-relaxed"><span class="font-black uppercase text-[11px] tracking-wide">💡 Mẹo chốt:</span> ' + renderMarkdownSafe(br.tipNote).replace(/^<p>|<\/p>$/g, '') + '</div>'
+                        : '';
+
+                    return '<div class="mm-node-card rounded-2xl border-2 border-dashed ' + st.card + ' p-3.5 bg-white/95 shadow-2xs flex flex-col">' +
+                        '<button type="button" onclick="SnoteMindmapEngine.toggleBranch(' + idx + ')" class="w-full flex items-center justify-between text-left pb-2 mb-2.5 border-b border-slate-200/90">' +
+                            '<span class="flex items-center min-w-0 pr-1">' +
+                                '<span class="w-6 h-6 rounded-full ' + st.num + ' text-xs font-black flex items-center justify-center mr-2 shrink-0 shadow-xs">' + (idx + 1) + '</span>' +
+                                '<span class="mm-node-title font-black uppercase ' + st.title + '">' + escapeHTMLSafe(br.title) + '</span>' +
+                                badgeHtml +
+                            '</span>' +
+                            '<span id="mm-chev-' + idx + '" class="mm-no-print text-[11px] text-slate-400 shrink-0">▾</span>' +
                         '</button>' +
-                        '<div id="mm-body-' + idx + '" class="p-3 bg-white/90">' +
-                            '<ul class="mm-branch-body space-y-1">' + itemsHtml + '</ul>' +
+                        '<div id="mm-body-' + idx + '" onclick="SnoteMindmapEngine.revealRecallCard(this)" class="mm-node-body flex-1 flex flex-col justify-between">' +
+                            '<div>' + formulasHtml + cardSvgHtml + '<ul class="mm-branch-body space-y-1.5">' + itemsHtml + '</ul></div>' +
+                            tipHtml +
                         '</div>' +
                     '</div>';
-                }).join('') + '</div>';
+                }).join('');
 
-                body.innerHTML = centerHtml + branchesHtml;
+                var footerHtml =
+                    '<div class="mt-4 pt-2 border-t border-dashed border-slate-300 flex items-center justify-between text-[10px] font-bold text-slate-500">' +
+                        '<span>📘 EduMaster S-Note • SGK Kết nối tri thức (GDPT 2018)</span>' +
+                        '<span>Tài liệu ôn thi chuẩn hóa • Chia sẻ để cùng tiến bộ ✨</span>' +
+                    '</div>';
+
+                var sheetHtml =
+                    '<div id="mm-export-canvas" class="mm-sketch-paper rounded-2xl border-2 border-amber-200/90 p-4 sm:p-5 shadow-inner ' + (this.recallMode ? 'mm-recall-on' : '') + '">' +
+                        bannerHtml +
+                        '<div class="mm-print-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">' + cardsHtml + '</div>' +
+                        footerHtml +
+                    '</div>';
+
+                body.innerHTML = sketchnoteCss + toolbarHtml + sheetHtml;
                 renderKaTeX(body);
+                this.fitSvgTextToBoxes(body);
+            },
+
+            ensureHtml2Canvas: function() {
+                if (typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
+                return new Promise(function(resolve, reject) {
+                    var sc = document.createElement('script');
+                    sc.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+                    sc.onload = function() {
+                        if (typeof window.html2canvas === 'function') resolve(window.html2canvas);
+                        else reject(new Error('Không nạp được thư viện xuất ảnh.'));
+                    };
+                    sc.onerror = function() { reject(new Error('Lỗi mạng khi tải thư viện xuất ảnh PNG.')); };
+                    document.head.appendChild(sc);
+                });
+            },
+
+            exportPNG: async function() {
+                var target = document.getElementById('mm-export-canvas');
+                var btn = document.getElementById('btn-mm-export-png');
+                if (!target) return;
+
+                if (this.recallMode) {
+                    this.recallMode = false;
+                    if (this.lastParsed && this.lastMeta) {
+                        this.renderTree(this.lastParsed, this.lastMeta.subjName, this.lastMeta.grade, this.lastMeta.sourceLabel);
+                    }
+                    target = document.getElementById('mm-export-canvas');
+                }
+                this.toggleAllBranches(true);
+
+                if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang xuất PNG...'; }
+                showToast('📸 Đang tạo ảnh PNG sắc nét (HD 2x)...', 'info');
+
+                try {
+                    var h2c = await this.ensureHtml2Canvas();
+                    var canvas = await h2c(target, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#fffdf7',
+                        logging: false
+                    });
+                    var dataUrl = canvas.toDataURL('image/png');
+                    var safeName = (this.lastParsed && this.lastParsed.center)
+                        ? String(this.lastParsed.center).replace(/[^a-zA-Z0-9\u00C0-\u1EF9]+/g, '_').slice(0, 40)
+                        : 'SoDoTuDuy';
+                    var fileName = 'SNote_' + safeName + '.png';
+
+                    var a = document.createElement('a');
+                    if (typeof a.download !== 'undefined') {
+                        a.href = dataUrl;
+                        a.download = fileName;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        showToast('✅ Đã tải ảnh PNG: ' + fileName, 'success');
+                    } else {
+                        var w = window.open();
+                        if (w) {
+                            w.document.write('<img src="' + dataUrl + '" style="max-width:100%;height:auto;" alt="Sketchnote PNG"/>');
+                        }
+                    }
+                } catch (err) {
+                    showToast('Lỗi xuất ảnh PNG: ' + (err && err.message ? err.message : 'Hãy thử lại hoặc dùng nút In PDF'), 'error');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.innerHTML = '📸 Lưu ảnh PNG (HD)'; }
+                }
             },
 
             toggleBranch: function(idx) {
@@ -8353,11 +8754,214 @@
                 }
             },
 
+            fitSvgTextToBoxes: function(root) {
+                if (!root) return;
+                var svgs = root.querySelectorAll('.mm-svg-wrap svg');
+                for (var i = 0; i < svgs.length; i++) {
+                    var svg = svgs[i];
+                    try {
+                        var vbAttr = svg.getAttribute('viewBox') || '';
+                        var vbParts = vbAttr.trim().split(/[\s,]+/);
+                        var vbW = vbParts.length === 4 ? parseFloat(vbParts[2]) : 240;
+                        if (!vbW || isNaN(vbW)) vbW = 240;
+
+                        var rects = svg.querySelectorAll('rect');
+                        var texts = svg.querySelectorAll('text');
+                        for (var tIdx = 0; tIdx < texts.length; tIdx++) {
+                            var txt = texts[tIdx];
+                            var origAttr = txt.getAttribute('data-orig-fs');
+                            var origFs = origAttr ? parseFloat(origAttr) : 0;
+                            if (!origFs) {
+                                var fsRaw = txt.getAttribute('font-size') || '';
+                                if (fsRaw) {
+                                    origFs = parseFloat(fsRaw);
+                                } else if (window.getComputedStyle) {
+                                    origFs = parseFloat(window.getComputedStyle(txt).fontSize) || 11;
+                                } else {
+                                    origFs = 11;
+                                }
+                                txt.setAttribute('data-orig-fs', String(origFs));
+                            }
+                            txt.setAttribute('font-size', String(origFs));
+
+                            var tb = null;
+                            try { tb = txt.getBBox(); } catch (eb) {}
+                            if (!tb || !tb.width) continue;
+
+                            // Tìm khung <rect> nhỏ nhất bao quanh chữ để khóa không tràn viền
+                            var maxW = vbW - 10;
+                            var bestArea = Infinity;
+                            var cy = tb.y + tb.height / 2;
+                            var cx = tb.x + tb.width / 2;
+                            for (var rIdx = 0; rIdx < rects.length; rIdx++) {
+                                var rb = null;
+                                try { rb = rects[rIdx].getBBox(); } catch (er) {}
+                                if (!rb || rb.width < 20 || rb.height < 12) continue;
+                                var area = rb.width * rb.height;
+                                if (cy >= rb.y - 6 && cy <= rb.y + rb.height + 6 && cx >= rb.x - 10 && cx <= rb.x + rb.width + 10) {
+                                    if (area < bestArea) {
+                                        bestArea = area;
+                                        maxW = rb.width - 10;
+                                    }
+                                }
+                            }
+                            if (maxW > 18 && tb.width > maxW) {
+                                var newFs = Math.max(7.2, origFs * (maxW / tb.width)).toFixed(2);
+                                txt.setAttribute('font-size', newFs);
+                            }
+                        }
+                    } catch (e) {}
+                }
+            },
+
+            buildPrintCss: function(scope, p, forPrint) {
+                var bodyCss =
+                    scope + ' .mm-sketch-paper { padding: 4px !important; border: none !important; box-shadow: none !important; background-image: none !important; background-color: #ffffff !important; font-family: "Segoe UI", Arial, sans-serif !important; }' +
+                    scope + ' .mm-sketch-paper > div:first-child { margin-bottom: ' + p.bannerGap + 'px !important; padding-bottom: 6px !important; }' +
+                    scope + ' .mm-sketch-paper > div:first-child h3 { font-size: ' + p.fBannerTitle + 'px !important; line-height: 1.22 !important; color: #0f172a !important; margin-bottom: 4px !important; font-weight: 900 !important; }' +
+                    scope + ' .mm-sketch-paper > div:first-child .bg-amber-100 { font-size: ' + p.fTakeaway + 'px !important; font-weight: 700 !important; color: #1c1917 !important; background-color: #fef3c7 !important; border: 1.5px solid #f59e0b !important; padding: 5px 10px !important; line-height: 1.38 !important; }' +
+                    scope + ' .mm-sketch-paper > div:first-child .mm-svg-wrap { padding: 4px !important; margin-top: 6px !important; }' +
+                    scope + ' .mm-sketch-paper > div:first-child .mm-svg-wrap svg { width: auto !important; max-width: 100% !important; max-height: ' + p.svgBannerH + 'px !important; height: auto !important; margin: 0 auto !important; }' +
+                    scope + ' .mm-print-grid { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; align-items: stretch !important; gap: 0 !important; column-gap: 0 !important; row-gap: 0 !important; }' +
+                    scope + ' .mm-node-card { width: 49.4% !important; box-sizing: border-box !important; padding: ' + p.padY + 'px ' + p.padX + 'px !important; margin-bottom: ' + p.cardGap + 'px !important; border-style: solid !important; border-width: 1.5px !important; background-color: #ffffff !important; border-radius: 12px !important; break-inside: avoid !important; page-break-inside: avoid !important; }' +
+                    scope + ' .mm-print-grid > .mm-node-card:last-child:nth-child(odd) { width: 100% !important; }' +
+                    scope + ' .mm-node-card > button { padding-bottom: 5px !important; margin-bottom: 6px !important; }' +
+                    scope + ' .mm-node-title { font-size: ' + p.fTitle + 'px !important; line-height: 1.25 !important; font-weight: 900 !important; letter-spacing: 0.02em !important; }' +
+                    scope + ' .mm-formula-box { font-size: ' + p.fForm + 'px !important; font-weight: 800 !important; color: #0f172a !important; padding: 5px 8px !important; margin-bottom: 6px !important; border-style: solid !important; border-width: 1.5px !important; line-height: 1.32 !important; }' +
+                    scope + ' .mm-formula-box p { margin: 0 !important; }' +
+                    scope + ' .mm-formula-box .katex { font-size: ' + p.katexEm + 'em !important; font-weight: 700 !important; color: #0f172a !important; }' +
+                    scope + ' .mm-node-card .mm-svg-wrap { padding: 4px !important; margin-bottom: 6px !important; }' +
+                    scope + ' .mm-node-card .mm-svg-wrap svg { width: auto !important; max-width: 100% !important; max-height: ' + p.svgCardH + 'px !important; height: auto !important; margin: 0 auto !important; }' +
+                    scope + ' .mm-svg-wrap svg text { fill: #0f172a !important; font-weight: 800 !important; stroke: rgba(255,255,255,0.65) !important; stroke-width: 1.2px !important; paint-order: stroke !important; }' +
+                    scope + ' .mm-branch-body { margin: 0 !important; padding: 0 !important; }' +
+                    scope + ' .mm-branch-body > li { margin-top: 0 !important; margin-bottom: ' + p.liGap + 'px !important; padding-top: 0 !important; padding-bottom: 0 !important; }' +
+                    scope + ' .mm-branch-body > li:last-child { margin-bottom: 0 !important; }' +
+                    scope + ' .mm-item-text { font-size: ' + p.fText + 'px !important; line-height: ' + p.lh + ' !important; color: #0f172a !important; font-weight: 500 !important; }' +
+                    scope + ' .mm-item-text p { margin: 0 !important; }' +
+                    scope + ' .mm-item-text .katex { font-size: 1.06em !important; color: #0f172a !important; }' +
+                    scope + ' .mm-item-text strong, ' + scope + ' .mm-item-text b { font-weight: 800 !important; color: #0f172a !important; background: linear-gradient(180deg, transparent 52%, #fde047 52%) !important; padding: 0 2px !important; }' +
+                    scope + ' .mm-tip-box { font-size: ' + p.fTip + 'px !important; line-height: 1.4 !important; font-weight: 700 !important; color: #1c1917 !important; background-color: #fef3c7 !important; border: 1.5px solid #f59e0b !important; border-left: 5px solid #ea580c !important; padding: 7px 10px !important; margin-top: 7px !important; }' +
+                    scope + ' .mm-tip-box > span:first-child { font-size: ' + p.fTip + 'px !important; font-weight: 900 !important; color: #9a3412 !important; }' +
+                    scope + ' .mm-tip-box p { margin: 0 !important; display: inline !important; }' +
+                    scope + ' .mm-tip-box .katex { font-size: 1.08em !important; color: #0f172a !important; font-weight: 700 !important; }' +
+                    scope + ' .mm-sketch-paper > div:last-child { margin-top: 6px !important; padding-top: 4px !important; font-size: 9.5px !important; }' +
+                    scope + ' .mm-no-print { display: none !important; }';
+
+                if (forPrint) {
+                    return '@media print { @page { size: A4 portrait; margin: 4mm; } ' + bodyCss + ' }';
+                }
+                return bodyCss;
+            },
+
+            computeAutoPrintStyle: function() {
+                var canvas = document.getElementById('mm-export-canvas');
+                if (!canvas) return '';
+                var cards = canvas.querySelectorAll('.mm-node-card');
+                if (!cards.length) return '';
+
+                // Đảm bảo mọi chữ trong SVG đã co gọn trong khung trước khi đo & in
+                this.fitSvgTextToBoxes(canvas);
+
+                var presets = [
+                    { name: 'XL', fBannerTitle: 22, fTakeaway: 14.0, bannerGap: 10, svgBannerH: 135, fTitle: 16.0, fForm: 15.2, fText: 14.8, fTip: 14.2, lh: 1.46, padY: 10, padX: 12, liGap: 6, cardGap: 10, svgCardH: 94, katexEm: 1.18 },
+                    { name: 'L',  fBannerTitle: 21, fTakeaway: 13.6, bannerGap: 9,  svgBannerH: 124, fTitle: 15.5, fForm: 14.8, fText: 14.0, fTip: 13.6, lh: 1.44, padY: 9,  padX: 11, liGap: 5, cardGap: 9,  svgCardH: 88, katexEm: 1.15 },
+                    { name: 'M+', fBannerTitle: 20, fTakeaway: 13.2, bannerGap: 8,  svgBannerH: 112, fTitle: 14.8, fForm: 14.2, fText: 13.4, fTip: 13.0, lh: 1.40, padY: 8,  padX: 10, liGap: 4, cardGap: 8,  svgCardH: 80, katexEm: 1.12 },
+                    { name: 'M',  fBannerTitle: 19, fTakeaway: 12.8, bannerGap: 7,  svgBannerH: 100, fTitle: 14.2, fForm: 13.8, fText: 12.8, fTip: 12.5, lh: 1.36, padY: 7,  padX: 10, liGap: 3, cardGap: 7,  svgCardH: 72, katexEm: 1.10 },
+                    { name: 'S',  fBannerTitle: 18, fTakeaway: 12.4, bannerGap: 6,  svgBannerH: 88,  fTitle: 13.6, fForm: 13.2, fText: 12.2, fTip: 12.0, lh: 1.32, padY: 6,  padX: 9,  liGap: 2, cardGap: 6,  svgCardH: 64, katexEm: 1.06 }
+                ];
+
+                // Mục tiêu số trang đẹp: 4-6 ô -> 2 trang kín đều; 7-10 ô -> 3 trang kín đều
+                var numRows = Math.ceil(cards.length / 2);
+                var idealPages = (cards.length <= 2) ? 1 : ((cards.length <= 6) ? 2 : Math.ceil((numRows + 1) / 2));
+                var pageH = 1030; // Chiều cao hữu dụng an toàn của A4 dọc (~272.5mm)
+
+                var prevW = canvas.style.width;
+                var prevMinW = canvas.style.minWidth;
+                var prevMaxW = canvas.style.maxWidth;
+                var prevBox = canvas.style.boxSizing;
+                var probeSt = document.createElement('style');
+                probeSt.id = 'mm-probe-style';
+                document.body.appendChild(probeSt);
+                document.body.classList.add('mm-print-probe');
+
+                var chosen = presets[1]; // Dự phòng nếu nội dung quá dày: giữ cỡ chữ L dễ đọc
+                try {
+                    canvas.style.width = '763px';
+                    canvas.style.minWidth = '763px';
+                    canvas.style.maxWidth = '763px';
+                    canvas.style.boxSizing = 'border-box';
+
+                    var bannerEl = canvas.firstElementChild;
+                    var grid = canvas.querySelector('.mm-print-grid');
+                    var footerEl = canvas.lastElementChild;
+
+                    for (var idx = 0; idx < presets.length; idx++) {
+                        var p = presets[idx];
+                        probeSt.textContent = this.buildPrintCss('body.mm-print-probe #mm-export-canvas', p, false);
+
+                        var bannerH = bannerEl ? Math.ceil(bannerEl.getBoundingClientRect().height) + p.bannerGap : 140;
+                        var footerH = (footerEl && footerEl !== bannerEl && footerEl !== grid) ? Math.ceil(footerEl.getBoundingClientRect().height) + 6 : 22;
+
+                        var pages = 1;
+                        var curH = bannerH;
+                        for (var j = 0; j < cards.length; j += 2) {
+                            var isSingleOdd = (j === cards.length - 1);
+                            var hA = cards[j] ? Math.ceil(cards[j].getBoundingClientRect().height) : 0;
+                            var hB = (!isSingleOdd && cards[j + 1]) ? Math.ceil(cards[j + 1].getBoundingClientRect().height) : 0;
+                            var rowH = Math.max(hA, hB) + p.cardGap;
+                            if (curH > 0 && curH + rowH > pageH) {
+                                pages++;
+                                curH = rowH;
+                            } else {
+                                curH += rowH;
+                            }
+                        }
+                        if (curH + footerH > pageH) pages++;
+
+                        if (pages <= idealPages) {
+                            chosen = p;
+                            break;
+                        }
+                    }
+                } catch (e) {
+                    chosen = presets[1];
+                } finally {
+                    document.body.classList.remove('mm-print-probe');
+                    if (probeSt.parentNode) probeSt.parentNode.removeChild(probeSt);
+                    canvas.style.width = prevW;
+                    canvas.style.minWidth = prevMinW;
+                    canvas.style.maxWidth = prevMaxW;
+                    canvas.style.boxSizing = prevBox;
+                }
+
+                return this.buildPrintCss('body.printing-mindmap', chosen, true);
+            },
+
             printSheet: function() {
+                if (this.recallMode) {
+                    this.recallMode = false;
+                    if (this.lastParsed && this.lastMeta) {
+                        this.renderTree(this.lastParsed, this.lastMeta.subjName, this.lastMeta.grade, this.lastMeta.sourceLabel);
+                    }
+                }
                 this.toggleAllBranches(true);
+
+                // Tạo CSS in tự động vừa khít khổ A4 cho đúng nội dung hiện tại
+                var oldSt = document.getElementById('mm-auto-print-style');
+                if (oldSt && oldSt.parentNode) oldSt.parentNode.removeChild(oldSt);
+                var autoCss = this.computeAutoPrintStyle();
+                if (autoCss) {
+                    var stEl = document.createElement('style');
+                    stEl.id = 'mm-auto-print-style';
+                    stEl.textContent = autoCss;
+                    document.head.appendChild(stEl);
+                }
+
                 document.body.classList.add('printing-mindmap');
                 var cleanup = function() {
                     document.body.classList.remove('printing-mindmap');
+                    var tmp = document.getElementById('mm-auto-print-style');
+                    if (tmp && tmp.parentNode) tmp.parentNode.removeChild(tmp);
                 };
                 if ('onafterprint' in window) {
                     var orig = window.onafterprint;
@@ -8369,7 +8973,7 @@
                 setTimeout(function() {
                     try { window.print(); } catch (e) {}
                     setTimeout(cleanup, 1500);
-                }, 100);
+                }, 120);
             },
 
             close: function() {
