@@ -77,7 +77,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
     <script src="assets/core-firebase.js?v=10.5"></script>
-    <script src="assets/core-ai.js"></script>
+    <script src="assets/core-ai.js?v=4.2"></script>
     <script src="assets/mall-catalog.js"></script>
     <script>
         const firebaseConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
@@ -4963,22 +4963,26 @@
 
                 const sysPrompt =
                   'Bạn là Chuyên gia Khảo thí & Phản biện Đề thi chuẩn GDPT 2018 (SGK Kết nối tri thức - Bộ GD&ĐT Việt Nam).\n' +
-                  'Nhiệm vụ: Tự GIẢI NHÁP ĐỘC LẬP từng câu hỏi theo đúng Khối lớp & Môn học, sau đó đối chiếu với `givenAnswer`.\n' +
-                  'TIÊU CHÍ PHÂN LOẠI NGHIÊM NGẶT:\n' +
-                  '- STATUS: ERROR nếu: (1) Đáp án `givenAnswer` SAI; (2) Có từ 2 đáp án đúng trở lên hoặc không có đáp án đúng; (3) Đề thiếu dữ kiện/điều kiện xác định khiến bài toán vô nghĩa; (4) Kiến thức vượt cấp nghiêm trọng so với Khối lớp.\n' +
-                  '- STATUS: WARN nếu: đáp án đúng nhưng đề có lỗi diễn đạt dễ gây hiểu nhầm, thiếu đơn vị, phương án nhiễu quá lộ liễu, hoặc Barem tự luận thiếu phân bổ điểm từng ý.\n' +
-                  '- STATUS: OK nếu: đề chặt chẽ, đáp án chuẩn xác 100%.\n' +
-                  'BẮT BUỘC trả về đúng cấu trúc thẻ sau cho MỖI câu (KHÔNG dùng JSON):\n' +
+                  'QUY TRÌNH BẮT BUỘC 2 BƯỚC (TUYỆT ĐỐI KHÔNG BỎ QUA):\n' +
+                  'Bước 1: Giải nháp độc lập và tính toán cẩn thận từng câu trong thẻ [NHAP]...[/NHAP] TRƯỚC khi kết luận.\n' +
+                  '- Quy ước hình học chuẩn SGK: Đa giác/tứ giác/hình bình hành ABCD hoặc MNPQ luôn liệt kê các đỉnh LIÊN TIẾP theo vòng tròn (VD: hình bình hành MNPQ có 2 cặp cạnh đối MN//PQ, NP//MQ; đỉnh đối là M với P, N với Q; còn N với P là 2 đỉnh KỀ nhau nên góc N + góc P = 180 độ). TUYỆT ĐỐI không suy diễn sai thứ tự đỉnh.\n' +
+                  '- Chỉ gắn STATUS: ERROR khi CHẮC CHẮN 100% đáp án `givenAnswer` sai bản chất toán học/khoa học, hoặc có từ 2 đáp án đúng / không có đáp án đúng, hoặc đề sai dữ kiện vô nghiệm.\n' +
+                  '- Quy tắc hình ảnh/biểu đồ: Nếu câu có trường `mediaNote` báo đã có hình ảnh/biểu đồ/bảng số liệu đính kèm, TUYỆT ĐỐI KHÔNG gắn WARN/ERROR vì thiếu hình ảnh hay biểu đồ. Viết [NHAP] thật súc tích (tối đa 1–2 dòng/câu).\n' +
+                  '- Gắn STATUS: WARN nếu đáp án đúng nhưng diễn đạt dễ hiểu nhầm, thiếu đơn vị, hoặc Barem tự luận thiếu điểm từng ý.\n' +
+                  '- Gắn STATUS: OK nếu đáp án `givenAnswer` khớp với kết quả bạn giải (KHÔNG được ghi STATUS: ERROR rồi trong NOTE lại viết "khớp đáp án chuẩn" hoặc "chuyển thành OK").\n\n' +
+                  'Bước 2: Sau thẻ [/NHAP], xuất đúng cấu trúc thẻ sau cho MỖI câu (đặt STATUS ở dòng CUỐI CÙNG, KHÔNG dùng JSON):\n' +
                   '[QA]\n' +
                   'NUM: số_thứ_tự_câu\n' +
-                  'STATUS: OK hoặc WARN hoặc ERROR\n' +
                   'AI_ANS: Đáp án bạn tự giải được (ngắn gọn)\n' +
-                  'NOTE: Nếu ERROR/WARN, chỉ đích danh chỗ sai và đề xuất cách sửa gọn trong 1–2 câu. Nếu OK ghi: Khớp đáp án chuẩn.\n' +
+                  'NOTE: Nếu ERROR/WARN, chỉ đích danh chỗ sai trong 1–2 câu. Nếu OK chỉ ghi: Khớp đáp án chuẩn.\n' +
+                  'STATUS: OK hoặc WARN hoặc ERROR\n' +
                   '[/QA]';
 
-                const BATCH_SIZE = 8;
+                const BATCH_SIZE = 4;
                 const totalBatches = Math.ceil(questions.length / BATCH_SIZE);
                 const qaResults = [];
+                const payloadMap = {};
+                const aiCallOpts = { temperature: 0.1, taskType: 'heavy_author', timeoutMs: 55000, maxOutputTokens: 8192 };
 
                 for (let b = 0; b < totalBatches; b++) {
                     const start = b * BATCH_SIZE;
@@ -4998,35 +5002,57 @@
                         } else {
                             givenAns = 'Tự luận (Barem: ' + cleanStr(q.explain || 'Không có') + ')';
                         }
-                        return {
+                        const rawMediaCheck = String(q.q || '') + ' ' + String(q.passage || '');
+                        const hasVisual = Boolean(q.image || q.img || /<(img|svg|table)\b/i.test(rawMediaCheck));
+                        const hasAudio = Boolean(q.audio || /\[AUDIO:/i.test(rawMediaCheck));
+                        let mediaNote = '';
+                        if (hasVisual && hasAudio) mediaNote = 'Câu này CÓ đính kèm cả hình ảnh/biểu đồ và file âm thanh cho học sinh.';
+                        else if (hasVisual) mediaNote = 'Câu này CÓ đính kèm hình ảnh/biểu đồ/bảng số liệu trực quan cho học sinh.';
+                        else if (hasAudio) mediaNote = 'Câu này CÓ đính kèm file âm thanh cho học sinh.';
+
+                        const item = {
                             num: qNum,
                             type: q.type,
+                            mediaNote: mediaNote || undefined,
                             passage: q.passage ? cleanStr(q.passage).slice(0, 350) : '',
                             question: cleanStr(q.q),
                             options: q.type === 'single' ? (q.a || []).map(function(o, i) { return (labels[i] || i) + '. ' + cleanStr(o); }) : undefined,
                             statements: q.type === 'tf' ? (q.statements || []).map(function(st, i) { return String.fromCharCode(97 + i) + ') ' + cleanStr(st); }) : undefined,
                             givenAnswer: givenAns
                         };
+                        payloadMap[qNum] = item;
+                        return item;
                     });
 
                     const userPrompt = 'Thẩm định đề: ' + (exam.roomName || exam.roomId || 'Đề thi') + ' (Môn: ' + (exam.subject || '---') + ', Khối: ' + (exam.grade || '---') + ')\n\n' + JSON.stringify(payloadArr, null, 2);
 
                     try {
-                        const rawText = await SnoteAdminQA.callAdminAI(userPrompt, sysPrompt);
+                        const rawText = await SnoteAdminQA.callAdminAI(userPrompt, sysPrompt, null, aiCallOpts);
+                        const cleanedRaw = String(rawText || '').replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '');
                         const qaRegex = /\[QA\]([\s\S]*?)\[\/QA\]/gi;
                         let m;
-                        while ((m = qaRegex.exec(String(rawText || ''))) !== null) {
+                        while ((m = qaRegex.exec(cleanedRaw)) !== null) {
                             const blk = m[1] || '';
                             const nM = blk.match(/NUM\s*:\s*(\d+)/i);
                             const sM = blk.match(/STATUS\s*:\s*(OK|WARN|ERROR)/i);
                             const aM = blk.match(/AI_ANS\s*:\s*([^\n\r]+)/i);
-                            const ntM = blk.match(/NOTE\s*:\s*([\s\S]*?)$/i);
+                            const ntM = blk.match(/NOTE\s*:\s*([\s\S]*?)(?=\n\s*STATUS\s*:|$)/i);
                             if (nM) {
+                                let statusVal = sM ? sM[1].toUpperCase() : 'OK';
+                                const aiAnsVal = aM ? aM[1].trim() : '';
+                                let noteVal = ntM ? ntM[1].trim() : '';
+
+                                // Chốt chặn hậu kiểm: AI tự chốt khớp đáp án / chuyển thành OK trong NOTE -> hạ về OK
+                                if (statusVal === 'ERROR' && /(khớp\s+đáp\s+án\s+chuẩn|chuyển\s+thành\s+ok|logic\s+đúng|đáp\s+án\s+gốc\s+đúng)/i.test(noteVal)) {
+                                    statusVal = 'OK';
+                                    noteVal = 'Khớp đáp án chuẩn.';
+                                }
+
                                 qaResults.push({
                                     num: parseInt(nM[1], 10),
-                                    status: sM ? sM[1].toUpperCase() : 'OK',
-                                    aiAns: aM ? aM[1].trim() : '',
-                                    note: ntM ? ntM[1].trim() : ''
+                                    status: statusVal,
+                                    aiAns: aiAnsVal,
+                                    note: noteVal
                                 });
                             }
                         }
@@ -5034,9 +5060,49 @@
                         qaResults.push({
                             num: start + 1,
                             status: 'WARN',
+                            isNetworkErr: true,
                             aiAns: 'Lỗi kết nối',
                             note: 'Không gọi được AI cho nhóm câu ' + (start + 1) + '–' + (start + slice.length) + ': ' + (err.message || 'Lỗi mạng')
                         });
+                    }
+                }
+
+                // Tầng 2: Trọng tài hậu kiểm độc lập cho các câu bị gắn ERROR (chống ảo giác bắt oan đề đúng)
+                const suspectErrs = qaResults.filter(function(r) { return r.status === 'ERROR' && payloadMap[r.num]; });
+                if (suspectErrs.length > 0 && suspectErrs.length <= 6) {
+                    const refSys =
+                        'Bạn là Trọng tài Khảo thí Cấp cao (SGK Kết nối tri thức - GDPT 2018).\n' +
+                        'Một giám khảo sơ bộ nghi ngờ câu hỏi sau có lỗi đáp án. Hãy TỰ GIẢI ĐỘC LẬP TỪ ĐẦU trong [NHAP]...[/NHAP] (kiểm tra thật kỹ quy ước thứ tự đỉnh đa giác vòng tròn ABCD/MNPQ, điều kiện xác định, phép tính) rồi phán quyết xem ĐÁP ÁN GỐC (`givenAnswer`) thực sự ĐÚNG hay SAI.\n' +
+                        'Sau [/NHAP], xuất DUY NHẤT 1 khối:\n' +
+                        '[PHANBIEN]\n' +
+                        'AI_ANS: đáp_án_chuẩn_bạn_giải\n' +
+                        'NOTE: giải_thích_ngắn_gọn_1_2_câu\n' +
+                        'VERDICT: OK (nếu givenAnswer thực ra ĐÚNG, giám khảo 1 bắt oan) hoặc WARN (đáp án đúng nhưng diễn đạt cần chỉnh) hoặc ERROR (chắc chắn 100% givenAnswer SAI)\n' +
+                        '[/PHANBIEN]';
+
+                    for (let ri = 0; ri < suspectErrs.length; ri++) {
+                        const itemErr = suspectErrs[ri];
+                        if (btn) btn.innerHTML = '<span>⚖️</span> <span>Hậu kiểm câu ' + itemErr.num + ' (' + (ri + 1) + '/' + suspectErrs.length + ')...</span>';
+                        const refUser =
+                            'Môn: ' + (exam.subject || '---') + ' | Khối: ' + (exam.grade || '---') + '\n' +
+                            'DỮ LIỆU CÂU HỎI:\n' + JSON.stringify(payloadMap[itemErr.num], null, 2) + '\n\n' +
+                            'Ý KIẾN NGHI NGỜ CỦA GIÁM KHẢO 1:\n- AI giải: ' + itemErr.aiAns + '\n- Lý do: ' + itemErr.note;
+
+                        try {
+                            const refRaw = await SnoteAdminQA.callAdminAI(refUser, refSys, null, aiCallOpts);
+                            const refClean = String(refRaw || '').replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '');
+                            const pbM = refClean.match(/\[PHANBIEN\]([\s\S]*?)\[\/PHANBIEN\]/i);
+                            if (pbM && pbM[1]) {
+                                const vM = pbM[1].match(/VERDICT\s*:\s*(OK|WARN|ERROR)/i);
+                                const raM = pbM[1].match(/AI_ANS\s*:\s*([^\n\r]+)/i);
+                                const rnM = pbM[1].match(/NOTE\s*:\s*([\s\S]*?)(?=\n\s*VERDICT\s*:|$)/i);
+                                if (vM) {
+                                    itemErr.status = vM[1].toUpperCase();
+                                    if (raM && raM[1].trim()) itemErr.aiAns = raM[1].trim();
+                                    if (rnM && rnM[1].trim()) itemErr.note = rnM[1].trim();
+                                }
+                            }
+                        } catch (refErr) {}
                     }
                 }
 
@@ -5065,28 +5131,29 @@
                     }).join('') + '</div>'
                     : '';
 
-                this._lastBuilderQA = { issues: issues, errCount: errList.length, warnCount: warnList.length };
+                const fixableIssues = issues.filter(function(it) { return !it.isNetworkErr; });
+                this._lastBuilderQA = { issues: fixableIssues, errCount: errList.length, warnCount: warnList.length };
 
-              const autoFixBar = issues.length > 0
-                  ? '<div class="flex flex-wrap items-center justify-between pt-2 border-t border-slate-200">' +
-                      '<span class="text-[11px] font-bold text-slate-500">💡 AI chỉ sửa phẫu thuật đúng ' + issues.length + ' câu bị báo lỗi (giữ nguyên 100% ảnh, audio, ngữ liệu & cấu trúc đề).</span>' +
-                      '<div class="flex items-center space-x-2 mt-1.5 sm:mt-0">' +
-                          '<button type="button" id="btn-builder-autofix-undo" onclick="AdminEngine.undoBuilderAutoFix()" class="hidden px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-black transition">↩️ Hoàn tác</button>' +
-                          '<button type="button" id="btn-builder-autofix" onclick="AdminEngine.runBuilderAutoFix()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-sm transition">✨ AI Tự Sửa Lỗi (' + issues.length + ' câu)</button>' +
-                      '</div>' +
-                    '</div>'
-                  : '';
+                const autoFixBar = fixableIssues.length > 0
+                    ? '<div class="flex flex-wrap items-center justify-between pt-2 border-t border-slate-200">' +
+                        '<span class="text-[11px] font-bold text-slate-500">💡 AI chỉ sửa phẫu thuật đúng ' + fixableIssues.length + ' câu bị báo lỗi (giữ nguyên 100% ảnh, audio, ngữ liệu & cấu trúc đề).</span>' +
+                        '<div class="flex items-center space-x-2 mt-1.5 sm:mt-0">' +
+                            '<button type="button" id="btn-builder-autofix-undo" onclick="AdminEngine.undoBuilderAutoFix()" class="hidden px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-black transition">↩️ Hoàn tác</button>' +
+                            '<button type="button" id="btn-builder-autofix" onclick="AdminEngine.runBuilderAutoFix()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-sm transition">✨ AI Tự Sửa Lỗi (' + fixableIssues.length + ' câu)</button>' +
+                        '</div>' +
+                      '</div>'
+                    : '';
 
-              if (reportBox) {
-                  reportBox.innerHTML = headerBanner + issuesHtml + autoFixBar;
-                  if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
-                      window.MathJax.typesetPromise([reportBox]).catch(function() {});
-                  }
-              }
+                if (reportBox) {
+                    reportBox.innerHTML = headerBanner + issuesHtml + autoFixBar;
+                    if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                        window.MathJax.typesetPromise([reportBox]).catch(function() {});
+                    }
+                }
 
-              if (btn) { btn.disabled = false; btn.innerHTML = '<span>🛡️</span> <span>AI Thẩm Định Đề</span>'; }
-              Utils.toast(errList.length === 0 ? '✅ Đề thi đã vượt qua Cổng Kiểm Duyệt AI!' : ('⚠️ Phát hiện ' + errList.length + ' câu nghi sai đáp án, hãy kiểm tra trước khi đồng bộ!'), errList.length === 0 ? 'success' : 'error');
-          },
+                if (btn) { btn.disabled = false; btn.innerHTML = '<span>🛡️</span> <span>AI Thẩm Định Đề</span>'; }
+                Utils.toast(errList.length === 0 ? '✅ Đề thi đã vượt qua Cổng Kiểm Duyệt AI!' : ('⚠️ Phát hiện ' + errList.length + ' câu nghi sai đáp án, hãy kiểm tra trước khi đồng bộ!'), errList.length === 0 ? 'success' : 'error');
+            },
           _lastBuilderQA: null,
           _builderBackupBeforeFix: '',
 
@@ -5172,7 +5239,12 @@
                           'DỮ LIỆU CÂU HỎI GỐC:\n' + JSON.stringify(qPayload, null, 2);
 
                       try {
-                          const raw = await SnoteAdminQA.callAdminAI(userPrompt, sysPrompt);
+                          const raw = await SnoteAdminQA.callAdminAI(userPrompt, sysPrompt, null, {
+                              temperature: 0.15,
+                              taskType: 'heavy_author',
+                              timeoutMs: 55000,
+                              maxOutputTokens: 8192
+                          });
                           const mSua = String(raw || '').match(/\[SUA\]([\s\S]*?)\[\/SUA\]/i);
                           if (!mSua || !mSua[1]) {
                               failedNums.push(issue.num);
@@ -5292,15 +5364,29 @@
                     btn.innerHTML = '<span class="animate-spin">⏳</span> <span>Đang đẩy...</span>';
                     btn.disabled = true;
                     
-                    const response = await fetch(GAS_URL, {
+                    let syncTimer = null;
+                    const fetchPromise = fetch(GAS_URL, {
                         method: "POST",
+                        headers: { "Content-Type": "text/plain;charset=utf-8" },
                         body: JSON.stringify({
                             action: "importExam",
                             examData: examData
                         })
+                    }).then(function(res) {
+                        if (syncTimer) clearTimeout(syncTimer);
+                        return res.json();
+                    }, function(err) {
+                        if (syncTimer) clearTimeout(syncTimer);
+                        throw err;
                     });
 
-                    const result = await response.json();
+                    const timeoutPromise = new Promise(function(_, reject) {
+                        syncTimer = setTimeout(function() {
+                            reject(new Error("Quá thời gian đồng bộ Google Sheets (45s), vui lòng thử lại!"));
+                        }, 45000);
+                    });
+
+                    const result = await Promise.race([fetchPromise, timeoutPromise]);
                     
                     if (result && result.status === "success") {
                         if (window.firebase && firebase.database) {
@@ -5353,7 +5439,8 @@
           },
 
           init: function() {
-              if (!window.firebase || !firebase.database) return;
+              if (this._initialized || !window.firebase || !firebase.database) return;
+              this._initialized = true;
               var self = this;
               var db = firebase.database();
 
@@ -5380,7 +5467,20 @@
                           if (r.status === 'pending') pendingCnt++;
                       }
                   });
-                  db.ref('mall_auctions').on('value', function(snap) {
+                  list.sort(function(a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+                  self.requests = list;
+
+                  var badge = document.getElementById('badge-mall-rewards');
+                  if (badge) badge.innerText = pendingCnt;
+                  var cPend = document.getElementById('mra-cnt-pending');
+                  var cAll = document.getElementById('mra-cnt-all');
+                  if (cPend) cPend.innerText = pendingCnt;
+                  if (cAll) cAll.innerText = list.length;
+
+                  self.renderRequests();
+              });
+
+              db.ref('mall_auctions').on('value', function(snap) {
                   var val = snap.val() || {};
                   var arr = [];
                   Object.keys(val).forEach(function(k) {
@@ -5390,7 +5490,12 @@
                           arr.push(it);
                       }
                   });
-                  db.ref('mall_arcade_games').on('value', function(snap) {
+                  arr.sort(function(a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+                  self.auctions = arr;
+                  self.renderAuctions();
+              });
+
+              db.ref('mall_arcade_games').on('value', function(snap) {
                   var val = snap.val() || {};
                   var arr = [];
                   Object.keys(val).forEach(function(k) {
@@ -5403,22 +5508,6 @@
                   arr.sort(function(a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
                   self.cloudGames = arr;
                   self.renderCloudGames();
-              });
-                  arr.sort(function(a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
-                  self.auctions = arr;
-                  self.renderAuctions();
-              });
-                  list.sort(function(a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
-                  self.requests = list;
-
-                  var badge = document.getElementById('badge-mall-rewards');
-                  if (badge) badge.innerText = pendingCnt;
-                  var cPend = document.getElementById('mra-cnt-pending');
-                  var cAll = document.getElementById('mra-cnt-all');
-                  if (cPend) cPend.innerText = pendingCnt;
-                  if (cAll) cAll.innerText = list.length;
-
-                  self.renderRequests();
               });
           },
           publishCloudGame: function() {
@@ -7806,29 +7895,41 @@
                 this.currentEdit = null;
             },
 
-            async callAdminAI(userPrompt, sysPrompt, images) {
+            async callAdminAI(userPrompt, sysPrompt, images, extraOpts) {
                 const imgArr = Array.isArray(images) ? images : [];
+                const opts = (extraOpts && typeof extraOpts === 'object') ? extraOpts : {};
+                const temp = (typeof opts.temperature === 'number' && !isNaN(opts.temperature)) ? opts.temperature : 0.2;
+                const timeoutMs = (typeof opts.timeoutMs === 'number' && opts.timeoutMs > 5000)
+                    ? opts.timeoutMs
+                    : (imgArr.length > 0 ? 45000 : 42000);
+
                 if (window.EduAI && typeof window.EduAI.call === 'function') {
-                    const aiRes = await window.EduAI.call(userPrompt, sysPrompt, {
-                        temperature: 0.2,
+                    const callCfg = {
+                        temperature: temp,
                         images: imgArr,
-                        timeoutMs: imgArr.length > 0 ? 45000 : 38000
-                    });
+                        timeoutMs: timeoutMs
+                    };
+                    if (opts.taskType) callCfg.taskType = opts.taskType;
+                    if (typeof opts.maxOutputTokens === 'number') callCfg.maxOutputTokens = opts.maxOutputTokens;
+                    const aiRes = await window.EduAI.call(userPrompt, sysPrompt, callCfg);
                     return aiRes.text;
                 }
 
                 const NODES = [
-                    { label: 'Worker', url: 'https://snote-ai.ducmp89.workers.dev', isGas: false },
                     { label: 'Vercel', url: 'https://edumaster-ai-sin1.vercel.app/api/ai', isGas: false },
+                    { label: 'Worker', url: 'https://snote-ai.ducmp89.workers.dev/', isGas: false },
                     { label: 'GAS', url: 'https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec', isGas: true }
                 ];
-                const payload = JSON.stringify({
+                const bodyObj = {
                     action: 'askAI',
                     prompt: userPrompt,
                     systemInstruction: sysPrompt,
-                    temperature: 0.2,
+                    temperature: temp,
                     images: imgArr
-                });
+                };
+                if (opts.taskType) bodyObj.taskType = opts.taskType;
+                if (typeof opts.maxOutputTokens === 'number') bodyObj.maxOutputTokens = opts.maxOutputTokens;
+                const payload = JSON.stringify(bodyObj);
                 let lastErr = '';
 
                 for (let i = 0; i < NODES.length; i++) {
@@ -7841,7 +7942,7 @@
                             body: payload
                         });
                         const timeoutPromise = new Promise(function(_, reject) {
-                            timer = setTimeout(function() { reject(new Error(node.label + ' quá hạn 42s')); }, 42000);
+                            timer = setTimeout(function() { reject(new Error(node.label + ' quá hạn ' + Math.round(timeoutMs / 1000) + 's')); }, timeoutMs);
                         });
                         const res = await Promise.race([fetchPromise, timeoutPromise]);
                         if (timer) clearTimeout(timer);
@@ -7867,11 +7968,13 @@
                 const titleInfo = document.getElementById('sqa-modal-title').innerText || '';
                 const slotKey = this.currentEdit ? this.currentEdit.slotKey : '';
 
-                const structureRule = (slotKey === 'exam_quiz_ai')
-                    ? '3. Bắt buộc có cấu trúc thẻ [QUIZ]...[/QUIZ] (đủ 4 phương án A-D, đúng 1 dấu *) và [GIAI]...[/GIAI].'
-                    : (slotKey === 'practice_ai'
-                        ? '3. Bắt buộc có thẻ [GIAI]...[/GIAI] cho mỗi bài tập mẫu và công thức LaTeX chuẩn.'
-                        : '3. Đây là mục Lý thuyết/Bí kíp (KHÔNG yêu cầu thẻ [QUIZ] hay [GIAI]), chỉ kiểm tra trình bày Markdown và công thức LaTeX.');
+                const isQuizSlot = /^(exam_quiz_ai|quiz_5_ai|exam_15p|chapter_exam_45p)/i.test(slotKey);
+                const isPracticeSlot = /^(practice_ai|practice_5_ai|tricks_ai)/i.test(slotKey);
+                const structureRule = isQuizSlot
+                    ? '3. Bắt buộc có cấu trúc thẻ [QUIZ]...[/QUIZ] (đủ 4 phương án A-D, đúng 1 dấu *) và [GIAI]...[/GIAI], đánh số thứ tự câu liên tục không trùng lặp.'
+                    : (isPracticeSlot
+                        ? '3. Bắt buộc có cặp thẻ [GIAI]...[/GIAI] đóng mở đầy đủ cho mỗi bài tập/ví dụ và công thức LaTeX chuẩn.'
+                        : '3. Đây là mục Lý thuyết/Bí kíp (KHÔNG yêu cầu thẻ [QUIZ]), chỉ kiểm tra trình bày Markdown, công thức LaTeX và tính chính xác khoa học.');
 
                 if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Đang phản biện...'; }
                 if (fixBtn) fixBtn.classList.add('hidden');
@@ -7891,7 +7994,12 @@
                   '5. Định dạng báo cáo: Dòng đầu tiên BẮT BUỘC kết luận **✅ ĐẠT CHUẨN (Có thể khóa)** hoặc **⚠️ CẦN SỬA**, sau đó liệt kê gạch đầu dòng từng lỗi cụ thể kèm hướng sửa ngắn gọn.';
 
                 try {
-                    const reviewText = await this.callAdminAI('Hãy thẩm định nội dung bài: ' + titleInfo + '\n\n--- NỘI DUNG CẦN KIỂM TRA ---\n' + content, sysPrompt);
+                    const reviewText = await this.callAdminAI(
+                        'Hãy thẩm định nội dung bài: ' + titleInfo + '\n\n--- NỘI DUNG CẦN KIỂM TRA ---\n' + content,
+                        sysPrompt,
+                        null,
+                        { temperature: 0.15, taskType: 'heavy_author', timeoutMs: 55000, maxOutputTokens: 8192 }
+                    );
                     this.lastCrossCheckReport = reviewText;
 
                     const rendered = (window.marked && typeof marked.parse === 'function') ? marked.parse(reviewText) : ('<pre class="whitespace-pre-wrap">' + Utils.escapeHTML(reviewText) + '</pre>');
@@ -7936,8 +8044,21 @@
                     '\n\nHãy xuất lại toàn bộ bài viết sau khi đã sửa chuẩn 100%.';
 
                 try {
-                    const fixedText = await this.callAdminAI(userPrompt, sysPrompt);
-                    document.getElementById('sqa-modal-editor').value = fixedText.trim();
+                    this._lastContentBeforeFix = content;
+                    const fixedText = await this.callAdminAI(userPrompt, sysPrompt, null, {
+                        temperature: 0.2,
+                        taskType: 'heavy_author',
+                        timeoutMs: 55000,
+                        maxOutputTokens: 12288
+                    });
+                    const cleanFixed = String(fixedText || '').replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '').trim();
+                    if (cleanFixed.length < Math.floor(content.length * 0.65)) {
+                        if (!confirm('⚠️ Bản AI sửa ngắn bất thường (' + cleanFixed.length + '/' + content.length + ' ký tự — có thể bị cắt cụt). Bạn vẫn muốn áp dụng không?')) {
+                            Utils.toast('Đã giữ nguyên bản gốc để tránh mất câu hỏi!', 'info');
+                            return;
+                        }
+                    }
+                    document.getElementById('sqa-modal-editor').value = cleanFixed;
                     this.updateModalPreview();
                     Utils.toast('✨ Đã tự động sửa bài và cập nhật xem trước! Hãy kiểm tra lại rồi bấm Khóa bản chuẩn.', 'success');
                 } catch (err) {
