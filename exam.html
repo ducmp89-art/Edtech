@@ -73,7 +73,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
     <script src="assets/core-firebase.js?v=10.5"></script>
-    <script src="assets/core-ai.js"></script>
+    <script src="assets/core-ai.js?v=4.2"></script>
     <script src="assets/mall-catalog.js?v=10.5"></script>
     
     <!-- FONTS & MATHJAX -->
@@ -741,7 +741,6 @@
                       <span>🎡 Vòng Quay</span>
                       <span id="lw-badge-remain" class="bg-white/20 px-1.5 py-0.5 rounded text-[9px]">10</span>
                   </button>
-                  <button onclick="AppCore.openShop()" class="bg-amber-100 text-amber-700 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wide border border-amber-200 hover:scale-105 transition shadow-sm flex items-center space-x-1"><img src="https://cdn-icons-png.flaticon.com/128/1490/1490853.png" class="w-3 h-3"> Cửa Hàng</button>
               </div>
           </div>
             
@@ -4618,27 +4617,30 @@
               document.getElementById('lw-quiz-stage').classList.add('hidden');
               document.getElementById('lw-result-stage').classList.add('hidden');
 
-              var st = this.getMaxSpins()
+              var st = this.getSpinState();
+              var maxSpins = this.getMaxSpins();
+              var remain = Math.max(0, maxSpins - st.used);
               var btn = document.getElementById('lw-spin-btn');
               var msg = document.getElementById('lw-spin-msg');
-              if (st.used >= this.MAX_SPINS) {
+              if (st.used >= maxSpins) {
                   btn.disabled = true;
                   btn.className = 'w-full py-3.5 bg-slate-300 text-slate-500 font-black rounded-2xl text-sm uppercase cursor-not-allowed';
-                  btn.innerText = 'Hết 10 lượt hôm nay (Hẹn 00:00)';
-                  msg.innerText = 'Bạn đã hoàn thành đủ 10 lượt quay hôm nay. Hãy quay lại vào ngày mai nhé!';
+                  btn.innerText = 'Hết ' + maxSpins + ' lượt hôm nay (Hẹn 00:00)';
+                  msg.innerText = 'Bạn đã hoàn thành đủ ' + maxSpins + ' lượt quay hôm nay. Hãy quay lại vào ngày mai nhé!';
               } else {
                   btn.disabled = false;
                   btn.className = 'w-full py-3.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 text-white font-black rounded-2xl shadow-lg text-sm uppercase tracking-wider transition active:scale-95';
-                  btn.innerText = '🎡 QUAY NGAY (' + (this.MAX_SPINS - st.used) + ' lượt)';
+                  btn.innerText = '🎡 QUAY NGAY (' + remain + ' lượt)';
                   msg.innerText = 'Bấm Quay để chọn ngẫu nhiên 1 môn (3 câu hỏi nhanh)!';
               }
           },
 
           spin: function() {
               if (this.isSpinning) return;
-              var st = this.getMaxSpins()
-              if (st.used >= this.MAX_SPINS) {
-                  return Utils.toast('Bạn đã dùng hết 10 lượt quay hôm nay!', 'error');
+              var st = this.getSpinState();
+              var maxSpins = this.getMaxSpins();
+              if (st.used >= maxSpins) {
+                  return Utils.toast('Bạn đã dùng hết ' + maxSpins + ' lượt quay hôm nay!', 'error');
               }
 
               AudioEngine.play('click');
@@ -4844,16 +4846,18 @@
               document.getElementById('lw-res-detail').innerText = 'Đúng ' + this.correctCount + '/' + this.activeQuestions.length + ' câu' + (this.isDouble ? ' • Đã nhân đôi ⚡ x2 Vàng!' : '');
               document.getElementById('lw-res-coins').innerText = '+' + totalCoins + ' 💰';
 
-              var st = this.getMaxSpins()
+              var st = this.getSpinState();
+              var maxSpins = this.getMaxSpins();
+              var remain = Math.max(0, maxSpins - st.used);
               var againBtn = document.getElementById('lw-again-btn');
-              if (st.used >= this.MAX_SPINS) {
+              if (st.used >= maxSpins) {
                   againBtn.disabled = true;
                   againBtn.className = 'py-3 bg-slate-200 text-slate-400 font-black rounded-xl text-xs uppercase cursor-not-allowed';
                   againBtn.innerText = 'Hết lượt hôm nay';
               } else {
                   againBtn.disabled = false;
                   againBtn.className = 'py-3 bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-black rounded-xl text-xs uppercase shadow';
-                  againBtn.innerText = '🎡 Quay tiếp (' + (this.MAX_SPINS - st.used) + ')';
+                  againBtn.innerText = '🎡 Quay tiếp (' + remain + ')';
               }
           }
       };
