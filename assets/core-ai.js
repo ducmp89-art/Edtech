@@ -1,6 +1,6 @@
 // ============================================================================
-// EDUMASTER 2026 - KHIÊN POLYFILL IOS 12 & CỔNG HYBRID AI V4.1 (ES5 SAFE)
-// Dùng chung cho: admin.html, arena.html, roadmap.html, exam.html
+// EDUMASTER 2026 - KHIÊN POLYFILL IOS 12 & CỔNG HYBRID AI V4.2 (ES5 SAFE)
+// Dùng chung cho: snote.html, admin.html, arena.html, roadmap.html, exam.html
 // ============================================================================
 
 (function() {
@@ -63,6 +63,7 @@ window.EduAI = {
     VERCEL_URL: "https://edumaster-ai-sin1.vercel.app/api/ai",
     WORKER_URL: "https://snote-ai.ducmp89.workers.dev/",
     GAS_URL: "https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec",
+    GAS_BACKUP_URL: "",
     TIMEOUT_MS: 55000,
     KEY_PREF: "edumaster_best_ai_node_v4",
     KEY_DEAD: "edumaster_dead_ai_nodes_v4",
@@ -70,39 +71,73 @@ window.EduAI = {
     _warmedUp: false,
     _inFlightRequests: {},
 
+    // Lưu xuyên tab bằng localStorage, fallback về sessionStorage nếu trình duyệt chặn
+    _readStore: function(key) {
+        try {
+            if (window.localStorage) return window.localStorage.getItem(key);
+        } catch (e) {}
+        try {
+            if (window.sessionStorage) return window.sessionStorage.getItem(key);
+        } catch (e) {}
+        return null;
+    },
+
+    _writeStore: function(key, val) {
+        try {
+            if (window.localStorage) {
+                window.localStorage.setItem(key, val);
+                return;
+            }
+        } catch (e) {}
+        try {
+            if (window.sessionStorage) window.sessionStorage.setItem(key, val);
+        } catch (e) {}
+    },
+
+    // Băm FNV-1a 32-bit chuẩn ES5 để chống đụng độ dedupKey khi chung tiền tố dài
+    _hashStr: function(str) {
+        var h = 2166136261;
+        var s = String(str || '');
+        for (var i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+        }
+        return (h >>> 0).toString(36);
+    },
+
     warmUpNodes: function() {
         if (this._warmedUp) return;
         this._warmedUp = true;
-        var urls = [];
-        if (this.VERCEL_URL) urls.push(this.VERCEL_URL);
-        if (this.WORKER_URL) urls.push(this.WORKER_URL);
-        for (var i = 0; i < urls.length; i++) {
+        var nodes = this.getOrderedNodes();
+        for (var i = 0; i < nodes.length; i++) {
+            if (nodes[i].isGas) continue;
             try {
-                fetch(urls[i] + "?ping=1", { method: "GET", mode: "no-cors" }).catch(function() {});
+                fetch(nodes[i].url + "?ping=1", { method: "GET", mode: "no-cors" }).catch(function() {});
             } catch (e) {}
         }
     },
 
     getOrderedNodes: function() {
         var all = [];
-        // Ưu tiên V4.1: Vercel Edge SIN1 -> Cloudflare Worker V4 -> GAS USA
+        // Ưu tiên V4.2: Vercel Edge SIN1 -> Cloudflare Worker V4 -> GAS USA
         if (this.VERCEL_URL) all.push({ id: "vercel", label: "Vercel Edge SIN1", url: this.VERCEL_URL, isGas: false });
         if (this.WORKER_URL) all.push({ id: "worker", label: "Cloudflare Worker", url: this.WORKER_URL, isGas: false });
-        if (this.GAS_URL) all.push({ id: "gas", label: "Google Apps Script", url: this.GAS_URL, isGas: true });
+        var gasUrl = this.GAS_URL || this.GAS_BACKUP_URL;
+        if (gasUrl) all.push({ id: "gas", label: "Google Apps Script", url: gasUrl, isGas: true });
 
         var now = Date.now();
         var prefId = "";
         var deadMap = {};
         try {
-            var pObj = JSON.parse(sessionStorage.getItem(this.KEY_PREF) || "{}");
+            var pObj = JSON.parse(this._readStore(this.KEY_PREF) || "{}");
             if (pObj && pObj.id && pObj.exp > now) prefId = pObj.id;
-            deadMap = JSON.parse(sessionStorage.getItem(this.KEY_DEAD) || "{}") || {};
+            deadMap = JSON.parse(this._readStore(this.KEY_DEAD) || "{}") || {};
         } catch (e) {}
 
         var alive = all.filter(function(n) { return !(deadMap[n.id] && deadMap[n.id] > now); });
         if (alive.length === 0) alive = all;
 
-        // Chỉ ghim ưu tiên Vercel hoặc Worker; GAS luôn giữ làm trạm dự phòng cuối
+        // Ghim ưu tiên trạm nhanh vừa thành công (Vercel hoặc Worker); GAS luôn là phao cuối
         if (prefId && prefId !== "gas") {
             alive.sort(function(a, b) {
                 if (a.id === prefId) return -1;
@@ -116,19 +151,19 @@ window.EduAI = {
     markNodeSuccess: function(nodeId) {
         try {
             if (nodeId !== "gas") {
-                sessionStorage.setItem(this.KEY_PREF, JSON.stringify({ id: nodeId, exp: Date.now() + this.TTL_MS }));
+                this._writeStore(this.KEY_PREF, JSON.stringify({ id: nodeId, exp: Date.now() + this.TTL_MS }));
             }
-            var deadMap = JSON.parse(sessionStorage.getItem(this.KEY_DEAD) || "{}") || {};
+            var deadMap = JSON.parse(this._readStore(this.KEY_DEAD) || "{}") || {};
             delete deadMap[nodeId];
-            sessionStorage.setItem(this.KEY_DEAD, JSON.stringify(deadMap));
+            this._writeStore(this.KEY_DEAD, JSON.stringify(deadMap));
         } catch (e) {}
     },
 
     markNodeDead: function(nodeId, customMs) {
         try {
-            var deadMap = JSON.parse(sessionStorage.getItem(this.KEY_DEAD) || "{}") || {};
+            var deadMap = JSON.parse(this._readStore(this.KEY_DEAD) || "{}") || {};
             deadMap[nodeId] = Date.now() + (customMs || this.TTL_MS);
-            sessionStorage.setItem(this.KEY_DEAD, JSON.stringify(deadMap));
+            this._writeStore(this.KEY_DEAD, JSON.stringify(deadMap));
         } catch (e) {}
     },
 
@@ -153,10 +188,11 @@ window.EduAI = {
         );
     },
 
-    // Gọi 1 trạm hỗ trợ cả Streaming SSE (V4.1) lẫn JSON trọn gói (GAS & Safari iOS 12)
+    // Gọi 1 trạm hỗ trợ cả Streaming SSE (V4.2) lẫn JSON trọn gói (GAS & Safari iOS 12)
     fetchSingleNodeV4: function(node, bodyObj, timeoutMs, onChunk) {
         var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
         var timer = null;
+        var limit = timeoutMs || this.TIMEOUT_MS;
 
         var payloadObj = {};
         for (var k in bodyObj) {
@@ -169,8 +205,8 @@ window.EduAI = {
         var fetchPromise = new Promise(function(resolve, reject) {
             timer = setTimeout(function() {
                 if (controller) { try { controller.abort(); } catch (e) {} }
-                reject(new Error('Quá thời gian chờ trạm ' + node.label + ' (' + Math.round(timeoutMs / 1000) + 's)'));
-            }, timeoutMs);
+                reject(new Error('Quá thời gian chờ trạm ' + node.label + ' (' + Math.round(limit / 1000) + 's)'));
+            }, limit);
 
             var fetchOpts = {
                 method: "POST",
@@ -185,20 +221,54 @@ window.EduAI = {
                 var httpStatus = res.status;
                 var ctype = (res.headers && res.headers.get) ? String(res.headers.get('content-type') || '').toLowerCase() : '';
 
-                // Nhánh 1: Streaming SSE (Vercel Edge SIN1 V4.1 & Cloudflare Worker V4)
+                // Nhánh 1: Streaming SSE (Vercel Edge SIN1 & Cloudflare Worker)
                 if (httpStatus === 200 && ctype.indexOf('text/event-stream') !== -1 && res.body && res.body.getReader) {
                     var reader = res.body.getReader();
                     var decoder = new TextDecoder('utf-8');
                     var fullText = '';
+                    var streamModel = '';
                     var buf = '';
                     var isTrunc = false;
+
+                    function handleSseLine(rawLine) {
+                        var line = String(rawLine || '').trim();
+                        if (line.indexOf('data:') !== 0) return '';
+                        var dataStr = line.slice(5).trim();
+                        if (!dataStr || dataStr === '[DONE]') return '';
+                        try {
+                            var ev = JSON.parse(dataStr);
+                            if (ev.model) streamModel = String(ev.model);
+                            if (ev.text) {
+                                fullText += ev.text;
+                                if (typeof onChunk === 'function') {
+                                    try { onChunk(fullText); } catch (cbErr) {}
+                                }
+                            }
+                            if (ev.truncated) isTrunc = true;
+                            if (ev.error) return String(ev.error);
+                        } catch (e) {}
+                        return '';
+                    }
 
                     function readLoop() {
                         return reader.read().then(function(chunk) {
                             if (chunk.done) {
+                                try { buf += decoder.decode(); } catch (e) {}
+                                if (buf) {
+                                    var tailErr = handleSseLine(buf);
+                                    buf = '';
+                                    if (tailErr) {
+                                        clearTimeout(timer);
+                                        reject(new Error(tailErr));
+                                        return;
+                                    }
+                                }
                                 clearTimeout(timer);
                                 if (fullText) {
-                                    resolve({ httpStatus: 200, data: { status: 'success', text: fullText, truncated: isTrunc } });
+                                    resolve({
+                                        httpStatus: 200,
+                                        data: { status: 'success', text: fullText, model: streamModel, truncated: isTrunc }
+                                    });
                                 } else {
                                     reject(new Error('Luồng SSE trống từ ' + node.label));
                                 }
@@ -208,23 +278,12 @@ window.EduAI = {
                             var lines = buf.split('\n');
                             buf = lines.pop() || '';
                             for (var i = 0; i < lines.length; i++) {
-                                var line = lines[i].trim();
-                                if (line.indexOf('data:') !== 0) continue;
-                                var dataStr = line.slice(5).trim();
-                                if (!dataStr || dataStr === '[DONE]') continue;
-                                try {
-                                    var ev = JSON.parse(dataStr);
-                                    if (ev.text) {
-                                        fullText += ev.text;
-                                        if (typeof onChunk === 'function') onChunk(fullText);
-                                    }
-                                    if (ev.truncated) isTrunc = true;
-                                    if (ev.error) {
-                                        clearTimeout(timer);
-                                        reject(new Error(ev.error));
-                                        return;
-                                    }
-                                } catch (e) {}
+                                var sseErr = handleSseLine(lines[i]);
+                                if (sseErr) {
+                                    clearTimeout(timer);
+                                    reject(new Error(sseErr));
+                                    return;
+                                }
                             }
                             return readLoop();
                         });
@@ -265,34 +324,54 @@ window.EduAI = {
 
         var options = (typeof opts === 'number') ? { temperature: opts } : (opts || {});
         var promptStr = String(prompt || '');
+        var sysStr = String(systemInstruction || '');
         var temperature = (typeof options.temperature === 'number' && !isNaN(options.temperature))
             ? options.temperature
             : 0.35;
         var hasImages = Boolean(Array.isArray(options.images) && options.images.length > 0);
+        var explicitTask = options.taskType ? String(options.taskType) : '';
+        var hasExplicitMaxTokens = (typeof options.maxOutputTokens === 'number' && !isNaN(options.maxOutputTokens));
+
+        // Không để regex <svg hạ nhầm tác vụ nặng khi caller đã truyền taskType hoặc maxOutputTokens > 2500
         var isFastTask = !hasImages && (
-            options.taskType === 'fast_json' ||
-            (typeof options.maxOutputTokens === 'number' && options.maxOutputTokens <= 2500)
+            explicitTask === 'fast_json' ||
+            (!explicitTask && (
+                (hasExplicitMaxTokens && options.maxOutputTokens <= 2500) ||
+                (!hasExplicitMaxTokens && /trả về duy nhất 1 (đối tượng|mảng) json|<svg/i.test(promptStr))
+            ))
         );
 
         var bodyObj = {
             action: "askAI",
             prompt: promptStr,
-            systemInstruction: String(systemInstruction || ''),
+            systemInstruction: sysStr,
             temperature: temperature,
-            taskType: options.taskType || (hasImages ? 'vision_ocr' : (isFastTask ? 'fast_json' : 'heavy_author'))
+            taskType: explicitTask || (hasImages ? 'vision_ocr' : (isFastTask ? 'fast_json' : 'heavy_author'))
         };
-        if (typeof options.maxOutputTokens === 'number' && !isNaN(options.maxOutputTokens)) {
+        if (hasExplicitMaxTokens) {
             bodyObj.maxOutputTokens = options.maxOutputTokens;
+        }
+        if (options.preferredModel) {
+            bodyObj.preferredModel = String(options.preferredModel);
         }
         if (hasImages) {
             bodyObj.images = options.images;
         }
 
-        // Chống gọi trùng khi người dùng bấm đúp nút AI
-        var dedupKey = hasImages ? '' : (promptStr.slice(0, 160) + '|' + bodyObj.taskType);
+        // Khóa chống bấm đúp theo hash toàn bộ nội dung + tham số (không đụng độ tiền tố dài)
+        var dedupRaw = promptStr + '\x00' + sysStr + '\x00' + temperature + '\x00' +
+            (hasExplicitMaxTokens ? options.maxOutputTokens : '') + '\x00' +
+            bodyObj.taskType + '\x00' + (bodyObj.preferredModel || '');
+        var dedupKey = (hasImages || options.noDedup) ? '' : (this._hashStr(dedupRaw) + '_' + dedupRaw.length + '|' + bodyObj.taskType);
         if (dedupKey && this._inFlightRequests[dedupKey]) {
             return this._inFlightRequests[dedupKey];
         }
+
+        var emitStatus = function(msg) {
+            if (typeof options.onStatus === 'function') {
+                try { options.onStatus(msg); } catch (e) {}
+            }
+        };
 
         var self = this;
         var runPromise = (async function() {
@@ -318,14 +397,30 @@ window.EduAI = {
                         var failedCount = 0;
                         var handles = [];
                         var hedgeTimer = null;
+                        var streamOwnerIdx = -1;
+                        var latestTexts = ['', ''];
+
+                        function makeSafeOnChunk(idx) {
+                            if (typeof options.onChunk !== 'function') return null;
+                            return function(textSoFar) {
+                                latestTexts[idx] = textSoFar;
+                                if (settled) return;
+                                if (streamOwnerIdx === -1) streamOwnerIdx = idx;
+                                if (streamOwnerIdx === idx) {
+                                    try { options.onChunk(textSoFar); } catch (e) {}
+                                }
+                            };
+                        }
 
                         function launchNode(idx) {
                             if (settled || !fastNodes[idx]) return;
                             var node = fastNodes[idx];
-                            var h = self.fetchSingleNodeV4(node, bodyObj, timeoutMs, options.onChunk);
+                            if (idx === 1) emitStatus('Đang gọi song song trạm ' + node.label + '...');
+                            var h = self.fetchSingleNodeV4(node, bodyObj, timeoutMs, makeSafeOnChunk(idx));
                             handles.push(h);
 
                             h.promise.then(function(resp) {
+                                if (settled) return;
                                 var data = resp && resp.data ? resp.data : {};
                                 if (resp.httpStatus === 451 || (data && (data.code === "REGION_BLOCKED" || /location is not supported/i.test(String(data.error || ""))))) {
                                     self.markNodeDead(node.id, 30 * 60 * 1000);
@@ -333,11 +428,14 @@ window.EduAI = {
                                     onNodeFail(idx);
                                     return;
                                 }
-                                if (!settled && data && data.status === "success" && data.text) {
+                                if (data && data.status === "success" && data.text) {
                                     settled = true;
                                     if (hedgeTimer) clearTimeout(hedgeTimer);
                                     for (var j = 0; j < handles.length; j++) {
                                         if (handles[j] !== h) handles[j].abort();
+                                    }
+                                    if (typeof options.onChunk === 'function' && streamOwnerIdx !== idx) {
+                                        try { options.onChunk(data.text); } catch (e) {}
                                     }
                                     self.markNodeSuccess(node.id);
                                     resolve({
@@ -353,7 +451,9 @@ window.EduAI = {
                                 onNodeFail(idx);
                             }).catch(function(err) {
                                 if (settled) return;
-                                self.markNodeDead(node.id, 5 * 60 * 1000);
+                                if (!err || err.name !== 'AbortError') {
+                                    self.markNodeDead(node.id, 10 * 60 * 1000);
+                                }
                                 errNotes.push(node.label + ": " + ((err && err.message) ? err.message : "Lỗi kết nối"));
                                 onNodeFail(idx);
                             });
@@ -361,6 +461,14 @@ window.EduAI = {
 
                         function onNodeFail(idx) {
                             failedCount++;
+                            if (streamOwnerIdx === idx) {
+                                streamOwnerIdx = -1;
+                                var otherIdx = (idx === 0) ? 1 : 0;
+                                if (!settled && latestTexts[otherIdx] && typeof options.onChunk === 'function') {
+                                    streamOwnerIdx = otherIdx;
+                                    try { options.onChunk(latestTexts[otherIdx]); } catch (e) {}
+                                }
+                            }
                             if (idx === 0 && handles.length === 1 && !settled) {
                                 if (hedgeTimer) clearTimeout(hedgeTimer);
                                 launchNode(1);
@@ -386,10 +494,11 @@ window.EduAI = {
             var fallbackList = (fastNodes.length === 1) ? fastNodes.concat(backupNodes) : backupNodes;
             for (var fi = 0; fi < fallbackList.length; fi++) {
                 var fNode = fallbackList[fi];
+                emitStatus('Đang chuyển sang trạm ' + fNode.label + '...');
                 try {
                     var fResp = await self.fetchSingleNodeV4(fNode, bodyObj, timeoutMs, options.onChunk).promise;
                     var fData = fResp && fResp.data ? fResp.data : {};
-                    if (fResp.httpStatus === 451 || (fData && fData.code === "REGION_BLOCKED")) {
+                    if (fResp.httpStatus === 451 || (fData && (fData.code === "REGION_BLOCKED" || /location is not supported/i.test(String(fData.error || ""))))) {
                         self.markNodeDead(fNode.id, 30 * 60 * 1000);
                         errNotes.push(fNode.label + ": Bị chặn vùng (451)");
                         continue;
@@ -403,8 +512,12 @@ window.EduAI = {
                             truncated: Boolean(fData.truncated)
                         };
                     }
+                    if (!fNode.isGas) self.markNodeDead(fNode.id, 5 * 60 * 1000);
                     errNotes.push(fNode.label + ": " + ((fData && fData.error) ? fData.error : ("HTTP " + fResp.httpStatus)));
                 } catch (fErr) {
+                    if (!fNode.isGas && (!fErr || fErr.name !== 'AbortError')) {
+                        self.markNodeDead(fNode.id, 10 * 60 * 1000);
+                    }
                     errNotes.push(fNode.label + ": " + ((fErr && fErr.message) ? fErr.message : "Lỗi kết nối"));
                 }
             }
@@ -467,7 +580,7 @@ window.EduAI = {
     }
 };
 
-// Tự động làm ấm kết nối Vercel Edge SIN1 & Worker ngay khi nạp trang
+// Tự động làm ấm kết nối các trạm nhanh đang khỏe ngay khi nạp trang
 setTimeout(function() {
     if (window.EduAI && window.EduAI.warmUpNodes) window.EduAI.warmUpNodes();
 }, 300);
@@ -502,7 +615,6 @@ window.EduMediaDrive = {
         });
     },
 
-    // Đẩy ảnh lên Drive; nếu lỗi/rớt mạng tự trả về dataUrl gốc để không mất bài
     upload: function(dataUrl, folderName) {
         if (!dataUrl || String(dataUrl).indexOf('data:image/') !== 0) {
             return Promise.resolve(dataUrl);
@@ -522,7 +634,6 @@ window.EduMediaDrive = {
         });
     },
 
-    // Đổi link Drive về Base64 cho AI Vision OCR trên admin.html
     toBase64ForAI: function(imgSrc) {
         if (!imgSrc) return Promise.resolve('');
         if (String(imgSrc).indexOf('data:image/') === 0) return Promise.resolve(imgSrc);
