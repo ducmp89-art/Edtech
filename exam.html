@@ -2381,13 +2381,14 @@
                     
                     document.getElementById('coin-balance').innerText = this.studentInfo.coins;
 
-                    // Đồng bộ lên Firebase Realtime Database
+                    // Đồng bộ lên Firebase Realtime Database (CHỈ ghi khi đã nhận xong bản mới nhất từ Cloud)
                     const lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || "{}");
-                    if (lastUser && lastUser.uid && window.firebase) {
+                    if (lastUser && lastUser.uid && window.firebase && this._cloudSynced) {
+                        const safeInv = Object.assign({ fifty: 0, shield: 0, freeze: 0, streak_save: 0, gold_x2: 0, boss_x2: 0 }, this.studentInfo.inventory || {});
                         firebase.database().ref('users/' + lastUser.uid).update({
                           coins: this.studentInfo.coins,
                           totalCorrect: this.studentInfo.totalCorrect || 0,
-                          inventory: this.studentInfo.inventory || { fifty: 0, shield: 0, freeze: 0 },
+                          inventory: safeInv,
                           mascot: this.studentInfo.mascot || "owl",
                           unlockedMascots: this.studentInfo.unlockedMascots || ["owl"],
                           theme: this.studentInfo.theme || "default",
@@ -6807,5 +6808,67 @@
         }
     </script>
     <script src="assets/core-navbar.js" data-active="exam"></script>
+    <script>
+(function() {
+    var hooked = false;
+    var tries = 0;
+    var timer = setInterval(function() {
+        tries++;
+        if (hooked || tries > 60) { clearInterval(timer); return; }
+        if (typeof AppCore === 'undefined' || !window.firebase || !firebase.apps || !firebase.apps.length) return;
+
+        var lastU = {};
+        try { lastU = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}'); } catch (e) {}
+        if (!lastU || !lastU.uid) return;
+
+        hooked = true;
+        clearInterval(timer);
+
+        // 1. Lắng nghe realtime users/{uid} từ Firebase (đồ mua từ Mall về ngay lập tức)
+        firebase.database().ref('users/' + lastU.uid).on('value', function(snap) {
+            AppCore._cloudSynced = true;
+            if (!snap.exists()) return;
+            var d = snap.val() || {};
+            if (typeof d.coins === 'number') AppCore.studentInfo.coins = d.coins;
+            if (typeof d.totalCorrect === 'number') AppCore.studentInfo.totalCorrect = d.totalCorrect;
+            if (d.inventory && typeof d.inventory === 'object') {
+                AppCore.studentInfo.inventory = Object.assign({ fifty: 0, shield: 0, freeze: 0, streak_save: 0, gold_x2: 0, boss_x2: 0 }, d.inventory);
+            }
+            if (d.frame) AppCore.studentInfo.frame = d.frame;
+            if (Array.isArray(d.unlockedFrames)) AppCore.studentInfo.unlockedFrames = d.unlockedFrames;
+            if (d.mascot) AppCore.studentInfo.mascot = d.mascot;
+            if (Array.isArray(d.unlockedMascots)) AppCore.studentInfo.unlockedMascots = d.unlockedMascots;
+            if (d.theme) AppCore.studentInfo.theme = d.theme;
+            if (Array.isArray(d.unlockedThemes)) AppCore.studentInfo.unlockedThemes = d.unlockedThemes;
+            if (d.nameAura) AppCore.studentInfo.nameAura = d.nameAura;
+            if (Array.isArray(d.unlockedAuras)) AppCore.studentInfo.unlockedAuras = d.unlockedAuras;
+            if (d.goldX2Until) AppCore.studentInfo.goldX2Until = d.goldX2Until;
+            if (d.bossX2Until) AppCore.studentInfo.bossX2Until = d.bossX2Until;
+
+            var cEl = document.getElementById('coin-balance');
+            if (cEl && typeof AppCore.studentInfo.coins === 'number') cEl.innerText = AppCore.studentInfo.coins;
+            if (typeof PowerupEngine !== 'undefined' && typeof PowerupEngine.renderBar === 'function') {
+                PowerupEngine.renderBar();
+            }
+            if (typeof StyleV6Engine !== 'undefined' && typeof StyleV6Engine.applyAll === 'function') {
+                StyleV6Engine.applyAll();
+            }
+        });
+
+        // 2. Bọc QuizEngine.loadQuestion để luôn hiện thanh #powerup-bar ở mọi chế độ (kể cả Ôn câu sai)
+        if (typeof QuizEngine !== 'undefined' && typeof QuizEngine.loadQuestion === 'function' && !QuizEngine._puHooked) {
+            QuizEngine._puHooked = true;
+            var origLoadQ = QuizEngine.loadQuestion;
+            QuizEngine.loadQuestion = function() {
+                var res = origLoadQ.apply(this, arguments);
+                if (typeof PowerupEngine !== 'undefined' && typeof PowerupEngine.renderBar === 'function') {
+                    PowerupEngine.renderBar();
+                }
+                return res;
+            };
+        }
+    }, 150);
+})();
+</script>
 </body>
 </html>
