@@ -170,9 +170,9 @@
                 '.edu-nav-logo { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #10b981, #2563eb); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; margin-right: 8px; flex-shrink: 0; }' +
                 '.edu-nav-title { font-weight: 900; font-size: 13px; letter-spacing: 0.05em; text-transform: uppercase; line-height: 1.1; }' +
                 '.edu-nav-sub { font-size: 10px; color: #94a3b8; font-weight: 600; display: block; }' +
-                '.edu-nav-links { display: flex; align-items: center; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px 4px; }' +
+                '.edu-nav-links { flex: 1; min-width: 0; margin: 0 4px; display: flex; align-items: center; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 2px 4px; }' +
                 '.edu-nav-links::-webkit-scrollbar { display: none; }' +
-                '.edu-nav-item { display: inline-flex; align-items: center; text-decoration: none; color: #cbd5e1; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 10px; margin: 0 2px; border: 1px solid transparent; white-space: nowrap; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }' +
+                '.edu-nav-item { flex-shrink: 0; display: inline-flex; align-items: center; text-decoration: none; color: #cbd5e1; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 10px; margin: 0 2px; border: 1px solid transparent; white-space: nowrap; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }' +
                 '.edu-nav-item:hover { background: rgba(30,41,59,0.9); color: #ffffff; }' +
                 '.edu-nav-item.active-roadmap { background: rgba(244,63,94,0.15); border-color: rgba(244,63,94,0.45); color: #fda4af; }' +
                 '.edu-nav-item.active-snote { background: rgba(99,102,241,0.18); border-color: rgba(99,102,241,0.5); color: #a5b4fc; }' +
@@ -200,7 +200,8 @@
                 '.edu-nav-icon-btn { width: 32px; height: 32px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; color: #cbd5e1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; margin-left: 4px; text-decoration: none; }' +
                 '.edu-nav-icon-btn:hover { background: #1e293b; color: #ffffff; }' +
                 '.edu-nav-icon-btn.eye-on { background: #f59e0b; border-color: #fbbf24; color: #0f172a; }.edu-nav-gfx-btn { height: 32px; padding: 0 8px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; color: #fbbf24; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 10px; font-weight: 900; margin-left: 4px; white-space: nowrap; }.edu-nav-gfx-btn:hover { background: #1e293b; border-color: #818cf8; }.edu-nav-gfx-btn.gfx-high { color: #38bdf8; border-color: rgba(56,189,248,0.45); }.edu-nav-gfx-btn.gfx-lite { color: #94a3b8; border-color: #334155; }.edu-nav-gfx-btn.gfx-ultra { color: #fbbf24; border-color: rgba(251,191,36,0.5); box-shadow: 0 0 10px rgba(251,191,36,0.2); }' +
-                '@media (max-width: 767px) { .edu-nav-title-wrap, .edu-nav-user { display: none !important; } .edu-nav-item { padding: 6px 8px; font-size: 11px; } }';
+                '.edu-nav-mob-mall { display: none; }' +
+                '@media (max-width: 767px) { .edu-nav-title-wrap, .edu-nav-user { display: none !important; } .edu-nav-item { padding: 5px 7px; font-size: 11px; } .edu-nav-mob-mall { display: inline-flex !important; border-color: rgba(236,72,153,0.55); color: #f9a8d4; } }';
             document.head.appendChild(style);
         },
 
@@ -501,6 +502,7 @@
                             '<span id="edu-nav-coins" class="edu-nav-coins" style="display:none;">0 💰</span>' +
                         '</button>' +
                         '<button type="button" id="edu-nav-gfx-btn" onclick="EduNavbar.toggleGraphics()" class="edu-nav-gfx-btn gfx-ultra" title="Chuyển chế độ Đồ họa (ULTRA / HIGH / LITE)">🔥 ULTRA</button>' +
+                        '<a href="mall.html" class="edu-nav-icon-btn edu-nav-mob-mall" title="Mở EduMaster Mall">🛍️</a>' +
                         '<button type="button" id="edu-nav-eye-btn" onclick="EduNavbar.toggleEyeCare()" class="edu-nav-icon-btn ' + (eyeOn ? 'eye-on' : '') + '" title="Bật/Tắt chế độ bảo vệ mắt">👁️</button>' +
                         '<a href="index.html" class="edu-nav-icon-btn" title="Trang chủ / Đổi tài khoản">🏠</a>' +
                     '</div>' +
