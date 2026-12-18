@@ -1815,5 +1815,138 @@
           });
       }
   </script>
+  <!-- LINH THÚ CHÀO ĐÓN, THỜI TIẾT & DẪN ĐƯỜNG HỆ SINH THÁI TẠI INDEX (iOS 12 SAFE) -->
+<script src="assets/mall-catalog.js?v=10.7"></script>
+<script src="assets/roaming-pet.js?v=10.7"></script>
+<script>
+(function() {
+    var booted = false;
+    function getGreetingByHour() {
+        var h = new Date().getHours();
+        if (h >= 5 && h < 11) return 'Chào buổi sáng';
+        if (h >= 11 && h < 14) return 'Chào buổi trưa';
+        if (h >= 14 && h < 18) return 'Chào buổi chiều';
+        return 'Chào buổi tối';
+    }
+
+    function showIndexWelcome(userName, annText, weatherData) {
+        if (!window.EduPet3D) return;
+        var greet = getGreetingByHour() + ' ' + (userName || 'Chủ nhân') + '!';
+        var tasks = (typeof EduPet3D.getPriorityTasks === 'function') ? EduPet3D.getPriorityTasks() : [];
+        var taskLine = (tasks && tasks.length > 0)
+            ? (tasks[0].icon + ' ' + tasks[0].title)
+            : 'Hôm nay chủ nhân muốn vào phân hệ nào?';
+        var annLine = annText ? ('📢 Thông báo: ' + annText) : '';
+        var weatherBadge = weatherData ? weatherData.shortLine : '';
+        var weatherSpoken = weatherData ? weatherData.spokenLine : '';
+
+        var spokenFull = greet
+            + (weatherSpoken ? (' ' + weatherSpoken) : '')
+            + (annLine ? (' ' + annLine + '.') : '')
+            + ' ' + taskLine + '.';
+
+        var sp = document.getElementById('ep3d-roam-speech');
+        if (sp) {
+            var esc = function(s) {
+                return String(s || '').replace(/[&<>'"]/g, function(c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c];
+                });
+            };
+            sp.innerHTML =
+                '<div style="color:#fde047;font-weight:900;margin-bottom:4px;">🐾 ' + esc(greet) + '</div>' +
+                (weatherBadge ? '<div style="margin-bottom:5px;padding:3px 7px;border-radius:8px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.4);color:#bae6fd;font-size:10px;font-weight:700;">' + esc(weatherBadge) + '</div>' : '') +
+                (annLine ? '<div style="margin-bottom:5px;padding:4px 6px;border-radius:8px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.45);color:#fef08a;font-size:10px;">' + esc(annLine) + '</div>' : '') +
+                '<div style="margin-bottom:7px;color:#e2e8f0;">' + esc(taskLine) + '</div>' +
+                '<div style="display:flex;flex-wrap:wrap;justify-content:center;margin-bottom:6px;">' +
+                    '<a href="snote.html" style="padding:3px 7px;border-radius:8px;background:#4f46e5;color:#fff;font-size:9.5px;font-weight:900;text-decoration:none;margin:2px;">📚 S-Note</a>' +
+                    '<a href="arena.html" style="padding:3px 7px;border-radius:8px;background:#059669;color:#fff;font-size:9.5px;font-weight:900;text-decoration:none;margin:2px;">🏛️ Arena</a>' +
+                    '<a href="exam.html" style="padding:3px 7px;border-radius:8px;background:#d97706;color:#fff;font-size:9.5px;font-weight:900;text-decoration:none;margin:2px;">🎮 PvP &amp; SRS</a>' +
+                    '<a href="roadmap.html" style="padding:3px 7px;border-radius:8px;background:#e11d48;color:#fff;font-size:9.5px;font-weight:900;text-decoration:none;margin:2px;">🧭 Lộ trình</a>' +
+                    '<a href="mall.html" style="padding:3px 7px;border-radius:8px;background:#db2777;color:#fff;font-size:9.5px;font-weight:900;text-decoration:none;margin:2px;">🛍️ Mall</a>' +
+                '</div>' +
+                '<div style="display:flex;justify-content:center;">' +
+                    '<button type="button" id="ep3d-idx-speak-btn" style="padding:3px 8px;border-radius:8px;background:#0284c7;color:#fff;border:none;font-size:9.5px;font-weight:900;cursor:pointer;margin-right:4px;">🔊 Đọc bản tin</button>' +
+                    '<button type="button" onclick="event.stopPropagation();EduPet3D.openPetAIChat(\'chat\');" style="padding:3px 8px;border-radius:8px;background:#1e293b;color:#cbd5e1;border:1px solid #334155;font-size:9.5px;font-weight:800;cursor:pointer;">💬 Hỏi AI</button>' +
+                    '<button type="button" onclick="event.stopPropagation();EduPet3D.openMemorizeModal();" style="padding:3px 8px;border-radius:8px;background:#7c3aed;color:#fff;border:none;font-size:9.5px;font-weight:900;cursor:pointer;margin-left:4px;">🧠 Dò bài</button>' +
+                '</div>';
+            sp.classList.add('show');
+
+            var speakBtn = document.getElementById('ep3d-idx-speak-btn');
+            if (speakBtn) {
+                speakBtn.onclick = function(e) {
+                    if (e && e.stopPropagation) e.stopPropagation();
+                    EduPet3D.speakPetText(spokenFull);
+                };
+            }
+            clearTimeout(EduPet3D._speechTimer);
+            EduPet3D._speechTimer = setTimeout(function() {
+                if (sp) sp.classList.remove('show');
+            }, 20000);
+        }
+
+        if (typeof EduPet3D.speakPetText === 'function') {
+            try { EduPet3D.speakPetText(spokenFull); } catch (e) {}
+        }
+    }
+
+    function bootIndexPet() {
+        if (booted || !window.EduPet3D) return;
+        var u = {};
+        try { u = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}'); } catch (e) {}
+        if (!u || !u.uid) return;
+
+        booted = true;
+        var prof = {};
+        try {
+            var allP = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
+            prof = allP[u.uid] || {};
+        } catch (e2) {}
+
+        var initPet = prof.mascot || 'owl';
+        var initCorrect = Number(prof.totalCorrect) || 0;
+        EduPet3D.mountRoamingCompanion(initPet, initCorrect);
+
+        var weatherData = null;
+        var annText = '';
+        var launchGreeting = function() {
+            setTimeout(function() { showIndexWelcome(u.name, annText, weatherData); }, 700);
+        };
+
+        var loadWeatherThenShow = function() {
+            if (typeof EduPet3D.fetchWeatherBriefing === 'function') {
+                EduPet3D.fetchWeatherBriefing(function(w) { weatherData = w; launchGreeting(); });
+            } else {
+                launchGreeting();
+            }
+        };
+
+        var db = (window.firebase && firebase.apps && firebase.apps.length) ? firebase.database() : null;
+        if (!db) { loadWeatherThenShow(); return; }
+
+        db.ref('system_announcement').once('value').then(function(aSnap) {
+            var aVal = aSnap.val();
+            if (typeof aVal === 'string') annText = aVal.trim();
+            else if (aVal && typeof aVal === 'object' && aVal.active !== false) {
+                annText = String(aVal.text || aVal.message || aVal.content || '').trim();
+            }
+        }).catch(function() {}).then(function() {
+            return db.ref('users/' + u.uid).once('value').then(function(uSnap) {
+                if (uSnap.exists()) {
+                    var ud = uSnap.val() || {};
+                    if (!ud.uid) ud.uid = u.uid;
+                    EduPet3D.mountRoamingCompanion(ud.mascot || initPet, Number(ud.totalCorrect) || initCorrect);
+                    EduPet3D.syncUserContext(ud, EduPet3D._userContext ? EduPet3D._userContext.dueSrs : 0);
+                }
+            }).catch(function() {});
+        }).then(loadWeatherThenShow);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() { setTimeout(bootIndexPet, 400); });
+    } else {
+        setTimeout(bootIndexPet, 400);
+    }
+})();
+</script>
 </body>
 </html>
