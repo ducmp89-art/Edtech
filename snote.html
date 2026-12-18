@@ -552,7 +552,14 @@
             
             setTimeout(function() {
                 var selection = window.getSelection(); 
-                var text = selection ? selection.toString().trim() : ""; 
+                var text = '';
+        if (selection && selection.rangeCount > 0) {
+                if (typeof window.eduExtractCleanSelection === 'function') {
+                    text = window.eduExtractCleanSelection(selection);
+                } else {
+                    text = String(selection.toString() || '').trim();
+                }
+            }
                 var isInsideContent = e.target.closest ? e.target.closest('.selectable-pane') : null; 
                 
                 if (text.length > 5 && isInsideContent) { 
@@ -4900,11 +4907,43 @@
                 }
             }
 
+            var jumpQuery = '';
+            var jumpSubj = '';
+            var jumpGrade = '';
+            var qm = String(window.location.search || '').match(/[?&]q=([^&]+)/i);
+            var sm = String(window.location.search || '').match(/[?&]subj=([a-z0-9_]+)/i);
+            var gm = String(window.location.search || '').match(/[?&]grade=([a-z0-9]+)/i);
+            if (qm && qm[1]) { try { jumpQuery = decodeURIComponent(qm[1]).trim(); } catch (e) {} }
+            if (sm && sm[1]) { jumpSubj = sm[1].toUpperCase(); }
+            if (gm && gm[1]) { jumpGrade = gm[1].toUpperCase(); }
+            try {
+                if (!jumpQuery) jumpQuery = (localStorage.getItem('snote_jump_query') || '').trim();
+                if (!jumpGrade) jumpGrade = (localStorage.getItem('snote_jump_grade') || '').trim().toUpperCase();
+                localStorage.removeItem('snote_jump_query');
+                localStorage.removeItem('snote_jump_grade');
+            } catch (e) {}
+
+            if (!jumpId && (jumpGrade || jumpSubj)) {
+                var gSel2 = document.getElementById('filter-grade');
+                var finalG = jumpGrade || (gSel2 ? gSel2.value : '');
+                if (gSel2 && jumpGrade && SNOTE_CURRICULUM_CONFIG.grades.some(function(g) { return g.id === jumpGrade; })) {
+                    gSel2.value = jumpGrade;
+                }
+                if (finalG) populateSubjectsForGrade(finalG, jumpSubj || (document.getElementById('filter-subject') ? document.getElementById('filter-subject').value : 'MATH'));
+            }
+            if (jumpQuery && document.getElementById('search-input')) {
+                document.getElementById('search-input').value = jumpQuery;
+            }
+
             await applyFilter();
 
             if (jumpId && window.MASTER_DB_GLOBAL && window.MASTER_DB_GLOBAL[jumpId]) {
                 selectLesson(jumpId);
                 showToast('Đã mở nhanh bài học từ Lộ trình cá nhân!', 'info');
+            } else if (jumpQuery && Array.isArray(window.SNOTE_ORDERED_LESSONS) && window.SNOTE_ORDERED_LESSONS.length > 0) {
+                var firstMatchId = window.SNOTE_ORDERED_LESSONS[0];
+                selectLesson(firstMatchId);
+                showToast('🐾 Trợ lý AI đã mở: ' + jumpQuery, 'info');
             }
         }
 
@@ -10021,5 +10060,234 @@
         })();
     </script>
     <script src="assets/core-navbar.js" data-active="snote"></script>
+    <!-- NÚT DÒ BÀI GHI NHỚ TÍCH HỢP S-NOTE + NÚT NỔI KHI BÔI ĐEN (iOS 12 SAFE) -->
+<script>
+(function() {
+    var lastSelectedText = '';
+
+    function extractCleanSelectionText(sel) {
+        if (!sel || sel.rangeCount === 0) return '';
+        try {
+            var frag = sel.getRangeAt(0).cloneContents();
+
+            // 1. Xử lý KaTeX: ưu tiên lấy mã LaTeX gốc thay vì .katex-html bị tách từng ký tự
+            var katexNodes = frag.querySelectorAll('.katex');
+            for (var k = 0; k < katexNodes.length; k++) {
+                var kn = katexNodes[k];
+                var ann = kn.querySelector('annotation[encoding="application/x-tex"]');
+                var tex = ann ? String(ann.textContent || '').trim() : '';
+                if (!tex) {
+                    var kml = kn.querySelector('.katex-mathml');
+                    if (kml && kml.parentNode) kml.parentNode.removeChild(kml);
+                    continue;
+                }
+                var plainTex = tex
+                    .replace(/\\text\{([^}]*)\}/g, '$1')
+                    .replace(/\\mathrm\{([^}]*)\}/g, '$1')
+                    .replace(/\\(?:rightarrow|to)\b/g, ' → ')
+                    .replace(/\\[,;:!]/g, ' ')
+                    .replace(/~/g, ' ')
+                    .replace(/,([a-zA-Z])/g, ', $1')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                var isWordOnly = /^[a-zA-Z][a-zA-Z\s,'’→;]*(?:-[a-zA-Z]+)?$/.test(plainTex) && plainTex.indexOf('\\') === -1;
+                var repText = isWordOnly ? (' ' + plainTex + ' ') : (' $' + tex + '$ ');
+                if (kn.parentNode) {
+                    kn.parentNode.replaceChild(document.createTextNode(repText), kn);
+                }
+            }
+
+            // 2. Xử lý dự phòng MathJax (nếu có)
+            var mjxNodes = frag.querySelectorAll('mjx-container');
+            for (var m = 0; m < mjxNodes.length; m++) {
+                var mn = mjxNodes[m];
+                var mml = mn.querySelector('mjx-assistive-mml');
+                if (mml && mml.parentNode) mml.parentNode.removeChild(mml);
+            }
+
+            // 3. Xóa các node ẩn còn sót lại
+            var hiddenNodes = frag.querySelectorAll('.katex-mathml, .sr-only, .MathJax_Preview');
+            for (var h = 0; h < hiddenNodes.length; h++) {
+                if (hiddenNodes[h].parentNode) hiddenNodes[h].parentNode.removeChild(hiddenNodes[h]);
+            }
+
+            var tmpDiv = document.createElement('div');
+            tmpDiv.appendChild(frag);
+            var brNodes = tmpDiv.querySelectorAll('br');
+            for (var b = 0; b < brNodes.length; b++) {
+                if (brNodes[b].parentNode) brNodes[b].parentNode.replaceChild(document.createTextNode(' '), brNodes[b]);
+            }
+            var blockNodes = tmpDiv.querySelectorAll('p, li, div, tr');
+            for (var bl = 0; bl < blockNodes.length; bl++) {
+                blockNodes[bl].appendChild(document.createTextNode(' '));
+            }
+            return String(tmpDiv.textContent || '')
+                .replace(/,([a-zA-Z])/g, ', $1')
+                .replace(/\s+/g, ' ')
+                .trim();
+        } catch (errSel) {
+            return String(sel.toString() || '').replace(/,([a-zA-Z])/g, ', $1').replace(/\s+/g, ' ').trim();
+        }
+    }
+
+    // Xuất dùng chung cho handleTextSelection() ở dòng 556 của snote.html
+    window.eduExtractCleanSelection = extractCleanSelectionText;
+
+    function openMemWithText(txt) {
+        if (!window.EduPet3D || typeof EduPet3D.openMemorizeModal !== 'function') {
+            alert('Linh thú đang tải, bạn thử bấm lại sau 1 giây nhé!');
+            return;
+        }
+        EduPet3D.openMemorizeModal();
+        var clean = String(txt || '').replace(/\s+/g, ' ').trim();
+        if (clean.length >= 4) {
+            var inp = document.getElementById('ep3d-mem-input');
+            if (inp) inp.value = clean;
+        }
+    }
+
+    // 1. Nút cố định cạnh "Gia sư AI" trên thanh công cụ
+    function mountSnoteMemorizeBtn() {
+        if (document.getElementById('snote-mem-btn')) return;
+        var btns = document.querySelectorAll('button');
+        var aiBtn = null;
+        for (var i = 0; i < btns.length; i++) {
+            var txt = (btns[i].innerText || btns[i].textContent || '').trim();
+            if (txt.indexOf('Gia sư AI') !== -1) { aiBtn = btns[i]; break; }
+        }
+        var memBtn = document.createElement('button');
+        memBtn.id = 'snote-mem-btn';
+        memBtn.type = 'button';
+        memBtn.innerHTML = '🧠 Dò bài';
+        memBtn.title = 'Bôi đen đoạn cần thuộc (hoặc bấm trực tiếp) để Linh thú dò bài';
+        memBtn.style.cssText = 'display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;line-height:1.2;padding:6px 11px;border-radius:10px;border:none;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-size:12px;font-weight:800;cursor:pointer;margin-right:6px;box-shadow:0 2px 8px rgba(124,58,237,0.3);';
+        memBtn.onmousedown = function(e) { if (e && e.preventDefault) e.preventDefault(); };
+        memBtn.onclick = function() {
+            var cur = '';
+            try { if (window.getSelection) cur = extractCleanSelectionText(window.getSelection()); } catch (e) {}
+            openMemWithText(cur || lastSelectedText);
+        };
+        if (aiBtn && aiBtn.parentNode) {
+            aiBtn.parentNode.insertBefore(memBtn, aiBtn);
+        } else {
+            memBtn.style.position = 'fixed';
+            memBtn.style.bottom = '20px';
+            memBtn.style.right = '20px';
+            memBtn.style.zIndex = '9999';
+            document.body.appendChild(memBtn);
+        }
+    }
+
+    // 2. Nút nổi "🧠 Dò bài" tự xuất hiện sát cạnh "#ai-tooltip" / "Hỏi AI đoạn này" khi bôi đen
+    function getOrCreateFloatBtn() {
+        var fb = document.getElementById('snote-mem-float-btn');
+        if (fb) return fb;
+        fb = document.createElement('button');
+        fb.id = 'snote-mem-float-btn';
+        fb.type = 'button';
+        fb.innerHTML = '🧠 Dò bài';
+        fb.style.cssText = 'position:fixed;z-index:2147483000;display:none;align-items:center;white-space:nowrap;line-height:1.2;padding:7px 13px;border-radius:999px;border:none;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(124,58,237,0.45);font-family:system-ui,-apple-system,sans-serif;';
+        fb.onmousedown = function(e) { if (e && e.preventDefault) e.preventDefault(); };
+        fb.onclick = function(e) {
+            if (e && e.stopPropagation) e.stopPropagation();
+            var txt = lastSelectedText;
+            fb.style.display = 'none';
+            openMemWithText(txt);
+        };
+        document.body.appendChild(fb);
+        return fb;
+    }
+
+    function findAskAiRect() {
+        var tt = document.getElementById('ai-tooltip');
+        if (tt) {
+            var cs = window.getComputedStyle ? window.getComputedStyle(tt) : null;
+            var hidden = cs && (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0');
+            if (!hidden) {
+                var tr = tt.getBoundingClientRect();
+                if (tr.width > 0 && tr.height > 0) return tr;
+            }
+        }
+        var allBtns = document.querySelectorAll('button');
+        for (var i = 0; i < allBtns.length; i++) {
+            var b = allBtns[i];
+            if (b.id === 'snote-mem-float-btn') continue;
+            var t = (b.innerText || b.textContent || '').trim();
+            if (t.indexOf('Hỏi AI đoạn này') !== -1) {
+                var r = b.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0) return r;
+            }
+        }
+        return null;
+    }
+
+    function placeFloatBtn(fb, sel) {
+        var askBtnRect = findAskAiRect();
+        var topPos = 0, leftPos = 0;
+        if (askBtnRect) {
+            topPos = askBtnRect.top;
+            leftPos = askBtnRect.right + 8;
+            if (leftPos + 110 > window.innerWidth) {
+                leftPos = Math.max(8, askBtnRect.left - 110);
+            }
+        } else if (sel && sel.rangeCount > 0) {
+            var rect = sel.getRangeAt(0).getBoundingClientRect();
+            topPos = Math.max(10, rect.top - 42);
+            leftPos = Math.min(window.innerWidth - 115, Math.max(10, rect.left + (rect.width / 2) - 45));
+        } else {
+            return false;
+        }
+        fb.style.top = Math.round(topPos) + 'px';
+        fb.style.left = Math.round(leftPos) + 'px';
+        return !!askBtnRect;
+    }
+
+    function updateFloatMemBtn() {
+        var fb = getOrCreateFloatBtn();
+        var sel = window.getSelection ? window.getSelection() : null;
+        var text = extractCleanSelectionText(sel);
+
+        if (!text || text.length < 4 || !sel || sel.rangeCount === 0) {
+            fb.style.display = 'none';
+            return;
+        }
+        var anchorEl = sel.anchorNode ? (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement) : null;
+        if (anchorEl && anchorEl.closest && (anchorEl.closest('#ep3d-mem-modal') || anchorEl.closest('input, textarea'))) {
+            fb.style.display = 'none';
+            return;
+        }
+
+        lastSelectedText = text;
+        var aligned = placeFloatBtn(fb, sel);
+        fb.style.display = 'inline-flex';
+        if (!aligned) {
+            setTimeout(function() {
+                if (fb.style.display !== 'none') placeFloatBtn(fb, null);
+            }, 120);
+            setTimeout(function() {
+                if (fb.style.display !== 'none') placeFloatBtn(fb, null);
+            }, 250);
+        }
+    }
+
+    function initSnoteMem() {
+        mountSnoteMemorizeBtn();
+        document.addEventListener('mouseup', function() { setTimeout(updateFloatMemBtn, 30); });
+        document.addEventListener('touchend', function() { setTimeout(updateFloatMemBtn, 60); });
+        document.addEventListener('mousedown', function(e) {
+            var fb = document.getElementById('snote-mem-float-btn');
+            if (fb && e.target !== fb && !fb.contains(e.target)) {
+                fb.style.display = 'none';
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() { setTimeout(initSnoteMem, 400); });
+    } else {
+        setTimeout(initSnoteMem, 400);
+    }
+})();
+</script>
 </body>
 </html>
