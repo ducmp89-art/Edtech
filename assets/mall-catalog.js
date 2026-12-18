@@ -885,7 +885,175 @@
         { id: 'banner-cyber', name: 'Đấu Trường Neon', desc: 'Đấu trường Esports tương lai với lưới hologram tím lam', price: 500, rarity: 'rare', collection: 'cyber', bg: 'linear-gradient(135deg, #090d16, #6d28d9, #06b6d4)', img: 'assets/mall/banners/banner_cyber.jpg' },
         { id: 'banner-ancient', name: 'Long Phụng Trình Tường', desc: 'Tiên cung mái ngói hoàng kim trên biển mây Cổ Phong', price: 800, rarity: 'epic', collection: 'ancient', bg: 'linear-gradient(135deg, #450a0a, #b91c1c, #f59e0b)', img: 'assets/mall/banners/banner_ancient.jpg' },
         { id: 'banner-anime2d', name: 'Sân Trường Hoa Anh Đào', desc: 'Sân thượng học đường Anime 2D ngập tràn sắc hoa anh đào', price: 900, rarity: 'epic', collection: 'anime2d', bg: 'linear-gradient(135deg, #831843, #f43f5e, #fb923c)', img: 'assets/mall/banners/banner_anime2d.jpg' },
-        { id: 'banner-cosmic', name: 'Dải Ngân Hà Vô Cực', desc: 'Tinh vân xoắn ốc & vòng thiên văn hoàng kim Huyền Thoại', price: 1500, rarity: 'legendary', collection: 'cosmic', bg: 'linear-gradient(135deg, #020617, #312e81, #a21caf, #f59e0b)', img: 'assets/mall/banners/banner_cosmic.jpg' }
+        { id: 'banner-cosmic', name: 'Dải Ngân Hà Vô Cực', desc: 'Tinh vân xoắn ốc & vòng thiên văn hoàng kim Huyền Thoại', price: 1500, rarity: 'legendary', collection: 'cosmic', bg: 'linear-gradient(135deg, #020617, #312e81, #a21caf, #f59e0b)', img: 'assets/mall/banners/banner_cosmic.jpg' },
+        {
+            id: 'banner-z-aries',
+            name: '♈ Bạch Dương Tinh Không',
+            desc: 'Cung Lửa tiên phong (21/3 – 19/4) • Thần Dương dưới ánh trăng cực quang',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'fire',
+            dateRange: '21/03 – 19/04',
+            startMD: [3, 21],
+            endMD: [4, 19],
+            bg: 'linear-gradient(135deg, #451a03 0%, #9a3412 52%, #1e1b4b 100%)',
+            img: 'assets/mall/banners/banner_z_aries.jpg'
+        },
+        {
+            id: 'banner-z-taurus',
+            name: '♉ Kim Ngưu Ngọc Điện',
+            desc: 'Cung Đất bền bỉ (20/4 – 20/5) • Thần Ngưu ngọc lục bảo dưới trời sao',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'earth',
+            dateRange: '20/04 – 20/05',
+            startMD: [4, 20],
+            endMD: [5, 20],
+            bg: 'linear-gradient(135deg, #064e3b 0%, #0f766e 50%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_taurus.jpg'
+        },
+        {
+            id: 'banner-z-gemini',
+            name: '♊ Song Tử Ngân Hà',
+            desc: 'Cung Khí linh hoạt (21/5 – 21/6) • Song sinh ánh bạc giữa dải cực quang',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'air',
+            dateRange: '21/05 – 21/06',
+            startMD: [5, 21],
+            endMD: [6, 21],
+            bg: 'linear-gradient(135deg, #0c4a6e 0%, #3730a3 52%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_gemini.jpg'
+        },
+        {
+            id: 'banner-z-cancer',
+            name: '♋ Nguyệt Quang Cự Giải',
+            desc: 'Cung Nước sâu lắng (22/6 – 22/7) • Biển đêm pha lê & trăng tròn ngọc trai',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'water',
+            dateRange: '22/06 – 22/07',
+            startMD: [6, 22],
+            endMD: [7, 22],
+            bg: 'linear-gradient(135deg, #083344 0%, #155e75 50%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_cancer.jpg'
+        },
+        {
+            id: 'banner-z-leo',
+            name: '♌ Thái Dương Sư Vương',
+            desc: 'Cung Lửa kiêu hãnh (23/7 – 22/8) • Sư Tử hoàng kim dưới vầng trăng sáng',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'fire',
+            dateRange: '23/07 – 22/08',
+            startMD: [7, 23],
+            endMD: [8, 22],
+            bg: 'linear-gradient(135deg, #451a03 0%, #b45309 50%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_leo.jpg'
+        },
+        {
+            id: 'banner-z-virgo',
+            name: '♍ Thánh Nữ Tinh Tú',
+            desc: 'Cung Đất thuần khiết (23/8 – 22/9) • Đôi cánh ánh sao & nhành lúa vàng',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'earth',
+            dateRange: '23/08 – 22/09',
+            startMD: [8, 23],
+            endMD: [9, 22],
+            bg: 'linear-gradient(135deg, #064e3b 0%, #1e3a5f 52%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_virgo.jpg'
+        },
+        {
+            id: 'banner-z-libra',
+            name: '♎ Cán Cân Thiên Bình',
+            desc: 'Cung Khí hài hòa (23/9 – 23/10) • Cán cân hoàng kim cân bằng tinh cầu',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'air',
+            dateRange: '23/09 – 23/10',
+            startMD: [9, 23],
+            endMD: [10, 23],
+            bg: 'linear-gradient(135deg, #312e81 0%, #4c1d95 52%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_libra.jpg'
+        },
+        {
+            id: 'banner-z-scorpio',
+            name: '♏ Huyền Ảnh Thiên Yết',
+            desc: 'Cung Nước bí ẩn (24/10 – 22/11) • Tinh vân tím hồng giữa trời sao sâu thẳm',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'water',
+            dateRange: '24/10 – 22/11',
+            startMD: [10, 24],
+            endMD: [11, 22],
+            bg: 'linear-gradient(135deg, #3b0764 0%, #701a75 50%, #090d16 100%)',
+            img: 'assets/mall/banners/banner_z_scorpio.jpg'
+        },
+        {
+            id: 'banner-z-sagittarius',
+            name: '♐ Cung Thủ Tinh Không',
+            desc: 'Cung Lửa tự do (23/11 – 21/12) • Mũi tên sao băng xé màn đêm cực quang',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'fire',
+            dateRange: '23/11 – 21/12',
+            startMD: [11, 23],
+            endMD: [12, 21],
+            bg: 'linear-gradient(135deg, #1e1b4b 0%, #6d28d9 52%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_sagittarius.jpg'
+        },
+        {
+            id: 'banner-z-capricorn',
+            name: '♑ Ma Kết Đỉnh Pha Lê',
+            desc: 'Cung Đất kiên định (22/12 – 19/1) • Thần Dê Biển trên đỉnh núi ánh sao',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'earth',
+            dateRange: '22/12 – 19/01',
+            startMD: [12, 22],
+            endMD: [1, 19],
+            bg: 'linear-gradient(135deg, #042f2e 0%, #115e59 50%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_capricorn.jpg'
+        },
+        {
+            id: 'banner-z-aquarius',
+            name: '♒ Bảo Bình Suối Sao',
+            desc: 'Cung Khí sáng tạo (20/1 – 18/2) • Bình pha lê rót dòng ngân hà rực sáng',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'air',
+            dateRange: '20/01 – 18/02',
+            startMD: [1, 20],
+            endMD: [2, 18],
+            bg: 'linear-gradient(135deg, #082f49 0%, #0284c7 50%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_aquarius.jpg'
+        },
+        {
+            id: 'banner-z-pisces',
+            name: '♓ Song Ngư Bể Sao',
+            desc: 'Cung Nước mộng mơ (19/2 – 20/3) • Đôi cá ánh sáng giữa đại dương cực quang',
+            price: 1800,
+            rarity: 'epic',
+            zodiac: true,
+            element: 'water',
+            dateRange: '19/02 – 20/03',
+            startMD: [2, 19],
+            endMD: [3, 20],
+            bg: 'linear-gradient(135deg, #172554 0%, #4338ca 50%, #0f172a 100%)',
+            img: 'assets/mall/banners/banner_z_pisces.jpg'
+        }
     ];
 
     var THEMES = [
@@ -1257,6 +1425,44 @@
         getFrame: getFrame,
         getPet: getPet,
         getBanner: getBanner,
+        getCurrentZodiacBannerId: function(dateObj) {
+            var d = dateObj || new Date();
+            var m = d.getMonth() + 1;
+            var day = d.getDate();
+            var cur = m * 100 + day;
+            var list = this.BANNERS || [];
+            for (var i = 0; i < list.length; i++) {
+                var b = list[i];
+                if (!b || !b.zodiac || !b.startMD || !b.endMD) continue;
+                var startVal = b.startMD[0] * 100 + b.startMD[1];
+                var endVal = b.endMD[0] * 100 + b.endMD[1];
+                if (startVal <= endVal) {
+                    if (cur >= startVal && cur <= endVal) return b.id;
+                } else {
+                    if (cur >= startVal || cur <= endVal) return b.id;
+                }
+            }
+            return '';
+        },
+        getBannerPriceInfo: function(bannerObj, dateObj) {
+            var basePrice = Number(bannerObj && bannerObj.price) || 0;
+            var activeZId = this.getCurrentZodiacBannerId(dateObj);
+            var isCur = Boolean(bannerObj && bannerObj.id && bannerObj.id === activeZId);
+            if (isCur && basePrice > 0) {
+                return {
+                    originalPrice: basePrice,
+                    finalPrice: Math.round(basePrice * 0.8),
+                    discountPct: 20,
+                    isCurrentZodiac: true
+                };
+            }
+            return {
+                originalPrice: basePrice,
+                finalPrice: basePrice,
+                discountPct: 0,
+                isCurrentZodiac: false
+            };
+        },
         getTitle: getTitle,
         getEntrance: getEntrance,
         renderTitleBadge: renderTitleBadge,
