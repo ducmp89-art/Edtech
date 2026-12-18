@@ -102,12 +102,12 @@
                 '#edu-scard-stage { width: 100%; max-width: 430px; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; transition: transform 0.14s ease-out; }' +
                 '#edu-scard-box { width: 100%; background: #0f172a; color: #f8fafc; border-radius: 26px; overflow: hidden; border: 1.5px solid rgba(148,163,184,0.32); box-shadow: 0 30px 60px -12px rgba(0,0,0,0.85), 0 0 35px rgba(99,102,241,0.22); position: relative; }' +
                 '.sc-holo-sheen { position: absolute; top: 0; left: 0; width: 48%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.16), rgba(251,191,36,0.14), transparent); pointer-events: none; z-index: 6; -webkit-animation: scHoloSweep 4.2s ease-in-out infinite; animation: scHoloSweep 4.2s ease-in-out infinite; }' +
-                '.sc-banner { height: 150px; position: relative; background-size: cover; background-position: center; overflow: hidden; }' +
-                '.sc-banner-img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.94; }' +
-                '.sc-banner-grad { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg, rgba(2,6,23,0.12) 0%, rgba(15,23,42,0.96) 100%); }' +
+                '.sc-banner { height: 190px; position: relative; background-size: cover; background-position: center; overflow: hidden; }' +
+                '.sc-banner-img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; opacity: 1; }' +
+                '.sc-banner-grad { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg, transparent 0%, transparent 56%, rgba(15,23,42,0.72) 86%, #0f172a 100%); pointer-events: none; }' +
                 '.sc-close { position: absolute; top: 12px; right: 12px; z-index: 8; width: 32px; height: 32px; border-radius: 999px; background: rgba(15,23,42,0.78); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.24); font-weight: 900; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; }' +
                 '.sc-close:hover { background: #e11d48; color: #fff; }' +
-                '.sc-preview-pill { position: absolute; top: 12px; left: 12px; z-index: 8; padding: 4px 10px; border-radius: 999px; background: #fbbf24; color: #0f172a; font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; box-shadow: 0 4px 12px rgba(251,191,36,0.45); }' +
+                '.sc-preview-pill { position: absolute; top: 12px; left: 12px; z-index: 8; padding: 4px 10px; border-radius: 999px; background: rgba(15,23,42,0.78); color: #fde047; border: 1px solid rgba(251,191,36,0.55); font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }' +
                 '.sc-body { padding: 0 22px 22px 22px; position: relative; z-index: 4; }' +
                 '.sc-top-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: -62px; margin-bottom: 12px; position: relative; z-index: 5; }' +
                 '.sc-avt-shell { position: relative; width: 124px; height: 124px; flex-shrink: 0; }' +
@@ -564,7 +564,7 @@
             }
 
             box.innerHTML =
-                (isHighTier ? '<div class="sc-holo-sheen"></div>' : '') + (isLegendaryTier ? '<div style="position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:2;background:radial-gradient(circle at 25% 18%, rgba(251,191,36,0.22), transparent 55%);"></div>' : '') + '<div id="sc-dynamic-foil" style="position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:7;"></div>' +
+                (isHighTier ? '<div class="sc-holo-sheen"></div>' : '') + '<div id="sc-dynamic-foil" style="position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;z-index:7;"></div>' +
                 headerAndTopHtml +
                     '<h3 class="sc-name ' + auraCls + '">' + esc(data.name || 'Học sinh') + '</h3>' +
                     ((data.equippedTitle && root.EDU_MALL && typeof root.EDU_MALL.renderTitleBadge === 'function')
