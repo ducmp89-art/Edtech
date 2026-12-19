@@ -576,7 +576,8 @@
             var sizePx = Number(o.size) || 110;
 
             var cloudStageImg = (pet.isCloud && pet.stageImgs && pet.stageImgs[st - 1]) ? pet.stageImgs[st - 1] : '';
-            var local3dPng = (!pet.isCloud) ? ('assets/mall/pets/pet_' + pid + '_' + st + '.png') : '';
+            var hasLocal3dPng = (!pet.isCloud && String(pid).indexOf('z_') === 0);
+            var local3dPng = hasLocal3dPng ? ('assets/mall/pets/pet_' + pid + '_' + st + '.png') : '';
             var fallbackSvg = buildChibiElementalSVG(pid, st);
 
             if (tier === 'lite') {
@@ -605,10 +606,14 @@
                 coreVisual = '<div class="ep3d-rig" style="position:relative;z-index:3;width:100%;height:100%;display:flex;align-items:center;justify-content:center;-webkit-filter:drop-shadow(0 0 12px ' + pal.ring + ');filter:drop-shadow(0 0 12px ' + pal.ring + ');">' +
                     '<img src="' + esc(cloudStageImg) + '" alt="' + esc(pet.name) + '" style="max-width:100%;max-height:100%;object-fit:' + (isPng ? 'contain' : 'cover') + ';border-radius:' + (isPng ? '0' : '20px') + ';">' +
                 '</div>';
-            } else {
+            } else if (hasLocal3dPng) {
                 coreVisual = '<div style="position:relative;z-index:3;width:100%;height:100%;-webkit-filter:drop-shadow(0 0 10px ' + pal.ring + ');filter:drop-shadow(0 0 10px ' + pal.ring + ');">' +
                     '<img src="' + esc(local3dPng) + '" alt="' + esc(pet.name) + '" class="ep3d-rig" style="width:100%;height:100%;object-fit:contain;display:block;" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'block\';">' +
                     '<div style="display:none;width:100%;height:100%;">' + fallbackSvg + '</div>' +
+                '</div>';
+            } else {
+                coreVisual = '<div style="position:relative;z-index:3;width:100%;height:100%;-webkit-filter:drop-shadow(0 0 10px ' + pal.ring + ');filter:drop-shadow(0 0 10px ' + pal.ring + ');">' +
+                    fallbackSvg +
                 '</div>';
             }
 
@@ -1318,21 +1323,22 @@
 
         fireBrowserNotification: function (title, bodyText) {
             if (!this.isBrowserNotifEnabled()) return;
+            var svgIcon = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#1e1b4b" stroke="#38bdf8" stroke-width="3"/><text x="32" y="42" font-size="30" text-anchor="middle">🦉</text></svg>');
             try {
                 if (navigator.serviceWorker && navigator.serviceWorker.ready) {
                     navigator.serviceWorker.ready.then(function (reg) {
                         if (reg && typeof reg.showNotification === 'function') {
                             reg.showNotification(title, {
                                 body: bodyText,
-                                icon: 'assets/mall/pets/pet_owl_1.png',
-                                badge: 'assets/mall/pets/pet_owl_1.png',
+                                icon: svgIcon,
+                                badge: svgIcon,
                                 tag: 'edupet-session-briefing'
                             });
                         }
                     }).catch(function () {});
                     return;
                 }
-                new Notification(title, { body: bodyText, icon: 'assets/mall/pets/pet_owl_1.png' });
+                new Notification(title, { body: bodyText, icon: svgIcon });
             } catch (e) {}
         },
 
@@ -2628,12 +2634,20 @@
                 return { lang: (lower === 'i' || lower === 'a') ? 'amb' : 'vi', text: lead + tok + tail, lead: lead, tail: tail, core: tok };
             }
 
-            // Thuật ngữ Toán/Lý/Hóa/đơn vị giữ đọc tiếng Việt
+           // Thuật ngữ Toán/Lý/Hóa/đơn vị & Từ mượn đời sống/EduMaster giữ đọc liền mạch tiếng Việt
             var VI_KEEP = {
                 sin: 1, cos: 1, tan: 1, cot: 1, log: 1, ln: 1, lim: 1, max: 1, min: 1, mod: 1, det: 1,
                 dx: 1, dy: 1, dz: 1, dt: 1, cm: 1, mm: 1, dm: 1, km: 1, kg: 1, mg: 1, ml: 1, mol: 1,
                 hz: 1, db: 1, kw: 1, kwh: 1, ma: 1, kv: 1, ph: 1, oxy: 1, oxyz: 1, ox: 1, oy: 1, oz: 1,
-                ab: 1, ac: 1, ad: 1, bc: 1, bd: 1, cd: 1, mn: 1, abc: 1, abcd: 1
+                ab: 1, ac: 1, ad: 1, bc: 1, bd: 1, cd: 1, mn: 1, abc: 1, abcd: 1,
+                vitamin: 1, mall: 1, admin: 1, avatar: 1, pet: 1, game: 1, mini: 1, shop: 1, chat: 1,
+                vip: 1, top: 1, rank: 1, boss: 1, combo: 1, streak: 1, gacha: 1, flashcard: 1, quiz: 1,
+                test: 1, exam: 1, web: 1, app: 1, link: 1, file: 1, video: 1, audio: 1, wifi: 1,
+                lofi: 1, piano: 1, cyber: 1, anime: 1, neon: 1, ultra: 1, high: 1, lite: 1, ok: 1,
+                okela: 1, chill: 1, stress: 1, team: 1, level: 1, skill: 1, score: 1, card: 1,
+                banner: 1, theme: 1, arena: 1, roadmap: 1, arcade: 1, codex: 1, sale: 1, flash: 1,
+                online: 1, offline: 1, ai: 1, ocr: 1, pdf: 1, word: 1, excel: 1, google: 1,
+                youtube: 1, zalo: 1, tiktok: 1, safari: 1, chrome: 1, ipad: 1, iphone: 1, android: 1
             };
             if (VI_KEEP[lower]) {
                 return { lang: 'vi', text: lead + tok + tail, lead: lead, tail: tail, core: tok };
@@ -2774,6 +2788,7 @@
                 .replace(/\bSRS\b/g, 'ôn tập câu sai')
                 .replace(/\bS-Note\b/gi, 'ét nốt')
                 .replace(/\bEduMaster\b/gi, 'ê đu mát tơ')
+                .replace(/\bEduMaster\s+Mall\b/gi, 'ê đu mát tơ mon')
                 .replace(/\bLive Arena\b/gi, 'phòng thi lai a rê na')
                 .replace(/\bPvP\b/g, 'đấu đối kháng')
                 .replace(/\bGV\b/g, 'giáo viên')
@@ -2856,17 +2871,30 @@
 
             if (tokenItems.length === 0) return [];
 
-            // Truyền ngữ cảnh cho các từ trung tính/đa nghĩa (amb/neu) - không tràn qua dấu kết câu
+            // Truyền ngữ cảnh thông minh có Khiên Ranh Giới Việt–Anh
             var hasAnyVi = this.hasVietnameseDiacritics(cleanText);
-            // Lượt phải -> trái (giúp "I am a student" kéo I, am, a sang en)
+
+            // 1. Khi câu có Tiếng Việt: từ đa nghĩa (amb) đứng ngay sau từ Tiếng Việt -> khóa cứng về 'vi' (chặn "trong Mall", "cho game" bị kéo sang Anh)
+            if (hasAnyVi) {
+                for (var b = 1; b < tokenItems.length; b++) {
+                    if (tokenItems[b].lang === 'amb' && !tokenItems[b - 1].endSent && tokenItems[b - 1].lang === 'vi') {
+                        var nextIsStrongEn = (b + 1 < tokenItems.length && tokenItems[b + 1].lang === 'en' && b + 2 < tokenItems.length && tokenItems[b + 2].lang === 'en');
+                        if (!nextIsStrongEn) tokenItems[b].lang = 'vi';
+                    }
+                }
+            }
+
+            // 2. Lượt phải -> trái: chỉ kéo amb/neu sang 'en' khi thực sự nối vào cụm Tiếng Anh (không kéo ngược vào từ đã khóa 'vi')
             for (var r = tokenItems.length - 2; r >= 0; r--) {
                 if ((tokenItems[r].lang === 'amb' || tokenItems[r].lang === 'neu') && !tokenItems[r].endSent) {
                     var nextL = tokenItems[r + 1].lang;
-                    if (nextL === 'en') tokenItems[r].lang = 'en';
+                    var prevIsVi = (r > 0 && !tokenItems[r - 1].endSent && tokenItems[r - 1].lang === 'vi');
+                    if (nextL === 'en' && !prevIsVi) tokenItems[r].lang = 'en';
                     else if (nextL === 'vi' && tokenItems[r].lang === 'neu') tokenItems[r].lang = 'vi';
                 }
             }
-            // Lượt trái -> phải (giúp "drop out of", "go to" kéo out/of/to sang en)
+
+            // 3. Lượt trái -> phải
             for (var l = 1; l < tokenItems.length; l++) {
                 if ((tokenItems[l].lang === 'amb' || tokenItems[l].lang === 'neu') && !tokenItems[l - 1].endSent) {
                     var prevL = tokenItems[l - 1].lang;
@@ -2874,10 +2902,24 @@
                     else if (prevL === 'vi') tokenItems[l].lang = 'vi';
                 }
             }
-            // Chốt các từ còn lại chưa xác định
+
+            // 4. Chốt các từ còn lại chưa xác định
             for (var u = 0; u < tokenItems.length; u++) {
                 if (tokenItems[u].lang !== 'en' && tokenItems[u].lang !== 'vi') {
                     tokenItems[u].lang = hasAnyVi ? 'vi' : 'en';
+                }
+            }
+
+            // 5. Chống giật giọng (Anti-Jitter): trong câu Tiếng Việt, nếu có 1 từ Tiếng Anh đơn lẻ lọt giữa 2 từ Tiếng Việt (không phải từ rút gọn/ngữ pháp), hòa nhập về 'vi' để đọc trôi chảy
+            if (hasAnyVi) {
+                for (var k = 0; k < tokenItems.length; k++) {
+                    if (tokenItems[k].lang !== 'en') continue;
+                    var pLang = (k > 0) ? tokenItems[k - 1].lang : 'vi';
+                    var nLang = (k + 1 < tokenItems.length) ? tokenItems[k + 1].lang : 'vi';
+                    var isQuotedOrGrammar = (tokenItems[k].text.indexOf(' ') !== -1) || /'/.test(tokenItems[k].text);
+                    if (pLang === 'vi' && nLang === 'vi' && !isQuotedOrGrammar) {
+                        tokenItems[k].lang = 'vi';
+                    }
                 }
             }
 
@@ -5711,5 +5753,87 @@
         }
     };
 
+    // API ho tro Pet Battle V4.1 danh thuc & hien bong bong thoai tren moi trang
+    EduPet3D.show = function () {
+        if (this.isExamInProgress()) return;
+        if (this._isMinimized && this.getGraphicsTier() !== 'lite') {
+            this.toggleMinimize(false);
+        }
+        var el = document.getElementById('ep3d-roamer');
+        if (el) {
+            el.style.display = (this._isMinimized || this.getGraphicsTier() === 'lite') ? 'flex' : 'block';
+            el.style.visibility = 'visible';
+            el.style.opacity = '1';
+        }
+    };
+
+    EduPet3D.say = function (msg) {
+        if (this.isExamInProgress() || !msg) return;
+        this.show();
+        if (this._isMinimized || this.getGraphicsTier() === 'lite') {
+            this.showMiniNudgeCard({
+                icon: '⚔️',
+                title: 'Thông báo Võ Đài Linh Thú',
+                sub: String(msg),
+                cmd: 'NAV:mall.html',
+                btnLabel: '⚔️ Tới Võ Đài'
+            });
+        } else {
+            this.interactRoamer(String(msg));
+        }
+    };
+
+    EduPet3D.ensureCrossPageBattleBridge = function () {
+        var page = this.getCurrentPageName();
+        var fullPath = String((root.location && root.location.pathname) || '').toLowerCase();
+        // Khong nap tren trang Quan tri Admin
+        if (fullPath.indexOf('admin.html') !== -1) return;
+        if (root.EduPetBattle && typeof root.EduPetBattle.initRealtimeInbox === 'function') {
+            if (!this.isExamInProgress()) root.EduPetBattle.initRealtimeInbox();
+            return;
+        }
+        if (this._battleScriptLoading) return;
+        // Tren mall.html da co the <script src="assets/pet-battle.js"> san
+        if (page === 'mall') return;
+        var existing = document.querySelector('script[src*="pet-battle.js"]');
+        if (existing) return;
+
+        this._battleScriptLoading = true;
+        var self = this;
+        var loadCatalogFirst = (!root.EDU_MALL && !document.querySelector('script[src*="mall-catalog.js"]'));
+        var injectBattle = function () {
+            var s = document.createElement('script');
+            s.src = 'assets/pet-battle.js?v=4.1';
+            s.async = true;
+            s.onload = function () {
+                self._battleScriptLoading = false;
+                if (root.EduPetBattle && !self.isExamInProgress()) {
+                    root.EduPetBattle.initRealtimeInbox();
+                }
+            };
+            s.onerror = function () { self._battleScriptLoading = false; };
+            document.head.appendChild(s);
+        };
+
+        if (loadCatalogFirst) {
+            var scCat = document.createElement('script');
+            scCat.src = 'assets/mall-catalog.js?v=3.0.2';
+            scCat.async = true;
+            scCat.onload = injectBattle;
+            scCat.onerror = injectBattle;
+            document.head.appendChild(scCat);
+        } else {
+            injectBattle();
+        }
+    };
+
     root.EduPet3D = EduPet3D;
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            setTimeout(function () { EduPet3D.ensureCrossPageBattleBridge(); }, 900);
+        });
+    } else {
+        setTimeout(function () { EduPet3D.ensureCrossPageBattleBridge(); }, 900);
+    }
 })(typeof window !== 'undefined' ? window : this);
