@@ -712,7 +712,10 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 <button type="button" id="mall-hero-gfx-btn" onclick="MallApp.cycleGfx()" class="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-amber-300 text-xs font-black uppercase tracking-wider shadow transition" title="Chuyển mức Đồ họa: ULTRA (3D & Hạt VFX) / HIGH (2.5D) / LITE (Siêu mượt iOS 12)">🔥 Đồ họa: ULTRA</button>
                 <button type="button" id="mall-music-btn" onclick="MallMusicJukebox.togglePanel();" class="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-indigo-400/50 text-indigo-200 text-xs font-black uppercase tracking-wider shadow transition">🎵 Nhạc</button>
                 <button type="button" id="mall-hero-audio-btn" onclick="MallAudioEngine.cycleMode()" class="px-3 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-sky-400/50 text-sky-300 text-xs font-black uppercase tracking-wider shadow transition" title="Chuyển chế độ âm thanh: Đầy đủ (Nhạc + SFX) / Chỉ SFX / Tắt tiếng">🔊 Âm thanh: Đầy đủ</button>
-                <a href="exam.html" class="px-3.5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-wider shadow transition">⚡ Kiếm thêm Vàng</a>
+                <button type="button" id="mall-contracts-btn" onclick="MallContracts.open()" class="px-3.5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black uppercase tracking-wider shadow transition inline-flex items-center space-x-1.5">
+                    <span>⚡ Kiếm thêm Vàng</span>
+                    <span id="mall-contracts-badge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
+                </button>
             </div>
         </div>
 
@@ -1217,6 +1220,7 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
             myRequests: [],
             auctions: [],
             classmates: [],
+            topShowcase: [],
             myGifts: [],
             cloudGames: [],
             _auctionTimer: null,
@@ -1403,8 +1407,36 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 u.shards = Number(val.shards) || 0;
                 u.arcadeWeeklyWins = Number(val.arcadeWeeklyWins) || 0;
                 u.claimedArcadeWeeks = (val.claimedArcadeWeeks && typeof val.claimedArcadeWeeks === 'object') ? val.claimedArcadeWeeks : {};
+                u.claimedCodex = (val.claimedCodex && typeof val.claimedCodex === 'object') ? val.claimedCodex : {};
+                u.claimedContracts = (val.claimedContracts && typeof val.claimedContracts === 'object') ? val.claimedContracts : {};
+
+                // Tổng hợp tiến độ học tập từ nhánh users/{uid} sẵn có (0 phát sinh lượt đọc Firebase)
+                var mArr = Array.isArray(val.mistakes) ? val.mistakes : (val.mistakes && typeof val.mistakes === 'object' ? Object.values(val.mistakes) : []);
+                var nowMs = Date.now(), dueSrs = 0;
+                for (var mi = 0; mi < mArr.length; mi++) {
+                    if (mArr[mi] && mArr[mi].q && (!mArr[mi].nextReviewAt || Number(mArr[mi].nextReviewAt) <= nowMs)) dueSrs++;
+                }
+                var hArr = Array.isArray(val.history) ? val.history : (val.history && typeof val.history === 'object' ? Object.values(val.history) : []);
+                var hasHighArena = false;
+                for (var hi = 0; hi < hArr.length; hi++) {
+                    var hItem = hArr[hi];
+                    if (!hItem) continue;
+                    var sc = Number(hItem.finalScore !== undefined ? hItem.finalScore : (hItem.totalScore !== undefined ? hItem.totalScore : hItem.score));
+                    if (!isNaN(sc) && sc >= 8) { hasHighArena = true; break; }
+                }
+                var saObj = (val.self_assessment && typeof val.self_assessment === 'object') ? val.self_assessment : {};
+                var greenSnote = 0, totalSnote = 0;
+                for (var sk in saObj) {
+                    var sv = saObj[sk];
+                    if (!sv) continue;
+                    totalSnote++;
+                    var stVal = (typeof sv === 'string') ? sv.toLowerCase() : String(sv.status || sv.level || sv.color || '').toLowerCase();
+                    if (stVal === 'green' || stVal === 'mastered' || stVal === 'ok' || Number(sv) >= 2) greenSnote++;
+                }
+                u._studyStats = { dueSrs: dueSrs, hasHighArena: hasHighArena, greenSnote: greenSnote, totalSnote: totalSnote };
                 u.petAffection = (val.petAffection && typeof val.petAffection === 'object') ? val.petAffection : {};
                 u.petDisplayStages = (val.petDisplayStages && typeof val.petDisplayStages === 'object') ? val.petDisplayStages : {};
+                u.petElo = Number(val.petElo) || 1000;
                 u.goldX2Until = Number(val.goldX2Until) || 0;
                 u.bossX2Until = Number(val.bossX2Until) || 0;
             },
@@ -1513,6 +1545,7 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 this.renderVipPassives();
                 this.renderFlashSale();
                 this.refreshNavBadges();
+                if (window.MallContracts && typeof window.MallContracts.refreshHeaderBadge === 'function') window.MallContracts.refreshHeaderBadge();
                 this.renderTabContent();
             },
 
@@ -1684,7 +1717,12 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     var setHtml = (p.activeSets && p.activeSets.length > 0)
                         ? '<b class="text-emerald-400">🧩 Bộ Sưu Tập (+5% Vàng):</b> Đã kích hoạt hệ ' + p.activeSets.join(', ') + '.'
                         : '<b class="text-indigo-300">💡 Bộ Sưu Tập:</b> Đủ <b>Avatar + Linh Thú + Nền</b> cùng 1 hệ để nhận thêm <b>+5% Vàng vĩnh viễn</b>.';
-                    sb.innerHTML = soulHtml + setHtml;
+                    var codexReady = (window.MallCodex && typeof window.MallCodex.countClaimable === 'function') ? window.MallCodex.countClaimable() : 0;
+                    var codexBtn = '<button type="button" onclick="MallCodex.open()" class="mt-2.5 w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-black uppercase tracking-wider shadow transition flex items-center justify-center space-x-2">' +
+                        '<span>📖 Sổ Sưu Tập &amp; Thưởng Đủ Bộ</span>' +
+                        (codexReady > 0 ? '<span class="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">+' + codexReady + '</span>' : '') +
+                    '</button>';
+                    sb.innerHTML = soulHtml + setHtml + codexBtn;
                 }
             },
 
@@ -2802,35 +2840,96 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 this.renderTabContent();
             },
 
+            PET_AFF_THRESHOLDS: [0, 100, 250, 470, 770, 1170, 1690, 2350, 3170, 4170],
+
+            getAffectionInfo: function(xp) {
+                var val = Math.max(0, Number(xp) || 0);
+                var th = this.PET_AFF_THRESHOLDS;
+                var lv = 1;
+                for (var i = th.length - 1; i >= 0; i--) {
+                    if (val >= th[i]) { lv = i + 1; break; }
+                }
+                if (lv >= 10) return { lv: 10, cur: val - th[9], need: 1000, pct: 100, isMax: true };
+                var cur = val - th[lv - 1];
+                var need = th[lv] - th[lv - 1];
+                return { lv: lv, cur: cur, need: need, pct: Math.min(100, Math.round((cur / need) * 100)), isMax: false };
+            },
+
+            _getPetFeedKey: function() {
+                var d = new Date();
+                var m = d.getMonth() + 1;
+                var day = d.getDate();
+                return 'eduPetFeedCnt_' + this.uid + '_' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+            },
+
+            getTodayFeedCount: function() {
+                try { return parseInt(localStorage.getItem(this._getPetFeedKey()) || '0', 10) || 0; } catch (e) { return 0; }
+            },
+
             feedActivePet: function(foodType) {
-                var cost = foodType === 'elixir' ? 40 : 25;
-                var xpAdd = foodType === 'elixir' ? 45 : 25;
+                var feedCnt = this.getTodayFeedCount();
+                if (feedCnt >= 5) {
+                    return MallUtils.toast('🐾 Linh thú đã ăn no 5/5 bữa hôm nay rồi! Mai cho ăn tiếp hoặc vào Võ Đài luyện tập nhé!', 'info');
+                }
+                var cost = foodType === 'crystal' ? 60 : (foodType === 'elixir' ? 30 : 15);
+                var xpAdd = foodType === 'crystal' ? 110 : (foodType === 'elixir' ? 50 : 25);
                 if (this.user.coins < cost) return MallUtils.toast('Cần ' + cost + ' 💰 để mua thức ăn cho Linh thú!', 'error');
 
                 var petId = this.user.mascot || 'owl';
                 var pet = window.EDU_MALL.getPet(petId);
                 var affMap = Object.assign({}, this.user.petAffection || {});
                 var oldXp = Number(affMap[petId]) || 0;
-                var oldLv = Math.min(10, Math.floor(oldXp / 100) + 1);
+                var oldLv = this.getAffectionInfo(oldXp).lv;
                 var nextXp = oldXp + xpAdd;
-                var nextLv = Math.min(10, Math.floor(nextXp / 100) + 1);
+                var nextLv = this.getAffectionInfo(nextXp).lv;
                 affMap[petId] = nextXp;
 
+                try { localStorage.setItem(this._getPetFeedKey(), String(feedCnt + 1)); } catch (e) {}
                 this.savePatch({ coins: this.user.coins - cost, petAffection: affMap });
                 if (window.EduPet3D && typeof window.EduPet3D.triggerFeedEffect === 'function') {
-                    window.EduPet3D.triggerFeedEffect(foodType === 'elixir' ? '🧪' : '🍪');
+                    window.EduPet3D.triggerFeedEffect(foodType === 'crystal' ? '💎' : (foodType === 'elixir' ? '🧪' : '🍪'));
                 }
                 if (nextLv > oldLv) {
                     try { confetti({ particleCount: 95, spread: 75, origin: { y: 0.6 } }); } catch (e) {}
-                    MallUtils.toast('💖 ' + pet.name + ' vừa lên Cấp Thân Mật ' + nextLv + '! (+' + xpAdd + ' điểm)', 'success');
+                    MallUtils.toast('💖 ' + pet.name + ' vừa lên Cấp Thân Mật ' + nextLv + '! (+' + xpAdd + ' điểm • Bữa ' + (feedCnt + 1) + '/5)', 'success');
                 } else {
                     var cheers = [
                         'Ngon quá! Cảm ơn chủ nhân nhé! 💖',
                         'Năng lượng tràn đầy! Cùng chinh phục điểm 10 nào! ⚡',
                         'Mình thích món này lắm! Hôm nay cày bài cực sung! 🌟'
                     ];
-                    MallUtils.toast('🐾 ' + pet.name + ': "' + cheers[Math.floor(Math.random() * cheers.length)] + '" (+' + xpAdd + ' Thân mật)', 'success');
+                    MallUtils.toast('🐾 ' + pet.name + ': "' + cheers[Math.floor(Math.random() * cheers.length)] + '" (+' + xpAdd + ' 💖 • ' + (feedCnt + 1) + '/5 bữa)', 'success');
                 }
+            },
+            _getPetDailyGiftKey: function() {
+                var d = new Date();
+                var m = d.getMonth() + 1;
+                var day = d.getDate();
+                return 'eduPetDailyGift_' + this.uid + '_' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+            },
+
+            hasClaimedPetDailyGift: function() {
+                try { return localStorage.getItem(this._getPetDailyGiftKey()) === '1'; } catch (e) { return false; }
+            },
+
+            claimPetDailyGift: function() {
+                if (this.hasClaimedPetDailyGift()) {
+                    return MallUtils.toast('🐾 Hôm nay Linh thú đã tặng quà rồi, mai quay lại nhận tiếp nhé!', 'info');
+                }
+                var petId = this.user.mascot || 'owl';
+                var pet = window.EDU_MALL.getPet(petId);
+                var affXp = Number((this.user.petAffection && this.user.petAffection[petId]) || 0);
+                var affLv = this.getAffectionInfo ? this.getAffectionInfo(affXp).lv : Math.min(10, Math.floor(affXp / 100) + 1);
+                var reward = 20 + (affLv * 10);
+
+                try { localStorage.setItem(this._getPetDailyGiftKey(), '1'); } catch (e) {}
+                this.savePatch({ coins: (Number(this.user.coins) || 0) + reward });
+                if (window.EduPet3D && typeof window.EduPet3D.triggerFeedEffect === 'function') {
+                    window.EduPet3D.triggerFeedEffect('🎁');
+                }
+                try { confetti({ particleCount: 75, spread: 65, origin: { y: 0.6 } }); } catch (e) {}
+                MallUtils.toast('🎁 ' + pet.name + ' (Thân mật Lv.' + affLv + ') vừa tha về tặng bạn +' + reward + ' 💰!', 'success');
+                this.renderTabContent();
             },
 
             renderPets: function() {
@@ -2850,8 +2949,10 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 var dispStageName = (focusPet.stageNames && focusPet.stageNames[dispStage - 1]) ? focusPet.stageNames[dispStage - 1] : focusPet.name;
 
                 var affXp = Number((this.user.petAffection && this.user.petAffection[activePetId]) || 0);
-                var affLv = Math.min(10, Math.floor(affXp / 100) + 1);
-                var affPct = affLv >= 10 ? 100 : (affXp % 100);
+                var affInfo = this.getAffectionInfo(affXp);
+                var affLv = affInfo.lv;
+                var affPct = affInfo.pct;
+                var feedUsed = this.getTodayFeedCount();
                 var skillTxt = this.PET_SKILLS[focusId] || '🐾 Linh thú đồng hành xuyên hệ sinh thái';
 
                 var stage3dVisual = (window.EduPet3D && typeof window.EduPet3D.renderFramelessHTML === 'function')
@@ -2901,14 +3002,19 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                                 '</div>' +
                                 '<div class="pt-2 border-t border-slate-800/90 flex flex-wrap items-center justify-between space-x-2">' +
                                     '<div class="min-w-0">' +
-                                        '<span class="text-[11px] font-black text-pink-300">💖 Thân mật Lv.' + affLv + ' (' + affPct + '/100)</span>' +
+                                        '<span class="text-[11px] font-black text-pink-300">💖 Thân mật Lv.' + affLv + (affInfo.isMax ? ' (MAX)' : (' (' + affInfo.cur + '/' + affInfo.need + ')')) + ' • 🍽️ ' + feedUsed + '/5 bữa</span>' +
                                         '<div class="w-40 h-1.5 rounded-full bg-slate-800 mt-1 overflow-hidden"><div class="h-full bg-pink-500" style="width:' + affPct + '%;"></div></div>' +
                                     '</div>' +
                                     '<div class="flex items-center space-x-2">' +
+                                        '<button type="button" onclick="if(window.EduPetBattle){ EduPetBattle.open(); }" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black shadow">⚔️ Võ Đài Linh Thú</button>' +
                                         '<button type="button" onclick="if(window.EduPet3D){ EduPet3D.openPetAIChat(); }" class="px-3 py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-[11px] font-black shadow">💬 Nói chuyện AI</button>' +
                                         '<button type="button" onclick="if(window.EduPet3D){ EduPet3D.petCompanion(); }" class="px-2.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-[11px] font-black shadow">👋 Vuốt ve</button>' +
-                                        '<button type="button" onclick="MallApp.feedActivePet(\'cookie\')" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-[11px] font-black shadow">🍪 Bánh (25 💰)</button>' +
-                                        '<button type="button" onclick="MallApp.feedActivePet(\'elixir\')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-black shadow">🧪 Nước (40 💰)</button>' +
+                                        '<button type="button" onclick="MallApp.feedActivePet(\'cookie\')" class="px-2.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-[11px] font-black shadow">🍪 Bánh (25 💰)</button>' +
+                                        '<button type="button" onclick="MallApp.feedActivePet(\'elixir\')" class="px-2.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-black shadow">🧪 Nước (40 💰)</button>' +
+                                        '<button type="button" onclick="MallApp.feedActivePet(\'crystal\')" class="px-2.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-900 text-[11px] font-black shadow">💎 Tinh Thạch (80 💰)</button>' +
+                                        (this.hasClaimedPetDailyGift()
+                                            ? '<span class="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 text-[10px] font-black">✓ Đã nhận quà ngày</span>'
+                                            : '<button type="button" onclick="MallApp.claimPetDailyGift()" class="px-2.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-black shadow sale-pulse">🎁 Quà Ngày (+' + (20 + affLv * 10) + ' 💰)</button>') +
                                     '</div>' +
                                 '</div>' +
                             '</div>' +
@@ -3368,9 +3474,23 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     var val = snap.val() || {};
                     var myCls = String(self.user.class || '').trim().toLowerCase();
                     var peers = [];
+                    var showcasePool = [];
                     for (var k in val) {
                         var u = val[k];
-                        if (!u || !u.name || k === self.uid) continue;
+                        if (!u || !u.name) continue;
+                        showcasePool.push({
+                            uid: k,
+                            name: u.name,
+                            className: u.class || u.className || '',
+                            frame: u.frame || 'frame-default',
+                            borderFrame: u.borderFrame || u.frame || 'frame-default',
+                            mascot: u.mascot || 'owl',
+                            nameAura: u.nameAura || 'default',
+                            equippedTitle: u.equippedTitle || '',
+                            likes: Number(u.likes) || 0,
+                            totalCorrect: Number(u.totalCorrect) || 0
+                        });
+                        if (k === self.uid) continue;
                         var uCls = String(u.class || u.className || '').trim().toLowerCase();
                         if (!myCls || uCls === myCls) {
                             peers.push({ uid: k, name: u.name, className: u.class || u.className || '' });
@@ -3378,6 +3498,11 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     }
                     peers.sort(function(a, b) { return a.name.localeCompare(b.name, 'vi'); });
                     self.classmates = peers;
+                    showcasePool.sort(function(a, b) {
+                        if (b.likes !== a.likes) return b.likes - a.likes;
+                        return b.totalCorrect - a.totalCorrect;
+                    });
+                    self.topShowcase = showcasePool.slice(0, 3);
                     if (self.activeTab === 'social') self.renderTabContent();
                 }).catch(function() {});
 
@@ -4284,6 +4409,98 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     ov.remove();
                 };
             },
+            _getDailyLikeKey: function() {
+                var d = new Date();
+                var m = d.getMonth() + 1;
+                var day = d.getDate();
+                return 'eduMallLikes_' + this.uid + '_' + d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+            },
+
+            getDailyLikedUids: function() {
+                try {
+                    var arr = JSON.parse(localStorage.getItem(this._getDailyLikeKey()) || '[]');
+                    return Array.isArray(arr) ? arr : [];
+                } catch (e) { return []; }
+            },
+
+            likeShowcaseUser: function(targetUid) {
+                if (!targetUid) return;
+                if (targetUid === this.uid) return MallUtils.toast('Bạn không thể tự thả tim cho chính mình nhé!', 'info');
+
+                var liked = this.getDailyLikedUids();
+                if (liked.indexOf(targetUid) !== -1) return MallUtils.toast('Hôm nay bạn đã thả tim cho bạn này rồi!', 'info');
+                if (liked.length >= 3) return MallUtils.toast('Bạn đã dùng hết 3 lượt thả tim có thưởng hôm nay!', 'info');
+
+                var db = this.getDB();
+                if (!db) return MallUtils.toast('Chưa kết nối Firebase!', 'error');
+
+                liked.push(targetUid);
+                try { localStorage.setItem(this._getDailyLikeKey(), JSON.stringify(liked)); } catch (e) {}
+
+                // Cộng +1 tim & +5 Vàng cho chủ thẻ
+                db.ref('users/' + targetUid + '/likes').transaction(function(cur) { return (Number(cur) || 0) + 1; });
+                db.ref('users/' + targetUid + '/coins').transaction(function(cur) { return (Number(cur) || 0) + 5; });
+
+                // Cộng +5 Vàng cho người đi thả tim
+                this.savePatch({ coins: (Number(this.user.coins) || 0) + 5 });
+
+                // Cập nhật UI Top 3 ngay lập tức
+                for (var i = 0; i < this.topShowcase.length; i++) {
+                    if (this.topShowcase[i].uid === targetUid) {
+                        this.topShowcase[i].likes = (Number(this.topShowcase[i].likes) || 0) + 1;
+                        break;
+                    }
+                }
+                try { confetti({ particleCount: 45, spread: 55, origin: { y: 0.65 } }); } catch (e) {}
+                MallUtils.toast('❤️ Đã thả tim! Cả bạn và chủ thẻ đều nhận +5 💰 (' + liked.length + '/3 lượt hôm nay)', 'success');
+                if (this.activeTab === 'social') this.renderTabContent();
+            },
+
+            renderShowcasePodium: function() {
+                var list = this.topShowcase || [];
+                if (list.length === 0) return '';
+                var self = this;
+                var liked = this.getDailyLikedUids();
+                var medals = ['🥇 HẠNG 1', '🥈 HẠNG 2', '🥉 HẠNG 3'];
+                var borders = ['border-amber-400', 'border-sky-400/70', 'border-rose-400/60'];
+
+                var cards = list.map(function(p, idx) {
+                    var avt = (window.EDU_MALL && window.EDU_MALL.getAvatar) ? window.EDU_MALL.getAvatar(p.frame) : { icon: 'assets/mall/avatars/avt_ac_c1.png' };
+                    var safeUid = MallUtils.esc(p.uid).replace(/'/g, "\\'");
+                    var safeName = MallUtils.esc(p.name).replace(/'/g, "\\'");
+                    var safeCls = MallUtils.esc(p.className || '').replace(/'/g, "\\'");
+                    var auraCls = (p.nameAura && p.nameAura !== 'default') ? ('aura-' + p.nameAura) : 'text-white';
+                    var openCardJs = "if(window.StudentCard){ StudentCard.open('" + safeUid + "', { name:'" + safeName + "', class:'" + safeCls + "', frame:'" + MallUtils.esc(p.frame) + "' }); }";
+                    var isMe = p.uid === self.uid;
+                    var isLiked = liked.indexOf(p.uid) !== -1;
+
+                    var likeBtn = isMe
+                        ? '<span class="w-full py-1.5 rounded-xl bg-slate-800 text-slate-400 text-[10px] font-black text-center block">👑 Thẻ của bạn</span>'
+                        : (isLiked
+                            ? '<span class="w-full py-1.5 rounded-xl bg-pink-500/20 text-pink-300 text-[10px] font-black text-center block">❤️ Đã thả tim</span>'
+                            : '<button type="button" onclick="MallApp.likeShowcaseUser(\'' + safeUid + '\')" class="w-full py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-[10px] font-black shadow transition">❤️ Thả tim (+5 💰)</button>');
+
+                    return '<div class="p-3 rounded-2xl bg-slate-900/95 border-2 ' + (borders[idx] || 'border-slate-700') + ' flex flex-col items-center text-center">' +
+                        '<span class="px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 text-[9px] font-black uppercase mb-2">' + (medals[idx] || ('#' + (idx + 1))) + '</span>' +
+                        '<div onclick="' + openCardJs + '" class="w-16 h-16 rounded-full overflow-hidden cursor-pointer mb-2 bdr-' + MallUtils.esc(p.borderFrame || 'frame-default') + '" title="Bấm xem Thẻ Căn Cước 3D">' +
+                            '<img src="' + avt.icon + '" class="w-full h-full object-cover">' +
+                        '</div>' +
+                        '<button type="button" onclick="' + openCardJs + '" class="text-xs font-black truncate max-w-full hover:underline ' + auraCls + '">' + MallUtils.esc(p.name) + '</button>' +
+                        '<p class="text-[10px] text-slate-400 font-semibold mb-1.5">' + (p.className ? ('Lớp ' + MallUtils.esc(p.className) + ' • ') : '') + '<b class="text-pink-300">❤️ ' + p.likes + '</b></p>' +
+                        likeBtn +
+                        (!isMe ? '<button type="button" onclick="if(window.EduPetBattle){ EduPetBattle.open(\'' + safeUid + '\'); }" class="mt-1.5 w-full py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-black shadow transition">⚔️ Khiêu chiến</button>' : '') +
+                    '</div>';
+                }).join('');
+
+                return '<div class="p-4 rounded-2xl bg-slate-900/80 border border-amber-500/35 mb-4">' +
+                    '<div class="flex flex-wrap items-center justify-between mb-3">' +
+                        '<div><p class="text-xs font-black uppercase tracking-wider text-amber-300">🏆 Bục Vinh Quang Phong Cách — Top 3 Thẻ 3D</p>' +
+                        '<p class="text-[10px] text-slate-400 font-semibold mt-0.5">Bấm vào Avatar để soi đồ Mix &amp; Match • Thả tim tặng nhau +5 💰</p></div>' +
+                        '<span class="px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-400/40 text-[10px] font-black mt-1 sm:mt-0">Lượt hôm nay: ' + liked.length + '/3</span>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' + cards + '</div>' +
+                '</div>';
+            },
 
             renderSocial: function() {
                 var peerOpts = '<option value="">-- Chọn bạn cùng lớp --</option>' + this.classmates.map(function(p) {
@@ -4306,7 +4523,7 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                         }).join('') + '</div></div>';
                 }
 
-                return '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">' +
+                return this.renderShowcasePodium() + '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">' +
                     '<div class="p-4 rounded-2xl bg-slate-900 border-2 border-amber-500/40 flex flex-col justify-between">' +
                         '<div><p class="text-base font-black text-amber-300 mb-1">🎆 Pháo Hoa Mưa Vàng Cả Lớp</p>' +
                         '<p class="text-xs text-slate-300 leading-relaxed mb-4">Bắn pháo hoa toàn lớp <b>' + MallUtils.esc(this.user.class || '') + '</b> đang online — mỗi bạn nhặt ngay <b>+10 💰</b> và hiện tên bạn vinh danh!</p></div>' +
@@ -4447,6 +4664,355 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                         }).join('') + '</div>';
                 }
                 return html;
+            }
+        };
+        var MallCodex = {
+            getEntries: function() {
+                if (!window.EDU_MALL || !MallApp || !MallApp.user) return [];
+                var u = MallApp.user;
+                var ownedAvts = u.unlockedFrames || [];
+                var ownedPets = u.unlockedMascots || [];
+                var claimed = u.claimedCodex || {};
+                var list = [];
+
+                // 1. 5 Hệ Avatar (Học Viện, Cyber, Cổ Phong, Vũ Trụ, Anime 2D)
+                var colOrder = ['academy', 'cyber', 'ancient', 'cosmic', 'anime2d'];
+                for (var c = 0; c < colOrder.length; c++) {
+                    var cid = colOrder[c];
+                    var colMeta = (window.EDU_MALL.COLLECTIONS && window.EDU_MALL.COLLECTIONS[cid]) || { name: cid, icon: '👑' };
+                    var items = (window.EDU_MALL.AVATARS || []).filter(function(a) { return a && a.collection === cid && !a.isCloud; });
+                    if (items.length === 0) continue;
+                    var have = 0;
+                    for (var i = 0; i < items.length; i++) {
+                        if (ownedAvts.indexOf(items[i].id) !== -1) have++;
+                    }
+                    var setId = 'codex_col_' + cid;
+                    list.push({
+                        id: setId,
+                        icon: colMeta.icon || '👑',
+                        title: 'Đủ bộ Hệ ' + (colMeta.name || cid),
+                        desc: 'Sở hữu trọn bộ Avatar Hệ ' + (colMeta.shortName || colMeta.name || cid),
+                        have: have,
+                        total: items.length,
+                        gold: 500,
+                        shards: 150,
+                        claimed: Boolean(claimed[setId])
+                    });
+                }
+
+                // 2. 3 Mốc Bộ Sưu Tập 12 Con Giáp
+                var zodiacs = (window.EDU_MALL.PETS || []).filter(function(p) { return p && p.id && String(p.id).indexOf('z_') === 0; });
+                if (zodiacs.length > 0) {
+                    var zHave = 0;
+                    for (var z = 0; z < zodiacs.length; z++) {
+                        if (ownedPets.indexOf(zodiacs[z].id) !== -1) zHave++;
+                    }
+                    var milestones = [
+                        { id: 'codex_zodiac_4',  icon: '🐾', title: '12 Con Giáp — Mốc 4/12',  desc: 'Chiêu mộ 4 Linh thú 12 Con Giáp',  need: 4,  gold: 400,  shards: 100 },
+                        { id: 'codex_zodiac_8',  icon: '🐉', title: '12 Con Giáp — Mốc 8/12',  desc: 'Chiêu mộ 8 Linh thú 12 Con Giáp',  need: 8,  gold: 800,  shards: 200 },
+                        { id: 'codex_zodiac_12', icon: '👑', title: '12 Con Giáp — Đại Viên Mãn', desc: 'Sở hữu đủ 12/12 Linh thú Con Giáp', need: zodiacs.length, gold: 2000, shards: 500 }
+                    ];
+                    for (var m = 0; m < milestones.length; m++) {
+                        var ms = milestones[m];
+                        list.push({
+                            id: ms.id,
+                            icon: ms.icon,
+                            title: ms.title,
+                            desc: ms.desc,
+                            have: Math.min(zHave, ms.need),
+                            total: ms.need,
+                            gold: ms.gold,
+                            shards: ms.shards,
+                            claimed: Boolean(claimed[ms.id])
+                        });
+                    }
+                }
+                return list;
+            },
+
+            countClaimable: function() {
+                var entries = this.getEntries();
+                var cnt = 0;
+                for (var i = 0; i < entries.length; i++) {
+                    if (!entries[i].claimed && entries[i].have >= entries[i].total) cnt++;
+                }
+                return cnt;
+            },
+
+            claim: function(setId) {
+                var entries = this.getEntries();
+                var target = null;
+                for (var i = 0; i < entries.length; i++) {
+                    if (entries[i].id === setId) { target = entries[i]; break; }
+                }
+                if (!target) return;
+                if (target.claimed) return MallUtils.toast('Bạn đã nhận thưởng mốc này rồi!', 'info');
+                if (target.have < target.total) return MallUtils.toast('Bạn cần sưu tầm đủ ' + target.total + ' mẫu mới nhận được thưởng!', 'error');
+
+                var nextClaimed = Object.assign({}, MallApp.user.claimedCodex || {});
+                nextClaimed[setId] = Date.now();
+                MallApp.savePatch({
+                    coins: (Number(MallApp.user.coins) || 0) + target.gold,
+                    shards: (Number(MallApp.user.shards) || 0) + target.shards,
+                    claimedCodex: nextClaimed
+                });
+                try { confetti({ particleCount: 120, spread: 85, origin: { y: 0.58 } }); } catch (e) {}
+                MallUtils.toast('📖 Nhận thưởng ' + target.title + ': +' + target.gold + ' 💰 & +' + target.shards + ' 💎!', 'success');
+                this.open();
+            },
+
+            close: function() {
+                var el = document.getElementById('mall-codex-modal');
+                if (el && el.parentNode) el.parentNode.removeChild(el);
+            },
+
+            open: function() {
+                this.close();
+                var entries = this.getEntries();
+                var rowsHtml = entries.map(function(e) {
+                    var pct = e.total > 0 ? Math.min(100, Math.round((e.have / e.total) * 100)) : 0;
+                    var ready = !e.claimed && e.have >= e.total;
+                    var btn = e.claimed
+                        ? '<span class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-black shrink-0">✓ Đã nhận</span>'
+                        : (ready
+                            ? '<button type="button" onclick="MallCodex.claim(\'' + e.id + '\')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-[10px] font-black shadow shrink-0">🎁 Nhận ngay</button>'
+                            : '<span class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-400 text-[10px] font-bold shrink-0">' + e.have + '/' + e.total + '</span>');
+
+                    return '<div class="p-3 rounded-2xl bg-slate-900 border ' + (ready ? 'border-amber-400' : 'border-slate-800') + '">' +
+                        '<div class="flex items-center justify-between">' +
+                            '<div class="flex items-center space-x-2.5 min-w-0 pr-2">' +
+                                '<div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-xl shrink-0">' + e.icon + '</div>' +
+                                '<div class="min-w-0">' +
+                                    '<p class="text-xs font-black text-white truncate">' + MallUtils.esc(e.title) + '</p>' +
+                                    '<p class="text-[10px] text-amber-300 font-bold">Thưởng: +' + e.gold + ' 💰 &amp; +' + e.shards + ' 💎</p>' +
+                                '</div>' +
+                            '</div>' + btn +
+                        '</div>' +
+                        '<div class="mt-2 w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">' +
+                            '<div class="h-full rounded-full" style="width:' + pct + '%;background:' + (ready || e.claimed ? '#34d399' : '#6366f1') + ';"></div>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+
+                var ov = document.createElement('div');
+                ov.id = 'mall-codex-modal';
+                ov.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9995;background:rgba(2,6,23,0.88);display:flex;align-items:center;justify-content:center;padding:14px;';
+                ov.onclick = function(ev) { if (ev.target === ov) MallCodex.close(); };
+                ov.innerHTML =
+                    '<div onclick="event.stopPropagation()" class="w-full max-w-lg rounded-3xl bg-slate-950 border-2 border-indigo-500/50 shadow-2xl flex flex-col overflow-hidden" style="max-height:85vh;">' +
+                        '<div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between shrink-0" style="background:linear-gradient(135deg,#1e1b4b,#312e81);">' +
+                            '<div><h3 class="text-sm font-black uppercase tracking-wider text-white">📖 Sổ Sưu Tập (Collection Codex)</h3>' +
+                            '<p class="text-[10px] text-indigo-200 font-semibold mt-0.5">Sưu tầm đủ bộ Hệ Avatar &amp; 12 Con Giáp để nhận thưởng lớn</p></div>' +
+                            '<button type="button" onclick="MallCodex.close()" class="w-8 h-8 rounded-full bg-slate-900/70 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-black">✕</button>' +
+                        '</div>' +
+                        '<div class="p-4 overflow-y-auto custom-scrollbar space-y-2.5 flex-1" style="min-height:0;">' + rowsHtml + '</div>' +
+                    '</div>';
+                document.body.appendChild(ov);
+            }
+        };
+        var MallContracts = {
+            _getTodayKey: function() {
+                var d = new Date();
+                var m = d.getMonth() + 1;
+                var day = d.getDate();
+                return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day);
+            },
+
+            _getWeekKey: function() {
+                var d = new Date();
+                var start = new Date(d.getFullYear(), 0, 1);
+                var days = Math.floor((d.getTime() - start.getTime()) / 86400000);
+                var week = Math.ceil((days + start.getDay() + 1) / 7);
+                return 'W' + d.getFullYear() + '-' + week;
+            },
+
+            getContracts: function() {
+                if (!MallApp || !MallApp.user) return [];
+                var u = MallApp.user;
+                var st = u._studyStats || { dueSrs: 0, hasHighArena: false, greenSnote: 0, totalSnote: 0 };
+                var claimed = u.claimedContracts || {};
+                var tc = Number(u.totalCorrect) || 0;
+                var todayKey = this._getTodayKey();
+                var weekKey = this._getWeekKey();
+
+                // Tìm mốc câu đúng EduMaster tiếp theo (20, 40, 60...)
+                var ms = 20;
+                while (claimed['exam_ms_' + ms] && ms < 20000) { ms += 20; }
+
+                var srsId = 'srs_clean_' + todayKey;
+                var arenaId = 'arena_high_' + weekKey;
+                var snoteId = 'snote_green_' + weekKey;
+                var examId = 'exam_ms_' + ms;
+
+                return [
+                    {
+                        id: arenaId,
+                        icon: '🏛️',
+                        title: 'Chiến Binh Live Arena (Tuần)',
+                        desc: 'Đạt từ 8.0 điểm trở lên trong một bài thi trên Live Arena',
+                        done: Boolean(st.hasHighArena),
+                        progText: st.hasHighArena ? 'Đã đạt ≥ 8.0đ' : 'Chưa có bài ≥ 8.0đ',
+                        pct: st.hasHighArena ? 100 : 0,
+                        gold: 200,
+                        shards: 40,
+                        claimed: Boolean(claimed[arenaId]),
+                        goUrl: 'arena.html',
+                        goLabel: 'Vào Arena ↗'
+                    },
+                    {
+                        id: srsId,
+                        icon: '🧠',
+                        title: 'Quét Sạch Sổ Lỗi SRS (Hôm nay)',
+                        desc: 'Ôn hết toàn bộ câu hỏi đến hạn trong Sổ tay câu sai (cần ≥ 5 câu đúng tích lũy)',
+                        done: (tc >= 5 && st.dueSrs === 0),
+                        progText: tc < 5 ? ('Cần làm thêm ' + (5 - tc) + ' câu') : (st.dueSrs === 0 ? 'Sổ lỗi đã sạch!' : ('Còn ' + st.dueSrs + ' câu cần ôn')),
+                        pct: (tc >= 5 && st.dueSrs === 0) ? 100 : (tc < 5 ? Math.round((tc / 5) * 100) : 35),
+                        gold: 100,
+                        shards: 0,
+                        claimed: Boolean(claimed[srsId]),
+                        goUrl: 'exam.html',
+                        goSrs: true,
+                        goLabel: 'Ôn SRS ↗'
+                    },
+                    {
+                        id: snoteId,
+                        icon: '📘',
+                        title: 'Chinh Phục S-Note AI (Tuần)',
+                        desc: 'Đạt ít nhất 1 bài Đèn Xanh (hoặc tự đánh giá ≥ 3 bài học) trên S-Note AI',
+                        done: (st.greenSnote >= 1 || st.totalSnote >= 3),
+                        progText: st.greenSnote >= 1 ? (st.greenSnote + ' bài Đèn Xanh') : ('Đã đánh giá ' + st.totalSnote + '/3 bài'),
+                        pct: (st.greenSnote >= 1 || st.totalSnote >= 3) ? 100 : Math.min(95, Math.round((st.totalSnote / 3) * 100)),
+                        gold: 150,
+                        shards: 20,
+                        claimed: Boolean(claimed[snoteId]),
+                        goUrl: 'snote.html',
+                        goLabel: 'Mở S-Note ↗'
+                    },
+                    {
+                        id: examId,
+                        icon: '⚡',
+                        title: 'Luyện Tập Bền Bỉ — Mốc ' + ms + ' Câu Đúng',
+                        desc: 'Tích lũy câu trả lời đúng trên EduMaster để mở khóa thưởng liên tiếp mỗi 20 câu',
+                        done: tc >= ms,
+                        progText: Math.min(tc, ms) + ' / ' + ms + ' câu đúng',
+                        pct: Math.min(100, Math.round((tc / ms) * 100)),
+                        gold: 120,
+                        shards: 15,
+                        claimed: Boolean(claimed[examId]),
+                        goUrl: 'exam.html',
+                        goLabel: 'Luyện ngay ↗'
+                    }
+                ];
+            },
+
+            countClaimable: function() {
+                var list = this.getContracts();
+                var cnt = 0;
+                for (var i = 0; i < list.length; i++) {
+                    if (!list[i].claimed && list[i].done) cnt++;
+                }
+                return cnt;
+            },
+
+            refreshHeaderBadge: function() {
+                var badge = document.getElementById('mall-contracts-badge');
+                if (!badge) return;
+                var cnt = this.countClaimable();
+                badge.innerText = '+' + cnt;
+                badge.classList.toggle('hidden', cnt <= 0);
+            },
+
+            goToStudy: function(url, isSrs) {
+                if (isSrs) {
+                    try { localStorage.setItem('eduMaster_autoStartMistakes', '1'); } catch (e) {}
+                }
+                window.location.href = url || 'exam.html';
+            },
+
+            claim: function(contractId) {
+                var list = this.getContracts();
+                var item = null;
+                for (var i = 0; i < list.length; i++) {
+                    if (list[i].id === contractId) { item = list[i]; break; }
+                }
+                if (!item) return;
+                if (item.claimed) return MallUtils.toast('Bạn đã nhận thưởng hợp đồng này rồi!', 'info');
+                if (!item.done) return MallUtils.toast('Hãy hoàn thành nhiệm vụ học tập trước khi nhận thưởng nhé!', 'error');
+
+                var nextClaimed = Object.assign({}, MallApp.user.claimedContracts || {});
+                nextClaimed[contractId] = Date.now();
+
+                var patch = {
+                    coins: (Number(MallApp.user.coins) || 0) + item.gold,
+                    claimedContracts: nextClaimed
+                };
+                if (item.shards > 0) {
+                    patch.shards = (Number(MallApp.user.shards) || 0) + item.shards;
+                }
+                MallApp.savePatch(patch);
+                try { confetti({ particleCount: 110, spread: 80, origin: { y: 0.58 } }); } catch (e) {}
+                MallUtils.toast('📜 Hoàn thành "' + item.title + '": +' + item.gold + ' 💰' + (item.shards > 0 ? (' & +' + item.shards + ' 💎') : '') + '!', 'success');
+                this.open();
+            },
+
+            close: function() {
+                var el = document.getElementById('mall-contracts-modal');
+                if (el && el.parentNode) el.parentNode.removeChild(el);
+            },
+
+            open: function() {
+                this.close();
+                var list = this.getContracts();
+                var rowsHtml = list.map(function(c) {
+                    var ready = !c.claimed && c.done;
+                    var actionBtn = c.claimed
+                        ? '<span class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-[10px] font-black shrink-0">✓ Đã nhận</span>'
+                        : (ready
+                            ? '<button type="button" onclick="MallContracts.claim(\'' + c.id + '\')" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 text-[10px] font-black shadow shrink-0 sale-pulse">🎁 Nhận ngay</button>'
+                            : '<button type="button" onclick="MallContracts.goToStudy(\'' + c.goUrl + '\', ' + (c.goSrs ? 'true' : 'false') + ')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-black shrink-0">' + c.goLabel + '</button>');
+
+                    var rewardTxt = '+' + c.gold + ' 💰' + (c.shards > 0 ? (' &amp; +' + c.shards + ' 💎') : '');
+
+                    return '<div class="p-3.5 rounded-2xl bg-slate-900 border ' + (ready ? 'border-amber-400' : 'border-slate-800') + '">' +
+                        '<div class="flex items-start justify-between">' +
+                            '<div class="flex items-start space-x-2.5 min-w-0 pr-2">' +
+                                '<div class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-xl shrink-0">' + c.icon + '</div>' +
+                                '<div class="min-w-0">' +
+                                    '<p class="text-xs font-black text-white">' + MallUtils.esc(c.title) + '</p>' +
+                                    '<p class="text-[10px] text-slate-400 mt-0.5 leading-snug">' + MallUtils.esc(c.desc) + '</p>' +
+                                    '<p class="text-[10px] text-amber-300 font-black mt-1">Thưởng: ' + rewardTxt + ' <span class="text-slate-400 font-semibold ml-1">• ' + MallUtils.esc(c.progText) + '</span></p>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="shrink-0">' + actionBtn + '</div>' +
+                        '</div>' +
+                        '<div class="mt-2.5 w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">' +
+                            '<div class="h-full rounded-full" style="width:' + c.pct + '%;background:' + (ready || c.claimed ? '#34d399' : '#6366f1') + ';"></div>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+
+                var ov = document.createElement('div');
+                ov.id = 'mall-contracts-modal';
+                ov.style.cssText = 'position:fixed;top:0;right:0;bottom:0;left:0;z-index:9995;background:rgba(2,6,23,0.88);display:flex;align-items:center;justify-content:center;padding:14px;';
+                ov.onclick = function(ev) { if (ev.target === ov) MallContracts.close(); };
+                ov.innerHTML =
+                    '<div onclick="event.stopPropagation()" class="w-full max-w-lg rounded-3xl bg-slate-950 border-2 border-indigo-500/50 shadow-2xl flex flex-col overflow-hidden" style="max-height:85vh;">' +
+                        '<div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between shrink-0" style="background:linear-gradient(135deg,#1e1b4b,#312e81);">' +
+                            '<div><h3 class="text-sm font-black uppercase tracking-wider text-white">📜 Hợp Đồng Cày Vàng Học Tập</h3>' +
+                            '<p class="text-[10px] text-indigo-200 font-semibold mt-0.5">Học tốt trên Arena, S-Note &amp; EduMaster để nhận Vàng mua đồ VIP</p></div>' +
+                            '<button type="button" onclick="MallContracts.close()" class="w-8 h-8 rounded-full bg-slate-900/70 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-black">✕</button>' +
+                        '</div>' +
+                        '<div class="p-4 overflow-y-auto custom-scrollbar space-y-2.5 flex-1" style="min-height:0;">' + rowsHtml + '</div>' +
+                        '<div class="px-4 py-3 border-t border-slate-800 bg-slate-900/90 flex items-center justify-between text-[11px] shrink-0">' +
+                            '<span class="text-slate-400 font-semibold">Đi nhanh:</span>' +
+                            '<div class="flex items-center space-x-2">' +
+                                '<a href="arena.html" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold">🏛️ Arena</a>' +
+                                '<a href="snote.html" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 font-bold">📘 S-Note</a>' +
+                                '<a href="exam.html" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold">⚡ Luyện tập</a>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(ov);
             }
         };
 
@@ -5018,5 +5584,7 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
     }
 })(typeof window !== 'undefined' ? window : this);
 </script>
+<script src="assets/pet-battle.js?v=1.0"></script>
+<script src="assets/seasonal-theme.js?v=2.0"></script>
 </body>
 </html>
