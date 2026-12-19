@@ -3852,7 +3852,7 @@
         }
             },
 
-            async triggerAIGrading() {
+            async triggerAIGrading(onlyQId) {
                 const sub = this.submissions.find(s => s.id === this.currentGradingSubId);
                 if (!sub) return;
 
@@ -3870,13 +3870,18 @@
                     return (q.skill && String(q.skill).trim().toLowerCase() === 'noi') || (q.q && /\[(nói|noi)\]/i.test(q.q));
                 };
                 const getQTypeNorm = function(q) {
-                const t = String((q && q.type) || '').trim().toLowerCase();
-                if (t === 'single' || t === 'tf' || t === 'short') return t;
-                return 'essay';
-            };
-            const extractEssayMaxPoints = function(q) {
-                return AdminEngine.extractEssayMaxPoints(q);
-            };
+                    const t = String((q && q.type) || '').trim().toLowerCase();
+                    if (t === 'single' || t === 'tf' || t === 'short') return t;
+                    return 'essay';
+                };
+                const extractEssayMaxPoints = function(q) {
+                    return AdminEngine.extractEssayMaxPoints(q);
+                };
+                const sleepMs = function(ms) {
+                    return new Promise(function(resolve) { setTimeout(resolve, ms); });
+                };
+
+                const targetOnlyKey = (onlyQId !== undefined && onlyQId !== null && String(onlyQId).trim() !== '') ? String(onlyQId) : '';
 
                 const reviewQuestions = rawQs.filter(function(q) {
                     if (!q || isSpeakingQ(q)) return false;
@@ -3891,376 +3896,405 @@
 
                 const btn = document.getElementById('btn-ai-grade');
                 if (btn) {
-                    btn.innerHTML = '<span>⏳</span> AI Đang Đọc & Chấm Bài...';
+                    btn.innerHTML = targetOnlyKey ? '<span>⏳</span> Đang Chấm Lại 1 Câu...' : '<span>⏳</span> AI Đang Đọc & Chấm Bài...';
                     btn.disabled = true;
                 }
 
                 try {
-                // Hàm dự phòng cục bộ khi mất mạng / hết quota AI
-                const evaluateEssayFallback = function(studentRaw, rubricRaw, maxPts, hasImg) {
-                    const cleanAns = String(studentRaw || "").trim();
-                    if (!cleanAns && hasImg) {
+                    const evaluateEssayFallback = function(studentRaw, rubricRaw, maxPts, hasImg) {
+                        const cleanAns = String(studentRaw || "").trim();
+                        if (!cleanAns && hasImg) {
+                            return {
+                                score: 0.0,
+                                analysis: "Học sinh có nộp ảnh chụp bài viết tay nhưng máy chủ AI chưa trả kết quả cho câu này. Giáo viên vui lòng bấm 'Chấm lại câu này' hoặc xem ảnh chấm trực tiếp.",
+                                feedback: "Giáo viên đang kiểm tra bài viết tay."
+                            };
+                        }
+                        if (!cleanAns) return { score: 0.0, analysis: "Thí sinh bỏ trống hoàn toàn phần tự luận này.", feedback: "Cần cố gắng làm bài đầy đủ hơn." };
+                        const cleanRubric = String(rubricRaw || "").replace(/<[^>]+>/g, " ").replace(/\$+/g, " ").trim();
+                        if (!cleanRubric) {
+                            const r = cleanAns.length >= 50 ? 0.65 : 0.25;
+                            return {
+                                score: Math.round((r * maxPts) * 4) / 4,
+                                analysis: "Chưa có Barem mẫu (chế độ dự phòng). Giáo viên vui lòng kiểm tra lại.",
+                                feedback: cleanAns.length >= 50 ? "Có ý thức trình bày bài làm." : "Cần trình bày chi tiết các bước giải hơn."
+                            };
+                        }
+                        const rNums = (cleanRubric.match(/\d+(?:,\d+)?/g) || []).map(function(n) { return n.replace(',', '.'); });
+                        const sNums = new Set((cleanAns.match(/\d+(?:,\d+)?/g) || []).map(function(n) { return n.replace(',', '.'); }));
+                        const uniqueR = [];
+                        rNums.forEach(function(n) { if (uniqueR.indexOf(n) === -1) uniqueR.push(n); });
+                        const matched = uniqueR.filter(function(n) { return sNums.has(n); });
+                        const ratio = uniqueR.length > 0 ? (matched.length / uniqueR.length) : (cleanAns.length > 30 ? 0.5 : 0.2);
+                        const sc = Math.round((ratio * maxPts) * 4) / 4;
                         return {
-                            score: 0.0,
-                            analysis: "Học sinh có nộp ảnh chụp bài viết tay nhưng máy chủ AI chưa trả kết quả cho câu này. Giáo viên vui lòng bấm chấm lại hoặc xem ảnh chấm trực tiếp.",
-                            feedback: "Giáo viên đang kiểm tra bài viết tay."
+                            score: sc,
+                            analysis: "Chế độ dự phòng cục bộ: Khớp " + matched.length + "/" + uniqueR.length + " số liệu trong Barem.",
+                            feedback: ratio >= 0.7 ? "Làm bài khá tốt, nắm được hướng giải." : "Cần đối chiếu lại các bước tính toán với lời giải chuẩn."
                         };
-                    }
-                    if (!cleanAns) return { score: 0.0, analysis: "Thí sinh bỏ trống hoàn toàn phần tự luận này.", feedback: "Cần cố gắng làm bài đầy đủ hơn." };
-                    const cleanRubric = String(rubricRaw || "").replace(/<[^>]+>/g, " ").replace(/\$+/g, " ").trim();
-                    if (!cleanRubric) {
-                        const r = cleanAns.length >= 50 ? 0.65 : 0.25;
-                        return {
-                            score: Math.round((r * maxPts) * 4) / 4,
-                            analysis: "Chưa có Barem mẫu (chế độ dự phòng). Giáo viên vui lòng kiểm tra lại.",
-                            feedback: cleanAns.length >= 50 ? "Có ý thức trình bày bài làm." : "Cần trình bày chi tiết các bước giải hơn."
-                        };
-                    }
-                    const rNums = (cleanRubric.match(/\d+(?:,\d+)?/g) || []).map(function(n) { return n.replace(',', '.'); });
-                    const sNums = new Set((cleanAns.match(/\d+(?:,\d+)?/g) || []).map(function(n) { return n.replace(',', '.'); }));
-                    const uniqueR = [];
-                    rNums.forEach(function(n) { if (uniqueR.indexOf(n) === -1) uniqueR.push(n); });
-                    const matched = uniqueR.filter(function(n) { return sNums.has(n); });
-                    const ratio = uniqueR.length > 0 ? (matched.length / uniqueR.length) : (cleanAns.length > 30 ? 0.5 : 0.2);
-                    const sc = Math.round((ratio * maxPts) * 4) / 4;
-                    return {
-                        score: sc,
-                        analysis: "Chế độ dự phòng cục bộ: Khớp " + matched.length + "/" + uniqueR.length + " số liệu trong Barem.",
-                        feedback: ratio >= 0.7 ? "Làm bài khá tốt, nắm được hướng giải." : "Cần đối chiếu lại các bước tính toán với lời giải chuẩn."
                     };
-                };
 
-                const essayQs = reviewQuestions.filter(function(q) { return getQTypeNorm(q) === 'essay'; });
-                const shortQs = reviewQuestions.filter(function(q) { return getQTypeNorm(q) === 'short'; });
-                const qOrderMap = {};
-             rawQs.forEach(function( itemQ, idxQ ) {
-                 if (itemQ && itemQ.id !== undefined) {
-                     qOrderMap[String(itemQ.id)] = {
-                         qNum: idxQ + 1,
-                         qTitle: String(itemQ.q || '').replace(/\[AUDIO:[^\]]+\]/gi, '').replace(/<[^>]+>/g, ' ').split('{SCRIPT}')[0].trim().slice(0, 260)
-                     };
-                 }
-             });
-             AdminEngine._currentAIReviews = JSON.parse(JSON.stringify(sub.aiReviews || {}));
-
-                // 1. Tư vấn phúc khảo câu Trả lời ngắn (Hỗ trợ tách | / mảng & gọi Gemini AI cho câu chưa khớp)
-                const self = this;
-                const getShortCandidates = function(correctAns) {
-                    if (Array.isArray(correctAns)) return correctAns;
-                    if (typeof correctAns === 'string' && correctAns.indexOf('|') !== -1) {
-                        return correctAns.split('|');
-                    }
-                    return [correctAns];
-                };
-                const stripEndPunct = function(s) {
-                    return String(s || "").replace(/[.?!]+$/g, "");
-                };
-                const shortToAskAI = [];
-
-                shortQs.forEach(function(q) {
-                    const ans = sub.answers ? String(sub.answers[q.id] || "").trim() : "";
-                    const container = document.getElementById('ai-feedback-' + q.id);
-                    if (!container) return;
-                    container.classList.remove('hidden');
-
-                    const stdNorm = self.normalizeAnswer(ans);
-                    const candidates = getShortCandidates(q.correct).map(function(c) { return self.normalizeAnswer(c); }).filter(Boolean);
-
-                    if (!stdNorm) {
-                        container.innerHTML = '<p class="font-black text-rose-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO:</p><p>• Thí sinh bỏ trống câu trả lời ngắn này (0 điểm).</p>';
-                        return;
-                    }
-
-                    const isExactMatch = candidates.some(function(c) {
-                        return stdNorm === c || stripEndPunct(stdNorm) === stripEndPunct(c);
-                    });
-
-                    if (isExactMatch) {
-                        container.innerHTML = '<p class="font-black text-emerald-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO:</p><p>• Học sinh trả lời hoàn toàn chính xác (khớp đáp án chuẩn). Nếu máy chấm chưa tính điểm do lệch dấu câu/khoảng trắng, giáo viên có thể cộng điểm vào ô <b>Điểm TN</b>.</p>';
-                        return;
-                    }
-
-                    // Đưa vào danh sách gọi Gemini AI chấm ngữ nghĩa (Viết lại câu Tiếng Anh, sai khác cách diễn đạt...)
-                    shortToAskAI.push({
-                        id: String(q.id),
-                        question: String(q.q || "").replace(/<[^>]+>/g, " ").trim(),
-                        correctAnswer: Array.isArray(q.correct) ? q.correct.join(" | ") : String(q.correct || ""),
-                        studentAnswer: ans
-                    });
-                    container.innerHTML = '<p class="font-bold text-indigo-700">⏳ Gemini AI đang đối chiếu ngữ nghĩa & ngữ pháp câu trả lời này...</p>';
-                });
-
-                let usedAIForShort = false;
-                if (shortToAskAI.length > 0 && typeof SnoteAdminQA !== 'undefined' && typeof SnoteAdminQA.callAdminAI === 'function') {
-                    const shortSysPrompt =
-                      'Bạn là Giáo viên chấm thi khảo thí chuẩn GDPT 2018 (giỏi cả Tự nhiên, Xã hội và Tiếng Anh).\n' +
-                      'Nhiệm vụ: Phúc khảo các câu Trả lời ngắn / Điền khuyết / Viết lại câu mà máy chấm chưa khớp chuỗi 100%.\n' +
-                      'QUY TRÌNH BẮT BUỘC:\n' +
-                      '1. Tự giải độc lập câu hỏi trước, sau đó đối chiếu với `correctAnswer`. Nếu phát hiện `correctAnswer` trong đề bị sai rõ ràng, hãy chấm theo đáp án đúng của bạn và ghi rõ "⚠️ NGHI ĐÁP ÁN ĐỀ SAI" ở đầu mục ANALYSIS.\n' +
-                      '2. Chấp nhận DUNG nếu:\n' +
-                      '   - Môn Tự nhiên: giá trị toán học tương đương (VD: 0.5 và 1/2, 50% và 0.5, 2,5 và 2.5, viết kèm hoặc bỏ đơn vị chuẩn đúng yêu cầu).\n' +
-                      '   - Môn Tiếng Anh / Văn: đúng ngữ pháp, đồng nghĩa sát nghĩa với đáp án chuẩn (chấp nhận viết tắt chuẩn như don\'t/do not, lệch dấu chấm cuối câu).\n' +
-                      '3. Kết luận MOT_PHAN nếu học sinh đúng hướng/đúng 1 vế nhưng thiếu đơn vị bắt buộc, sai làm tròn hoặc lỗi chính tả nhẹ làm lệch ý nhỏ.\n' +
-                      'BẮT BUỘC trả về đúng cấu trúc thẻ sau cho từng câu (KHÔNG dùng JSON):\n' +
-                      '[PHUCKHAO]\n' +
-                      'ID: giữ_nguyên_id_gốc\n' +
-                      'VERDICT: DUNG hoặc MOT_PHAN hoặc SAI\n' +
-                      'ANALYSIS: Giải thích súc tích 1–2 câu lý do chấp nhận, trừ điểm hoặc chỉ rõ lỗi sai của học sinh.\n' +
-                      '[/PHUCKHAO]';
-
-                    const shortUserPrompt = 'Hãy phúc khảo các câu trả lời ngắn sau (Đề: ' + (sub.roomName || 'Bài thi') + '):\n\n' + JSON.stringify(shortToAskAI, null, 2);
-
-                    try {
-                        const aiShortRaw = await SnoteAdminQA.callAdminAI(shortUserPrompt, shortSysPrompt);
-                        const rawStr = String(aiShortRaw || "").trim();
-                        const pkRegex = /\[PHUCKHAO\]([\s\S]*?)\[\/PHUCKHAO\]/gi;
-                        let mPk;
-                        let pkIdx = 0;
-                        const pkMap = {};
-
-                        while ((mPk = pkRegex.exec(rawStr)) !== null) {
-                            const blk = mPk[1] || "";
-                            const idM = blk.match(/ID\s*:\s*([^\n\r]+)/i);
-                            const vdM = blk.match(/VERDICT\s*:\s*([^\n\r]+)/i);
-                            const anM = blk.match(/ANALYSIS\s*:\s*([\s\S]*?)$/i);
-
-                            const rawId = idM ? idM[1].trim() : "";
-                            const targetId = (rawId && shortToAskAI.some(function(item) { return item.id === rawId; }))
-                                ? rawId
-                                : (shortToAskAI[pkIdx] ? shortToAskAI[pkIdx].id : "");
-
-                            if (targetId) {
-                                pkMap[targetId] = {
-                                    verdict: vdM ? vdM[1].trim().toUpperCase() : "SAI",
-                                    analysis: anM ? anM[1].trim() : "Đã đối chiếu với đáp án chuẩn."
-                                };
-                                usedAIForShort = true;
-                            }
-                            pkIdx++;
+                    const essayQs = reviewQuestions.filter(function(q) { return getQTypeNorm(q) === 'essay'; });
+                    const shortQs = reviewQuestions.filter(function(q) { return getQTypeNorm(q) === 'short'; });
+                    const qOrderMap = {};
+                    rawQs.forEach(function(itemQ, idxQ) {
+                        if (itemQ && itemQ.id !== undefined) {
+                            qOrderMap[String(itemQ.id)] = {
+                                qNum: idxQ + 1,
+                                qTitle: String(itemQ.q || '').replace(/\[AUDIO:[^\]]+\]/gi, '').replace(/<[^>]+>/g, ' ').split('{SCRIPT}')[0].trim().slice(0, 260)
+                            };
                         }
+                    });
 
-                        shortToAskAI.forEach(function(item) {
-                            const container = document.getElementById('ai-feedback-' + item.id);
+                    // Giữ nguyên các câu đã chấm trước đó trong phiên làm việc hiện tại
+                    if (!AdminEngine._currentAIReviews || Object.keys(AdminEngine._currentAIReviews).length === 0) {
+                        AdminEngine._currentAIReviews = JSON.parse(JSON.stringify(sub.aiReviews || {}));
+                    }
+
+                    // 1. Tư vấn phúc khảo câu Trả lời ngắn (bỏ qua nếu đang bấm chấm lẻ 1 câu Tự luận)
+                    const self = this;
+                    const getShortCandidates = function(correctAns) {
+                        if (Array.isArray(correctAns)) return correctAns;
+                        if (typeof correctAns === 'string' && correctAns.indexOf('|') !== -1) {
+                            return correctAns.split('|');
+                        }
+                        return [correctAns];
+                    };
+                    const stripEndPunct = function(s) {
+                        return String(s || "").replace(/[.?!]+$/g, "");
+                    };
+                    const shortToAskAI = [];
+
+                    if (!targetOnlyKey) {
+                        shortQs.forEach(function(q) {
+                            const existingShort = AdminEngine._currentAIReviews[String(q.id)];
+                            if (existingShort && existingShort.isAI) return; // Đã phúc khảo AI rồi -> bỏ qua
+
+                            const ans = sub.answers ? String(sub.answers[q.id] || "").trim() : "";
+                            const container = document.getElementById('ai-feedback-' + q.id);
                             if (!container) return;
-                            const res = pkMap[item.id];
-                            if (res) {
-                                const isOk = res.verdict.indexOf('DUNG') !== -1;
-                                const isPart = res.verdict.indexOf('MOT_PHAN') !== -1;
-                                const titleCls = isOk ? 'text-emerald-700' : (isPart ? 'text-amber-700' : 'text-rose-700');
-                                const qMetaS = qOrderMap[String(item.id)] || {};
-                             AdminEngine._currentAIReviews[String(item.id)] = {
-                                 qId: String(item.id),
-                                 qNum: qMetaS.qNum || 0,
-                                 qTitle: qMetaS.qTitle || '',
-                                 type: 'short',
-                                 verdict: res.verdict,
-                                 analysis: res.analysis || '',
-                                 isAI: true
-                             };
-                                const verdictLbl = isOk ? 'NÊN CỘNG ĐIỂM (ĐÚNG)' : (isPart ? 'ĐÚNG MỘT PHẦN' : 'GIỮ NGUYÊN 0 ĐIỂM (SAI)');
-                                container.innerHTML =
-                                    '<p class="font-black ' + titleCls + ' mb-1">🤖 TƯ VẤN PHÚC KHẢO: ' + verdictLbl + ' <span class="ml-1.5 px-2 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase">Gemini AI</span></p>' +
-                                    '<p class="text-slate-800 leading-relaxed">' + Utils.escapeHTML(res.analysis) + '</p>';
-                            } else {
-                                container.innerHTML = '<p class="font-black text-rose-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO:</p><p>• Kết quả chưa khớp đáp án chuẩn. Giáo viên vui lòng kiểm tra thủ công.</p>';
+                            container.classList.remove('hidden');
+
+                            const stdNorm = self.normalizeAnswer(ans);
+                            const candidates = getShortCandidates(q.correct).map(function(c) { return self.normalizeAnswer(c); }).filter(Boolean);
+
+                            if (!stdNorm) {
+                                container.innerHTML = '<p class="font-black text-rose-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO:</p><p>• Thí sinh bỏ trống câu trả lời ngắn này (0 điểm).</p>';
+                                return;
                             }
-                        });
-                    } catch (shortErr) {
-                        console.warn("AI phúc khảo câu ngắn lỗi:", shortErr);
-                        shortToAskAI.forEach(function(item) {
-                            const container = document.getElementById('ai-feedback-' + item.id);
-                            if (!container) return;
-                            container.innerHTML = '<p class="font-black text-rose-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO (Cục bộ):</p><p>• Kết quả chưa khớp đáp án chuẩn. Không gọi được Gemini AI lúc này.</p>';
+
+                            const isExactMatch = candidates.some(function(c) {
+                                return stdNorm === c || stripEndPunct(stdNorm) === stripEndPunct(c);
+                            });
+
+                            if (isExactMatch) {
+                                container.innerHTML = '<p class="font-black text-emerald-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO:</p><p>• Học sinh trả lời hoàn toàn chính xác (khớp đáp án chuẩn). Nếu máy chấm chưa tính điểm do lệch dấu câu/khoảng trắng, giáo viên có thể cộng điểm vào ô <b>Điểm TN</b>.</p>';
+                                return;
+                            }
+
+                            shortToAskAI.push({
+                                id: String(q.id),
+                                question: String(q.q || "").replace(/<[^>]+>/g, " ").trim(),
+                                correctAnswer: Array.isArray(q.correct) ? q.correct.join(" | ") : String(q.correct || ""),
+                                studentAnswer: ans
+                            });
+                            container.innerHTML = '<p class="font-bold text-indigo-700">⏳ Gemini AI đang đối chiếu ngữ nghĩa & ngữ pháp câu trả lời này...</p>';
                         });
                     }
-                } else if (shortToAskAI.length > 0) {
-                    shortToAskAI.forEach(function(item) {
-                        const container = document.getElementById('ai-feedback-' + item.id);
-                        if (!container) return;
-                        container.innerHTML = '<p class="font-black text-rose-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO:</p><p>• Kết quả sai lệch so với đáp án chuẩn. Giáo viên kiểm tra thủ công để cân nhắc cộng điểm.</p>';
-                    });
-                }
 
-                // 2. Chấm Tự luận tách riêng từng câu (1 câu + 1 ảnh / lượt để đạt độ chính xác OCR tối đa)
-                const essayResultMap = {};
-                const essayMaxMap = {};
-                let usedRealAI = false;
-                let aiFailReason = '';
+                    if (shortToAskAI.length > 0 && typeof SnoteAdminQA !== 'undefined' && typeof SnoteAdminQA.callAdminAI === 'function') {
+                        const shortSysPrompt =
+                            'Bạn là Giáo viên chấm thi khảo thí chuẩn GDPT 2018 (giỏi cả Tự nhiên, Xã hội và Tiếng Anh).\n' +
+                            'Nhiệm vụ: Phúc khảo các câu Trả lời ngắn / Điền khuyết / Viết lại câu mà máy chấm chưa khớp chuỗi 100%.\n' +
+                            'QUY TRÌNH BẮT BUỘC:\n' +
+                            '1. Tự giải độc lập câu hỏi trước, sau đó đối chiếu với `correctAnswer`. Nếu phát hiện `correctAnswer` trong đề bị sai rõ ràng, hãy chấm theo đáp án đúng của bạn và ghi rõ "⚠️ NGHI ĐÁP ÁN ĐỀ SAI" ở đầu mục ANALYSIS.\n' +
+                            '2. Chấp nhận DUNG nếu:\n' +
+                            '   - Môn Tự nhiên: giá trị toán học tương đương (VD: 0.5 và 1/2, 50% và 0.5, 2,5 và 2.5, viết kèm hoặc bỏ đơn vị chuẩn đúng yêu cầu).\n' +
+                            '   - Môn Tiếng Anh / Văn: đúng ngữ pháp, đồng nghĩa sát nghĩa với đáp án chuẩn (chấp nhận viết tắt chuẩn như don\'t/do not, lệch dấu chấm cuối câu).\n' +
+                            '3. Kết luận MOT_PHAN nếu học sinh đúng hướng/đúng 1 vế nhưng thiếu đơn vị bắt buộc, sai làm tròn hoặc lỗi chính tả nhẹ làm lệch ý nhỏ.\n' +
+                            'BẮT BUỘC trả về đúng cấu trúc thẻ sau cho từng câu (KHÔNG dùng JSON):\n' +
+                            '[PHUCKHAO]\n' +
+                            'ID: giữ_nguyên_id_gốc\n' +
+                            'VERDICT: DUNG hoặc MOT_PHAN hoặc SAI\n' +
+                            'ANALYSIS: Giải thích súc tích 1–2 câu lý do chấp nhận, trừ điểm hoặc chỉ rõ lỗi sai của học sinh.\n' +
+                            '[/PHUCKHAO]';
 
-                const sysPromptSingle =
-                 'Bạn là Giáo viên chấm thi khảo thí chuẩn GDPT 2018 Việt Nam. ' +
-                 'QUY TRÌNH BẮT BUỘC 3 BƯỚC:\n' +
-                 'Bước 1 (Đọc bài): Chép lại chính xác từng dòng công thức/chữ viết tay bạn đọc được từ ảnh của học sinh vào mục TRANSCRIPT để giáo viên kiểm chứng. Nếu ảnh bị xoay ngang/ngược hãy tự xoay trong đầu để đọc chuẩn. Nếu chữ viết quá mờ, bị cắt góc hoặc không đọc được, ghi rõ [KHÔNG ĐỌC ĐƯỢC], TUYỆT ĐỐI không tự bịa bước giải cho học sinh.\n' +
-                 'Bước 2 (Tự giải độc lập & Kiểm chứng Barem): Tự giải lại bài toán/câu hỏi từ đầu một cách độc lập, sau đó đối chiếu với mục `rubric` (Barem). Nếu phát hiện Barem đề bài bị sai tính toán, sai đáp số hoặc sai kiến thức: KHÔNG được chấm oan học sinh theo Barem sai; hãy chấm theo lời giải đúng của bạn và BẮT BUỘC ghi ngay dòng đầu mục ANALYSIS là "⚠️ NGHI BAREM ĐỀ BÀI SAI: [nêu rõ chỗ Barem sai và đáp số đúng]".\n' +
-                 'Bước 3 (Chấm điểm): Chấm công tâm theo ĐÚNG thang điểm tối đa `maxPoints` (từ 0 đến maxPoints, làm tròn 0.25đ). Bỏ trống ý nào trừ trọn điểm ý đó; công nhận đủ điểm nếu học sinh giải đúng bằng cách khác Barem.\n' +
-                 'BẮT BUỘC trả về đúng cấu trúc thẻ sau (KHÔNG dùng JSON):\n' +
-                 '[CHAM]\n' +
-                 'TRANSCRIPT: Chép lại nguyên văn các bước giải học sinh đã viết (dùng LaTeX $...$ cho công thức).\n' +
-                 'SCORE: số_điểm_đạt_được_theo_maxPoints\n' +
-                 'ANALYSIS: (Ghi cảnh báo ⚠️ NGHI BAREM ĐỀ BÀI SAI ở dòng đầu nếu có) Phân tích chi tiết ý đúng, ý sai hoặc bước bị thiếu của học sinh.\n' +
-                 'FEEDBACK: Lời nhận xét sư phạm ngắn gọn cho học sinh.\n' +
-                 '[/CHAM]';
-
-                const nonEmptyEssayQs = [];
-                essayQs.forEach(function(q) {
-                    const qKey = String(q.id);
-                    const maxPts = extractEssayMaxPoints(q);
-                    essayMaxMap[qKey] = maxPts;
-
-                    const rawAns = sub.answers ? String(sub.answers[q.id] || "").trim() : "";
-                    const rawImg = sub.answers ? (sub.answers['__img_' + q.id] || sub.answers['__img_' + qKey.trim()] || "") : "";
-                    if (!rawAns && !rawImg) {
-                        essayResultMap[qKey] = {
-                            score: 0.0,
-                            transcript: "",
-                            analysis: "Thí sinh bỏ trống hoàn toàn câu tự luận này.",
-                            feedback: "Không có bài làm.",
-                            isAI: false
-                        };
-                    } else {
-                        nonEmptyEssayQs.push({ q: q, qKey: qKey, maxPts: maxPts, rawAns: rawAns, rawImg: rawImg });
-                    }
-                });
-
-                if (nonEmptyEssayQs.length > 0 && typeof SnoteAdminQA !== 'undefined' && typeof SnoteAdminQA.callAdminAI === 'function') {
-                    for (let i = 0; i < nonEmptyEssayQs.length; i++) {
-                        const item = nonEmptyEssayQs[i];
-                        if (btn) btn.innerHTML = '<span>⏳</span> AI Đang Chấm Câu ' + (i + 1) + '/' + nonEmptyEssayQs.length + '...';
-
-                        const qContainer = document.getElementById('ai-feedback-' + item.q.id);
-                        if (qContainer) {
-                            qContainer.classList.remove('hidden');
-                            qContainer.innerHTML = '<p class="font-bold text-indigo-700">⏳ Gemini AI đang đọc ảnh & đối chiếu Barem câu này (' + (i + 1) + '/' + nonEmptyEssayQs.length + ')...</p>';
-                        }
-
-                        const singlePayload = {
-                            maxPoints: item.maxPts,
-                            question: String(item.q.q || "").replace(/<[^>]+>/g, " ").trim(),
-                            rubric: String(item.q.explain || "Chưa có Barem mẫu — hãy tự giải độc lập rồi chấm công tâm theo đúng maxPoints.").replace(/<[^>]+>/g, " ").trim(),
-                            studentAnswer: item.rawAns || "(Học sinh nộp bài bằng ảnh chụp viết tay đính kèm — hãy đọc kỹ nội dung trên ảnh để chấm theo Barem)"
-                        };
-                       let imgForAI = item.rawImg || "";
-                        if (imgForAI && imgForAI.indexOf('data:image/') !== 0 && window.EduMediaDrive && typeof window.EduMediaDrive.toBase64ForAI === 'function') {
-                            imgForAI = await window.EduMediaDrive.toBase64ForAI(imgForAI);
-                        }
-                        const singleImg = imgForAI ? [{ label: "Ảnh bài viết tay câu tự luận này", dataUrl: imgForAI }] : [];
-                        const userPromptSingle = 'Hãy đọc và chấm điểm câu tự luận sau (Đề: ' + (sub.roomName || 'Bài thi') + '):\n\n' + JSON.stringify(singlePayload, null, 2);
+                        const shortUserPrompt = 'Hãy phúc khảo các câu trả lời ngắn sau (Đề: ' + (sub.roomName || 'Bài thi') + '):\n\n' + JSON.stringify(shortToAskAI, null, 2);
 
                         try {
-                            const aiRaw = await SnoteAdminQA.callAdminAI(userPromptSingle, sysPromptSingle, singleImg);
-                            const rawStr = String(aiRaw || "").trim();
-                            const blkMatch = rawStr.match(/\[CHAM\]([\s\S]*?)(?:\[\/CHAM\]|$)/i);
-                            const blk = blkMatch ? blkMatch[1] : rawStr;
+                            const aiShortRaw = await SnoteAdminQA.callAdminAI(shortUserPrompt, shortSysPrompt);
+                            const rawStr = String(aiShortRaw || "").trim();
+                            const pkRegex = /\[PHUCKHAO\]([\s\S]*?)\[\/PHUCKHAO\]/gi;
+                            let mPk;
+                            let pkIdx = 0;
+                            const pkMap = {};
 
-                            const trM = blk.match(/TRANSCRIPT\s*:\s*([\s\S]*?)(?=\n\s*SCORE\s*:|$)/i);
-                            const scM = blk.match(/SCORE\s*:\s*([0-9]+(?:[.,][0-9]+)?)/i);
-                            const anM = blk.match(/ANALYSIS\s*:\s*([\s\S]*?)(?=\n\s*FEEDBACK\s*:|$)/i);
-                            const fbM = blk.match(/FEEDBACK\s*:\s*([\s\S]*?)$/i);
+                            while ((mPk = pkRegex.exec(rawStr)) !== null) {
+                                const blk = mPk[1] || "";
+                                const idM = blk.match(/ID\s*:\s*([^\n\r]+)/i);
+                                const vdM = blk.match(/VERDICT\s*:\s*([^\n\r]+)/i);
+                                const anM = blk.match(/ANALYSIS\s*:\s*([\s\S]*?)$/i);
 
-                            if (scM) {
-                                let sc = parseFloat(scM[1].replace(',', '.'));
-                                if (isNaN(sc)) sc = 0;
-                                sc = Math.max(0, Math.min(item.maxPts, Math.round(sc * 4) / 4));
-                                essayResultMap[item.qKey] = {
-                                    score: sc,
-                                    transcript: trM ? trM[1].trim() : "",
-                                    analysis: anM ? anM[1].trim() : "Đã đối chiếu với Barem.",
-                                    feedback: fbM ? fbM[1].trim() : "",
-                                    isAI: true
-                                };
-                                usedRealAI = true;
-                            } else {
-                                aiFailReason = "AI trả về chưa có mục SCORE";
+                                const rawId = idM ? idM[1].trim() : "";
+                                const targetId = (rawId && shortToAskAI.some(function(item) { return item.id === rawId; }))
+                                    ? rawId
+                                    : (shortToAskAI[pkIdx] ? shortToAskAI[pkIdx].id : "");
+
+                                if (targetId) {
+                                    pkMap[targetId] = {
+                                        verdict: vdM ? vdM[1].trim().toUpperCase() : "SAI",
+                                        analysis: anM ? anM[1].trim() : "Đã đối chiếu với đáp án chuẩn."
+                                    };
+                                }
+                                pkIdx++;
                             }
-                        } catch (aiErr) {
-                            aiFailReason = (aiErr && aiErr.message) ? aiErr.message : 'Lỗi kết nối AI';
-                            console.warn("AI chấm câu " + item.qKey + " lỗi:", aiErr);
+
+                            shortToAskAI.forEach(function(item) {
+                                const container = document.getElementById('ai-feedback-' + item.id);
+                                if (!container) return;
+                                const res = pkMap[item.id];
+                                if (res) {
+                                    const isOk = res.verdict.indexOf('DUNG') !== -1;
+                                    const isPart = res.verdict.indexOf('MOT_PHAN') !== -1;
+                                    const titleCls = isOk ? 'text-emerald-700' : (isPart ? 'text-amber-700' : 'text-rose-700');
+                                    const qMetaS = qOrderMap[String(item.id)] || {};
+                                    AdminEngine._currentAIReviews[String(item.id)] = {
+                                        qId: String(item.id),
+                                        qNum: qMetaS.qNum || 0,
+                                        qTitle: qMetaS.qTitle || '',
+                                        type: 'short',
+                                        verdict: res.verdict,
+                                        analysis: res.analysis || '',
+                                        isAI: true
+                                    };
+                                    const verdictLbl = isOk ? 'NÊN CỘNG ĐIỂM (ĐÚNG)' : (isPart ? 'ĐÚNG MỘT PHẦN' : 'GIỮ NGUYÊN 0 ĐIỂM (SAI)');
+                                    container.innerHTML =
+                                        '<p class="font-black ' + titleCls + ' mb-1">🤖 TƯ VẤN PHÚC KHẢO: ' + verdictLbl + ' <span class="ml-1.5 px-2 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase">Gemini AI</span></p>' +
+                                        '<p class="text-slate-800 leading-relaxed">' + Utils.escapeHTML(res.analysis) + '</p>';
+                                } else {
+                                    container.innerHTML = '<p class="font-black text-rose-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO:</p><p>• Kết quả chưa khớp đáp án chuẩn. Giáo viên vui lòng kiểm tra thủ công.</p>';
+                                }
+                            });
+                        } catch (shortErr) {
+                            console.warn("AI phúc khảo câu ngắn lỗi:", shortErr);
+                            shortToAskAI.forEach(function(item) {
+                                const container = document.getElementById('ai-feedback-' + item.id);
+                                if (!container) return;
+                                container.innerHTML = '<p class="font-black text-rose-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO (Cục bộ):</p><p>• Kết quả chưa khớp đáp án chuẩn. Không gọi được Gemini AI lúc này.</p>';
+                            });
                         }
+                    } else if (shortToAskAI.length > 0) {
+                        shortToAskAI.forEach(function(item) {
+                            const container = document.getElementById('ai-feedback-' + item.id);
+                            if (!container) return;
+                            container.innerHTML = '<p class="font-black text-rose-700 mb-1">🤖 TƯ VẤN PHÚC KHẢO:</p><p>• Kết quả sai lệch so với đáp án chuẩn. Giáo viên kiểm tra thủ công để cân nhắc cộng điểm.</p>';
+                        });
                     }
-                } else if (nonEmptyEssayQs.length > 0) {
-                    aiFailReason = 'Chưa tìm thấy hàm SnoteAdminQA.callAdminAI';
-                }
 
-                // 3. Hiển thị điểm từng câu theo đúng maxPoints & cộng dồn tổng Tự luận quy đổi thang 10
-                let totalEarnedEssay = 0;
-                let totalMaxEssay = 0;
-                const updatedContainers = [];
+                    // 2. Chấm Tự luận theo Hàng đợi thông minh (Skip & Resume + Retry + Cập nhật tức thì từng câu)
+                    const sysPromptSingle =
+                        'Bạn là Giáo viên chấm thi khảo thí chuẩn GDPT 2018 Việt Nam. ' +
+                        'QUY TRÌNH BẮT BUỘC 3 BƯỚC:\n' +
+                        'Bước 1 (Đọc bài): Chép lại chính xác từng dòng công thức/chữ viết tay bạn đọc được từ ảnh của học sinh vào mục TRANSCRIPT để giáo viên kiểm chứng. Nếu ảnh bị xoay ngang/ngược hãy tự xoay trong đầu để đọc chuẩn. Nếu chữ viết quá mờ, bị cắt góc hoặc không đọc được, ghi rõ [KHÔNG ĐỌC ĐƯỢC], TUYỆT ĐỐI không tự bịa bước giải cho học sinh.\n' +
+                        'Bước 2 (Tự giải độc lập & Kiểm chứng Barem): Tự giải lại bài toán/câu hỏi từ đầu một cách độc lập, sau đó đối chiếu với mục `rubric` (Barem). Nếu phát hiện Barem đề bài bị sai tính toán, sai đáp số hoặc sai kiến thức: KHÔNG được chấm oan học sinh theo Barem sai; hãy chấm theo lời giải đúng của bạn và BẮT BUỘC ghi ngay dòng đầu mục ANALYSIS là "⚠️ NGHI BAREM ĐỀ BÀI SAI: [nêu rõ chỗ Barem sai và đáp số đúng]".\n' +
+                        'Bước 3 (Chấm điểm): Chấm công tâm theo ĐÚNG thang điểm tối đa `maxPoints` (từ 0 đến maxPoints, làm tròn 0.25đ). Bỏ trống ý nào trừ trọn điểm ý đó; công nhận đủ điểm nếu học sinh giải đúng bằng cách khác Barem.\n' +
+                        'BẮT BUỘC trả về đúng cấu trúc thẻ sau (KHÔNG dùng JSON):\n' +
+                        '[CHAM]\n' +
+                        'TRANSCRIPT: Chép lại nguyên văn các bước giải học sinh đã viết (dùng LaTeX $...$ cho công thức).\n' +
+                        'SCORE: số_điểm_đạt_được_theo_maxPoints\n' +
+                        'ANALYSIS: (Ghi cảnh báo ⚠️ NGHI BAREM ĐỀ BÀI SAI ở dòng đầu nếu có) Phân tích chi tiết ý đúng, ý sai hoặc bước bị thiếu của học sinh.\n' +
+                        'FEEDBACK: Lời nhận xét sư phạm ngắn gọn cho học sinh.\n' +
+                        '[/CHAM]';
 
-                essayQs.forEach(function(q) {
-                    const qKey = String(q.id);
-                    const maxPts = essayMaxMap[qKey] || 10;
-                    const rawAns = sub.answers ? String(sub.answers[q.id] || "").trim() : "";
-                    const hasImg = Boolean(sub.answers && (sub.answers['__img_' + q.id] || sub.answers['__img_' + qKey.trim()]));
-                    const res = essayResultMap[qKey] || evaluateEssayFallback(rawAns, q.explain, maxPts, hasImg);
+                    const applyEssayResultToUI = function(qObj, qKey, maxPts, resObj, failReasonStr) {
+                        const qInp = document.querySelector('.essay-q-score-input[data-qid="' + qKey.replace(/"/g, '\\"') + '"]');
+                        if (qInp) qInp.value = resObj.score;
 
-                    totalEarnedEssay += res.score;
-                    totalMaxEssay += maxPts;
+                        const qMetaE = qOrderMap[qKey] || {};
+                        AdminEngine._currentAIReviews[qKey] = {
+                            qId: qKey,
+                            qNum: qMetaE.qNum || 0,
+                            qTitle: qMetaE.qTitle || '',
+                            type: 'essay',
+                            score: resObj.score,
+                            maxPoints: maxPts,
+                            transcript: resObj.transcript || '',
+                            analysis: resObj.analysis || '',
+                            feedback: resObj.feedback || '',
+                            isAI: Boolean(resObj.isAI),
+                            manualEdited: false
+                        };
 
-                    const container = document.getElementById('ai-feedback-' + q.id);
-                    if (container) {
-                        container.classList.remove('hidden');
-                        const scoreStr = res.score.toFixed(2).replace(/\.00$/, '.0');
-                        const maxStr = maxPts.toFixed(2).replace(/\.00$/, '.0');
-                        const pct = maxPts > 0 ? (res.score / maxPts) : 0;
-                        const badgeCls = pct >= 0.8 ? 'text-emerald-700' : (pct >= 0.5 ? 'text-purple-800' : 'text-rose-700');
-                        const modeTag = res.isAI
-                            ? '<span class="ml-1.5 px-2 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-black uppercase">Gemini AI</span>'
-                            : '<span class="ml-1.5 px-2 py-0.5 rounded bg-slate-200 text-slate-600 text-[9px] font-bold uppercase">Cục bộ</span>';
+                        AdminEngine.renderEditableReviewBox(qKey, AdminEngine._currentAIReviews[qKey], maxPts, failReasonStr || '');
 
-                        // Tự điền điểm AI vào ô chấm riêng của từng câu & Lưu vào gói phản hồi gửi HS
-                     const qInp = document.querySelector('.essay-q-score-input[data-qid="' + String(q.id).replace(/"/g, '\\"') + '"]');
-                     if (qInp) qInp.value = res.score;
+                        const container = document.getElementById('ai-feedback-' + qObj.id);
+                        if (container) {
+                            // Nếu câu này AI chưa chấm được -> gắn nút "Chấm lại câu này" ngay trong khung câu đó
+                            if (!resObj.isAI && failReasonStr) {
+                                const safeKeyJs = qKey.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                                const retryWrap = document.createElement('div');
+                                retryWrap.className = 'mt-2 flex justify-end';
+                                retryWrap.innerHTML = '<button type="button" onclick="AdminEngine.triggerAIGrading(\'' + safeKeyJs + '\')" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black shadow transition">🔄 Chấm lại riêng câu này</button>';
+                                container.appendChild(retryWrap);
+                            }
+                            if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                                window.MathJax.typesetPromise([container]).catch(function() {});
+                            }
+                        }
+                        self.recalcEssayTotal();
+                    };
 
-                     const qMetaE = qOrderMap[qKey] || {};
-                     AdminEngine._currentAIReviews[qKey] = {
-                         qId: qKey,
-                         qNum: qMetaE.qNum || 0,
-                         qTitle: qMetaE.qTitle || '',
-                         type: 'essay',
-                         score: res.score,
-                         maxPoints: maxPts,
-                         transcript: res.transcript || '',
-                         analysis: res.analysis || '',
-                         feedback: res.feedback || '',
-                         isAI: Boolean(res.isAI)
-                     };
+                    const queueToGrade = [];
+                    let skippedCount = 0;
 
-                     AdminEngine.renderEditableReviewBox(qKey, AdminEngine._currentAIReviews[qKey], maxPts, (!res.isAI && (rawAns || hasImg) ? aiFailReason : ''));
-                     updatedContainers.push(container);
+                    essayQs.forEach(function(q) {
+                        const qKey = String(q.id);
+                        if (targetOnlyKey && qKey !== targetOnlyKey) return;
+
+                        const maxPts = extractEssayMaxPoints(q);
+                        const rawAns = sub.answers ? String(sub.answers[q.id] || "").trim() : "";
+                        const rawImg = sub.answers ? (sub.answers['__img_' + q.id] || sub.answers['__img_' + qKey.trim()] || "") : "";
+                        const prevRev = AdminEngine._currentAIReviews[qKey];
+
+                        // Skip & Resume: bỏ qua câu đã chấm AI thành công hoặc GV đã sửa tay (trừ khi GV bấm chấm lẻ đúng câu đó)
+                        if (!targetOnlyKey && prevRev && (prevRev.isAI || prevRev.manualEdited)) {
+                            skippedCount++;
+                            return;
+                        }
+
+                        if (!rawAns && !rawImg) {
+                            applyEssayResultToUI(q, qKey, maxPts, {
+                                score: 0.0,
+                                transcript: "",
+                                analysis: "Thí sinh bỏ trống hoàn toàn câu tự luận này.",
+                                feedback: "Không có bài làm.",
+                                isAI: false
+                            }, '');
+                        } else {
+                            queueToGrade.push({ q: q, qKey: qKey, maxPts: maxPts, rawAns: rawAns, rawImg: rawImg });
+                        }
+                    });
+
+                    if (queueToGrade.length === 0 && essayQs.length > 0 && !targetOnlyKey && skippedCount > 0) {
+                        Utils.toast('✅ Toàn bộ ' + skippedCount + ' câu tự luận đã có kết quả chấm. Bấm "Chấm lại riêng câu này" nếu muốn chấm lại từng câu!', 'info');
+                        return;
                     }
-                });
 
-                let essayScore10 = 0;
-                if (essayQs.length > 0 && totalMaxEssay > 0) {
-                    essayScore10 = Math.round(((totalEarnedEssay / totalMaxEssay) * 10) * 4) / 4;
-                    this.recalcEssayTotal();
+                    let okCount = 0;
+                    let failCount = 0;
+
+                    if (queueToGrade.length > 0 && typeof SnoteAdminQA !== 'undefined' && typeof SnoteAdminQA.callAdminAI === 'function') {
+                        Utils.toast('🚀 Bắt đầu AI chấm ' + queueToGrade.length + ' câu tự luận...', 'info');
+                        for (let i = 0; i < queueToGrade.length; i++) {
+                            const item = queueToGrade[i];
+                            const qNumLbl = (qOrderMap[item.qKey] && qOrderMap[item.qKey].qNum) ? ('Câu ' + qOrderMap[item.qKey].qNum) : ('Câu ' + item.qKey);
+
+                            // Nhịp thở 1.5s giữa các câu để tránh bị reset kết nối
+                            if (i > 0) await sleepMs(1500);
+
+                            if (btn) {
+                                btn.innerHTML = '<span>⏳</span> Đang chấm ' + qNumLbl + ' (' + (i + 1) + '/' + queueToGrade.length + ')...';
+                            }
+                            Utils.toast('⏳ Đang chấm ' + qNumLbl + ' (' + (i + 1) + '/' + queueToGrade.length + ')...', 'info');
+
+                            const qContainer = document.getElementById('ai-feedback-' + item.q.id);
+                            if (qContainer) {
+                                qContainer.classList.remove('hidden');
+                                qContainer.innerHTML = '<p class="font-bold text-indigo-700 animate-pulse">⏳ Gemini AI đang đọc ảnh & đối chiếu Barem ' + qNumLbl + ' (' + (i + 1) + '/' + queueToGrade.length + ')...</p>';
+                            }
+
+                            const singlePayload = {
+                                maxPoints: item.maxPts,
+                                question: String(item.q.q || "").replace(/<[^>]+>/g, " ").trim(),
+                                rubric: String(item.q.explain || "Chưa có Barem mẫu — hãy tự giải độc lập rồi chấm công tâm theo đúng maxPoints.").replace(/<[^>]+>/g, " ").trim(),
+                                studentAnswer: item.rawAns || "(Học sinh nộp bài bằng ảnh chụp viết tay đính kèm — hãy đọc kỹ nội dung trên ảnh để chấm theo Barem)"
+                            };
+
+                            let imgForAI = item.rawImg || "";
+                            if (imgForAI && imgForAI.indexOf('data:image/') !== 0 && window.EduMediaDrive && typeof window.EduMediaDrive.toBase64ForAI === 'function') {
+                                imgForAI = await window.EduMediaDrive.toBase64ForAI(imgForAI);
+                            }
+                            const singleImg = imgForAI ? [{ label: "Ảnh bài viết tay câu tự luận này", dataUrl: imgForAI }] : [];
+                            const userPromptSingle = 'Hãy đọc và chấm điểm câu tự luận sau (Đề: ' + (sub.roomName || 'Bài thi') + '):\n\n' + JSON.stringify(singlePayload, null, 2);
+
+                            // Tự thử lại 1 lần sau 2 giây nếu gặp lỗi mạng tức thời
+                            let parsedRes = null;
+                            let lastErrMsg = '';
+                            for (let attempt = 1; attempt <= 2; attempt++) {
+                                try {
+                                    if (attempt === 2) {
+                                        if (qContainer) qContainer.innerHTML = '<p class="font-bold text-amber-700">🔄 Kết nối chập chờn — đang tự thử lại câu này lần 2...</p>';
+                                        await sleepMs(2000);
+                                    }
+                                    const aiRaw = await SnoteAdminQA.callAdminAI(userPromptSingle, sysPromptSingle, singleImg);
+                                    const rawStr = String(aiRaw || "").trim();
+                                    const blkMatch = rawStr.match(/\[CHAM\]([\s\S]*?)(?:\[\/CHAM\]|$)/i);
+                                    const blk = blkMatch ? blkMatch[1] : rawStr;
+
+                                    const trM = blk.match(/TRANSCRIPT\s*:\s*([\s\S]*?)(?=\n\s*SCORE\s*:|$)/i);
+                                    const scM = blk.match(/SCORE\s*:\s*([0-9]+(?:[.,][0-9]+)?)/i);
+                                    const anM = blk.match(/ANALYSIS\s*:\s*([\s\S]*?)(?=\n\s*FEEDBACK\s*:|$)/i);
+                                    const fbM = blk.match(/FEEDBACK\s*:\s*([\s\S]*?)$/i);
+
+                                    if (scM) {
+                                        let sc = parseFloat(scM[1].replace(',', '.'));
+                                        if (isNaN(sc)) sc = 0;
+                                        sc = Math.max(0, Math.min(item.maxPts, Math.round(sc * 4) / 4));
+                                        parsedRes = {
+                                            score: sc,
+                                            transcript: trM ? trM[1].trim() : "",
+                                            analysis: anM ? anM[1].trim() : "Đã đối chiếu với Barem.",
+                                            feedback: fbM ? fbM[1].trim() : "",
+                                            isAI: true
+                                        };
+                                        break;
+                                    } else {
+                                        lastErrMsg = "AI trả về chưa có mục SCORE";
+                                    }
+                                } catch (aiErr) {
+                                    lastErrMsg = (aiErr && aiErr.message) ? aiErr.message : 'Lỗi kết nối AI';
+                                    console.warn("AI chấm câu " + item.qKey + " (lần " + attempt + ") lỗi:", aiErr);
+                                }
+                            }
+
+                            if (parsedRes) {
+                                okCount++;
+                                applyEssayResultToUI(item.q, item.qKey, item.maxPts, parsedRes, '');
+                            } else {
+                                failCount++;
+                                const fbRes = evaluateEssayFallback(item.rawAns, item.q.explain, item.maxPts, Boolean(item.rawImg));
+                                applyEssayResultToUI(item.q, item.qKey, item.maxPts, fbRes, lastErrMsg);
+                            }
+                        }
+                    } else if (queueToGrade.length > 0) {
+                        failCount = queueToGrade.length;
+                        queueToGrade.forEach(function(item) {
+                            const fbRes = evaluateEssayFallback(item.rawAns, item.q.explain, item.maxPts, Boolean(item.rawImg));
+                            applyEssayResultToUI(item.q, item.qKey, item.maxPts, fbRes, 'Chưa tìm thấy hàm SnoteAdminQA.callAdminAI');
+                        });
+                    }
+
+                    if (essayQs.length > 0) {
+                        if (failCount === 0 && okCount > 0) {
+                            Utils.toast('✨ Đã chấm xong ' + okCount + '/' + queueToGrade.length + ' câu tự luận' + (skippedCount > 0 ? (' (giữ nguyên ' + skippedCount + ' câu đã chấm)') : '') + '!', 'success');
+                        } else if (okCount > 0 && failCount > 0) {
+                            Utils.toast('⚠️ Chấm được ' + okCount + ' câu, còn ' + failCount + ' câu lỗi mạng — bấm "AI Đọc & Chấm" lại để chỉ chấm nốt ' + failCount + ' câu đó!', 'info');
+                        } else if (failCount > 0) {
+                            Utils.toast('⚠️ Chưa chấm được ' + failCount + ' câu do mạng/AI bận. Vui lòng thử lại sau vài giây!', 'error');
+                        }
+                    } else {
+                        Utils.toast('Đã hoàn tất tư vấn phúc khảo câu trả lời ngắn!', 'success');
+                    }
+                } catch (fatalErr) {
+                    console.error("Lỗi triggerAIGrading:", fatalErr);
+                    Utils.toast("Lỗi khi chạy AI chấm bài: " + ((fatalErr && fatalErr.message) ? fatalErr.message : "Không xác định"), "error");
+                } finally {
+                    if (btn) {
+                        btn.innerHTML = '<span>✨</span> AI Đọc & Chấm';
+                        btn.disabled = false;
+                    }
                 }
-
-                if (updatedContainers.length > 0 && window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
-                    window.MathJax.typesetPromise(updatedContainers).catch(function() {});
-                }
-
-                if (essayQs.length > 0) {
-                 const earnedTxt = Number(totalEarnedEssay.toFixed(2));
-                 const maxTxt = Number(totalMaxEssay.toFixed(2));
-                 Utils.toast(
-                     (usedRealAI ? '✨ Gemini AI chấm xong: ' : 'Dự phòng cục bộ: ') +
-                     'Tổng TL ' + earnedTxt + '/' + maxTxt + 'đ → Quy đổi thang 10: ' + essayScore10 + 'đ!',
-                     usedRealAI ? 'success' : 'info'
-                 );
-             } else {
-                 Utils.toast('Đã hoàn tất tư vấn phúc khảo câu trả lời ngắn!', 'success');
-             }
-             } catch (fatalErr) {
-                 console.error("Lỗi triggerAIGrading:", fatalErr);
-                 Utils.toast("Lỗi khi chạy AI chấm bài: " + ((fatalErr && fatalErr.message) ? fatalErr.message : "Không xác định"), "error");
-             } finally {
-                 if (btn) {
-                     btn.innerHTML = '<span>✨</span> AI Đọc & Chấm';
-                     btn.disabled = false;
-                 }
-             }
-         },
+            },
             _currentEssayMaxTotal: 0,
             _currentAIReviews: {},
 
@@ -4300,6 +4334,7 @@
                     this._currentAIReviews[key] = { qId: key, type: 'essay' };
                 }
                 this._currentAIReviews[key][field] = String(val || '');
+                this._currentAIReviews[key].manualEdited = true;
             },
 
             openManualReviewBox: function(qId, qNum, maxPts) {
@@ -4387,7 +4422,8 @@
                 container.innerHTML =
                     '<div class="flex flex-wrap items-center justify-between mb-2">' +
                         '<p class="font-black ' + badgeCls + '">🤖 ĐÁNH GIÁ CÂU NÀY: ' + scoreStr + ' / ' + maxStr + 'đ' + modeTag + '</p>' +
-                        '<div class="flex items-center space-x-1.5 mt-1 sm:mt-0">' +
+                        '<div class="flex flex-wrap items-center space-x-1.5 mt-1 sm:mt-0">' +
+                            '<button type="button" onclick="AdminEngine.triggerAIGrading(\'' + safeIdJs + '\')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black transition shadow-sm">🔄 Chấm lại AI</button>' +
                             '<button type="button" id="rev-btn-toggle-' + domId + '" onclick="AdminEngine.toggleReviewEditMode(\'' + safeIdJs + '\')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 text-purple-800 border border-purple-300 text-[10px] font-black transition">' + (hasContent ? '✏️ Sửa lời phê' : '👁️ Xem công thức') + '</button>' +
                             '<button type="button" onclick="AdminEngine.applySingleAIScore(\'' + safeIdJs + '\', ' + sc + ')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black transition">✓ Khớp điểm ' + scoreStr + 'đ</button>' +
                         '</div>' +
@@ -4458,8 +4494,11 @@
                                 box.classList.remove('hidden');
                                 box.innerHTML =
                                     '<div class="flex flex-wrap items-center justify-between text-[11px]">' +
-                                        '<span class="text-slate-500 font-semibold">💡 Bấm <b>✨ AI Đọc & Chấm</b> ở góc dưới để tự động nhận diện ảnh viết tay, hoặc tự nhập lời phê.</span>' +
-                                        '<button type="button" onclick="AdminEngine.openManualReviewBox(\'' + safeIdJs + '\', ' + (idx + 1) + ', ' + maxPts + ')" class="mt-1 sm:mt-0 px-2.5 py-1 rounded-lg bg-white border border-purple-300 hover:bg-purple-100 text-purple-800 font-black text-[10px] transition">✍️ Viết lời phê tay</button>' +
+                                        '<span class="text-slate-500 font-semibold">💡 Bấm <b>✨ AI Đọc & Chấm</b> ở góc dưới hoặc chấm riêng câu này.</span>' +
+                                        '<div class="flex items-center space-x-1.5 mt-1 sm:mt-0">' +
+                                            '<button type="button" onclick="AdminEngine.triggerAIGrading(\'' + safeIdJs + '\')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[10px] transition shadow-sm">✨ AI chấm câu này</button>' +
+                                            '<button type="button" onclick="AdminEngine.openManualReviewBox(\'' + safeIdJs + '\', ' + (idx + 1) + ', ' + maxPts + ')" class="px-2.5 py-1 rounded-lg bg-white border border-purple-300 hover:bg-purple-100 text-purple-800 font-black text-[10px] transition">✍️ Viết lời phê tay</button>' +
+                                        '</div>' +
                                     '</div>';
                             }
                         }
