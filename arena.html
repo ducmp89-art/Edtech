@@ -5832,8 +5832,12 @@ var ArenaSimilarDrill = {
                 var uid = ArenaLeaderboard.getMyUid();
                 var rawUid = ArenaLeaderboard.getRawAuthUid();
                 var self = this;
+                var sessionRoomId = roomId;
 
-                var pushPresence = function(profile) {
+                var cachedProfile = {};
+                var writeMyPresence = function() {
+                    if (self.activeRoomId !== sessionRoomId) return;
+                    var profile = cachedProfile || {};
                     self.myNodeRef = firebase.database().ref('room_lobbies/' + safeRoom + '/' + uid);
                     self.myNodeRef.onDisconnect().remove();
                     var tc = (profile && Number(profile.totalCorrect)) ? Number(profile.totalCorrect) : 0;
@@ -5854,19 +5858,37 @@ var ArenaSimilarDrill = {
                         proTitle: (profile && profile.equippedTitle) ? String(profile.equippedTitle) : (function() { try { return (JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}').equippedTitle) || ''; } catch (e) { return ''; } })(),
                         entranceVfx: (profile && profile.equippedEntrance) ? String(profile.equippedEntrance) : (function() { try { return (JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}').equippedEntrance) || ''; } catch (e) { return ''; } })(),
                         rankName: rankName,
-                        ready: false,
+                        ready: self.isReady,
                         reaction: '',
                         reactionAt: 0,
-                        joinedAt: Date.now()
+                        joinedAt: self.lobbyEnteredAt || Date.now()
                     });
+                };
+
+                var bindConnectedWatcher = function() {
+                    if (self.activeRoomId !== sessionRoomId) return;
+                    if (self._connRef && self._connCb) {
+                        try { self._connRef.off('value', self._connCb); } catch (e) {}
+                    }
+                    self._connRef = firebase.database().ref('.info/connected');
+                    self._connCb = function(snap) {
+                        if (snap.val() === true && self.activeRoomId === sessionRoomId) {
+                            writeMyPresence();
+                        }
+                    };
+                    self._connRef.on('value', self._connCb);
                 };
 
                 if (rawUid) {
                     firebase.database().ref('users/' + rawUid).once('value').then(function(snap) {
-                        pushPresence(snap.exists() ? snap.val() : {});
-                    }).catch(function() { pushPresence({}); });
+                        cachedProfile = snap.exists() ? snap.val() : {};
+                        bindConnectedWatcher();
+                    }).catch(function() {
+                        cachedProfile = {};
+                        bindConnectedWatcher();
+                    });
                 } else {
-                    pushPresence({});
+                    bindConnectedWatcher();
                 }
 
                 this.lobbyListRef = firebase.database().ref('room_lobbies/' + safeRoom);
@@ -6371,6 +6393,7 @@ var ArenaSimilarDrill = {
                         return;
                     }
                     var targetMs = (schInfo.schedule && schInfo.schedule.startAt) ? Number(schInfo.schedule.startAt) : 0;
+                    if (!targetMs) return;
                     var remainSec = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
                     var m = Math.floor(remainSec / 60);
                     var s = remainSec % 60;
@@ -6434,6 +6457,11 @@ var ArenaSimilarDrill = {
                 if (entEl && entEl.parentNode) entEl.parentNode.removeChild(entEl);
                 if (this.timerId) { clearInterval(this.timerId); this.timerId = null; }
                 if (this.autoEnterTimer) { clearTimeout(this.autoEnterTimer); this.autoEnterTimer = null; }
+                if (this._connRef && this._connCb) {
+                    try { this._connRef.off('value', this._connCb); } catch (e) {}
+                    this._connRef = null;
+                    this._connCb = null;
+                }
                 if (this.lobbyListRef) { try { this.lobbyListRef.off(); } catch (e) {} this.lobbyListRef = null; }
                 if (this.myNodeRef) {
                     try { this.myNodeRef.onDisconnect().cancel(); this.myNodeRef.remove(); } catch (e) {}
