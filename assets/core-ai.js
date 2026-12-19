@@ -209,12 +209,10 @@ window.EduAI = {
             }, limit);
 
             var fetchOpts = {
-                method: "POST",
-                headers: node.isGas
-                    ? { "Content-Type": "text/plain;charset=utf-8" }
-                    : { "Content-Type": "application/json" },
-                body: JSON.stringify(payloadObj)
-            };
+             method: "POST",
+             headers: { "Content-Type": "text/plain;charset=utf-8" },
+             body: JSON.stringify(payloadObj)
+         };
             if (controller) fetchOpts.signal = controller.signal;
 
             fetch(node.url, fetchOpts).then(function(res) {
@@ -446,13 +444,13 @@ window.EduAI = {
                                     });
                                     return;
                                 }
-                                self.markNodeDead(node.id, 5 * 60 * 1000);
+                                self.markNodeDead(node.id, 20 * 1000);
                                 errNotes.push(node.label + ": " + ((data && data.error) ? data.error : ("HTTP " + resp.httpStatus)));
                                 onNodeFail(idx);
                             }).catch(function(err) {
                                 if (settled) return;
                                 if (!err || err.name !== 'AbortError') {
-                                    self.markNodeDead(node.id, 10 * 60 * 1000);
+                                    self.markNodeDead(node.id, 20 * 1000);
                                 }
                                 errNotes.push(node.label + ": " + ((err && err.message) ? err.message : "Lỗi kết nối"));
                                 onNodeFail(idx);
@@ -512,11 +510,11 @@ window.EduAI = {
                             truncated: Boolean(fData.truncated)
                         };
                     }
-                    if (!fNode.isGas) self.markNodeDead(fNode.id, 5 * 60 * 1000);
+                    if (!fNode.isGas) self.markNodeDead(fNode.id, 20 * 1000);
                     errNotes.push(fNode.label + ": " + ((fData && fData.error) ? fData.error : ("HTTP " + fResp.httpStatus)));
                 } catch (fErr) {
                     if (!fNode.isGas && (!fErr || fErr.name !== 'AbortError')) {
-                        self.markNodeDead(fNode.id, 10 * 60 * 1000);
+                        self.markNodeDead(fNode.id, 20 * 1000);
                     }
                     errNotes.push(fNode.label + ": " + ((fErr && fErr.message) ? fErr.message : "Lỗi kết nối"));
                 }
