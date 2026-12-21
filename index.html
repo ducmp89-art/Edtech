@@ -2078,10 +2078,9 @@
             }
 
             Promise.all(tasks).then(function() {
-                if (self._serverVer) {
-                    try { localStorage.setItem(LOCAL_VER_KEY, self._serverVer); } catch (e) {}
-                }
-                root.location.reload(true);
+                try { localStorage.removeItem(LOCAL_VER_KEY); } catch (e) {}
+                var cleanUrl = String(root.location.href || '').split('#')[0].split('?')[0];
+                root.location.replace(cleanUrl + '?_upd=' + Date.now());
             });
         }
     };
