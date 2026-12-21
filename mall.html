@@ -984,6 +984,15 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     if (!AC) return null;
                     if (!this.ctx) this.ctx = new AC();
                     if (this.ctx.state === 'suspended') this.ctx.resume();
+                    // Mở khóa âm thanh bắt buộc cho Safari iOS 12
+                    if (!this._ctxUnlocked && this.ctx.createBuffer) {
+                        var buf = this.ctx.createBuffer(1, 1, 22050);
+                        var src = this.ctx.createBufferSource();
+                        src.buffer = buf;
+                        src.connect(this.ctx.destination);
+                        if (typeof src.start === 'function') src.start(0);
+                        this._ctxUnlocked = true;
+                    }
                     return this.ctx;
                 } catch (e) { return null; }
             },
@@ -1062,16 +1071,49 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     this.startSynthLoop();
                     return;
                 }
+                var isFirstInit = false;
                 if (!this.bgmEl) {
+                    isFirstInit = true;
                     var a = document.createElement('audio');
+                    a.id = 'mall-bgm-audio';
                     a.loop = true;
-                    a.preload = 'none';
+                    a.preload = 'metadata';
+                    a.setAttribute('playsinline', '');
+                    a.setAttribute('webkit-playsinline', '');
+                    a.style.display = 'none';
                     a.volume = this.ducked ? 0.15 : 0.55;
                     a.src = this.BGM_URL;
+
+                    // Ép lặp lại an toàn khi trình duyệt không hỗ trợ Range / loop bị kẹt
+                    a.addEventListener('ended', function() {
+                        if (self.mode === 'full' && !document.hidden) {
+                            try {
+                                a.currentTime = 0;
+                                var rp = a.play();
+                                if (rp && typeof rp.catch === 'function') {
+                                    rp.catch(function() { self.startSynthLoop(); });
+                                }
+                            } catch (e) { self.startSynthLoop(); }
+                        }
+                    });
+
+                    // Tự cứu nếu file .mp3 bị đứt luồng giữa chừng
+                    a.addEventListener('stalled', function() {
+                        if (self.mode === 'full' && self.unlocked && !document.hidden && a.paused) {
+                            setTimeout(function() {
+                                if (self.mode === 'full' && a.paused && !a._broken) {
+                                    try { a.play(); } catch (e) {}
+                                }
+                            }, 1200);
+                        }
+                    });
+
                     a.onerror = function() {
                         a._broken = true;
                         if (self.mode === 'full' && self.unlocked) self.startSynthLoop();
                     };
+
+                    if (document.body) document.body.appendChild(a);
                     this.bgmEl = a;
                 }
                 if (this.bgmEl._broken) {
@@ -1079,6 +1121,7 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     return;
                 }
                 try {
+                    if (isFirstInit) this.bgmEl.load();
                     var p = this.bgmEl.play();
                     if (p && typeof p.catch === 'function') {
                         p.catch(function() {
@@ -1285,7 +1328,15 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 if (db) {
                     // 1. Lắng nghe hồ sơ học sinh realtime
                     db.ref('users/' + this.uid).on('value', function(snap) {
-                        var val = snap.val() || {};
+                        if (!snap || !snap.exists()) {
+                            self.renderAll();
+                            return;
+                        }
+                        var val = snap.val();
+                        if (!val || typeof val !== 'object') {
+                            self.renderAll();
+                            return;
+                        }
                         self.mergeUser(val);
                         self.renderAll();
                         if (window.EduPet3D) {
@@ -1375,6 +1426,38 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 }
             },
 
+            _mergeOwnedFromCloud: function(field, raw, fallbackArr) {
+                var out = [];
+                var pushUniq = function(v) {
+                    if (typeof v === 'string' && v && out.indexOf(v) === -1) out.push(v);
+                };
+                var i, k;
+                if (Array.isArray(raw)) {
+                    for (i = 0; i < raw.length; i++) pushUniq(raw[i]);
+                } else if (raw && typeof raw === 'object') {
+                    for (k in raw) {
+                        if (!raw.hasOwnProperty(k)) continue;
+                        if (typeof raw[k] === 'string') pushUniq(raw[k]);
+                        else if (raw[k] === true) pushUniq(k);
+                    }
+                }
+                if (out.length === 0 && Array.isArray(fallbackArr)) {
+                    for (i = 0; i < fallbackArr.length; i++) pushUniq(fallbackArr[i]);
+                }
+                if (this._pendingOwned && Array.isArray(this._pendingOwned[field])) {
+                    var stillPending = [];
+                    var pend = this._pendingOwned[field];
+                    for (i = 0; i < pend.length; i++) {
+                        if (pend[i] && out.indexOf(pend[i]) === -1) {
+                            pushUniq(pend[i]);
+                            stillPending.push(pend[i]);
+                        }
+                    }
+                    this._pendingOwned[field] = stillPending;
+                }
+                return out;
+            },
+
             mergeUser: function(val) {
                 var u = this.user;
                 u.name = val.name || u.name;
@@ -1391,16 +1474,16 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 u.mascot = val.mascot || 'owl';
                 u.theme = val.theme || 'default';
                 u.nameAura = val.nameAura || 'default';
-                u.unlockedFrames = Array.isArray(val.unlockedFrames) ? val.unlockedFrames : ['frame-default'];
-                u.unlockedBorders = Array.isArray(val.unlockedBorders) ? val.unlockedBorders : u.unlockedFrames.slice();
+                u.unlockedFrames = this._mergeOwnedFromCloud('unlockedFrames', val.unlockedFrames, ['frame-default']);
+                u.unlockedBorders = this._mergeOwnedFromCloud('unlockedBorders', val.unlockedBorders, u.unlockedFrames.slice());
                 if (u.unlockedBorders.indexOf('frame-default') === -1) u.unlockedBorders.push('frame-default');
-                u.unlockedBanners = Array.isArray(val.unlockedBanners) ? val.unlockedBanners : ['banner-default'];
-                u.unlockedMascots = Array.isArray(val.unlockedMascots) ? val.unlockedMascots : ['owl'];
-                u.unlockedThemes = Array.isArray(val.unlockedThemes) ? val.unlockedThemes : ['default'];
-                u.unlockedAuras = Array.isArray(val.unlockedAuras) ? val.unlockedAuras : ['default'];
-                u.ownedTitles = Array.isArray(val.ownedTitles) ? val.ownedTitles : [];
+                u.unlockedBanners = this._mergeOwnedFromCloud('unlockedBanners', val.unlockedBanners, ['banner-default']);
+                u.unlockedMascots = this._mergeOwnedFromCloud('unlockedMascots', val.unlockedMascots, ['owl']);
+                u.unlockedThemes = this._mergeOwnedFromCloud('unlockedThemes', val.unlockedThemes, ['default']);
+                u.unlockedAuras = this._mergeOwnedFromCloud('unlockedAuras', val.unlockedAuras, ['default']);
+                u.ownedTitles = this._mergeOwnedFromCloud('ownedTitles', val.ownedTitles, []);
                 u.equippedTitle = val.equippedTitle || '';
-                u.ownedEntrances = Array.isArray(val.ownedEntrances) ? val.ownedEntrances : [];
+                u.ownedEntrances = this._mergeOwnedFromCloud('ownedEntrances', val.ownedEntrances, []);
                 u.equippedEntrance = val.equippedEntrance || '';
                 u.inventory = Object.assign({ fifty: 0, shield: 0, freeze: 0, streak_save: 0, gold_x2: 0, boss_x2: 0 }, val.inventory || {});
                 u.elitePity = Number(val.elitePity) || 0;
@@ -1439,16 +1522,70 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 u.petElo = Number(val.petElo) || 1000;
                 u.goldX2Until = Number(val.goldX2Until) || 0;
                 u.bossX2Until = Number(val.bossX2Until) || 0;
+
+                // Đồng bộ ngược dữ liệu Cloud về localStorage để exam.html không giữ bản cũ
+                try {
+                    if (this.uid) {
+                        var allP = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
+                        var curP = allP[this.uid] || {};
+                        curP.coins = u.coins;
+                        curP.totalCorrect = u.totalCorrect;
+                        curP.frame = u.frame;
+                        curP.borderFrame = u.borderFrame;
+                        curP.banner = u.banner;
+                        curP.mascot = u.mascot;
+                        curP.theme = u.theme;
+                        curP.nameAura = u.nameAura;
+                        curP.unlockedFrames = u.unlockedFrames;
+                        curP.unlockedBorders = u.unlockedBorders;
+                        curP.unlockedBanners = u.unlockedBanners;
+                        curP.unlockedMascots = u.unlockedMascots;
+                        curP.unlockedThemes = u.unlockedThemes;
+                        curP.unlockedAuras = u.unlockedAuras;
+                        curP.ownedTitles = u.ownedTitles;
+                        curP.equippedTitle = u.equippedTitle;
+                        curP.ownedEntrances = u.ownedEntrances;
+                        curP.equippedEntrance = u.equippedEntrance;
+                        allP[this.uid] = curP;
+                        localStorage.setItem('eduMasterProfiles', JSON.stringify(allP));
+                    }
+                } catch (e) {}
             },
 
             savePatch: function(patchObj) {
-                var clean = JSON.parse(JSON.stringify(patchObj));
+                var clean = JSON.parse(JSON.stringify(patchObj || {}));
+                if (clean.coins !== undefined && (clean.coins === null || isNaN(Number(clean.coins)))) {
+                    delete clean.coins;
+                }
+
+                // Tự động gộp (union) các mảng sở hữu để không bao giờ bị ghi đè mất đồ cũ
+                var ownedFields = ['unlockedMascots', 'unlockedFrames', 'unlockedBorders', 'unlockedBanners', 'unlockedThemes', 'unlockedAuras', 'ownedTitles', 'ownedEntrances'];
+                var atomicPending = {};
+                var i, j, fName, incoming, mergedLocal;
+                for (i = 0; i < ownedFields.length; i++) {
+                    fName = ownedFields[i];
+                    if (Array.isArray(clean[fName])) {
+                        incoming = clean[fName];
+                        mergedLocal = Array.isArray(this.user[fName]) ? this.user[fName].slice() : [];
+                        for (j = 0; j < incoming.length; j++) {
+                            if (incoming[j] && mergedLocal.indexOf(incoming[j]) === -1) {
+                                mergedLocal.push(incoming[j]);
+                            }
+                        }
+                        clean[fName] = mergedLocal;
+                        atomicPending[fName] = mergedLocal;
+                    }
+                }
+
                 Object.assign(this.user, clean);
+
                 // Đồng bộ LocalStorage cho exam.html & core-navbar.js
                 try {
-                    var allP = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
-                    allP[this.uid] = Object.assign(allP[this.uid] || {}, clean);
-                    localStorage.setItem('eduMasterProfiles', JSON.stringify(allP));
+                    if (this.uid) {
+                        var allP = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
+                        allP[this.uid] = Object.assign(allP[this.uid] || {}, clean);
+                        localStorage.setItem('eduMasterProfiles', JSON.stringify(allP));
+                    }
                 } catch (e) {}
                 try {
                     if (clean.equippedTitle !== undefined || clean.equippedEntrance !== undefined) {
@@ -1458,10 +1595,27 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                         localStorage.setItem('eduMasterLastUser', JSON.stringify(lu));
                     }
                 } catch (e) {}
+
                 var db = this.getDB();
-                if (db && this.uid) {
-                    db.ref('users/' + this.uid).update(clean).catch(function() {});
+                var dbUpdateClean = Object.assign({}, clean);
+                if (db && this.uid && typeof this._appendOwnedAtomic === 'function') {
+                    for (var pf in atomicPending) {
+                        if (atomicPending.hasOwnProperty(pf)) {
+                            this._appendOwnedAtomic(pf, atomicPending[pf]);
+                            delete dbUpdateClean[pf];
+                        }
+                    }
                 }
+
+                if (db && this.uid && Object.keys(dbUpdateClean).length > 0) {
+                    db.ref('users/' + this.uid).update(dbUpdateClean).catch(function(err) {
+                        console.warn('[Mall] savePatch lỗi ghi Firebase:', err);
+                        if (window.MallUtils && typeof MallUtils.toast === 'function') {
+                            MallUtils.toast('⚠️ Mạng chập chờn, chưa lưu được lên Cloud! Vui lòng kiểm tra kết nối và tải lại trang.', 'error');
+                        }
+                    });
+                }
+
                 this.renderAll();
                 if (window.MallChat && typeof window.MallChat.updateMyStatus === 'function') window.MallChat.updateMyStatus(this.activeTab);
             },
@@ -3096,10 +3250,80 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 this.setPreview('mascot', id, owned ? null : function() { self.buyOrEquipPet(id); }, stageDisplayName + ' (Cấp ' + stToUse + ')', 'Mua ' + disc.finalPrice + ' 💰');
             },
 
+            _appendOwnedAtomic: function(field, addIds) {
+                if (!field || !addIds || !addIds.length) return false;
+                var self = this;
+                if (!Array.isArray(this.user[field])) this.user[field] = [];
+                var i;
+                if (!this._pendingOwned) this._pendingOwned = {};
+                if (!Array.isArray(this._pendingOwned[field])) this._pendingOwned[field] = [];
+                for (i = 0; i < addIds.length; i++) {
+                    if (addIds[i] && this.user[field].indexOf(addIds[i]) === -1) {
+                        this.user[field].push(addIds[i]);
+                    }
+                    if (addIds[i] && this._pendingOwned[field].indexOf(addIds[i]) === -1) {
+                        this._pendingOwned[field].push(addIds[i]);
+                    }
+                }
+                var db = (typeof this.getDB === 'function') ? this.getDB() : null;
+                if (!db || !this.uid) return false;
+
+                var localSeed = this.user[field].slice();
+                db.ref('users/' + this.uid + '/' + field).transaction(function(cur) {
+                    var next = [];
+                    var pushUnique = function(v) {
+                        if (v && next.indexOf(v) === -1) next.push(v);
+                    };
+                    var j;
+                    if (Array.isArray(cur)) {
+                        for (j = 0; j < cur.length; j++) pushUnique(cur[j]);
+                    } else if (cur && typeof cur === 'object') {
+                        for (var k in cur) {
+                            if (cur.hasOwnProperty(k)) pushUnique(cur[k]);
+                        }
+                    } else {
+                        for (j = 0; j < localSeed.length; j++) pushUnique(localSeed[j]);
+                    }
+                    for (j = 0; j < addIds.length; j++) pushUnique(addIds[j]);
+                    return next;
+                }, function(err, committed, snap) {
+                    if (err) {
+                        MallUtils.toast('⚠️ Mạng chập chờn, chưa đồng bộ được vật phẩm lên Cloud!', 'error');
+                        return;
+                    }
+                    if (committed && snap && snap.exists()) {
+                        var sv = snap.val();
+                        var merged = [];
+                        if (Array.isArray(sv)) {
+                            for (var m = 0; m < sv.length; m++) {
+                                if (sv[m] && merged.indexOf(sv[m]) === -1) merged.push(sv[m]);
+                            }
+                        } else if (sv && typeof sv === 'object') {
+                            for (var mk in sv) {
+                                if (sv.hasOwnProperty(mk) && sv[mk] && merged.indexOf(sv[mk]) === -1) merged.push(sv[mk]);
+                            }
+                        }
+                        if (merged.length) {
+                            self.user[field] = merged;
+                            try {
+                                var allP = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
+                                allP[self.uid] = allP[self.uid] || {};
+                                allP[self.uid][field] = merged;
+                                localStorage.setItem('eduMasterProfiles', JSON.stringify(allP));
+                            } catch (e) {}
+                            if (typeof self.renderTabContent === 'function') self.renderTabContent();
+                            if (typeof self.renderFlashSale === 'function') self.renderFlashSale();
+                        }
+                    }
+                });
+                return true;
+            },
+
             buyOrEquipPet: function(id) {
                 var pet = window.EDU_MALL.getPet(id);
                 if (!pet) return;
-                var owned = this.user.unlockedMascots.indexOf(id) !== -1;
+                var ownedList = Array.isArray(this.user.unlockedMascots) ? this.user.unlockedMascots : [];
+                var owned = ownedList.indexOf(id) !== -1;
                 if (owned) {
                     this.resetPreview();
                     this._petStageFocusId = id;
@@ -3108,10 +3332,14 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     MallUtils.toast('🐾 Đã chọn ' + pet.name + ' đồng hành xuyên hệ sinh thái!', 'success');
                 } else {
                     var disc = this.getDiscountedPrice('pet', id, pet.price);
-                    if (this.user.coins < disc.finalPrice) return MallUtils.toast('Cần ' + disc.finalPrice + ' 💰!', 'error');
+                    var curCoins = Number(this.user.coins) || 0;
+                    if (curCoins < disc.finalPrice) return MallUtils.toast('Cần ' + disc.finalPrice + ' 💰!', 'error');
                     this.resetPreview();
                     this._petStageFocusId = id;
-                    this.savePatch({ coins: this.user.coins - disc.finalPrice, unlockedMascots: this.user.unlockedMascots.concat([id]), mascot: id });
+                    var synced = this._appendOwnedAtomic('unlockedMascots', [id]);
+                    var patch = { coins: curCoins - disc.finalPrice, mascot: id };
+                    if (!synced) patch.unlockedMascots = this.user.unlockedMascots.slice();
+                    this.savePatch(patch);
                     if (window.EduPet3D) window.EduPet3D.mountRoamingCompanion(id, this.user.totalCorrect);
                     try { confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } }); } catch (e) {}
                     MallUtils.toast('🎉 Đã đón Linh thú ' + pet.name + ' về đội!', 'success');
@@ -3289,8 +3517,10 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 var nextCoins = this.user.coins - cost;
                 var nextShards = Number(this.user.shards) || 0;
                 var inv = Object.assign({}, this.user.inventory);
-                var unlockedFrames = this.user.unlockedFrames.slice();
-                var unlockedMascots = this.user.unlockedMascots.slice();
+                var unlockedFrames = Array.isArray(this.user.unlockedFrames) ? this.user.unlockedFrames : [];
+                var unlockedMascots = Array.isArray(this.user.unlockedMascots) ? this.user.unlockedMascots : [];
+                var newFrameId = '';
+                var newMascotId = '';
                 var rewardText = '';
                 var jackpot = false;
                 var walkout = { rarity: 'rare', tierLabel: 'HIẾM • RƯƠNG MAY MẮN', title: '', desc: '', emoji: '🎁', img: '', chestIcon: type === 'elite' ? '👑' : '🧰', jackpot: false, equipAction: null };
@@ -3298,8 +3528,8 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 var self = this;
 
                 if (type !== 'elite') {
-                    if (roll < 0.4) { inv.fifty += 2; inv.shield += 1; rewardText = '✂️ x2 50/50 + 🛡️ x1 Khiên Bảo Vệ'; walkout.title = rewardText; walkout.emoji = '🛡️'; }
-                    else if (roll < 0.75) { inv.freeze += 2; inv.gold_x2 += 1; rewardText = '❄️ x2 Đóng Băng + 💰 x1 Thẻ x2 Vàng'; walkout.title = rewardText; walkout.emoji = '❄️'; }
+                    if (roll < 0.4) { inv.fifty = (Number(inv.fifty) || 0) + 2; inv.shield = (Number(inv.shield) || 0) + 1; rewardText = '✂️ x2 50/50 + 🛡️ x1 Khiên Bảo Vệ'; walkout.title = rewardText; walkout.emoji = '🛡️'; }
+                    else if (roll < 0.75) { inv.freeze = (Number(inv.freeze) || 0) + 2; inv.gold_x2 = (Number(inv.gold_x2) || 0) + 1; rewardText = '❄️ x2 Đóng Băng + 💰 x1 Thẻ x2 Vàng'; walkout.title = rewardText; walkout.emoji = '❄️'; }
                     else { var gb = (Math.floor(Math.random() * 13) + 10) * 10; nextCoins += gb; rewardText = '💰 Túi Vàng May Mắn +' + gb + ' 💰!'; walkout.title = '+' + gb + ' Vàng May Mắn'; walkout.emoji = '💰'; if (gb >= 180) { jackpot = true; walkout.rarity = 'epic'; walkout.tierLabel = 'SỬ THI • TÚI VÀNG LỚN'; } }
                 } else {
                     if (pity >= 10 || roll < 0.35) {
@@ -3310,7 +3540,7 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                             var wa = epicAvts[Math.floor(Math.random() * epicAvts.length)];
                             walkout.rarity = 'epic'; walkout.tierLabel = 'SỬ THI • AVATAR ĐỘC QUYỀN'; walkout.img = wa.fullImg || wa.icon;
                             if (unlockedFrames.indexOf(wa.id) === -1) {
-                                unlockedFrames.push(wa.id); rewardText = '👑 NỔ HŨ SỬ THI: Avatar ' + wa.name + '!'; jackpot = true;
+                                newFrameId = wa.id; rewardText = '👑 NỔ HŨ SỬ THI: Avatar ' + wa.name + '!'; jackpot = true;
                                 walkout.title = wa.name; walkout.desc = wa.desc;
                                 walkout.equipAction = function() { self.buyOrEquipAvatar(wa.id); };
                             } else { nextCoins += 150; nextShards += 100; rewardText = 'Trùng Avatar ' + wa.name + ' → +150 💰 & +100 💎 Mảnh Vỡ!'; walkout.title = wa.name + ' (+150 💰 & +100 💎)'; }
@@ -3318,13 +3548,13 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                             var wp = epicPets[Math.floor(Math.random() * epicPets.length)];
                             walkout.rarity = 'epic'; walkout.tierLabel = 'SỬ THI • LINH THÚ ĐỒNG HÀNH'; walkout.img = wp.img;
                             if (unlockedMascots.indexOf(wp.id) === -1) {
-                                unlockedMascots.push(wp.id); rewardText = '🐾 NỔ HŨ SỬ THI: Linh thú ' + wp.name + '!'; jackpot = true;
+                                newMascotId = wp.id; rewardText = '🐾 NỔ HŨ SỬ THI: Linh thú ' + wp.name + '!'; jackpot = true;
                                 walkout.title = wp.name; walkout.desc = wp.desc;
                                 walkout.equipAction = function() { self.buyOrEquipPet(wp.id); };
                             } else { nextCoins += 150; nextShards += 100; rewardText = 'Trùng Linh thú ' + wp.name + ' → +150 💰 & +100 💎 Mảnh Vỡ!'; walkout.title = wp.name + ' (+150 💰 & +100 💎)'; }
                         }
                     } else if (roll < 0.7) {
-                        inv.fifty += 2; inv.shield += 2; inv.streak_save += 1;
+                        inv.fifty = (Number(inv.fifty) || 0) + 2; inv.shield = (Number(inv.shield) || 0) + 2; inv.streak_save = (Number(inv.streak_save) || 0) + 1;
                         rewardText = '⚡ Gói Tinh Anh: x2 50/50 + x2 Khiên + x1 Bảo Toàn Chuỗi!';
                         walkout.title = rewardText; walkout.emoji = '⚡'; walkout.tierLabel = 'HIẾM • GÓI TINH ANH';
                     } else {
@@ -3334,7 +3564,14 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 }
 
                 walkout.jackpot = jackpot;
-                this.savePatch({ coins: nextCoins, elitePity: pity, inventory: inv, unlockedFrames: unlockedFrames, unlockedMascots: unlockedMascots, shards: nextShards, });
+                var patch = { coins: nextCoins, elitePity: pity, inventory: inv, shards: nextShards };
+                if (newFrameId) {
+                    if (!this._appendOwnedAtomic('unlockedFrames', [newFrameId])) patch.unlockedFrames = this.user.unlockedFrames.slice();
+                }
+                if (newMascotId) {
+                    if (!this._appendOwnedAtomic('unlockedMascots', [newMascotId])) patch.unlockedMascots = this.user.unlockedMascots.slice();
+                }
+                this.savePatch(patch);
                 var bn = document.getElementById('mall-chest-banner');
                 if (bn) { bn.classList.remove('hidden'); bn.innerHTML = '<p class="text-[10px] font-black uppercase text-amber-300">🎁 KẾT QUẢ MỞ RƯƠNG</p><p class="text-sm font-black text-white mt-1">' + rewardText + '</p>'; }
                 this.showGachaWalkout(walkout);
@@ -3396,21 +3633,26 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 if (curShards < rc.shards) return MallUtils.toast('Cần thêm ' + (rc.shards - curShards) + ' 💎 Mảnh Vỡ nữa!', 'error');
 
                 var patch = { shards: curShards - rc.shards };
+                var unlockedFrames = Array.isArray(this.user.unlockedFrames) ? this.user.unlockedFrames : [];
+                var unlockedMascots = Array.isArray(this.user.unlockedMascots) ? this.user.unlockedMascots : [];
+                var ownedTitles = Array.isArray(this.user.ownedTitles) ? this.user.ownedTitles : [];
+                var ownedEntrances = Array.isArray(this.user.ownedEntrances) ? this.user.ownedEntrances : [];
+
                 if (rc.kind === 'avatar') {
-                    if (this.user.unlockedFrames.indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Avatar này rồi!', 'info');
-                    patch.unlockedFrames = this.user.unlockedFrames.concat([rc.targetId]);
+                    if (unlockedFrames.indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Avatar này rồi!', 'info');
+                    if (!this._appendOwnedAtomic('unlockedFrames', [rc.targetId])) patch.unlockedFrames = this.user.unlockedFrames.slice();
                     patch.frame = rc.targetId;
                 } else if (rc.kind === 'pet') {
-                    if (this.user.unlockedMascots.indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Linh thú này rồi!', 'info');
-                    patch.unlockedMascots = this.user.unlockedMascots.concat([rc.targetId]);
+                    if (unlockedMascots.indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Linh thú này rồi!', 'info');
+                    if (!this._appendOwnedAtomic('unlockedMascots', [rc.targetId])) patch.unlockedMascots = this.user.unlockedMascots.slice();
                     patch.mascot = rc.targetId;
                 } else if (rc.kind === 'title') {
-                    if ((this.user.ownedTitles || []).indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Danh hiệu này rồi!', 'info');
-                    patch.ownedTitles = (this.user.ownedTitles || []).concat([rc.targetId]);
+                    if (ownedTitles.indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Danh hiệu này rồi!', 'info');
+                    if (!this._appendOwnedAtomic('ownedTitles', [rc.targetId])) patch.ownedTitles = this.user.ownedTitles.slice();
                     patch.equippedTitle = rc.targetId;
                 } else if (rc.kind === 'entrance') {
-                    if ((this.user.ownedEntrances || []).indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Hiệu ứng này rồi!', 'info');
-                    patch.ownedEntrances = (this.user.ownedEntrances || []).concat([rc.targetId]);
+                    if (ownedEntrances.indexOf(rc.targetId) !== -1) return MallUtils.toast('Bạn đã sở hữu Hiệu ứng này rồi!', 'info');
+                    if (!this._appendOwnedAtomic('ownedEntrances', [rc.targetId])) patch.ownedEntrances = this.user.ownedEntrances.slice();
                     patch.equippedEntrance = rc.targetId;
                 } else if (rc.kind === 'gold') {
                     patch.coins = (Number(this.user.coins) || 0) + (Number(rc.goldAmount) || 500);
