@@ -5644,9 +5644,10 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
 
     // Chỉ dùng để tra cứu mã VideoID (Metadata nhẹ); khi mở qua file:// sẽ bỏ qua fetch các trạm thiếu CORS để không báo đỏ Console
     var YT_SEARCH_ENDPOINTS = [
-        { type: 'piped', base: 'https://pipedapi.ducks.party/search?filter=videos&q=' },
-        { type: 'piped', base: 'https://pipedapi.kavin.rocks/search?filter=music_songs&q=' },
-        { type: 'piped', base: 'https://pipedapi.adminforge.de/search?filter=videos&q=' }
+        { type: 'worker', base: 'https://snote-ai.ducmp89.workers.dev/?action=ytSearch&q=' },
+        { type: 'piped',  base: 'https://pipedapi.ducks.party/search?filter=videos&q=' },
+        { type: 'piped',  base: 'https://pipedapi.kavin.rocks/search?filter=music_songs&q=' },
+        { type: 'piped',  base: 'https://pipedapi.adminforge.de/search?filter=videos&q=' }
     ];
 
     var _jsonpCounter = 0;
