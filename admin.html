@@ -10350,13 +10350,24 @@
             },
 
             assignIndividualRemedial: function() {
-                if (!this.currentUid || !window.firebase || !firebase.database) return;
-                var user = (AdminEngine.usersList || []).find(function(u) { return u && u.uid === this.currentUid; });
-                if (!user) return;
+                if (!this.currentUid || !window.firebase || !firebase.database) {
+                    return Utils.toast('Chưa kết nối được hồ sơ học sinh hoặc Firebase!', 'error');
+                }
+                var self = this;
+                var uid = this.currentUid;
+                var user = (AdminEngine.usersList || []).find(function(u) {
+                    return u && String(u.uid) === String(uid);
+                });
+                if (!user) {
+                    return Utils.toast('Không tìm thấy thông tin học sinh trong danh sách!', 'error');
+                }
 
-                var roomId = String(document.getElementById('s360-rem-room').value || '').trim();
-                var topic = String(document.getElementById('s360-rem-topic').value || '').trim();
-                var note = String(document.getElementById('s360-rem-note').value || '').trim();
+                var roomEl = document.getElementById('s360-rem-room');
+                var topicEl = document.getElementById('s360-rem-topic');
+                var noteEl = document.getElementById('s360-rem-note');
+                var roomId = roomEl ? String(roomEl.value || '').trim() : '';
+                var topic = topicEl ? String(topicEl.value || '').trim() : '';
+                var note = noteEl ? String(noteEl.value || '').trim() : '';
 
                 if (!topic) return Utils.toast('Vui lòng nhập Tên chuyên đề hoặc bài cần ôn!', 'error');
                 if (!note) note = 'Hoàn thành nhiệm vụ phụ đạo giáo viên giao để lấp lỗ hổng kiến thức nhé!';
@@ -10367,22 +10378,21 @@
                     topic: topic,
                     roomId: roomId,
                     note: note,
-                    studentName: String(user.name || user.username || this.currentUid),
+                    studentName: String(user.name || user.username || uid),
                     assignedAt: Date.now(),
                     status: 'pending'
                 };
                 var cleanRecord = JSON.parse(JSON.stringify(rawRecord));
-                var self = this;
 
-                firebase.database().ref('remedial_tasks/' + this.currentUid + '/' + taskId).set(cleanRecord)
+                firebase.database().ref('remedial_tasks/' + uid + '/' + taskId).set(cleanRecord)
                     .then(function() {
                         Utils.toast('🎯 Đã giao nhiệm vụ phụ đạo 1-1 tới Lộ trình của học sinh!', 'success');
-                        document.getElementById('s360-rem-topic').value = '';
-                        document.getElementById('s360-rem-note').value = '';
+                        if (topicEl) topicEl.value = '';
+                        if (noteEl) noteEl.value = '';
                         self.loadRemedialTasksForCurrent();
                     })
                     .catch(function(err) {
-                        Utils.toast('Lỗi giao nhiệm vụ: ' + err.message, 'error');
+                        Utils.toast('Lỗi giao nhiệm vụ: ' + (err && err.message ? err.message : err), 'error');
                     });
             },
 
@@ -10390,12 +10400,17 @@
                 var listEl = document.getElementById('s360-rem-list');
                 if (!listEl || !this.currentUid || !window.firebase || !firebase.database) return;
 
-                var user = (AdminEngine.usersList || []).find(function(u) { return u && u.uid === this.currentUid; });
-                if (!user) return;
-
-                var uidKey = this.currentUid;
-                var fallbackKey = this.safeKey(String(user.name || '') + '_' + String(user.class || user.className || ''));
                 var self = this;
+                var uidKey = this.currentUid;
+                var user = (AdminEngine.usersList || []).find(function(u) {
+                    return u && String(u.uid) === String(uidKey);
+                });
+                if (!user) {
+                    listEl.innerHTML = '<div class="py-8 text-center text-rose-500 text-xs font-semibold bg-rose-50 rounded-xl border border-rose-200">Không tìm thấy hồ sơ học sinh để tải nhiệm vụ phụ đạo.</div>';
+                    return;
+                }
+
+                var fallbackKey = this.safeKey(String(user.name || '') + '_' + String(user.class || user.className || ''));
 
                 Promise.all([
                     firebase.database().ref('remedial_tasks/' + uidKey).once('value'),
@@ -10458,17 +10473,10 @@
                             '<p class="text-[10px] text-slate-400 font-semibold">Giao ngày: ' + dateStr + '</p>' +
                         '</div>';
                     }).join('');
-                }).catch(function() {});
-            },
-
-            deleteRemedialTask: function(targetKey, taskKey) {
-                if (!confirm('Thu hồi nhiệm vụ phụ đạo này khỏi Lộ trình của học sinh?')) return;
-                var self = this;
-                firebase.database().ref('remedial_tasks/' + targetKey + '/' + taskKey).remove()
-                    .then(function() {
-                        Utils.toast('Đã thu hồi nhiệm vụ phụ đạo!', 'info');
-                        self.loadRemedialTasksForCurrent();
-                    });
+                }).catch(function(err) {
+                    console.error('Lỗi tải nhiệm vụ phụ đạo:', err);
+                    listEl.innerHTML = '<div class="py-8 text-center text-rose-500 text-xs font-semibold bg-rose-50 rounded-xl border border-rose-200">Lỗi tải danh sách phụ đạo: ' + Utils.escapeHTML(err && err.message ? err.message : String(err)) + '</div>';
+                });
             },
 
             // ==========================================
@@ -10563,8 +10571,9 @@
 
             saveQuickEdit: async function() {
                 if (!this.editingUid || !window.firebase || !firebase.database) return;
-                var u = (AdminEngine.usersList || []).find(function(x) { return x && x.uid === this.editingUid; });
-                if (!u) return;
+                var editUid = this.editingUid;
+                var u = (AdminEngine.usersList || []).find(function(x) { return x && String(x.uid) === String(editUid); });
+                if (!u) return Utils.toast('Không tìm thấy tài khoản cần sửa!', 'error');
 
                 var newName = String(document.getElementById('uqe-name').value || '').trim();
                 var newCls = String(document.getElementById('uqe-class').value || '').trim().toUpperCase();
