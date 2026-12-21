@@ -16,6 +16,13 @@
 
     /* 6 Bang mau Nguyen to Doc ban (Lv.3 KHONG trung mau vang dong loat) */
     var PET_PALETTES = {
+        usagi: {
+            vfx: 'star',
+            persona: 'Thỏ Usagi siêu lầy lội, tinh nghịch và tràn đầy năng lượng, hay pha trò dễ thương để cổ vũ chủ nhân ôn thi không biết mệt',
+            1: { c1: '#facc15', c2: '#fef08a', acc: '#fb7185', ring: 'rgba(250,204,21,0.65)',  title: 'Usagi Tinh Nghịch' },
+            2: { c1: '#f59e0b', c2: '#fef3c7', acc: '#38bdf8', ring: 'rgba(245,158,11,0.82)',  title: 'Usagi Hiệp Sĩ Sao' },
+            3: { c1: '#eab308', c2: '#fffbeb', acc: '#22d3ee', ring: 'rgba(234,179,8,0.95)',   title: 'Usagi Hoàng Gia' }
+        },
         owl: {
             vfx: 'star',
             persona: 'Cú Đại Hiền Triết điềm đạm, uyên bác, hay dùng từ ngữ học viện và khuyên ôn tập thông minh',
@@ -576,14 +583,15 @@
             var sizePx = Number(o.size) || 110;
 
             var cloudStageImg = (pet.isCloud && pet.stageImgs && pet.stageImgs[st - 1]) ? pet.stageImgs[st - 1] : '';
-            var hasLocal3dPng = (!pet.isCloud && String(pid).indexOf('z_') === 0);
+            var hasLocal3dPng = (!pet.isCloud && (String(pid).indexOf('z_') === 0 || String(pid) === 'usagi'));
             var local3dPng = hasLocal3dPng ? ('assets/mall/pets/pet_' + pid + '_' + st + '.png') : '';
             var fallbackSvg = buildChibiElementalSVG(pid, st);
 
             if (tier === 'lite') {
                 var liteBox = Math.round(sizePx * 0.78);
-                if (cloudStageImg) {
-                    return '<div style="width:' + liteBox + 'px;height:' + liteBox + 'px;display:flex;align-items:center;justify-content:center;"><img src="' + esc(cloudStageImg) + '" alt="' + esc(pet.name) + '" style="max-width:100%;max-height:100%;object-fit:contain;"></div>';
+                if (cloudStageImg || hasLocal3dPng) {
+                    var liteImgUrl = cloudStageImg || local3dPng;
+                    return '<div style="width:' + liteBox + 'px;height:' + liteBox + 'px;display:flex;align-items:center;justify-content:center;"><img src="' + esc(liteImgUrl) + '" alt="' + esc(pet.name) + '" style="max-width:100%;max-height:100%;object-fit:contain;"></div>';
                 }
                 return '<div style="width:' + liteBox + 'px;height:' + liteBox + 'px;display:flex;align-items:center;justify-content:center;">' + fallbackSvg + '</div>';
             }
