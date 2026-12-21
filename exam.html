@@ -2346,65 +2346,220 @@
                 } catch(e) {}
             },
 
-            saveProfileMeta() {
+            _snapshotCosmetics() {
+                this._lastCosmeticsSnapshot = {
+                    mascot: this.studentInfo.mascot || 'owl',
+                    frame: this.studentInfo.frame || 'frame-default',
+                    theme: this.studentInfo.theme || 'default',
+                    nameAura: this.studentInfo.nameAura || 'default',
+                    unlockedMascots: Array.isArray(this.studentInfo.unlockedMascots) ? this.studentInfo.unlockedMascots.slice() : ['owl'],
+                    unlockedFrames: Array.isArray(this.studentInfo.unlockedFrames) ? this.studentInfo.unlockedFrames.slice() : ['frame-default'],
+                    unlockedThemes: Array.isArray(this.studentInfo.unlockedThemes) ? this.studentInfo.unlockedThemes.slice() : ['default'],
+                    unlockedAuras: Array.isArray(this.studentInfo.unlockedAuras) ? this.studentInfo.unlockedAuras.slice() : ['default']
+                };
+            },
+
+            _mergeOwnedAtomic(field, localArr) {
+                try {
+                    var lastUser = {};
+                    try { lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}'); } catch (e) {}
+                    if (!lastUser || !lastUser.uid || !window.firebase || !this._cloudSynced) return;
+                    var uid = String(lastUser.uid);
+                    var safeLocal = [];
+                    var i;
+                    if (Array.isArray(localArr)) {
+                        for (i = 0; i < localArr.length; i++) {
+                            if (typeof localArr[i] === 'string' && localArr[i] && safeLocal.indexOf(localArr[i]) === -1) {
+                                safeLocal.push(localArr[i]);
+                            }
+                        }
+                    }
+                    if (safeLocal.length === 0) return;
+
+                    var self = this;
+                    firebase.database().ref('users/' + uid + '/' + field).transaction(function(cur) {
+                        var next = [];
+                        var pushUniq = function(v) {
+                            if (typeof v === 'string' && v && next.indexOf(v) === -1) next.push(v);
+                        };
+                        var j, k;
+                        if (Array.isArray(cur)) {
+                            for (j = 0; j < cur.length; j++) pushUniq(cur[j]);
+                        } else if (cur && typeof cur === 'object') {
+                            for (k in cur) {
+                                if (!Object.prototype.hasOwnProperty.call(cur, k)) continue;
+                                if (typeof cur[k] === 'string') pushUniq(cur[k]);
+                                else if (cur[k] === true) pushUniq(k);
+                            }
+                        }
+                        for (j = 0; j < safeLocal.length; j++) pushUniq(safeLocal[j]);
+                        return next;
+                    }, function(err, committed, snap) {
+                        if (err) {
+                            console.warn('[Exam] Lỗi đồng bộ ' + field + ':', err);
+                            return;
+                        }
+                        if (committed && snap && snap.exists()) {
+                            var sv = snap.val();
+                            var merged = [];
+                            var pushM = function(v) {
+                                if (typeof v === 'string' && v && merged.indexOf(v) === -1) merged.push(v);
+                            };
+                            var m, mk;
+                            if (Array.isArray(sv)) {
+                                for (m = 0; m < sv.length; m++) pushM(sv[m]);
+                            } else if (sv && typeof sv === 'object') {
+                                for (mk in sv) {
+                                    if (!Object.prototype.hasOwnProperty.call(sv, mk)) continue;
+                                    if (typeof sv[mk] === 'string') pushM(sv[mk]);
+                                    else if (sv[mk] === true) pushM(mk);
+                                }
+                            }
+                            if (merged.length) {
+                                self.studentInfo[field] = merged;
+                                if (self._lastCosmeticsSnapshot) {
+                                    self._lastCosmeticsSnapshot[field] = merged.slice();
+                                }
+                                try {
+                                    var allP = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
+                                    var pid = self.getProfileId(self.studentInfo.name, self.studentInfo.class);
+                                    if (allP[pid]) allP[pid][field] = merged;
+                                    allP[uid] = allP[uid] || {};
+                                    allP[uid][field] = merged;
+                                    localStorage.setItem('eduMasterProfiles', JSON.stringify(allP));
+                                } catch (e) {}
+                            }
+                        }
+                    });
+                } catch (e) {}
+            },
+
+            saveProfileMeta(opts) {
                 try {
                     if (!this.studentInfo.name) return;
-                    const pid = this.getProfileId(this.studentInfo.name, this.studentInfo.class);
-                    const allProfiles = JSON.parse(localStorage.getItem('eduMasterProfiles') || "{}");
-                    
-                    allProfiles[pid] = {
-                      coins: this.studentInfo.coins,
-                      totalCorrect: this.studentInfo.totalCorrect || 0,
-                      inventory: this.studentInfo.inventory || { fifty: 0, shield: 0, freeze: 0 },
-                      mascot: this.studentInfo.mascot || "owl",
-                      unlockedMascots: this.studentInfo.unlockedMascots || ["owl"],
-                      theme: this.studentInfo.theme || "default",
-                      unlockedThemes: this.studentInfo.unlockedThemes || ["default"],
-                      nameAura: this.studentInfo.nameAura || "default",
-                      unlockedAuras: this.studentInfo.unlockedAuras || ["default"],
-                      achievements: this.studentInfo.achievements || [],
-                      claimedAchievements: this.studentInfo.claimedAchievements || [],
-                      activeTitle: this.studentInfo.activeTitle || "",
-                      achStats: this.studentInfo.achStats || { exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 },
-                      seasonPass: this.studentInfo.seasonPass || { id: "", xp: 0, claimed: [] },
-                      frame: this.studentInfo.frame,
-                      unlockedFrames: this.studentInfo.unlockedFrames
-                  };
-                    
+                    var options = (opts && typeof opts === 'object') ? opts : {};
+                    var forceCosmetic = options.forceCosmetic ? String(options.forceCosmetic) : '';
+                    var pid = this.getProfileId(this.studentInfo.name, this.studentInfo.class);
+                    var allProfiles = {};
+                    try { allProfiles = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}'); } catch (e) {}
+                    var luRaw = {};
+                    try { luRaw = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}'); } catch (e) {}
+                    var uid = (luRaw && luRaw.uid) ? String(luRaw.uid) : '';
+                    var sameUid = Boolean(uid && (!luRaw.name || this.getProfileId(luRaw.name, luRaw.class) === pid));
+                    var existingPid = (allProfiles[pid] && typeof allProfiles[pid] === 'object') ? allProfiles[pid] : {};
+                    var existingUid = (sameUid && allProfiles[uid] && typeof allProfiles[uid] === 'object') ? allProfiles[uid] : {};
+
+                    var unionArr = function(a, b, c, fallback) {
+                        var out = [];
+                        var pushU = function(v) {
+                            if (typeof v === 'string' && v && out.indexOf(v) === -1) out.push(v);
+                        };
+                        var idx, arrs = [a, b, c];
+                        for (var t = 0; t < arrs.length; t++) {
+                            if (Array.isArray(arrs[t])) {
+                                for (idx = 0; idx < arrs[t].length; idx++) pushU(arrs[t][idx]);
+                            }
+                        }
+                        if (out.length === 0 && Array.isArray(fallback)) {
+                            for (idx = 0; idx < fallback.length; idx++) pushU(fallback[idx]);
+                        }
+                        return out;
+                    };
+
+                    var cosmeticSpecs = [
+                        { eq: 'mascot', arr: 'unlockedMascots', def: 'owl' },
+                        { eq: 'frame', arr: 'unlockedFrames', def: 'frame-default' },
+                        { eq: 'theme', arr: 'unlockedThemes', def: 'default' },
+                        { eq: 'nameAura', arr: 'unlockedAuras', def: 'default' }
+                    ];
+                    var snap = this._lastCosmeticsSnapshot || null;
+                    var safeInv = Object.assign({ fifty: 0, shield: 0, freeze: 0, streak_save: 0, gold_x2: 0, boss_x2: 0 }, this.studentInfo.inventory || {});
+                    var metaPatch = Object.assign({}, existingUid, existingPid, {
+                        coins: (typeof this.studentInfo.coins === 'number' && !isNaN(this.studentInfo.coins)) ? this.studentInfo.coins : (Number(existingPid.coins) || Number(existingUid.coins) || 0),
+                        totalCorrect: Number(this.studentInfo.totalCorrect) || 0,
+                        inventory: safeInv,
+                        achievements: Array.isArray(this.studentInfo.achievements) ? this.studentInfo.achievements : [],
+                        claimedAchievements: Array.isArray(this.studentInfo.claimedAchievements) ? this.studentInfo.claimedAchievements : [],
+                        activeTitle: this.studentInfo.activeTitle || '',
+                        achStats: this.studentInfo.achStats || { exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 },
+                        seasonPass: this.studentInfo.seasonPass || { id: '', xp: 0, claimed: [] }
+                    });
+
+                    var fbCosmetics = {};
+                    var arraysToSync = [];
+                    var i, j, sp, curEq, eqChanged, rawArr, baseArr, hasNewItem;
+                    for (i = 0; i < cosmeticSpecs.length; i++) {
+                        sp = cosmeticSpecs[i];
+                        curEq = this.studentInfo[sp.eq];
+                        eqChanged = Boolean(curEq) && (
+                            forceCosmetic === sp.eq ||
+                            (snap && curEq !== snap[sp.eq]) ||
+                            (!snap && curEq !== sp.def)
+                        );
+                        if (eqChanged) {
+                            metaPatch[sp.eq] = curEq;
+                            fbCosmetics[sp.eq] = curEq;
+                            if (snap) snap[sp.eq] = curEq;
+                        } else {
+                            metaPatch[sp.eq] = existingUid[sp.eq] || existingPid[sp.eq] || curEq || sp.def;
+                        }
+
+                        rawArr = Array.isArray(this.studentInfo[sp.arr]) ? this.studentInfo[sp.arr].slice() : [sp.def];
+                        baseArr = snap && Array.isArray(snap[sp.arr]) ? snap[sp.arr] : [sp.def];
+                        hasNewItem = false;
+                        for (j = 0; j < rawArr.length; j++) {
+                            if (rawArr[j] && baseArr.indexOf(rawArr[j]) === -1) {
+                                hasNewItem = true;
+                                break;
+                            }
+                        }
+                        if (hasNewItem || forceCosmetic === sp.eq) {
+                            arraysToSync.push({ field: sp.arr, raw: rawArr });
+                        }
+                        metaPatch[sp.arr] = unionArr(existingUid[sp.arr], existingPid[sp.arr], rawArr, [sp.def]);
+                    }
+
+                    allProfiles[pid] = metaPatch;
+                    if (sameUid) {
+                        allProfiles[uid] = Object.assign({}, existingUid, metaPatch);
+                    }
                     localStorage.setItem('eduMasterProfiles', JSON.stringify(allProfiles));
-                    localStorage.setItem('eduMasterLastUser', JSON.stringify({
+
+                    var mergedLastUser = Object.assign({}, luRaw, {
                         name: this.studentInfo.name,
                         class: this.studentInfo.class,
                         grade: this.studentInfo.grade,
-                        uid: JSON.parse(localStorage.getItem('eduMasterLastUser') || "{}").uid // Giữ lại uid
-                    }));
-                    
-                    document.getElementById('coin-balance').innerText = this.studentInfo.coins;
+                        uid: luRaw.uid
+                    });
+                    localStorage.setItem('eduMasterLastUser', JSON.stringify(mergedLastUser));
 
-                    // Đồng bộ lên Firebase Realtime Database (CHỈ ghi khi đã nhận xong bản mới nhất từ Cloud)
-                    const lastUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || "{}");
-                    if (lastUser && lastUser.uid && window.firebase && this._cloudSynced) {
-                        const safeInv = Object.assign({ fifty: 0, shield: 0, freeze: 0, streak_save: 0, gold_x2: 0, boss_x2: 0 }, this.studentInfo.inventory || {});
-                        firebase.database().ref('users/' + lastUser.uid).update({
-                          coins: this.studentInfo.coins,
-                          totalCorrect: this.studentInfo.totalCorrect || 0,
-                          inventory: safeInv,
-                          mascot: this.studentInfo.mascot || "owl",
-                          unlockedMascots: this.studentInfo.unlockedMascots || ["owl"],
-                          theme: this.studentInfo.theme || "default",
-                      unlockedThemes: this.studentInfo.unlockedThemes || ["default"],
-                      nameAura: this.studentInfo.nameAura || "default",
-                      unlockedAuras: this.studentInfo.unlockedAuras || ["default"],
-                      achievements: this.studentInfo.achievements || [],
-                      claimedAchievements: this.studentInfo.claimedAchievements || [],
-                      activeTitle: this.studentInfo.activeTitle || "",
-                      achStats: this.studentInfo.achStats || { exams: 0, pvpStreak: 0, srsCleared: 0, wheels: 0, nightOwl: 0, blitzBest: 0 },
-                      seasonPass: this.studentInfo.seasonPass || { id: "", xp: 0, claimed: [] },
-                      frame: this.studentInfo.frame,
-                      unlockedFrames: this.studentInfo.unlockedFrames
-                      });
+                    var coinEl = document.getElementById('coin-balance');
+                    if (coinEl) coinEl.innerText = metaPatch.coins;
+
+                    // Đồng bộ lên Firebase: KHÔNG ghi đè mảng sở hữu bằng .update(), chỉ union bằng transaction()
+                    if (!options.skipCloud && uid && window.firebase && this._cloudSynced) {
+                        var fbPatch = Object.assign({
+                            coins: metaPatch.coins,
+                            totalCorrect: metaPatch.totalCorrect,
+                            inventory: safeInv,
+                            achievements: metaPatch.achievements,
+                            claimedAchievements: metaPatch.claimedAchievements,
+                            activeTitle: metaPatch.activeTitle,
+                            achStats: metaPatch.achStats,
+                            seasonPass: metaPatch.seasonPass
+                        }, fbCosmetics);
+
+                        firebase.database().ref('users/' + uid).update(fbPatch).catch(function(err) {
+                            console.warn('[Exam] saveProfileMeta lỗi ghi Firebase:', err);
+                        });
+
+                        for (i = 0; i < arraysToSync.length; i++) {
+                            this._mergeOwnedAtomic(arraysToSync[i].field, arraysToSync[i].raw);
+                        }
                     }
-                } catch(e) {}
+                } catch (e) {
+                    console.warn('[Exam] saveProfileMeta error:', e);
+                }
             },
 
             openShop(tab) {
@@ -2416,18 +2571,21 @@
 
             equipOrBuyItem(frameClass, cost, isOwned) {
                 AudioEngine.play('click');
+                if (!Array.isArray(this.studentInfo.unlockedFrames)) this.studentInfo.unlockedFrames = ['frame-default'];
                 if (isOwned) {
                     this.studentInfo.frame = frameClass;
-                    this.saveProfileMeta();
+                    this.saveProfileMeta({ forceCosmetic: 'frame' });
                     Utils.toast("Đã thay Avatar mới!", "success");
                     this.applyFrame();
                     this.openShop();
                 } else {
                     if (this.studentInfo.coins >= cost) {
                         this.studentInfo.coins -= cost;
-                        this.studentInfo.unlockedFrames.push(frameClass);
+                        if (this.studentInfo.unlockedFrames.indexOf(frameClass) === -1) {
+                            this.studentInfo.unlockedFrames.push(frameClass);
+                        }
                         this.studentInfo.frame = frameClass;
-                        this.saveProfileMeta();
+                        this.saveProfileMeta({ forceCosmetic: 'frame' });
                         Utils.toast("Mua thành công! Đã trang bị.", "success");
                         this.applyFrame();
                         this.openShop(); 
@@ -3134,12 +3292,26 @@
 
                 const pid = this.getProfileId(n, c);
                 const allProfiles = JSON.parse(localStorage.getItem('eduMasterProfiles') || "{}");
-                const prof = allProfiles[pid];
+                var luSafe = {};
+                try { luSafe = JSON.parse(localStorage.getItem('eduMasterLastUser') || "{}"); } catch (e) {}
+                var sameLast = Boolean(luSafe && luSafe.uid && (!luSafe.name || this.getProfileId(luSafe.name, luSafe.class) === pid));
+                const prof = Object.assign({}, (sameLast && allProfiles[luSafe.uid]) || {}, allProfiles[pid] || {});
+                var hasProf = Object.keys(prof).length > 0;
 
-                if (prof) {
-                    this.studentInfo.coins = prof.coins || 0;
-                    this.studentInfo.frame = prof.frame || "frame-default";
-                    this.studentInfo.unlockedFrames = prof.unlockedFrames || ["frame-default"];
+                if (hasProf) {
+                    this.studentInfo.coins = Number(prof.coins) || 0;
+                    this.studentInfo.frame = prof.frame || this.studentInfo.frame || "frame-default";
+                    this.studentInfo.unlockedFrames = Array.isArray(prof.unlockedFrames) ? prof.unlockedFrames.slice() : ["frame-default"];
+                    if (prof.mascot) this.studentInfo.mascot = prof.mascot;
+                    if (Array.isArray(prof.unlockedMascots)) this.studentInfo.unlockedMascots = prof.unlockedMascots.slice();
+                    if (prof.theme) this.studentInfo.theme = prof.theme;
+                    if (Array.isArray(prof.unlockedThemes)) this.studentInfo.unlockedThemes = prof.unlockedThemes.slice();
+                    if (prof.nameAura) this.studentInfo.nameAura = prof.nameAura;
+                    if (Array.isArray(prof.unlockedAuras)) this.studentInfo.unlockedAuras = prof.unlockedAuras.slice();
+                    if (prof.inventory && typeof prof.inventory === 'object') {
+                        this.studentInfo.inventory = Object.assign({ fifty: 0, shield: 0, freeze: 0 }, prof.inventory);
+                    }
+                    if (prof.totalCorrect !== undefined) this.studentInfo.totalCorrect = Number(prof.totalCorrect) || 0;
                 } else {
                     this.studentInfo.coins = 0;
                     this.studentInfo.frame = "frame-default";
@@ -3154,7 +3326,7 @@
                 if (coinBadge) coinBadge.innerText = this.studentInfo.coins;
 
                 if (rememberMe) {
-                    if (typeof this.saveProfileMeta === 'function') this.saveProfileMeta();
+                    if (typeof this.saveProfileMeta === 'function') this.saveProfileMeta({ skipCloud: true });
                 } else {
                     localStorage.removeItem('eduMasterLastUser');
                 }
@@ -6826,24 +6998,85 @@
 
         // 1. Lắng nghe realtime users/{uid} từ Firebase (đồ mua từ Mall về ngay lập tức)
         firebase.database().ref('users/' + lastU.uid).on('value', function(snap) {
-            AppCore._cloudSynced = true;
-            if (!snap.exists()) return;
-            var d = snap.val() || {};
+            if (!snap || !snap.exists()) return;
+            var d = snap.val();
+            if (!d || typeof d !== 'object') return;
+
+            var toOwnedArr = function(raw) {
+                var out = [];
+                var pushUniq = function(v) {
+                    if (typeof v === 'string' && v && out.indexOf(v) === -1) out.push(v);
+                };
+                var i, k;
+                if (Array.isArray(raw)) {
+                    for (i = 0; i < raw.length; i++) pushUniq(raw[i]);
+                } else if (raw && typeof raw === 'object') {
+                    for (k in raw) {
+                        if (!Object.prototype.hasOwnProperty.call(raw, k)) continue;
+                        if (typeof raw[k] === 'string') pushUniq(raw[k]);
+                        else if (raw[k] === true) pushUniq(k);
+                    }
+                }
+                return out;
+            };
+
             if (typeof d.coins === 'number') AppCore.studentInfo.coins = d.coins;
             if (typeof d.totalCorrect === 'number') AppCore.studentInfo.totalCorrect = d.totalCorrect;
             if (d.inventory && typeof d.inventory === 'object') {
                 AppCore.studentInfo.inventory = Object.assign({ fifty: 0, shield: 0, freeze: 0, streak_save: 0, gold_x2: 0, boss_x2: 0 }, d.inventory);
             }
             if (d.frame) AppCore.studentInfo.frame = d.frame;
-            if (Array.isArray(d.unlockedFrames)) AppCore.studentInfo.unlockedFrames = d.unlockedFrames;
+            if (d.unlockedFrames !== undefined) {
+                var uFr = toOwnedArr(d.unlockedFrames);
+                if (uFr.length) AppCore.studentInfo.unlockedFrames = uFr;
+            }
             if (d.mascot) AppCore.studentInfo.mascot = d.mascot;
-            if (Array.isArray(d.unlockedMascots)) AppCore.studentInfo.unlockedMascots = d.unlockedMascots;
+            if (d.unlockedMascots !== undefined) {
+                var uMs = toOwnedArr(d.unlockedMascots);
+                if (uMs.length) AppCore.studentInfo.unlockedMascots = uMs;
+            }
             if (d.theme) AppCore.studentInfo.theme = d.theme;
-            if (Array.isArray(d.unlockedThemes)) AppCore.studentInfo.unlockedThemes = d.unlockedThemes;
+            if (d.unlockedThemes !== undefined) {
+                var uTh = toOwnedArr(d.unlockedThemes);
+                if (uTh.length) AppCore.studentInfo.unlockedThemes = uTh;
+            }
             if (d.nameAura) AppCore.studentInfo.nameAura = d.nameAura;
-            if (Array.isArray(d.unlockedAuras)) AppCore.studentInfo.unlockedAuras = d.unlockedAuras;
+            if (d.unlockedAuras !== undefined) {
+                var uAu = toOwnedArr(d.unlockedAuras);
+                if (uAu.length) AppCore.studentInfo.unlockedAuras = uAu;
+            }
             if (d.goldX2Until) AppCore.studentInfo.goldX2Until = d.goldX2Until;
             if (d.bossX2Until) AppCore.studentInfo.bossX2Until = d.bossX2Until;
+
+            // Chỉ bật cờ & chụp mốc sau khi đã nạp xong dữ liệu thật từ Firebase
+            AppCore._cloudSynced = true;
+            if (typeof AppCore._snapshotCosmetics === 'function') {
+                AppCore._snapshotCosmetics();
+            }
+
+            // Đồng bộ gộp ngược về localStorage (giữ nguyên toàn bộ trường riêng của Mall)
+            try {
+                var allP = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
+                var uidKey = String(lastU.uid);
+                var pidKey = (AppCore.studentInfo.name && typeof AppCore.getProfileId === 'function')
+                    ? AppCore.getProfileId(AppCore.studentInfo.name, AppCore.studentInfo.class)
+                    : '';
+                var syncObj = {};
+                if (typeof AppCore.studentInfo.coins === 'number') syncObj.coins = AppCore.studentInfo.coins;
+                if (typeof AppCore.studentInfo.totalCorrect === 'number') syncObj.totalCorrect = AppCore.studentInfo.totalCorrect;
+                if (AppCore.studentInfo.inventory) syncObj.inventory = AppCore.studentInfo.inventory;
+                if (AppCore.studentInfo.frame) syncObj.frame = AppCore.studentInfo.frame;
+                if (Array.isArray(AppCore.studentInfo.unlockedFrames) && AppCore.studentInfo.unlockedFrames.length) syncObj.unlockedFrames = AppCore.studentInfo.unlockedFrames;
+                if (AppCore.studentInfo.mascot) syncObj.mascot = AppCore.studentInfo.mascot;
+                if (Array.isArray(AppCore.studentInfo.unlockedMascots) && AppCore.studentInfo.unlockedMascots.length) syncObj.unlockedMascots = AppCore.studentInfo.unlockedMascots;
+                if (AppCore.studentInfo.theme) syncObj.theme = AppCore.studentInfo.theme;
+                if (Array.isArray(AppCore.studentInfo.unlockedThemes) && AppCore.studentInfo.unlockedThemes.length) syncObj.unlockedThemes = AppCore.studentInfo.unlockedThemes;
+                if (AppCore.studentInfo.nameAura) syncObj.nameAura = AppCore.studentInfo.nameAura;
+                if (Array.isArray(AppCore.studentInfo.unlockedAuras) && AppCore.studentInfo.unlockedAuras.length) syncObj.unlockedAuras = AppCore.studentInfo.unlockedAuras;
+                allP[uidKey] = Object.assign(allP[uidKey] || {}, syncObj);
+                if (pidKey) allP[pidKey] = Object.assign(allP[pidKey] || {}, syncObj);
+                localStorage.setItem('eduMasterProfiles', JSON.stringify(allP));
+            } catch (e) {}
 
             var cEl = document.getElementById('coin-balance');
             if (cEl && typeof AppCore.studentInfo.coins === 'number') cEl.innerText = AppCore.studentInfo.coins;
