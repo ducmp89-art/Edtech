@@ -3539,7 +3539,7 @@
                     if (!rawUrl) return "";
                     const u = String(rawUrl).trim();
                     const m = u.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-                    return (m && m[1]) ? `https://lh3.googleusercontent.com/d/${m[1]}` : u;
+                    return (m && m[1]) ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000` : u;
                 };
 
                 const checkShortMatch = (studentAns, correctAns) => {
@@ -3564,7 +3564,7 @@
                         const qDisplay = String(q.q || "").replace(/\[AUDIO:[^\]]+\]/gi, '').split('{SCRIPT}')[0].trim();
 
                         let passageHTML = q.passage ? `<div class="mb-3 p-3 bg-blue-50/60 border border-blue-100 rounded-xl text-xs text-slate-700 max-h-40 overflow-y-auto custom-scrollbar"><b class="text-[10px] uppercase text-blue-700 block mb-1">📄 Ngữ cảnh / Đoạn văn:</b>${String(q.passage).replace(/\[AUDIO:[^\]]+\]/gi, '')}</div>` : '';
-                        let imgHTML = q.image ? `<div class="mb-3 flex justify-center bg-white p-2 rounded-xl border border-slate-200"><img src="${resolveImg(q.image)}" class="max-h-56 object-contain rounded" alt="Hình câu hỏi"></div>` : '';
+                        let imgHTML = q.image ? `<div class="mb-3 block text-center bg-white p-2 rounded-xl border border-slate-200"><img src="${resolveImg(q.image)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block; margin:0 auto; max-width:100%; max-height:224px; height:auto;" class="rounded" alt="Hình câu hỏi"></div>` : '';
                         let explainBox = q.explain ? `<div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl mt-3"><p class="text-[10px] font-black text-amber-800 uppercase tracking-wider mb-1">💡 Lời giải / Barem đề bài:</p><div class="text-xs font-medium text-slate-700 leading-relaxed">${q.explain}</div></div>` : '';
 
                         // 1. DẠNG THU ÂM NÓI (SPEAKING)
@@ -3641,7 +3641,7 @@
 
                                 const cleanOpt = String(opt).replace(/^\s*[A-F][\.\)\:]\s*/i, '').trim();
                                 const imgTagMatch = cleanOpt.match(/\[IMG:([^\]]+)\]/i);
-                                const optContent = imgTagMatch ? `<img src="${resolveImg(imgTagMatch[1])}" class="max-h-24 object-contain rounded">` : cleanOpt;
+                                const optContent = imgTagMatch ? `<img src="${resolveImg(imgTagMatch[1])}" loading="lazy" decoding="async" referrerpolicy="no-referrer" style="display:block; max-width:100%; max-height:96px; height:auto;" class="rounded" alt="Hình đáp án">` : cleanOpt;
 
                                 return `<div class="p-3 rounded-xl border-2 text-xs flex items-center gap-2 ${optStyle}">
                                     <span class="w-6 h-6 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center font-black text-[11px] text-slate-700 shrink-0">${labels[aIdx] || ''}</span>
