@@ -1894,14 +1894,81 @@
                     .trim();
             },
 
+            _verifiedAdminToken: '',
+            _verifyingAdminToken: false,
+
+            parseAdminTokenPayload(token) {
+                if (!token || typeof token !== 'string') return null;
+                const parts = token.split('.');
+                if (parts.length !== 2 || !parts[0] || parts[1].length < 20) return null;
+                try {
+                    const b64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+                    const padLen = (4 - (b64.length % 4)) % 4;
+                    const padded = b64 + new Array(padLen + 1).join('=');
+                    return JSON.parse(atob(padded));
+                } catch (e) {
+                    return null;
+                }
+            },
+
+            verifyTokenWithServer(token) {
+                if (!token || this._verifiedAdminToken === token || this._verifyingAdminToken) return;
+                this._verifyingAdminToken = true;
+                const self = this;
+                let timeoutId = null;
+
+                Promise.race([
+                    fetch('https://snote-ai.ducmp89.workers.dev', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'verifyAdminToken', token: token })
+                    }),
+                    new Promise(function(_, reject) {
+                        timeoutId = setTimeout(function() { reject(new Error('Timeout')); }, 12000);
+                    })
+                ]).then(function(res) {
+                    if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+                    return res.json().then(function(data) {
+                        return { status: res.status, data: data };
+                    });
+                }).then(function(result) {
+                    self._verifyingAdminToken = false;
+                    if (result && result.data && result.data.ok === true) {
+                        self._verifiedAdminToken = token;
+                    } else if (result && (result.status === 401 || (result.data && result.data.ok === false))) {
+                        self._verifiedAdminToken = '';
+                        self.logout();
+                        if (typeof Utils !== 'undefined' && Utils.toast) {
+                            Utils.toast('Phiên quản trị không hợp lệ hoặc đã hết hạn!', 'error');
+                        }
+                    }
+                }).catch(function() {
+                    if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+                    self._verifyingAdminToken = false;
+                });
+            },
+
             checkAuth() {
                 let isAuth = false;
+                let validToken = '';
                 try {
                     const flag = sessionStorage.getItem('edumaster_admin_auth') === 'true';
                     const token = sessionStorage.getItem('edumaster_admin_token') || '';
                     const exp = parseInt(sessionStorage.getItem('edumaster_admin_exp') || '0', 10);
-                    isAuth = Boolean(flag && token.length > 10 && exp > Date.now());
-                    if (flag && !isAuth) {
+                    const payload = this.parseAdminTokenPayload(token);
+                    const payloadExp = (payload && payload.expAt) ? Number(payload.expAt) : 0;
+
+                    isAuth = Boolean(
+                        flag &&
+                        payload &&
+                        payload.role === 'admin' &&
+                        payloadExp > Date.now() &&
+                        exp > Date.now()
+                    );
+
+                    if (isAuth) {
+                        validToken = token;
+                    } else if (flag || token) {
                         sessionStorage.removeItem('edumaster_admin_auth');
                         sessionStorage.removeItem('edumaster_admin_token');
                         sessionStorage.removeItem('edumaster_admin_exp');
@@ -1911,6 +1978,7 @@
                 const loginEl = document.getElementById('admin-login-screen');
                 if (isAuth) {
                     if (loginEl) loginEl.classList.add('hidden');
+                    this.verifyTokenWithServer(validToken);
                 } else {
                     if (loginEl) loginEl.classList.remove('hidden');
                 }
@@ -1926,22 +1994,37 @@
                 const origText = btn ? btn.innerText : 'Xác Thực Đăng Nhập';
                 if (btn) { btn.innerText = '⏳ Đang xác thực...'; btn.disabled = true; }
 
+                let timeoutId = null;
                 try {
-                    const res = await fetch('https://snote-ai.ducmp89.workers.dev', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ action: 'verifyAdmin', username: u, password: p })
-                    });
+                    const res = await Promise.race([
+                        fetch('https://snote-ai.ducmp89.workers.dev', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'verifyAdmin', username: u, password: p })
+                        }),
+                        new Promise(function(_, reject) {
+                            timeoutId = setTimeout(function() { reject(new Error('Timeout')); }, 15000);
+                        })
+                    ]);
+                    if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
                     const data = await res.json();
 
                     if (data && data.ok === true) {
+                        const token = (typeof data.token === 'string') ? data.token : '';
+                        if (token.indexOf('.') === -1) {
+                            Utils.toast("Máy chủ xác thực chưa trả chữ ký phiên hợp lệ!", "error");
+                            return;
+                        }
+                        const expAt = Number(data.expAt) || (Date.now() + (4 * 60 * 60 * 1000));
                         try {
-                            const expAt = Date.now() + (4 * 60 * 60 * 1000);
-                            const token = data.token || ('ADM_' + expAt + '_' + Math.random().toString(36).slice(2));
                             sessionStorage.setItem('edumaster_admin_auth', 'true');
                             sessionStorage.setItem('edumaster_admin_token', token);
                             sessionStorage.setItem('edumaster_admin_exp', String(expAt));
-                        } catch(e) {}
+                        } catch(e) {
+                            Utils.toast("Trình duyệt chặn lưu phiên đăng nhập (chế độ riêng tư)!", "error");
+                            return;
+                        }
+                        this._verifiedAdminToken = token;
                         document.getElementById('admin-login-screen').classList.add('hidden');
                         Utils.toast("Xác thực thành công. Chào mừng trở lại!", "success");
                     } else {
@@ -1949,6 +2032,7 @@
                         document.getElementById('login-password').value = '';
                     }
                 } catch (err) {
+                    if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
                     Utils.toast("Lỗi kết nối máy chủ xác thực!", "error");
                 } finally {
                     if (btn) { btn.innerText = origText; btn.disabled = false; }
@@ -1956,12 +2040,14 @@
             },
 
             logout() {
+                this._verifiedAdminToken = '';
                 try {
                     sessionStorage.removeItem('edumaster_admin_auth');
                     sessionStorage.removeItem('edumaster_admin_token');
                     sessionStorage.removeItem('edumaster_admin_exp');
                 } catch(e) {}
-                document.getElementById('login-password').value = '';
+                const passEl = document.getElementById('login-password');
+                if (passEl) passEl.value = '';
                 this.checkAuth();
             },
 
@@ -10528,6 +10614,67 @@
                 }
                 return H.map(function(v) { return ('00000000' + (v >>> 0).toString(16)).slice(-8); }).join('');
             },
+            sha256EduMasterHex: function(ascii) {
+                function rightRotate(value, amount) {
+                    return (value >>> amount) | (value << (32 - amount));
+                }
+                var mathPow = Math.pow;
+                var maxWord = mathPow(2, 32);
+                var i, j, result = '';
+                var words = [], asciiBitLength = ascii.length * 8;
+                var hash = [], k = [], primeCounter = 0;
+                var isComposite = {};
+                for (var candidate = 2; primeCounter < 64; candidate++) {
+                    if (!isComposite[candidate]) {
+                        for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                        hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+                        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+                    }
+                }
+                ascii += '\x80';
+                while (ascii.length % 64 - 56) ascii += '\x00';
+                for (i = 0; i < ascii.length; i++) {
+                    j = ascii.charCodeAt(i);
+                    words[i >> 2] |= j << ((3 - i) % 4) * 8;
+                }
+                words[words.length] = ((asciiBitLength / maxWord) | 0);
+                words[words.length] = (asciiBitLength);
+                for (j = 0; j < words.length;) {
+                    var w = words.slice(j, j += 16);
+                    var oldHash = hash.slice(0);
+                    for (i = 0; i < 64; i++) {
+                        var w15 = w[i - 15], w2 = w[i - 2];
+                        var a = hash[0], e = hash[4];
+                        var temp1 = hash[7]
+                            + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                            + ((e & hash[5]) ^ ((~e) & hash[6]))
+                            + k[i]
+                            + (w[i] = (i < 16) ? w[i] : (
+                                w[i - 16]
+                                + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                                + w[i - 7]
+                                + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                            ) | 0);
+                        var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                            + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                        hash = [(temp1 + temp2) | 0].concat(hash);
+                        hash[4] = (hash[4] + temp1) | 0;
+                    }
+                    for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+                }
+                for (i = 0; i < 8; i++) {
+                    for (j = 3; j + 1; j--) {
+                        var b = (hash[i] >> (j * 8)) & 255;
+                        result += ((b < 16) ? '0' : '') + b.toString(16);
+                    }
+                }
+                return result;
+            },
+
+            hashPasswordForPortal: function(plainPass, uid) {
+                var salt = 'EduMaster2026_Salt::' + String(uid || '').toLowerCase();
+                return 'sha256:' + this.sha256EduMasterHex(salt + '::' + String(plainPass || ''));
+            },
 
             hashPasswordAsync: async function(rawPass) {
                 if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
@@ -10611,7 +10758,13 @@
                     }
 
                     var cleanUpdates = JSON.parse(JSON.stringify(updates));
-                    if (updates.password === null) cleanUpdates.password = null;
+                    if (newPass) {
+                        updates.password = this.hashPasswordForPortal(newPass, editUid);
+                        if (u.passwordHash !== undefined) updates.passwordHash = null;
+                    }
+
+                    var cleanUpdates = JSON.parse(JSON.stringify(updates));
+                    if (updates.passwordHash === null) cleanUpdates.passwordHash = null;
 
                     await firebase.database().ref('users/' + this.editingUid).update(cleanUpdates);
                     Utils.toast(newPass ? '✅ Đã cập nhật thông tin & đặt lại mật khẩu mới!' : '✅ Đã cập nhật thông tin học sinh!', 'success');
@@ -10730,6 +10883,13 @@
                     box.innerHTML = '<div class="p-3 text-center text-slate-400">Chưa có tài khoản nào trên Firebase.</div>';
                     return;
                 }
+                var esc = (typeof Utils !== 'undefined' && typeof Utils.escapeHTML === 'function')
+                    ? function(s) { return Utils.escapeHTML(s); }
+                    : function(s) {
+                        return String(s === undefined || s === null ? '' : s).replace(/[&<>'"]/g, function(t) {
+                            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t];
+                        });
+                    };
                 var q = (document.getElementById('asm-user-search') && document.getElementById('asm-user-search').value || '').toLowerCase().trim();
                 var html = '';
                 for (var i = 0; i < this.allUsers.length; i++) {
@@ -10737,12 +10897,16 @@
                     var label = (u.name + ' ' + u.cls + ' ' + u.email).toLowerCase();
                     if (q && label.indexOf(q) === -1) continue;
                     var on = !!this.config.users[u.uid];
+                    var safeName = esc(u.name);
+                    var safeCls = esc(u.cls);
+                    var safeSub = esc(u.email || u.uid);
+                    var safeUidAttr = esc(u.uid);
                     html += '<div class="flex items-center justify-between px-3 py-2 hover:bg-slate-50">' +
                         '<div class="min-w-0 pr-2">' +
-                            '<div class="font-bold text-slate-800 truncate">' + u.name + (u.cls ? ' <span class="text-slate-400">(' + u.cls + ')</span>' : '') + '</div>' +
-                            '<div class="text-[10px] text-slate-400 truncate">' + (u.email || u.uid) + '</div>' +
+                            '<div class="font-bold text-slate-800 truncate">' + safeName + (u.cls ? ' <span class="text-slate-400">(' + safeCls + ')</span>' : '') + '</div>' +
+                            '<div class="text-[10px] text-slate-400 truncate">' + safeSub + '</div>' +
                         '</div>' +
-                        '<button type="button" onclick="AdminSnoteMode.toggleUser(\'' + u.uid + '\')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 ' + (on ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">' + (on ? '🔓 Tự do' : '🔒 Theo khối') + '</button>' +
+                        '<button type="button" data-uid="' + safeUidAttr + '" onclick="AdminSnoteMode.toggleUser(this.getAttribute(\'data-uid\'))" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold shrink-0 ' + (on ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200') + '">' + (on ? '🔓 Tự do' : '🔒 Theo khối') + '</button>' +
                     '</div>';
                 }
                 box.innerHTML = html || '<div class="p-3 text-center text-slate-400">Không tìm thấy tài khoản phù hợp.</div>';
@@ -10850,23 +11014,30 @@
                         return;
                     }
 
+                    var esc = function(s) {
+                        return Utils.escapeHTML(s === undefined || s === null ? '' : String(s));
+                    };
                     var html = '';
                     for (var i = 0; i < rows.length; i++) {
                         var r = rows[i];
+                        var doneNum = Number(r.done) || 0;
+                        var totalNum = Number(r.total) || 0;
+                        var pctNum = Number(r.pct) || 0;
                         var badge = r.passed
                             ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-[10px]">✅ Đã qua ải</span>'
                             : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-extrabold text-[10px]">⏳ Đang học</span>';
                         html += '<tr class="border-b border-slate-100 hover:bg-slate-50">' +
-                            '<td class="py-2 px-3 font-bold text-slate-800">' + r.name + '</td>' +
-                            '<td class="py-2 px-3 text-slate-600">' + r.title + '</td>' +
-                            '<td class="py-2 px-3 text-center font-mono font-bold text-indigo-700">' + r.done + '/' + r.total + ' (' + r.pct + '%)</td>' +
+                            '<td class="py-2 px-3 font-bold text-slate-800">' + esc(r.name) + '</td>' +
+                            '<td class="py-2 px-3 text-slate-600">' + esc(r.title) + '</td>' +
+                            '<td class="py-2 px-3 text-center font-mono font-bold text-indigo-700">' + doneNum + '/' + totalNum + ' (' + pctNum + '%)</td>' +
                             '<td class="py-2 px-3 text-center">' + badge + '</td>' +
-                            '<td class="py-2 px-3 text-right text-slate-400 font-mono">' + self.formatTime(r.updatedAt) + '</td>' +
+                            '<td class="py-2 px-3 text-right text-slate-400 font-mono">' + esc(self.formatTime(r.updatedAt)) + '</td>' +
                         '</tr>';
                     }
                     tbody.innerHTML = html;
                 }).catch(function(err) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-rose-500">Lỗi tải dữ liệu: ' + err.message + '</td></tr>';
+                    var errMsg = (err && err.message) ? err.message : String(err || 'Không rõ lỗi');
+                    tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-rose-500">Lỗi tải dữ liệu: ' + Utils.escapeHTML(errMsg) + '</td></tr>';
                 });
             }
         };
