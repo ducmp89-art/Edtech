@@ -714,7 +714,12 @@
                 var t = document.createElement('div');
                 var col = type === 'error' ? 'bg-red-600 border-red-500' : (type === 'info' ? 'bg-blue-600 border-blue-500' : 'bg-emerald-600 border-emerald-500');
                 t.className = 'flex items-center space-x-2 ' + col + ' text-white px-4 py-3 rounded-2xl shadow-2xl border text-xs sm:text-sm font-bold transition-all transform opacity-100';
-                t.innerHTML = '<span>' + (type === 'error' ? '⚠️' : (type === 'info' ? 'ℹ️' : '✅')) + '</span><span>' + msg + '</span>';
+                var iconSpan = document.createElement('span');
+                iconSpan.textContent = (type === 'error' ? '⚠️' : (type === 'info' ? 'ℹ️' : '✅'));
+                var msgSpan = document.createElement('span');
+                msgSpan.textContent = (msg === undefined || msg === null) ? '' : String(msg);
+                t.appendChild(iconSpan);
+                t.appendChild(msgSpan);
                 c.appendChild(t);
 
                 if (typeof t.animate === 'function') {
@@ -1991,26 +1996,39 @@
                 var origText = btn ? btn.innerText : 'Đăng Nhập Trung Tâm Quản Trị';
                 if (btn) { btn.innerText = '⏳ Đang xác thực...'; btn.disabled = true; }
 
+                var timeoutId = null;
                 Promise.race([
-                  fetch('https://snote-ai.ducmp89.workers.dev', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ action: 'verifyAdmin', password: pass })
-                  }),
-                  new Promise(function(_, reject) {
-                      setTimeout(function() { reject(new Error('Timeout')); }, 15000);
-                  })
-              ])
-                .then(function(res) { return res.json(); })
+                    fetch('https://snote-ai.ducmp89.workers.dev', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ action: 'verifyAdmin', password: pass })
+                    }),
+                    new Promise(function(_, reject) {
+                        timeoutId = setTimeout(function() { reject(new Error('Timeout')); }, 15000);
+                    })
+                ])
+                .then(function(res) {
+                    if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+                    return res.json();
+                })
                 .then(function(data) {
                     if (data && data.ok === true) {
+                        var token = (typeof data.token === 'string') ? data.token : '';
+                        if (token.indexOf('.') === -1) {
+                            Utils.toast('Máy chủ xác thực chưa trả chữ ký phiên hợp lệ!', 'error');
+                            if (btn) { btn.innerText = origText; btn.disabled = false; }
+                            return;
+                        }
+                        var expAt = Number(data.expAt) || (Date.now() + (4 * 60 * 60 * 1000));
                         try {
-                            var expAt = Date.now() + (4 * 60 * 60 * 1000); // Hạn phiên 4 giờ
-                            var token = data.token || ('ADM_' + expAt + '_' + Math.random().toString(36).slice(2));
                             sessionStorage.setItem('edumaster_admin_auth', 'true');
                             sessionStorage.setItem('edumaster_admin_token', token);
                             sessionStorage.setItem('edumaster_admin_exp', String(expAt));
-                        } catch(e) {}
+                        } catch (e) {
+                            Utils.toast('Trình duyệt đang chặn lưu phiên đăng nhập (chế độ riêng tư)!', 'error');
+                            if (btn) { btn.innerText = origText; btn.disabled = false; }
+                            return;
+                        }
                         document.body.style.opacity = '0';
                         setTimeout(function() { window.location.href = 'admin.html'; }, 350);
                     } else {
@@ -2020,6 +2038,7 @@
                     }
                 })
                 .catch(function() {
+                    if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
                     Utils.toast('Lỗi kết nối máy chủ xác thực!', 'error');
                     if (btn) { btn.innerText = origText; btn.disabled = false; }
                 });
@@ -2205,9 +2224,10 @@
                     btn.disabled = false;
                 };
 
-                db.ref('usernames/' + safeUserKey).once('value').then(function(mapSnap) {
+               db.ref('usernames/' + safeUserKey).once('value').then(function(mapSnap) {
                     if (mapSnap && mapSnap.exists()) {
                         var mappedUid = mapSnap.val();
+                        if (!mappedUid || typeof mappedUid !== 'string') return;
                         return db.ref('users/' + mappedUid).once('value').then(function(profileSnap) {
                             if (profileSnap && profileSnap.exists()) {
                                 foundProfile = profileSnap.val();
@@ -2225,14 +2245,15 @@
                         }
                     }).catch(function() {});
                 }).then(function() {
+                    if (foundProfile) return;
                     return db.ref('users').orderByChild('username').equalTo(username).once('value').catch(function() {
-    return db.ref('users').once('value');
-}).then(function(querySnap) {
+                        return null;
+                    }).then(function(querySnap) {
                         if (querySnap && querySnap.exists()) {
                             querySnap.forEach(function(child) {
                                 if (foundProfile) return;
                                 var profile = child.val();
-                                if (profile && (profile.username === username || child.key === username)) {
+                                if (profile && (String(profile.username || '').toLowerCase() === username || child.key === username)) {
                                     foundProfile = profile;
                                     foundUid = child.key;
                                 }
@@ -2247,7 +2268,10 @@
                         var storedPass = String(foundProfile.password || '');
                         var expectedSha = self.hashPassword(pass, foundUid);
                         var isShaMatch = (storedPass === expectedSha);
-                        var isLegacyMatch = (!isShaMatch && storedPass === btoa(pass));
+                        var isLegacyMatch = false;
+                        if (!isShaMatch && storedPass) {
+                            try { isLegacyMatch = (storedPass === btoa(pass)); } catch (e) {}
+                        }
 
                         if (isShaMatch || isLegacyMatch) {
                             // Tự động nâng cấp mật khẩu cũ (btoa) sang SHA-256
@@ -2347,11 +2371,21 @@
                     loginBtn.innerHTML = '<span>Vào Hệ Thống</span><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>';
                     loginBtn.disabled = false;
                 }
+                var avEl = document.getElementById('ret-avatar');
+                if (avEl) {
+                    avEl.style.border = '';
+                    avEl.style.boxShadow = '';
+                    avEl.style.overflow = '';
+                    avEl.style.padding = '';
+                }
                 Portal.initReturningState();
                 Portal.renderRecentAccounts();
                 Portal.initDailyQuote();
                 Portal.initDailyBriefing();
                 Portal.initHonorBoard();
+                if (typeof Portal.initProfileEnhancements === 'function') {
+                    Portal.initProfileEnhancements();
+                }
             }
         };
 
