@@ -1461,7 +1461,11 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
             mergeUser: function(val) {
                 var u = this.user;
                 u.name = val.name || u.name;
+                var prevCls = u.class;
                 u.class = val.class || val.className || u.class;
+                if (u.class !== prevCls && this._rawPeerPool && this._rawPeerPool.length > 0) {
+                    this.rebuildPeerLists();
+                }
                 u.grade = val.grade || u.grade;
                 u.coins = Number(val.coins) || 0;
                 u.totalCorrect = Number(val.totalCorrect) || 0;
@@ -3661,6 +3665,60 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 try { confetti({ particleCount: 110, spread: 80, origin: { y: 0.58 } }); } catch (e) {}
                 MallUtils.toast('⚒️ Đúc thành công từ Lò Rèn Mảnh Vỡ!', 'success');
             },
+            _rawPeerPool: [],
+            _otherPeers: [],
+            _giftDraft: { uid: '', itemId: '', msg: '' },
+
+            _normClassCode: function(str) {
+                return String(str || '')
+                    .trim()
+                    .toLowerCase()
+                    .replace(/^l[ớo]p\s*/i, '')
+                    .replace(/[\s\-_]+/g, '');
+            },
+
+            saveGiftFormDraft: function() {
+                var uEl = document.getElementById('gift-target-uid');
+                var iEl = document.getElementById('gift-item-id');
+                var mEl = document.getElementById('gift-msg-input');
+                if (uEl) this._giftDraft.uid = uEl.value || '';
+                if (iEl) this._giftDraft.itemId = iEl.value || '';
+                if (mEl) this._giftDraft.msg = mEl.value || '';
+            },
+
+            rebuildPeerLists: function() {
+                var pool = Array.isArray(this._rawPeerPool) ? this._rawPeerPool : [];
+                var myNorm = this._normClassCode(this.user && this.user.class);
+                var sameCls = [];
+                var diffCls = [];
+
+                for (var i = 0; i < pool.length; i++) {
+                    var p = pool[i];
+                    if (!p || p.uid === this.uid) continue;
+                    // Bỏ qua tài khoản bị từ chối duyệt
+                    if (p.approvalStatus === 'rejected') continue;
+                    var pNorm = this._normClassCode(p.className);
+                    if (myNorm && pNorm === myNorm) {
+                        sameCls.push(p);
+                    } else {
+                        diffCls.push(p);
+                    }
+                }
+
+                var sortFn = function(a, b) {
+                    var cA = String(a.className || '');
+                    var cB = String(b.className || '');
+                    if (cA !== cB) return cA.localeCompare(cB, 'vi');
+                    return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+                };
+                sameCls.sort(function(a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'vi'); });
+                diffCls.sort(sortFn);
+
+                this._sameClassPeers = sameCls;
+                this._otherPeers = diffCls;
+                // Gộp chung vào this.classmates (bạn cùng lớp đứng đầu) để sendGiftToFriend() luôn tra được tên
+                this.classmates = sameCls.concat(diffCls);
+            },
 
             initAuctionsAndGifts: function(db) {
                 var self = this;
@@ -3711,19 +3769,20 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     }
                 });
 
-                // C. Tải danh sách bạn cùng lớp để gửi Quà / Thiệp
+                // C. Tải danh sách bạn cùng lớp & toàn trường để gửi Quà / Thiệp
                 db.ref('users').once('value').then(function(snap) {
                     var val = snap.val() || {};
-                    var myCls = String(self.user.class || '').trim().toLowerCase();
-                    var peers = [];
+                    var rawPeers = [];
                     var showcasePool = [];
                     for (var k in val) {
+                        if (!val.hasOwnProperty(k)) continue;
                         var u = val[k];
                         if (!u || !u.name) continue;
+                        var clsLabel = String(u.class || u.className || '').trim();
                         showcasePool.push({
                             uid: k,
                             name: u.name,
-                            className: u.class || u.className || '',
+                            className: clsLabel,
                             frame: u.frame || 'frame-default',
                             borderFrame: u.borderFrame || u.frame || 'frame-default',
                             mascot: u.mascot || 'owl',
@@ -3733,20 +3792,25 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                             totalCorrect: Number(u.totalCorrect) || 0
                         });
                         if (k === self.uid) continue;
-                        var uCls = String(u.class || u.className || '').trim().toLowerCase();
-                        if (!myCls || uCls === myCls) {
-                            peers.push({ uid: k, name: u.name, className: u.class || u.className || '' });
-                        }
+                        rawPeers.push({
+                            uid: k,
+                            name: String(u.name).trim(),
+                            className: clsLabel,
+                            approvalStatus: u.approvalStatus || 'approved'
+                        });
                     }
-                    peers.sort(function(a, b) { return a.name.localeCompare(b.name, 'vi'); });
-                    self.classmates = peers;
+                    self._rawPeerPool = rawPeers;
+                    self.rebuildPeerLists();
+
                     showcasePool.sort(function(a, b) {
                         if (b.likes !== a.likes) return b.likes - a.likes;
                         return b.totalCorrect - a.totalCorrect;
                     });
                     self.topShowcase = showcasePool.slice(0, 3);
                     if (self.activeTab === 'social') self.renderTabContent();
-                }).catch(function() {});
+                }).catch(function(err) {
+                    console.warn('[Mall] Lỗi tải danh sách bạn tặng quà:', err);
+                });
 
                 // D. Lắng nghe Hộp Thư Quà Tặng gửi đến mình
                 db.ref('mall_gifts/' + this.uid).limitToLast(20).on('value', function(snap) {
@@ -4591,6 +4655,7 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                 var selTarget = document.getElementById('gift-target-uid');
                 var selItem = document.getElementById('gift-item-id');
                 var inpMsg = document.getElementById('gift-msg-input');
+                this._giftDraft = { uid: '', itemId: '', msg: '' };
                 if (!selTarget || !selItem) return;
 
                 var targetUid = selTarget.value;
@@ -4745,12 +4810,42 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
             },
 
             renderSocial: function() {
-                var peerOpts = '<option value="">-- Chọn bạn cùng lớp --</option>' + this.classmates.map(function(p) {
-                    return '<option value="' + MallUtils.esc(p.uid) + '">' + MallUtils.esc(p.name) + (p.className ? (' (' + MallUtils.esc(p.className) + ')') : '') + '</option>';
-                }).join('');
+                // Giữ lại lựa chọn đang thao tác trên DOM (nếu có) trước khi render lại
+                this.saveGiftFormDraft();
+                var draft = this._giftDraft || { uid: '', itemId: '', msg: '' };
+                var optStyle = ' style="color:#0f172a;background-color:#ffffff;"';
+
+                var sameList = Array.isArray(this._sameClassPeers) ? this._sameClassPeers : [];
+                var otherList = Array.isArray(this._otherPeers) ? this._otherPeers : [];
+                if (!sameList.length && !otherList.length && Array.isArray(this.classmates) && this.classmates.length) {
+                    sameList = this.classmates;
+                }
+
+                var buildOpt = function(p) {
+                    var sel = (draft.uid && draft.uid === p.uid) ? ' selected' : '';
+                    var clsTxt = p.className ? (' (Lớp ' + MallUtils.esc(p.className) + ')') : '';
+                    return '<option value="' + MallUtils.esc(p.uid) + '"' + sel + optStyle + '>' + MallUtils.esc(p.name) + clsTxt + '</option>';
+                };
+
+                var placeholderTxt = (sameList.length + otherList.length) > 0
+                    ? '-- Chọn bạn nhận quà (' + (sameList.length > 0 ? (sameList.length + ' cùng lớp') : (otherList.length + ' bạn')) + ') --'
+                    : '-- Chưa có học sinh khác trên hệ thống --';
+
+                var peerOpts = '<option value=""' + optStyle + '>' + placeholderTxt + '</option>';
+                if (sameList.length > 0) {
+                    peerOpts += '<optgroup label="🏫 Bạn cùng lớp ' + MallUtils.esc(this.user.class || '') + '"' + optStyle + '>' +
+                        sameList.map(buildOpt).join('') +
+                    '</optgroup>';
+                }
+                if (otherList.length > 0) {
+                    peerOpts += '<optgroup label="🌐 Bạn lớp khác / Giao lưu"' + optStyle + '>' +
+                        otherList.map(buildOpt).join('') +
+                    '</optgroup>';
+                }
 
                 var giftOpts = this.GIFT_ITEMS.map(function(g) {
-                    return '<option value="' + g.id + '">' + g.icon + ' ' + g.name + ' (' + g.price + ' 💰)</option>';
+                    var sel = (draft.itemId && draft.itemId === g.id) ? ' selected' : '';
+                    return '<option value="' + g.id + '"' + sel + optStyle + '>' + g.icon + ' ' + g.name + ' (' + g.price + ' 💰)</option>';
                 }).join('');
 
                 var giftInboxHtml = '';
@@ -4773,9 +4868,9 @@ html[data-edu-gfx="lite"] [class*="bdr-frame-"] { -webkit-animation: none !impor
                     '</div>' +
                     '<div class="p-4 rounded-2xl bg-slate-900 border-2 border-pink-500/40 space-y-2.5">' +
                         '<p class="text-base font-black text-pink-300">🎁 Quầy Tặng Quà &amp; Thiệp Cổ Vũ</p>' +
-                        '<select id="gift-target-uid" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white outline-none">' + peerOpts + '</select>' +
-                        '<select id="gift-item-id" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 outline-none">' + giftOpts + '</select>' +
-                        '<input type="text" id="gift-msg-input" maxlength="100" placeholder="Viết lời chúc ngắn gửi bạn..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-white outline-none">' +
+                        '<select id="gift-target-uid" onchange="MallApp.saveGiftFormDraft()" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-white outline-none">' + peerOpts + '</select>' +
+                        '<select id="gift-item-id" onchange="MallApp.saveGiftFormDraft()" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300 outline-none">' + giftOpts + '</select>' +
+                        '<input type="text" id="gift-msg-input" oninput="MallApp.saveGiftFormDraft()" value="' + MallUtils.esc(draft.msg || '') + '" maxlength="100" placeholder="Viết lời chúc ngắn gửi bạn..." class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-white outline-none">' +
                         '<button type="button" onclick="MallApp.sendGiftToFriend()" class="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white font-black text-xs uppercase shadow">💌 Gửi Quà Ngay</button>' +
                     '</div>' +
                 '</div>' + giftInboxHtml;
