@@ -626,6 +626,7 @@
                 <span>Đồng bộ Cloud thời gian thực</span>
                 <span>•</span>
                 <span>Tương thích PWA</span>
+                <span id="edu-ver-badge" onclick="EduVersionCheck.forceUpdate()" title="Bấm để kiểm tra hoặc làm mới phiên bản" style="margin-left:8px;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.35);color:#6ee7b7;font-size:10.5px;font-weight:800;cursor:pointer;display:inline-block;">⏳ Đang kiểm tra ver...</span>
             </div>
         </div>
     </footer>
@@ -1949,5 +1950,149 @@
 })();
 </script>
 <script src="assets/seasonal-theme.js?v=2.0"></script>
+<script>
+(function(root) {
+    'use strict';
+
+    var LOCAL_VER_KEY = 'eduMasterInstalledSwVer';
+
+    function fetchServerSwVersion(cb) {
+        if (root.location && root.location.protocol === 'file:') {
+            cb('local-file');
+            return;
+        }
+        try {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', './sw.js?verchk=' + Date.now(), true);
+            xhr.timeout = 4000;
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState !== 4) return;
+                if (xhr.status >= 200 && xhr.status < 300 && xhr.responseText) {
+                    var m = xhr.responseText.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+                    cb(m && m[1] ? m[1] : '');
+                } else {
+                    cb('');
+                }
+            };
+            xhr.ontimeout = function() { cb(''); };
+            xhr.onerror = function() { cb(''); };
+            xhr.send(null);
+        } catch (e) {
+            cb('');
+        }
+    }
+
+    function getLocalCacheVersion(cb) {
+        var saved = '';
+        try { saved = localStorage.getItem(LOCAL_VER_KEY) || ''; } catch (e) {}
+
+        if (root.caches && typeof root.caches.keys === 'function') {
+            root.caches.keys().then(function(keys) {
+                var active = '';
+                for (var i = 0; i < keys.length; i++) {
+                    if (keys[i]) active = keys[i];
+                }
+                cb(active || saved);
+            }).catch(function() {
+                cb(saved);
+            });
+        } else {
+            cb(saved);
+        }
+    }
+
+    var EduVersionCheck = {
+        _serverVer: '',
+        _localVer: '',
+
+        renderBadge: function(state, text) {
+            var el = document.getElementById('edu-ver-badge');
+            if (!el) return;
+            el.innerText = text;
+            if (state === 'outdated') {
+                el.style.background = 'rgba(245,158,11,0.22)';
+                el.style.borderColor = 'rgba(251,191,36,0.75)';
+                el.style.color = '#fde047';
+                el.title = 'Bản máy đang chạy: ' + (this._localVer || 'cũ') + ' | Bản mới: ' + this._serverVer + ' — Bấm để cập nhật ngay!';
+            } else if (state === 'ok') {
+                el.style.background = 'rgba(16,185,129,0.15)';
+                el.style.borderColor = 'rgba(16,185,129,0.35)';
+                el.style.color = '#6ee7b7';
+                el.title = 'Đã đồng bộ đúng phiên bản mới nhất với sw.js';
+            } else {
+                el.style.background = 'rgba(148,163,184,0.15)';
+                el.style.borderColor = 'rgba(148,163,184,0.35)';
+                el.style.color = '#cbd5e1';
+            }
+        },
+
+        check: function() {
+            var self = this;
+            fetchServerSwVersion(function(serverVer) {
+                self._serverVer = serverVer;
+                if (!serverVer || serverVer === 'local-file') {
+                    self.renderBadge('neutral', serverVer === 'local-file' ? '💻 Chạy Offline' : '⚡ PWA');
+                    return;
+                }
+                getLocalCacheVersion(function(localVer) {
+                    self._localVer = localVer;
+                    // Lần đầu truy cập chưa có cache -> ghi nhận luôn bản hiện tại
+                    if (!localVer) {
+                        try { localStorage.setItem(LOCAL_VER_KEY, serverVer); } catch (e) {}
+                        self.renderBadge('ok', '✓ ' + serverVer);
+                        return;
+                    }
+                    if (localVer === serverVer) {
+                        try { localStorage.setItem(LOCAL_VER_KEY, serverVer); } catch (e) {}
+                        self.renderBadge('ok', '✓ ' + serverVer);
+                    } else {
+                        self.renderBadge('outdated', '🔄 Có bản mới: ' + serverVer + ' (Cập nhật)');
+                    }
+                });
+            });
+        },
+
+        forceUpdate: function() {
+            var self = this;
+            this.renderBadge('neutral', '⏳ Đang làm mới...');
+            var tasks = [];
+
+            if (root.caches && typeof root.caches.keys === 'function') {
+                tasks.push(root.caches.keys().then(function(keys) {
+                    var delList = [];
+                    for (var i = 0; i < keys.length; i++) {
+                        delList.push(root.caches.delete(keys[i]));
+                    }
+                    return Promise.all(delList);
+                }).catch(function() {}));
+            }
+
+            if (root.navigator && root.navigator.serviceWorker && typeof root.navigator.serviceWorker.getRegistrations === 'function') {
+                tasks.push(root.navigator.serviceWorker.getRegistrations().then(function(regs) {
+                    var unregList = [];
+                    for (var j = 0; j < regs.length; j++) {
+                        unregList.push(regs[j].unregister());
+                    }
+                    return Promise.all(unregList);
+                }).catch(function() {}));
+            }
+
+            Promise.all(tasks).then(function() {
+                if (self._serverVer) {
+                    try { localStorage.setItem(LOCAL_VER_KEY, self._serverVer); } catch (e) {}
+                }
+                root.location.reload(true);
+            });
+        }
+    };
+
+    root.EduVersionCheck = EduVersionCheck;
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function() { EduVersionCheck.check(); });
+    } else {
+        EduVersionCheck.check();
+    }
+})(typeof window !== 'undefined' ? window : this);
+</script>
 </body>
 </html>
