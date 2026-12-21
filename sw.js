@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edumaster-cache-v7.5';
+const CACHE_NAME = 'edumaster-cache-v7.6';
 
 const ASSETS_TO_CACHE = [
     './',
@@ -51,6 +51,9 @@ self.addEventListener('fetch', function(event) {
     // 1. Chỉ xử lý lệnh GET (bỏ qua hoàn toàn POST lên Worker, GAS, API)
     if (event.request.method !== 'GET') return;
 
+    // 1b. Miễn trừ tuyệt đối các yêu cầu Range (HTTP 206 Partial Content) để không làm hỏng stream nhạc/video trên Safari iOS 12
+    if (event.request.headers && event.request.headers.get('range')) return;
+
     var url;
     try {
         url = new URL(event.request.url);
@@ -62,11 +65,12 @@ self.addEventListener('fetch', function(event) {
     //    firebaseio, workers.dev, script.google.com, jsdelivr, tailwindcss, googleusercontent, githubusercontent)
     if (url.origin !== self.location.origin) return;
 
-    // 3. Loại trừ trang quản trị admin.html và kho đề thi động data_arena/, data_exam/ để luôn lấy dữ liệu mới nhất
+    // 3. Loại trừ trang quản trị admin.html, kho đề thi động data_arena/, data_exam/ và các file âm thanh/video
     if (
         url.pathname.indexOf('admin.html') !== -1 ||
         url.pathname.indexOf('data_arena/') !== -1 ||
-        url.pathname.indexOf('data_exam/') !== -1
+        url.pathname.indexOf('data_exam/') !== -1 ||
+        /\.(mp3|wav|ogg|m4a|mp4|webm)$/i.test(url.pathname)
     ) {
         return;
     }
