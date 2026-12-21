@@ -1660,6 +1660,9 @@
         },
 
         petCompanion: function () {
+            if (root.EduPetSound && typeof root.EduPetSound.play === 'function') {
+                root.EduPetSound.play(this._currentPetId);
+            }
             var today = new Date().toISOString().slice(0, 10);
             var key = 'eduPetHug_' + this._currentPetId + '_' + today;
             var cnt = 0;
@@ -1723,10 +1726,16 @@
             var next = !this.isVoiceOutputEnabled();
             try { localStorage.setItem('eduPetVoiceOut', next ? '1' : '0'); } catch (e) {}
             if (!next) this.stopPetSpeech();
+            if (root.EduPetSound && typeof root.EduPetSound.setMuted === 'function') {
+                root.EduPetSound.setMuted(!next);
+                if (next && typeof root.EduPetSound.play === 'function') {
+                    root.EduPetSound.play(this._currentPetId, true);
+                }
+            }
             var spk = document.getElementById('ep3d-voice-spk-btn');
             if (spk) {
                 spk.innerText = next ? '🔊' : '🔇';
-                spk.title = next ? 'Đang bật giọng nói Linh thú (Bấm để tắt)' : 'Đang tắt giọng nói Linh thú (Bấm để bật)';
+                spk.title = next ? 'Đang bật giọng nói & tiếng kêu Linh thú (Bấm để tắt)' : 'Đang tắt giọng nói & tiếng kêu Linh thú (Bấm để bật)';
             }
         },
 
@@ -5845,3 +5854,227 @@
         setTimeout(function () { EduPet3D.ensureCrossPageBattleBridge(); }, 900);
     }
 })(typeof window !== 'undefined' ? window : this);
+/* =========================================================
+ * EDUPET SOUND ENGINE V2.0 (Hybrid MP3 thật + Kalimba Chime)
+ * Thuần ES5 • 1 AudioContext • 0 lỗi 404 • Tương thích iOS 12
+ * ========================================================= */
+(function(root) {
+    var MUTE_KEY = 'eduMaster_petSoundMuted';
+    var SOUND_DIR = 'assets/mall/sounds/';
+    var sharedCtx = null;
+    var masterFilter = null;
+    var lastPlayAt = 0;
+    var audioCache = {};
+
+    // Khai báo những linh thú ĐÃ CÓ file .mp3 trong assets/mall/sounds/
+    // Ví dụ khi bạn thả pet_z_mao.mp3 vào thư mục thì bỏ dấu // ở dòng đó:
+    var AVAILABLE_MP3 = {
+        // z_ty:   'pet_z_ty.mp3',
+        // z_suu:  'pet_z_suu.mp3',
+        // z_dan:  'pet_z_dan.mp3',
+        // z_mao:  'pet_z_mao.mp3',
+        // z_thin: 'pet_z_thin.mp3',
+        // z_ti:   'pet_z_ti.mp3',
+        // z_ngo:  'pet_z_ngo.mp3',
+        // z_mui:  'pet_z_mui.mp3',
+        // z_than: 'pet_z_than.mp3',
+        // z_dau:  'pet_z_dau.mp3',
+        // z_tuat: 'pet_z_tuat.mp3',
+        // z_hoi:  'pet_z_hoi.mp3'
+    };
+
+    function getAudioCtx() {
+        var Ctx = root.AudioContext || root.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!sharedCtx) {
+            try {
+                sharedCtx = new Ctx();
+                if (typeof sharedCtx.createBiquadFilter === 'function') {
+                    masterFilter = sharedCtx.createBiquadFilter();
+                    masterFilter.type = 'lowpass';
+                    masterFilter.frequency.value = 2100;
+                    masterFilter.Q.value = 0.6;
+                    masterFilter.connect(sharedCtx.destination);
+                }
+            } catch (e) { return null; }
+        }
+        if (sharedCtx.state === 'suspended' && typeof sharedCtx.resume === 'function') {
+            try { sharedCtx.resume(); } catch (e) {}
+        }
+        return sharedCtx;
+    }
+
+    function isInActiveExam() {
+        try {
+            var href = String(root.location && root.location.href || '').toLowerCase();
+            if (href.indexOf('arena.html') === -1) return false;
+            var examScreen = document.getElementById('exam-screen') || document.getElementById('arena-exam-view');
+            if (examScreen && !examScreen.classList.contains('hidden') && examScreen.style.display !== 'none') {
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    function isIosFallback() {
+        try {
+            return document.documentElement.classList.contains('ios12-fallback');
+        } catch (e) { return false; }
+    }
+
+    // Phát tiếng chuông kalimba/marimba mềm (không trượt cao độ hài hước)
+    // Mỗi nốt: [tần số Hz, độ trễ giây, thời lượng giây, âm lượng, có bồi âm không]
+    function playChime(notes) {
+        var ctx = getAudioCtx();
+        if (!ctx || !notes || !notes.length) return;
+        var out = masterFilter || ctx.destination;
+        var base = ctx.currentTime + 0.01;
+
+        for (var i = 0; i < notes.length; i++) {
+            var n = notes[i];
+            try {
+                var freq = n[0];
+                var t0 = base + (n[1] || 0);
+                var dur = n[2] || 0.28;
+                var vol = n[3] || 0.14;
+                var addHarm = n[4] !== false;
+
+                var osc = ctx.createOscillator();
+                var gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, t0);
+
+                gain.gain.setValueAtTime(0.0001, t0);
+                gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+                osc.connect(gain);
+                gain.connect(out);
+                osc.start(t0);
+                osc.stop(t0 + dur + 0.03);
+
+                // Thêm bồi âm nhẹ ở quãng 8 để âm ấm và trong hơn
+                if (addHarm) {
+                    var osc2 = ctx.createOscillator();
+                    var g2 = ctx.createGain();
+                    osc2.type = 'triangle';
+                    osc2.frequency.setValueAtTime(freq * 2, t0);
+
+                    g2.gain.setValueAtTime(0.0001, t0);
+                    g2.gain.linearRampToValueAtTime(vol * 0.2, t0 + 0.008);
+                    g2.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.min(dur * 0.5, 0.14));
+
+                    osc2.connect(g2);
+                    g2.connect(out);
+                    osc2.start(t0);
+                    osc2.stop(t0 + dur + 0.03);
+                }
+            } catch (e) {}
+        }
+    }
+
+    // Phát file MP3 thật (có fallback về chime nếu lỗi hoặc chưa tải được)
+    function playMp3(id, onFallback) {
+        var file = AVAILABLE_MP3[id];
+        if (!file || typeof Audio !== 'function') {
+            onFallback();
+            return;
+        }
+        var url = (file.indexOf('http') === 0 || file.indexOf('/') === 0) ? file : (SOUND_DIR + file);
+        var a = audioCache[id];
+        if (!a) {
+            try {
+                a = new Audio(url);
+                a.preload = 'auto';
+                a.volume = 0.55;
+                audioCache[id] = a;
+            } catch (e) {
+                onFallback();
+                return;
+            }
+        }
+        try {
+            if (isIosFallback()) {
+                a.load();
+            } else {
+                a.currentTime = 0;
+            }
+            var p = a.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(function() { onFallback(); });
+            }
+        } catch (e) {
+            onFallback();
+        }
+    }
+
+    // Bảng hợp âm kalimba dịu tai riêng cho từng linh thú (đơn vị Hz chuẩn)
+    var CHIMES = {
+        // 12 Con Giáp
+        z_ty:   [[784.0, 0, 0.18, 0.11], [1046.5, 0.07, 0.24, 0.12]],                          // Nhanh, sáng (G5-C6)
+        z_suu:  [[196.0, 0, 0.36, 0.14, false], [293.7, 0.05, 0.38, 0.13]],                    // Trầm vững (G3-D4)
+        z_dan:  [[220.0, 0, 0.32, 0.15, false], [329.6, 0.06, 0.34, 0.13], [440.0, 0.12, 0.36, 0.11]], // Uy lực (A3-E4-A4)
+        z_mao:  [[659.3, 0, 0.24, 0.12], [784.0, 0.09, 0.28, 0.11]],                           // Mềm mại (E5-G5)
+        z_thin: [[293.7, 0, 0.36, 0.13], [440.0, 0.07, 0.38, 0.13], [587.3, 0.14, 0.42, 0.12]],// Vang thần thoại (D4-A4-D5)
+        z_ti:   [[523.3, 0, 0.26, 0.10], [659.3, 0.10, 0.30, 0.10]],                           // Nhẹ huyền bí (C5-E5)
+        z_ngo:  [[392.0, 0, 0.20, 0.13], [493.9, 0.08, 0.22, 0.13], [587.3, 0.16, 0.30, 0.12]],// Vui khỏe (G4-B4-D5)
+        z_mui:  [[349.2, 0, 0.28, 0.12], [440.0, 0.10, 0.32, 0.11]],                           // Êm dịu (F4-A4)
+        z_than: [[523.3, 0, 0.16, 0.12], [659.3, 0.07, 0.16, 0.12], [784.0, 0.14, 0.24, 0.12]],// Lanh lợi (C5-E5-G5)
+        z_dau:  [[587.3, 0, 0.18, 0.12], [740.0, 0.08, 0.20, 0.12], [880.0, 0.16, 0.30, 0.13]],// Rạng rỡ (D5-F#5-A5)
+        z_tuat: [[392.0, 0, 0.20, 0.14], [523.3, 0.09, 0.28, 0.13]],                           // Thân thiện (G4-C5)
+        z_hoi:  [[261.6, 0, 0.26, 0.13], [329.6, 0.09, 0.30, 0.12]],                           // Tròn ấm (C4-E4)
+
+        // 6 Nhóm linh thú gốc
+        usagi:   [[659.3, 0, 0.16, 0.11], [880.0, 0.07, 0.24, 0.12]],                          // E5-A5 nảy nhẹ
+        dragon:  [[261.6, 0, 0.34, 0.14, false], [392.0, 0.07, 0.36, 0.13], [523.3, 0.14, 0.42, 0.12]],
+        cat:     [[587.3, 0, 0.22, 0.12], [784.0, 0.09, 0.26, 0.11]],
+        fox:     [[523.3, 0, 0.20, 0.11], [698.5, 0.08, 0.26, 0.11]],
+        owl:     [[329.6, 0, 0.30, 0.12, false], [261.6, 0.14, 0.34, 0.11, false]],
+        robot:   [[659.3, 0, 0.10, 0.09], [987.8, 0.08, 0.14, 0.09]],
+        default: [[523.3, 0, 0.22, 0.12], [659.3, 0.08, 0.28, 0.11]]
+    };
+
+    function resolveId(petId) {
+        var id = String(petId || '').toLowerCase().trim();
+        if (AVAILABLE_MP3[id] || CHIMES[id]) return id;
+        if (id.indexOf('usagi') !== -1 || id.indexOf('bunny') !== -1 || id.indexOf('tho') !== -1) return 'usagi';
+        if (id.indexOf('dragon') !== -1 || id.indexOf('rong') !== -1 || id.indexOf('long') !== -1) return 'dragon';
+        if (id.indexOf('cat') !== -1 || id.indexOf('meo') !== -1 || id.indexOf('neko') !== -1) return 'cat';
+        if (id.indexOf('fox') !== -1 || id.indexOf('cao') !== -1 || id.indexOf('kitsune') !== -1) return 'fox';
+        if (id.indexOf('owl') !== -1 || id.indexOf('cu') !== -1 || id.indexOf('phoenix') !== -1 || id.indexOf('bird') !== -1) return 'owl';
+        if (id.indexOf('bot') !== -1 || id.indexOf('cyber') !== -1 || id.indexOf('mecha') !== -1) return 'robot';
+        return 'default';
+    }
+
+    root.EduPetSound = {
+        isMuted: function() {
+            try {
+                if (localStorage.getItem('eduPetVoiceOut') === '0') return true;
+                return localStorage.getItem(MUTE_KEY) === '1';
+            } catch (e) { return false; }
+        },
+        setMuted: function(muted) {
+            try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (e) {}
+            return !!muted;
+        },
+        toggleMute: function() {
+            var next = !this.isMuted();
+            this.setMuted(next);
+            if (!next) this.play('default', true);
+            return next;
+        },
+        play: function(petId, bypassCooldown) {
+            if (this.isMuted() || isInActiveExam()) return;
+            var now = Date.now();
+            if (!bypassCooldown && (now - lastPlayAt) < 700) return;
+            lastPlayAt = now;
+
+            var key = resolveId(petId);
+            if (AVAILABLE_MP3[key]) {
+                playMp3(key, function() { playChime(CHIMES[key] || CHIMES.default); });
+            } else {
+                playChime(CHIMES[key] || CHIMES.default);
+            }
+        }
+    };
+})(window);
