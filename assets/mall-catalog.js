@@ -328,7 +328,63 @@
             defaultFrame: 'frame-legend-2',
             chestLocked: true
         },
-
+        {
+            id: 'frame-vip1',
+            name: 'Chí Tôn Vũ Trụ',
+            desc: 'Huyền thoại Vũ Trụ — Hóa thân Chí Tôn nắm giữ tinh hà và đôi cánh quang năng',
+            price: 80000,
+            rarity: 'legendary',
+            collection: 'cosmic',
+            gender: 'male',
+            icon: 'assets/mall/avatars/vip1.png',
+            fullImg: 'assets/mall/avatars/vip1.png',
+            soulPets: ['usagi', 'owl'],
+            defaultFrame: 'frame-legend-2',
+            chestLocked: false
+        },
+        {
+            id: 'frame-vip2',
+            name: 'Hắc Lôi Đế Quân',
+            desc: 'Huyền thoại Cổ Phong — Bậc thầy cổ trận triệu hồi kim lôi phá tan bóng tối',
+            price: 80000,
+            rarity: 'legendary',
+            collection: 'ancient',
+            gender: 'male',
+            icon: 'assets/mall/avatars/vip2.png',
+            fullImg: 'assets/mall/avatars/vip2.png',
+            soulPets: ['z_thin', 'usagi'],
+            defaultFrame: 'frame-legend-2',
+            chestLocked: false
+        },
+        {
+            id: 'frame-vip3',
+            name: 'Xích Liên Ma Tôn',
+            desc: 'Huyền thoại Cổ Phong — Chiến giáp kim hỏa cùng xiềng xích phong ấn thượng cổ',
+            price: 80000,
+            rarity: 'legendary',
+            collection: 'ancient',
+            gender: 'male',
+            icon: 'assets/mall/avatars/vip3.png',
+            fullImg: 'assets/mall/avatars/vip3.png',
+            soulPets: ['dragon', 'usagi'],
+            defaultFrame: 'frame-legend-2',
+            chestLocked: false
+        },
+        {
+            id: 'frame-vip4',
+            name: 'Viêm Long Chí Tôn',
+            desc: 'Huyền thoại Cổ Phong — Huyết mạch Viêm Long nâng đỡ sơn hà trong lòng bàn tay',
+            price: 80000,
+            rarity: 'legendary',
+            collection: 'ancient',
+            gender: 'male',
+            icon: 'assets/mall/avatars/vip4.png',
+            fullImg: 'assets/mall/avatars/vip4.png',
+            soulPets: ['z_thin', 'dragon'],
+            defaultFrame: 'frame-legend-2',
+            chestLocked: false
+        },
+       
         /* ===== 4. HE VU TRU (3D STYLIZED - 6 MAU) ===== */
         {
             id: 'avt-co-c1',
@@ -517,6 +573,25 @@
     ];
 
     var PETS = [
+        {
+            id: 'usagi',
+            emoji: '🐰',
+            name: 'Thỏ Usagi Ngộ Nghĩnh',
+            stageNames: ['Usagi Tinh Nghịch', 'Usagi Hiệp Sĩ Sao', 'Usagi Hoàng Gia'],
+            rarity: 'epic',
+            collection: 'anime',
+            price: 35000,
+            desc: 'Siêu lầy lội, tiếp năng lượng vui vẻ mọi kỳ thi',
+            img: 'assets/mall/pets/pet_usagi_1.png',
+            bg: 'linear-gradient(135deg, #ca8a04, #facc15)',
+            ring: '0 0 12px rgba(250,204,21,0.65)',
+            lines: {
+                start: 'Yahaa! Quẩy tung phòng thi thôi nào! 🐰✨',
+                correct: 'Đỉnh nóc kịch trần luôn! Chuẩn không cần chỉnh! 🌟',
+                wrong: 'Úi chà trượt nhẹ rồi, để Usagi ghi sổ ôn lại nhé!',
+                combo: 'Cháy quá cháy quá! Không ai cản nổi! 🔥🚀'
+            }
+        },
         {
             id: 'owl',
             emoji: '🦉',
@@ -1082,8 +1157,12 @@
 
     var ENTRANCE_VFX = [
         { id: 'vfx_cyber_bolt', name: 'Sét Cyber Phá Không', desc: 'Tia sét xanh lam quét ngang sảnh chờ khi bạn bước vào Arena', rarity: 'rare', price: 1200, color: '#06b6d4', sound: 'thunder', style: 'cyber', icon: '⚡' },
+        { id: 'vfx_usagi_party', name: 'Cơn Bão Sao Usagi', desc: 'Mưa sao vàng tinh nghịch và hào quang vui nhộn khuấy động sảnh chờ', rarity: 'rare', price: 1500, color: '#facc15', sound: 'chime', style: 'usagi', icon: '🐰' },
         { id: 'vfx_sakura_storm', name: 'Bão Hoa Anh Đào', desc: 'Cơn mưa cánh hoa anh đào rực rỡ chào đón tại Arena', rarity: 'epic', price: 2200, color: '#f472b6', sound: 'chime', style: 'sakura', icon: '🌸' },
-        { id: 'vfx_golden_throne', name: 'Hào Quang Đế Vương', desc: 'Spotlight Hoàng Kim tối thượng chấn động toàn phòng thi', rarity: 'legendary', price: 4500, color: '#f59e0b', sound: 'fanfare', style: 'gold', icon: '👑' }
+        { id: 'vfx_inferno_flame', name: 'Địa Ngục Viêm Long', desc: 'Cột lửa đỏ rực bùng phát cùng tàn lửa rực cháy toàn sảnh Arena', rarity: 'epic', price: 3200, color: '#ef4444', sound: 'thunder', style: 'inferno', icon: '🔥' },
+        { id: 'vfx_golden_throne', name: 'Hào Quang Đế Vương', desc: 'Spotlight Hoàng Kim tối thượng chấn động toàn phòng thi', rarity: 'legendary', price: 4500, color: '#f59e0b', sound: 'fanfare', style: 'gold', icon: '👑' },
+        { id: 'vfx_jade_dragon', name: 'Thanh Long Giáng Thế', desc: 'Sóng năng lượng Ngọc Bích cùng cổ trận Long Thần uy nghi giáng lâm', rarity: 'legendary', price: 6500, color: '#10b981', sound: 'fanfare', style: 'dragon', icon: '🐉' },
+        { id: 'vfx_cosmic_void', name: 'Hố Đen Tinh Hà', desc: 'Vòng xoáy vũ trụ và mưa sao băng ngũ sắc dành riêng cho Chí Tôn', rarity: 'legendary', price: 8500, color: '#8b5cf6', sound: 'fanfare', style: 'cosmic', icon: '🌌' }
     ];
 
     /* ------------------------------------------------------------------------
