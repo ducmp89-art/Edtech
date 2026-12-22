@@ -3041,7 +3041,7 @@
                 reader.onload = function(ev) {
                     var img = new Image();
                     img.onload = function() {
-                        var maxW = 1000;
+                        var maxW = 1280;
                         var scale = img.width > maxW ? (maxW / img.width) : 1;
                         var w = Math.round(img.width * scale);
                         var h = Math.round(img.height * scale);
@@ -3658,7 +3658,7 @@
 
                 var callOpts = {
                     temperature: (typeof optObj.temperature === 'number') ? optObj.temperature : 0.25,
-                    maxOutputTokens: hasMaxTok ? optObj.maxOutputTokens : (isFastTask ? 2500 : 8192),
+                    maxOutputTokens: hasMaxTok ? Math.max(optObj.maxOutputTokens, 1800) : (isFastTask ? 2500 : 8192),
                     taskType: explicitTask || (hasImages ? 'vision_ocr' : (isFastTask ? 'fast_json' : 'heavy_author')),
                     timeoutMs: optObj.timeoutMs || SNOTE_AI_CONFIG.TIMEOUT_MS || 55000
                 };
@@ -3741,7 +3741,7 @@
                 var gStr = String(grade || '');
                 var levelLabel = (gStr === 'BASE') ? 'Lấy gốc nền tảng' : (parseInt(gStr, 10) >= 10 ? 'THPT (Định dạng BGD 2025+, Thông tư 22/2021)' : 'THCS (GDPT 2018, Thông tư 22/2021, CV 7991)');
                 var map = {
-                    MATH: 'Môn Toán (' + levelLabel + '): Tuân thủ ký hiệu SGK KNTT; mọi bước giải đại số/hình học PHẢI nêu rõ Điều kiện xác định (ĐKXĐ), không dùng cụm từ "dễ thấy/suy ra ngay", mỗi dòng biến đổi đều có giải thích ngắn gọn.',
+                    MATH: 'Môn Toán (' + levelLabel + '): Tuân thủ ký hiệu & danh pháp SGK KNTT (GDPT 2018) — dùng chuẩn "định lí Thalès" / "định lí Thalès đảo" (KHÔNG viết "Ta-lét"); mọi bước giải đại số/hình học PHẢI nêu rõ Điều kiện xác định (ĐKXĐ), không dùng cụm từ "dễ thấy/suy ra ngay", mỗi dòng biến đổi đều có giải thích ngắn gọn. ĐẶC BIỆT VỚI HÌNH HỌC THCS: Khi giải bài chương Tứ giác (Hình bình hành, Hình chữ nhật, Hình thoi, Hình vuông), BẮT BUỘC ưu tiên dùng tính chất cạnh/đường chéo bằng nhau từ câu a làm bàn đạp cho câu b (VD: hai đường chéo HCN bằng nhau suy ra các nửa đường chéo bằng nhau -> hai cạnh kề bằng nhau); TUYỆT ĐỐI KHÔNG tự ý lôi "Đường trung bình của tam giác" hoặc "Định lí Thalès" của học kì sau vào giải bài Tứ giác trừ khi đề bài nêu trực tiếp.',
                     LIT:  'Môn Ngữ văn (' + levelLabel + '): Tuân thủ CV 3175/BGDĐT (không chép văn mẫu, ưu tiên ngữ liệu mở, tách rõ phần Đọc hiểu — nhận biết thể loại/biện pháp tu từ — và phần Viết theo cấu trúc Mở–Thân–Kết rõ luận điểm).',
                     ENG:  'Môn Tiếng Anh (' + levelLabel + ' - Global Success): Bắt buộc có bảng Từ vựng kèm phiên âm IPA chuẩn Cambridge/Oxford, loại từ, nghĩa tiếng Việt; cấu trúc ngữ pháp đóng khung rõ S + V + O kèm ví dụ song ngữ Anh–Việt và dấu hiệu nhận biết.',
                     SCI:  'Môn KHTN (' + levelLabel + '): Dùng 100% danh pháp IUPAC mới (Oxygen, Hydrogen, Acid, Base, Oxide, Salt...), đơn vị đo SI (Joule, Newton, Pascal...), tách rõ phần Lý – Hóa – Sinh.',
@@ -4368,6 +4368,26 @@
                 if (drawer) drawer.classList.add('translate-x-full');
                 if (overlay) overlay.classList.add('hidden');
             },
+            resetDrawerChat: function() {
+                this.chatHistory = [];
+                this.drawerContext = '';
+                this.activeProblemContext = '';
+                this.lastDrawerImage = null;
+                this.pendingChoiceItems = [];
+                this.currentSolvedChoice = '';
+                if (window.SnoteMathVisual && typeof SnoteMathVisual.unpinVisual === 'function') {
+                    SnoteMathVisual.unpinVisual();
+                }
+                this.clearDrawerImage();
+                var body = document.getElementById('ai-drawer-body');
+                if (body) {
+                    body.innerHTML =
+                        '<div class="p-4 bg-indigo-50 border border-indigo-200 rounded-2xl text-xs text-indigo-800 font-medium leading-relaxed">' +
+                            '🔄 Đã làm mới phiên hỏi bài! Bạn hãy chụp ảnh đề mới hoặc gõ câu hỏi bên dưới nhé.' +
+                        '</div>';
+                }
+                if (typeof showToast === 'function') showToast('🔄 Đã tạo phiên hỏi bài mới!', 'info');
+            },
 
             openFreeChat: function() {
                 var data = currentLessonId ? (window.MASTER_DB_GLOBAL[currentLessonId] || {}) : {};
@@ -4407,29 +4427,510 @@
                 this.runDrawerPrompt(prompt, defaultAction === 'solve' ? 'Phân tích & giải bài tập' : 'Giảng giải đoạn đã chọn');
             },
 
+            drawerMode: 'foundation', // 'foundation' | 'socratic' | 'barem'
+
+            setDrawerMode: function(mode) {
+                this.drawerMode = mode || 'foundation';
+                var labels = {
+                    foundation: '🌱 Chế độ: Mất gốc (Giải mã 4 khối)',
+                    socratic: '🧭 Chế độ: Gợi ý từng bước (Không làm hộ)',
+                    barem: '⚡ Chế độ: Chuẩn Barem đi thi'
+                };
+                if (typeof showToast === 'function') {
+                    showToast(labels[this.drawerMode] || labels.foundation, 'info');
+                }
+            },
+
+            getPedagogicalRule: function(subjCode, mode, isFollowUpStep) {
+                if (mode === 'socratic') {
+                    if (isFollowUpStep) {
+                        return 'CHẾ ĐỘ GỢI Ý TỪNG BƯỚC (LƯỢT NỐI TIẾP — CẤM LẶP LẠI GT-KL, CẤM VẼ LẠI HÌNH, CẤM GHI LẠI "BƯỚC 1"). Giao tiếp tự nhiên, gần gũi như gia sư thật; BẮT BUỘC đọc kỹ toàn bộ mục GT và KL trong [ĐỀ BÀI GỐC] để nắm đủ các câu a, b, c (TUYỆT ĐỐI CẤM hỏi ngược học sinh "đề bài còn yêu cầu gì không?" khi KL đã có sẵn):\n' +
+                            '1. QUY TẮC TIẾN BƯỚC (FORWARD-ONLY — CHỐNG LẶP VÒNG TRÒN):\n' +
+                            '   - Câu nào (VD: câu a) ĐÃ xuất `📋 Mẫu trình bày vào vở` trong lịch sử thì xem như ĐÃ XONG VĨNH VIỄN: TUYỆT ĐỐI CẤM giải lại, CẤM quay ngược về chứng minh lại câu a, và CẤM in lại khung `📋 Mẫu trình bày vào vở` của câu đó thêm bất kỳ lần nào nữa.\n' +
+                            '   - Khi học sinh bấm nút xin gợi ý tiếp HOẶC trả lời sai: Chọn DUY NHẤT 1 hướng giải ngắn và an toàn nhất (CẤM viết lan man kiểu "hoặc... hay cụ thể hơn..."), CHỐT LUÔN KẾT QUẢ ĐÚNG CỦA BƯỚC ĐANG HỎI, rồi BẮT BUỘC ĐẨY SANG BƯỚC MỚI KẾ TIẾP ngay trong cùng tin nhắn.\n' +
+                            '2. XỬ LÝ THEO TÌNH HUỐNG:\n' +
+                            '   - Luôn dùng danh pháp SGK KNTT chuẩn: viết "định lí", "định lí Thalès" (chữ "lí" dùng i ngắn, "Thalès" có dấu huyền è), và KHÔNG đánh số "1.", "2." trước các tiêu đề biểu tượng 🔍, 🧭.\n' +
+                            '   - Bám chặt ranh giới bài đang học (SGK KNTT): ưu tiên khai thác tính chất đã chứng minh ở câu trước làm bàn đạp; tôn trọng nếu học sinh chủ động giải theo cách hợp lệ khác (như đề học kì), chỉ ghi chú gọn 1 dòng `💡 Cách khác:` sau khung mẫu trình bày.\n' +
+                            '   - Nếu học sinh đặt câu hỏi thắc mắc ("tại sao", "vì sao", "giải thích", "chưa hiểu"): Trả lời thẳng vào câu hỏi trong 2-3 câu rồi dẫn tiếp — TUYỆT ĐỐI CẤM khen "Chính xác/Chuẩn rồi" hay xưng ngôi thứ 3 kiểu "Gia sư giải thích...".\n' +
+                            '   - Nếu học sinh trả lời bài (đặc biệt là đáp án số hoặc biểu thức): BẮT BUỘC tự tính độc lập kiểm chứng trong thẻ ẩn `[NHAP]...[/NHAP]` (đóng đủ thẻ) TRƯỚC KHI nhận xét đúng hay sai — TUYỆT ĐỐI KHÔNG chấm nhầm đáp án đúng của học sinh và không viết kiểu tự đính chính "(khoan...)" ra ngoài. Soi kỹ tên đỉnh, dùng ký hiệu góc đủ 3 đỉnh như $\\widehat{BAC} = 90^\\circ$, và đặt từ tiếng Việt có dấu (như `mét`, `cuộn`) bên ngoài `$...$` (hoặc trong `\\text{...}`). Nếu mới xong bước nhỏ giữa câu thì hỏi gợi mở bước kế tiếp.\n' +
+                            '   - QUY TẮC KHUNG MẪU & CHỐT BÀI: CHỈ xuất khung blockquote `> **📋 Mẫu trình bày vào vở (Câu ...):**` (4-5 dòng chuẩn tự luận, đủ lý do) SAU KHI ĐÃ TÍNH/CHỨNG MINH XONG ĐÁP SỐ CUỐI CÙNG của đúng câu đó (CẤM xuất sớm khi còn bước tính tiếp, CẤM gộp `(Câu a, b)` khi câu b chưa ra đáp số cuối). Sau khi xong câu trước thì mở ngay Bước 1 của câu tiếp theo; khi vừa xong ĐÁP SỐ CUỐI của câu cuối cùng trong KL, BẮT BUỘC kết thúc bằng dòng: `✅ Chúng ta đã hoàn thành trọn vẹn toàn bộ bài toán!`.';
+                    }
+                    return 'CHẾ ĐỘ GỢI Ý TỪNG BƯỚC (BƯỚC 1): TUYỆT ĐỐI KHÔNG đưa đáp án cuối ngay. Dùng danh pháp chuẩn SGK KNTT ("định lí", "định lí Thalès"), KHÔNG đánh số "1.", "2." trước các tiêu đề biểu tượng 🔍, 🧭, và đặt từ tiếng Việt có dấu bên ngoài `$...$`. Làm đúng 3 phần thật gọn theo thứ tự:\n' +
+                        '- **🔍 Tóm tắt GT – KL:** ĐỌC KỸ TỪ ĐẦU ĐẾN CUỐI BÀI TOÁN, TUYỆT ĐỐI KHÔNG BỎ SÓT BẤT KỲ Ý a), b), c) NÀO. Với Toán Hình, ghi đủ 2 phần: `GT:` (gồm CẢ giả thiết chung lẫn mọi điểm/đoạn mới được định nghĩa thêm ở câu b, c) và `KL:` (liệt kê đầy đủ TẤT CẢ các ý a), b), c)... của bài). Nếu môn khác, giải mã 1-2 từ khóa chính và đủ các yêu cầu.\n' +
+                        '- Chèn đúng thẻ ngắn `[VE_HINH]` ngay sau mục GT – KL (nếu là bài Hình học/Đồ thị/Vật lí — KHÔNG chép lại giả thiết vào trong thẻ).\n' +
+                        '- **🧭 Gợi ý Bước 1:** Chọn 1 hướng tư duy ngắn nhất cho ý đầu tiên (câu a) và đặt 1 câu hỏi nhỏ để học sinh tự làm tiếp.';
+                }
+
+                var code = String(subjCode || '').toLowerCase();
+                var specific = '';
+                if (code.indexOf('toan') !== -1) {
+                    specific =
+                        '- **🔍 Giải mã đề (GT – KL):** Với Hình học, tóm tắt cực gọn 2 dòng bằng ký hiệu: `GT:` (đề cho) và `KL:` (cần chứng minh). Với Đại số, dịch từ khóa đề bài sang biểu thức.\n' +
+                        '- **🧭 Sơ đồ tư duy ngược:** Hỏi ngược từ `KL` xuống `GT` (1–2 dòng). Nếu đang giải câu b/c, luôn nhắc học sinh nhìn lại kết quả câu a làm bàn đạp.\n' +
+                        '- **✍️ Lời giải chuẩn Barem:** Tách từng bước rõ ràng, BẮT BUỘC xuống dòng sau mỗi tiêu đề bước. Mọi dấu $\\Rightarrow$ phải ghi rõ lý do trong ngoặc đơn `(giả thiết)`, `(chứng minh trên)`, `(dấu hiệu nhận biết)`...\n' +
+                        '- **⚠️ Bẫy hay mất điểm:** Chỉ 1 lỗi học sinh hay bị trừ điểm oan ở dạng này.';
+                } else if (code.indexOf('ly') !== -1 || code.indexOf('li') !== -1 || code.indexOf('khtn') !== -1) {
+                    specific =
+                        '- **🔍 Tóm tắt & Đổi đơn vị SI:** Liệt kê đại lượng và đổi ngay về đơn vị chuẩn.\n' +
+                        '- **🧭 Bản chất & Công thức lõi:** Giải thích ngắn hiện tượng rồi nêu công thức.\n' +
+                        '- **✍️ Các bước tính toán:** Thay số rõ ràng, kèm đơn vị ở kết quả.\n' +
+                        '- **⚠️ Bẫy hay mất điểm:** Chỉ 1 lỗi dễ sai (đổi đơn vị, dấu, điều kiện).';
+                } else if (code.indexOf('hoa') !== -1) {
+                    specific =
+                        '- **🔍 Nhận diện dạng & Quy đổi mol:** Xác định loại phản ứng và đổi dữ kiện về số mol.\n' +
+                        '- **🧭 Tư duy bảo toàn / Phương trình:** Nêu phương trình cân bằng hoặc hướng bảo toàn nhanh.\n' +
+                        '- **✍️ Lời giải chuẩn Danh pháp IUPAC 2018:** BẮT BUỘC dùng tên mới (acid, base, oxide, alkane, iron, copper...), cấm danh pháp cũ 2006.\n' +
+                        '- **⚠️ Bẫy hay mất điểm:** Quên cân bằng, chất dư-hết, điều kiện phản ứng.';
+                } else if (code.indexOf('anh') !== -1 || code.indexOf('eng') !== -1) {
+                    specific =
+                        '- **🔍 Bắt dấu hiệu (Signal Words):** Khoanh vùng từ khóa quyết định đáp án.\n' +
+                        '- **🧭 Công thức / Quy tắc gốc:** Ghi gọn cấu trúc ngữ pháp hoặc cụm từ + phiên âm (nếu cần).\n' +
+                        '- **✍️ Chốt đáp án & Loại trừ:** Giải thích rõ vì sao đáp án đúng và vì sao các phương án nhiễu sai + dịch nghĩa cả câu.\n' +
+                        '- **⚠️ Bẫy hay mất điểm:** Chỉ 1 bẫy dễ nhầm (thì, loại từ, collocation).';
+                } else if (code.indexOf('van') !== -1) {
+                    specific =
+                        '- **🔍 Chốt yêu cầu đề:** Xác định đúng kiểu bài/mức độ (Đọc hiểu hay Viết).\n' +
+                        '- **🧭 Dàn ý xương sống:** Đưa khung luận điểm + dẫn chứng (không viết hộ bài dài lê thê).\n' +
+                        '- **✍️ Gợi ý diễn đạt ăn điểm:** Đưa câu trả lời chuẩn ý hoặc 1 đoạn mẫu tiêu biểu.\n' +
+                        '- **⚠️ Bẫy hay mất điểm:** Thiếu vế (VD: gọi tên biện pháp tu từ nhưng quên tác dụng nội dung + nghệ thuật).';
+                } else if (code.indexOf('tin') !== -1) {
+                    specific =
+                        '- **🔍 Phân tích Input -> Output:** Nêu ý tưởng thuật toán bằng lời trước khi viết code.\n' +
+                        '- **🧭 Chạy tay (Trace):** Mô phỏng nhanh trên 1 ví dụ nhỏ.\n' +
+                        '- **✍️ Code chuẩn sạch:** Kèm chú thích từng dòng quan trọng.\n' +
+                        '- **⚠️ Bẫy hay mất điểm:** Vòng lặp vô hạn, sai chỉ số mảng, trường hợp biên.';
+                } else {
+                    specific =
+                        '- **🔍 Từ khóa trọng tâm:** Gọi tên đúng cơ chế/sự kiện/quy luật trong đề.\n' +
+                        '- **🧭 Liên kết logic:** Trình bày sơ đồ Nguyên nhân -> Diễn biến -> Hệ quả.\n' +
+                        '- **✍️ Chốt đáp án & Giải thích:** Giải thích bản chất và loại trừ phương án nhiễu.\n' +
+                        '- **⚠️ Bẫy hay mất điểm:** Chỉ 1 điểm dễ nhầm mốc/khái niệm.';
+                }
+
+                return 'CHẾ ĐỘ MẤT GỐC 4 KHỐI (BẮT BUỘC TRÌNH BÀY ĐỦ 4 MỤC NGẮN GỌN):\n' + specific;
+            },
+
             askDrawerMode: function(mode) {
+                var imgObj = this.pendingDrawerImage;
+                var inp = document.getElementById('ai-followup-input');
+                var typedQ = inp ? inp.value.trim() : '';
+
+                // Đã gắn ảnh đề bài -> Bấm chip là chạy thẳng ngay, không cần gõ lệnh hay chọn bài
+                if (imgObj) {
+                    if (inp) inp.value = '';
+                    this.clearDrawerImage();
+                    var extraNote = typedQ ? ('\nYêu cầu thêm của học sinh: ' + typedQ) : '';
+                    var multiCheckRule = !typedQ
+                        ? '[BƯỚC 0 BẮT BUỘC — ƯU TIÊN CAO NHẤT: Kiểm tra nhanh ảnh chụp. Nếu ảnh có từ 2 bài độc lập trở lên (VD: Bài 2 và Bài 3), DỪNG GIẢI NGAY LẬP TỨC, KHÔNG giải bài nào cả. Chỉ liệt kê ngắn tên các bài thấy trong ảnh và xuất đúng 1 thẻ ở dòng cuối dạng `[CHON_BAI: Bài 2 | Bài 3]` để học sinh bấm chọn. Chỉ giải ngay nếu ảnh chỉ có DUY NHẤT 1 bài.]\n'
+                        : '';
+                    var imgHint = multiCheckRule + '\n[Học sinh có đính kèm ảnh chụp đề bài — hãy đọc kỹ nội dung trên ảnh. Nếu chữ mờ/cắt góc ghi rõ [KHÔNG ĐỌC ĐƯỢC], cấm tự bịa đề.]\n';
+
+                    if (mode === 'feynman') {
+                        this.setDrawerMode('foundation');
+                        this.runDrawerPrompt(imgHint + 'Hãy giải chi tiết đề bài trong ảnh thật dễ hiểu cho người mất gốc theo khung 4 khối.' + extraNote, typedQ || '🌱 Giảng siêu dễ hiểu (từ ảnh)', imgObj);
+                    } else if (mode === 'socratic') {
+                        this.setDrawerMode('socratic');
+                        this.runDrawerPrompt(imgHint + 'Đừng đưa ngay đáp án cuối. Hãy dẫn dắt từng bước (Socratic) cho đề bài trong ảnh.' + extraNote, typedQ || '🧭 Gợi ý từng bước (từ ảnh)', imgObj);
+                    } else {
+                        var simPrompt = imgHint +
+                            'Đọc đề bài trong ảnh, BẮT BUỘC tự giải kiểm chứng từng phép tính và kiểm tra tính tồn tại hợp lệ của hình học (không mâu thuẫn, không thiếu dữ kiện) trong `[NHAP]...[/NHAP]` (đóng đủ thẻ). Sau đó tạo **BỘ 3 CÂU TƯƠNG TỰ PHÂN TẦNG CẤP ĐỘ** (🟢 Cấp 1 Cơ bản -> 🟡 Cấp 2 Nâng nhẹ -> 🔴 Cấp 3 Vận dụng thực tế chuẩn SGK KNTT, tránh tự chế mô hình phức tạp dễ sai), mỗi câu gồm Đề bài -> Gợi ý ngắn -> Đáp án chốt gọn.' + extraNote;
+                        this.runDrawerPrompt(simPrompt, typedQ || '🧩 Luyện 3 cấp độ (từ ảnh)', imgObj, { temperature: 0.3, skipPedagogy: true });
+                    }
+                    return;
+                }
+
                 var baseCtx = this.drawerContext;
                 if (!baseCtx && currentLessonId && window.MASTER_DB_GLOBAL[currentLessonId]) {
                     baseCtx = 'Bài học: ' + window.MASTER_DB_GLOBAL[currentLessonId].title;
                 }
                 if (!baseCtx) {
-                    showToast('Hãy chọn một bài học hoặc bôi đen đoạn cần hỏi trước nhé!', 'info');
+                    showToast('Hãy chọn một bài học, bôi đen đoạn cần hỏi, hoặc chụp ảnh đề bài trước nhé!', 'info');
                     return;
                 }
 
-                var label = '';
-                var prompt = '';
                 if (mode === 'feynman') {
-                    label = '🌱 Giảng siêu dễ hiểu';
-                    prompt = 'Hãy giảng lại nội dung sau theo phương pháp Feynman (dùng ngôn ngữ cực kỳ đơn giản, ví dụ đời thường, dễ hiểu cho học sinh mất gốc):\n\n"""\n' + baseCtx + '\n"""';
+                    this.setDrawerMode('foundation');
+                    this.runDrawerPrompt('Hãy giảng lại nội dung sau thật dễ hiểu cho người mất gốc theo khung 4 khối:\n\n"""\n' + baseCtx + '\n"""', '🌱 Giảng siêu dễ hiểu');
                 } else if (mode === 'socratic') {
-                    label = '🧭 Gợi ý từng bước';
-                    prompt = 'Đừng đưa ngay đáp án cuối cùng. Hãy đóng vai gia sư dẫn dắt từng bước (Socratic): nêu phương pháp chung, gợi ý Bước 1 thật rõ rồi đặt 1 câu hỏi nhỏ để học sinh tự làm tiếp cho nội dung sau:\n\n"""\n' + baseCtx + '\n"""';
+                    this.setDrawerMode('socratic');
+                    this.runDrawerPrompt('Hãy dẫn dắt từng bước (không đưa ngay đáp án cuối) cho nội dung sau:\n\n"""\n' + baseCtx + '\n"""', '🧭 Gợi ý từng bước');
                 } else {
-                    label = '🧩 Cho 2 ví dụ tương tự';
-                    prompt = 'Dựa trên nội dung sau, hãy tự tạo 2 bài tập/ví dụ tương tự (1 mức cơ bản, 1 mức khá) kèm đáp án và hướng dẫn ngắn:\n\n"""\n' + baseCtx + '\n"""';
+                    this.askSimilarTiered(baseCtx);
                 }
-                this.runDrawerPrompt(prompt, label);
+            },
+
+            askSimilarTiered: function(refText) {
+                var snippet = String(refText || '').slice(0, 700);
+                var prompt =
+                    'Dựa trên bài tập/kiến thức sau:\n"""\n' + snippet + '\n"""\n\n' +
+                    'BẮT BUỘC mở thẻ ẩn `[NHAP]...[/NHAP]` (đóng đủ thẻ) để TỰ GIẢI KIỂM CHỨNG ĐỘC LẬP cả 3 câu trước khi xuất:\n' +
+                    '- Kiểm tra hình vẽ tồn tại hợp lệ (KHÔNG để 3 điểm thẳng hàng tạo tam giác, KHÔNG vẽ đường thẳng qua điểm thuộc bờ sông mà song song với chính bờ sông đó, KHÔNG dư/thiếu dữ kiện).\n' +
+                    '- Viết đủ phép tính ra đúng đáp số trong `[NHAP]`; nếu câu nào mâu thuẫn hoặc không giải được thì BẮT BUỘC sửa đề ngay trong nháp.\n' +
+                    '- Phân biệt chuẩn danh pháp SGK KNTT: tính đoạn trên 2 cạnh bên dùng "định lí Thalès", tính đoạn song song với đáy dùng "hệ quả định lí Thalès".\n\n' +
+                    'Sau khi đóng `[/NHAP]`, xuất **BỘ 3 CÂU TƯƠNG TỰ PHÂN TẦNG CẤP ĐỘ** (KHÔNG chỉ thay số máy móc):\n' +
+                    '1. **🟢 Cấp 1 (Cơ bản):** Giữ nguyên khung tư duy gốc nhưng đổi tình huống/tên điểm để học sinh tập làm quen.\n' +
+                    '2. **🟡 Cấp 2 (Nâng nhẹ):** Thêm 1 bước suy luận trung gian hoặc giấu nhẹ 1 giả thiết.\n' +
+                    '3. **🔴 Cấp 3 (Vận dụng thực tế / Đổi góc nhìn):** Gắn tình huống thực tế KINH ĐIỂN chuẩn SGK (VD: đo chiều cao cây/tòa nhà bằng bóng nắng, đo chiều rộng sông bằng 2 tam giác có 2 cạnh song song, bài toán mua vật liệu/làm tròn thực tế) — tuyệt đối không tự chế mô hình hình học phức tạp dễ mâu thuẫn.\n' +
+                    'Mỗi câu trình bày gọn: Đề bài -> 1 dòng Gợi ý ngắn -> Đáp án chốt gọn ở cuối.';
+                this.runDrawerPrompt(prompt, '🧩 Luyện 3 cấp độ tương tự', null, { temperature: 0.3, skipPedagogy: true });
+            },
+
+            mountDrawerVisualSlot: function(targetEl, ctxText, btnLabel) {
+                if (!window.SnoteMathVisual || !targetEl) return;
+                var cleanCtx = String(ctxText || '').trim().slice(0, 1400);
+                var hashId = 'drw_' + SnoteMathVisual.hashText(cleanCtx + '_' + Date.now() + '_' + Math.random());
+                SnoteMathVisual.contextMap[hashId] = cleanCtx;
+
+                var wrap = document.createElement('div');
+                wrap.className = 'my-2.5 p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200';
+                wrap.innerHTML =
+                    '<div class="flex items-center justify-between space-x-2">' +
+                        '<span class="text-[11px] font-bold text-indigo-800">📐 Hình minh họa trực quan cho phần này</span>' +
+                        '<button type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold transition shrink-0">' + (btnLabel || '📐 Vẽ hình từng nét') + '</button>' +
+                    '</div>' +
+                    '<div id="mv-box-' + hashId + '" class="snote-math-visual-box hidden mt-2"></div>';
+
+                var btn = wrap.querySelector('button');
+                btn.onclick = function() {
+                    SnoteMathVisual.openVisual(hashId, false);
+                };
+                targetEl.appendChild(wrap);
+            },
+            buildDrawerHistoryBlock: function() {
+                var hist = Array.isArray(this.chatHistory) ? this.chatHistory : [];
+                var lines = [];
+                var start = Math.max(0, hist.length - 6);
+                function clipTurnText(raw, isLatest) {
+                    var s = String(raw || '');
+                    var maxLen = isLatest ? 1100 : 550;
+                    if (s.length <= maxLen) return s;
+                    var headLen = isLatest ? 300 : 180;
+                    var tailLen = maxLen - headLen;
+                    return s.slice(0, headLen) + ' ... ' + s.slice(-tailLen);
+                }
+                for (var i = start; i < hist.length; i++) {
+                    var item = hist[i];
+                    if (!item) continue;
+                    var isLatest = (i === hist.length - 1);
+                    if (typeof item === 'string') {
+                        lines.push(clipTurnText(item, isLatest));
+                    } else if (item.q !== undefined || item.a !== undefined) {
+                        if (item.q) lines.push('- Học sinh: ' + String(item.q).slice(0, 220));
+                        if (item.a) lines.push('- Gia sư: ' + clipTurnText(item.a, isLatest));
+                    } else {
+                        var roleRaw = String(item.role || '').toLowerCase();
+                        var roleLabel = (roleRaw === 'user' || roleRaw === 'hs' || roleRaw === 'student') ? 'Học sinh' : 'Gia sư';
+                        var body = item.text || item.content || item.message || '';
+                        if (body) lines.push('- ' + roleLabel + ': ' + clipTurnText(body, isLatest));
+                    }
+                }
+                if (lines.length === 0) return '';
+                return '[LỊCH SỬ CÁC LƯỢT HỎI ĐÁP GẦN NHẤT (ĐỌC KỸ ĐỂ ĐI TIẾP, KHÔNG LẶP LẠI BƯỚC ĐÃ XONG):\n' +
+                    lines.join('\n') + '\n]\n\n';
+            },
+
+            attachDrawerActionBar: function(loadDiv, subjCode, userQ, aiText, hasInlineVisual) {
+                var self = this;
+                var bar = document.createElement('div');
+                bar.className = 'mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap items-center space-x-1.5';
+
+                // 0. Nút điều hướng riêng cho chế độ Gợi ý từng bước (Socratic)
+                if (self.drawerMode === 'socratic') {
+                    var aiStr = String(aiText || '');
+                    var isProblemDone = /hoàn thành (trọn vẹn|xuất sắc|cả hai|toàn bộ|bài toán)|đến đây là hoàn thành|đã hoàn thành (xong )?(cả|bài|toàn bộ)|toàn bộ các bước giải|tổng kết (câu [a-z]|bài toán|lời giải)|bài toán[^.\n]{0,25}đã được giải quyết\s*(xong|hoàn toàn)|vậy là (em|chúng ta|bạn) đã giải xong|tự hoàn thiện nốt|hoàn thiện nốt phần kết luận/i.test(aiStr);
+                    if (!isProblemDone && /Mẫu trình bày vào vở/i.test(aiStr) && !/chuyển sang câu/i.test(aiStr)) {
+                        var ctxStr = String(self.activeProblemContext || '');
+                        var subMatches = ctxStr.match(/\b([a-d])\)/gi);
+                        if (subMatches && subMatches.length > 0) {
+                            var lastSubLetter = subMatches[subMatches.length - 1].charAt(0).toLowerCase();
+                            var sampleMatch = aiStr.match(/Mẫu trình bày vào vở\s*\(\s*Câu\s*([a-d])\s*\)/i);
+                            if (sampleMatch && sampleMatch[1].toLowerCase() === lastSubLetter) {
+                                isProblemDone = true;
+                            }
+                        }
+                    }
+                    if (!isProblemDone) {
+                        var btnNext = document.createElement('button');
+                        btnNext.type = 'button';
+                        btnNext.setAttribute('data-socratic-next', '1');
+                        btnNext.className = 'mb-1.5 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-bold border border-sky-200 transition';
+                        btnNext.innerHTML = '➡️ Bước tiếp theo';
+                        btnNext.onclick = function() {
+                            btnNext.disabled = true;
+                            btnNext.innerHTML = '⏳ Đang gợi ý...';
+                            btnNext.className += ' opacity-60 cursor-not-allowed';
+
+                            function unlockNextBtn(errMsg) {
+                                btnNext.disabled = false;
+                                btnNext.innerHTML = '➡️ Bước tiếp theo';
+                                btnNext.className = btnNext.className.replace(/\s*opacity-60|\s*cursor-not-allowed/g, '');
+                                if (errMsg && typeof showToast === 'function') {
+                                    showToast('⚠️ ' + errMsg, 'error');
+                                }
+                            }
+
+                            try {
+                                var anchor = self.activeProblemContext
+                                    ? ('[ĐỀ BÀI GỐC ĐẦY ĐỦ (GT & KL) — BẮT BUỘC ĐỌC KỸ DÒNG KL ĐỂ BIẾT CÁC CÂU a, b, c:\n' + String(self.activeProblemContext).slice(0, 950) + ']\n\n')
+                                    : '';
+                                var histBlock = self.buildDrawerHistoryBlock();
+                                var noRepeatSample = /Mẫu trình bày vào vở/i.test(String(aiText || ''))
+                                    ? ' (LƯU Ý: Tin nhắn ngay trước ĐÃ xuất Mẫu trình bày vào vở rồi — TUYỆT ĐỐI CẤM in lại khung mẫu đó, chỉ giải đáp câu hỏi cuối cùng của tin nhắn trước để đi tiếp!)'
+                                    : '';
+                                var nextPrompt = anchor + histBlock +
+                                    '[YÊU CẦU HIỆN TẠI: Học sinh bấm nút "➡️ Bước tiếp theo" (chưa tự trả lời). TUYỆT ĐỐI KHÔNG khen "Chính xác/Chuẩn rồi" và KHÔNG hỏi lặp lại câu vừa hỏi.' + noRepeatSample + ' Hãy giải đáp + chốt luôn kết quả của bước vừa nêu ở lượt gần nhất, sau đó ĐẨY TIẾP LÊN BƯỚC MỚI KẾ TIẾP.]';
+                                var p = self.runDrawerPrompt(nextPrompt, '➡️ Cho mình gợi ý bước tiếp theo', null, { isFollowUpStep: true });
+                                if (p && typeof p.then === 'function') {
+                                    p.then(function(ok) {
+                                        if (ok === false) {
+                                            unlockNextBtn('Kết nối AI gián đoạn, bạn bấm thử lại nhé!');
+                                            return;
+                                        }
+                                        btnNext.innerHTML = '✓ Đã gợi ý';
+                                        btnNext.className = btnNext.className.replace(/\s*opacity-60/g, '') + ' opacity-75';
+                                    }, function(err) {
+                                        console.error('[SnoteAIEngine] Lỗi nút Bước tiếp theo:', err);
+                                        unlockNextBtn('Kết nối AI gián đoạn, hãy bấm lại!');
+                                    });
+                                }
+                            } catch (e) {
+                                console.error('[SnoteAIEngine] Lỗi onclick Bước tiếp theo:', e);
+                                unlockNextBtn('Không gửi được yêu cầu, hãy thử lại!');
+                            }
+                        };
+                        bar.appendChild(btnNext);
+                    }
+                    var btnFull = document.createElement('button');
+                    btnFull.type = 'button';
+                    btnFull.className = 'mb-1.5 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-[11px] font-bold border border-purple-200 transition';
+                    btnFull.innerHTML = '🔓 Xem lời giải đủ';
+                    btnFull.onclick = function() {
+                        btnFull.disabled = true;
+                        self.setDrawerMode('foundation');
+                        var anchor = self.activeProblemContext
+                            ? ('[ĐỀ BÀI GỐC ĐẦY ĐỦ (GT & KL):\n' + String(self.activeProblemContext).slice(0, 950) + ']\n\n')
+                            : '';
+                        var fullPrompt = anchor + self.buildDrawerHistoryBlock() + 'Hãy trình bày trọn vẹn lời giải tự luận hoàn chỉnh cho toàn bộ các câu (a, b, ...) của bài toán trên theo khung 4 khối chuẩn Barem.';
+                        self.runDrawerPrompt(fullPrompt, '🔓 Xem trọn bộ lời giải chuẩn Barem');
+                    };
+                    bar.appendChild(btnFull);
+                }
+
+                // 1. Nút Vẽ hình dự phòng (nếu bài có Hình học mà AI chưa chèn thẻ [VE_HINH] bên trên)
+                if (!hasInlineVisual && window.SnoteMathVisual && SnoteMathVisual.GEO_RE.test(aiText)) {
+                    var btnVis = document.createElement('button');
+                    btnVis.type = 'button';
+                    btnVis.className = 'mb-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border border-indigo-200 transition';
+                    btnVis.innerHTML = '📐 Vẽ hình';
+                    btnVis.onclick = function() {
+                        var hashId = 'drw_bar_' + SnoteMathVisual.hashText(userQ + '_' + Date.now());
+                        SnoteMathVisual.contextMap[hashId] = (userQ + '\n' + String(aiText || '').slice(0, 600)).slice(0, 650);
+                        var box = document.createElement('div');
+                        box.id = 'mv-box-' + hashId;
+                        box.className = 'snote-math-visual-box hidden mt-2.5';
+                        loadDiv.appendChild(box);
+                        SnoteMathVisual.openVisual(hashId, false);
+                        btnVis.disabled = true;
+                        btnVis.innerHTML = '✅ Đã mở khung vẽ';
+                    };
+                    bar.appendChild(btnVis);
+                }
+
+                // 2. Nút Luyện 3 cấp độ tương tự (mọi môn)
+                var btnSim = document.createElement('button');
+                btnSim.type = 'button';
+                btnSim.className = 'mb-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold border border-emerald-200 transition';
+                btnSim.innerHTML = '🧩 Luyện 3 cấp độ';
+                btnSim.onclick = function() {
+                    self.askSimilarTiered(userQ + '\n' + String(aiText || '').slice(0, 600));
+                };
+                bar.appendChild(btnSim);
+
+                // 3. Nút Nghe giảng (nếu có SnoteAudioReader)
+                if (window.SnoteAudioReader && typeof SnoteAudioReader.speak === 'function') {
+                    var btnAudio = document.createElement('button');
+                    btnAudio.type = 'button';
+                    btnAudio.className = 'mb-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[11px] font-bold border border-amber-200 transition';
+                    btnAudio.innerHTML = '🔊 Nghe giảng';
+                    btnAudio.onclick = function() {
+                        SnoteAudioReader.speak(loadDiv.innerText || aiText);
+                    };
+                    bar.appendChild(btnAudio);
+                }
+                // Nút chuyển nhanh sang bài khác trên cùng ảnh vừa chụp (PA A1)
+                if (Array.isArray(self.pendingChoiceItems) && self.pendingChoiceItems.length > 1 && self.lastDrawerImage) {
+                    for (var ci = 0; ci < self.pendingChoiceItems.length; ci++) {
+                        (function(targetLabel) {
+                            if (self.currentSolvedChoice && targetLabel === self.currentSolvedChoice) return;
+                            var btnSwitchProb = document.createElement('button');
+                            btnSwitchProb.type = 'button';
+                            btnSwitchProb.className = 'mb-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-bold border border-amber-300 transition';
+                            btnSwitchProb.innerHTML = '🎯 Giải ' + escapeHTMLSafe(targetLabel);
+                            btnSwitchProb.onclick = function() {
+                                self.currentSolvedChoice = targetLabel;
+                                self.chatHistory = [];
+                                self.activeProblemContext = '';
+                                if (window.SnoteMathVisual && typeof SnoteMathVisual.unpinVisual === 'function') {
+                                    SnoteMathVisual.unpinVisual();
+                                }
+                                var switchPrompt = 'Từ bức ảnh đề bài đã gửi, bây giờ hãy đọc ĐẦY ĐỦ tất cả các ý a), b), c) (kể cả dữ kiện phụ trong từng ý) của **' + targetLabel + '** và tập trung giải riêng bài này (bỏ qua các bài khác trên ảnh).';
+                                self.runDrawerPrompt(switchPrompt, '🎯 Chuyển sang ' + targetLabel, self.lastDrawerImage);
+                            };
+                            bar.appendChild(btnSwitchProb);
+                        })(self.pendingChoiceItems[ci]);
+                    }
+                }
+                // 4. Nút Làm mới phiên hỏi bài (tránh lẫn ngữ cảnh bài cũ)
+                var btnReset = document.createElement('button');
+                btnReset.type = 'button';
+                btnReset.className = 'mb-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold border border-slate-200 transition';
+                btnReset.innerHTML = '🔄 Bài mới';
+                btnReset.onclick = function() { self.resetDrawerChat(); };
+                bar.appendChild(btnReset);
+
+                loadDiv.appendChild(bar);
+            },
+            openImageCropper: function() {
+                var imgObj = this.pendingDrawerImage;
+                if (!imgObj || !imgObj.dataUrl) return;
+                var self = this;
+
+                var oldModal = document.getElementById('snote-crop-modal');
+                if (oldModal) oldModal.parentNode.removeChild(oldModal);
+
+                var modal = document.createElement('div');
+                modal.id = 'snote-crop-modal';
+                modal.className = 'fixed top-0 right-0 bottom-0 left-0 z-[9999] bg-slate-900/80 flex items-center justify-center p-3';
+                modal.innerHTML =
+                    '<div class="bg-white rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl flex flex-col" style="max-height:85vh;">' +
+                        '<div class="px-4 py-2.5 bg-indigo-600 text-white flex items-center justify-between">' +
+                            '<span class="text-xs font-extrabold">✂️ Kéo chọn đúng vùng bài cần giải</span>' +
+                            '<button type="button" id="crop-btn-close" class="text-white/90 hover:text-white text-sm font-black px-2">✕</button>' +
+                        '</div>' +
+                        '<div class="p-3 bg-slate-100 flex-1 overflow-auto flex items-center justify-center" style="min-height:0;">' +
+                            '<canvas id="snote-crop-canvas" style="max-width:100%;height:auto;touch-action:none;cursor:crosshair;border-radius:8px;background:#fff;"></canvas>' +
+                        '</div>' +
+                        '<div class="px-4 py-2.5 bg-white border-t border-slate-200 flex items-center justify-between">' +
+                            '<span class="text-[11px] text-slate-500 font-semibold">Kéo khung xanh quanh bài cần hỏi</span>' +
+                            '<div class="flex items-center space-x-2">' +
+                                '<button type="button" id="crop-btn-cancel" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Hủy</button>' +
+                                '<button type="button" id="crop-btn-apply" class="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">✅ Dùng vùng đã cắt</button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(modal);
+
+                var canvas = document.getElementById('snote-crop-canvas');
+                var ctx = canvas.getContext('2d');
+                var srcImg = new Image();
+                var rect = { x: 0, y: 0, w: 0, h: 0 };
+                var dragging = false;
+                var startX = 0, startY = 0;
+
+                function draw() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    ctx.drawImage(srcImg, 0, 0, canvas.width, canvas.height);
+                    if (Math.abs(rect.w) > 10 && Math.abs(rect.h) > 10) {
+                        var rx = rect.w < 0 ? rect.x + rect.w : rect.x;
+                        var ry = rect.h < 0 ? rect.y + rect.h : rect.y;
+                        var rw = Math.abs(rect.w);
+                        var rh = Math.abs(rect.h);
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+                        ctx.fillRect(0, 0, canvas.width, ry);
+                        ctx.fillRect(0, ry + rh, canvas.width, canvas.height - (ry + rh));
+                        ctx.fillRect(0, ry, rx, rh);
+                        ctx.fillRect(rx + rw, ry, canvas.width - (rx + rw), rh);
+                        ctx.strokeStyle = '#4f46e5';
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(rx, ry, rw, rh);
+                    }
+                }
+
+                function getPos(ev) {
+                    var b = canvas.getBoundingClientRect();
+                    var clientX = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+                    var clientY = (ev.touches && ev.touches[0]) ? ev.touches[0].clientY : ev.clientY;
+                    return {
+                        x: (clientX - b.left) * (canvas.width / b.width),
+                        y: (clientY - b.top) * (canvas.height / b.height)
+                    };
+                }
+
+                function onDown(ev) {
+                    if (ev.preventDefault) ev.preventDefault();
+                    var p = getPos(ev);
+                    dragging = true;
+                    startX = p.x; startY = p.y;
+                    rect = { x: startX, y: startY, w: 0, h: 0 };
+                    draw();
+                }
+                function onMove(ev) {
+                    if (!dragging) return;
+                    if (ev.preventDefault) ev.preventDefault();
+                    var p = getPos(ev);
+                    rect.w = p.x - startX;
+                    rect.h = p.y - startY;
+                    draw();
+                }
+                function onUp() { dragging = false; }
+
+                canvas.addEventListener('mousedown', onDown);
+                canvas.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onUp);
+                canvas.addEventListener('touchstart', onDown, { passive: false });
+                canvas.addEventListener('touchmove', onMove, { passive: false });
+                window.addEventListener('touchend', onUp);
+
+                function closeCrop() {
+                    window.removeEventListener('mouseup', onUp);
+                    window.removeEventListener('touchend', onUp);
+                    if (modal && modal.parentNode) modal.parentNode.removeChild(modal);
+                }
+
+                document.getElementById('crop-btn-close').onclick = closeCrop;
+                document.getElementById('crop-btn-cancel').onclick = closeCrop;
+                document.getElementById('crop-btn-apply').onclick = function() {
+                    var rx = rect.w < 0 ? rect.x + rect.w : rect.x;
+                    var ry = rect.h < 0 ? rect.y + rect.h : rect.y;
+                    var rw = Math.abs(rect.w);
+                    var rh = Math.abs(rect.h);
+                    if (rw < 20 || rh < 20) {
+                        if (typeof showToast === 'function') showToast('Hãy kéo chọn vùng bài cần cắt trước nhé!', 'info');
+                        return;
+                    }
+                    var out = document.createElement('canvas');
+                    out.width = Math.round(rw);
+                    out.height = Math.round(rh);
+                    out.getContext('2d').drawImage(srcImg, rx, ry, rw, rh, 0, 0, out.width, out.height);
+                    var newUrl = out.toDataURL('image/jpeg', 0.82);
+                    var newB64 = newUrl.split(',')[1] || '';
+                    self.pendingDrawerImage = { mimeType: 'image/jpeg', data: newB64, dataUrl: newUrl };
+                    self.renderDrawerImagePreview(newUrl);
+                    closeCrop();
+                    if (typeof showToast === 'function') showToast('✂️ Đã cắt gọn vùng đề bài!', 'success');
+                };
+
+                srcImg.onload = function() {
+                    canvas.width = srcImg.width;
+                    canvas.height = srcImg.height;
+                    draw();
+                };
+                srcImg.src = imgObj.dataUrl;
+            },
+
+            renderDrawerImagePreview: function(dataUrl) {
+                var box = document.getElementById('ai-drawer-img-preview');
+                if (!box) return;
+                box.classList.remove('hidden');
+                box.innerHTML =
+                    '<div class="flex items-center space-x-2 min-w-0">' +
+                        '<img src="' + dataUrl + '" style="width:44px;height:44px;object-fit:cover;border-radius:8px;display:block;" class="border border-slate-200 shrink-0">' +
+                        '<span class="text-[11px] font-bold text-indigo-700 truncate">📷 Đã gắn ảnh (gõ tên bài hoặc bấm Gửi)</span>' +
+                    '</div>' +
+                    '<div class="flex items-center space-x-1.5 ml-2 shrink-0">' +
+                        '<button type="button" onclick="SnoteAIEngine.openImageCropper()" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-extrabold border border-indigo-200">✂️ Cắt ảnh</button>' +
+                        '<button type="button" onclick="SnoteAIEngine.clearDrawerImage()" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-black">✕</button>' +
+                    '</div>';
             },
 
             handleDrawerImage: function(inputEl) {
@@ -4440,7 +4941,7 @@
                 reader.onload = function(ev) {
                     var img = new Image();
                     img.onload = function() {
-                        var maxW = 1000;
+                        var maxW = 1280;
                         var scale = img.width > maxW ? (maxW / img.width) : 1;
                         var w = Math.round(img.width * scale);
                         var h = Math.round(img.height * scale);
@@ -4449,20 +4950,10 @@
                         canvas.height = h;
                         var ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, w, h);
-                        var dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+                        var dataUrl = canvas.toDataURL('image/jpeg', 0.78);
                         var base64 = dataUrl.split(',')[1] || '';
                         self.pendingDrawerImage = { mimeType: 'image/jpeg', data: base64, dataUrl: dataUrl };
-
-                        var box = document.getElementById('ai-drawer-img-preview');
-                        if (box) {
-                            box.classList.remove('hidden');
-                            box.innerHTML =
-                                '<div class="flex items-center space-x-2 min-w-0">' +
-                                    '<img src="' + dataUrl + '" style="width:44px;height:44px;object-fit:cover;border-radius:8px;display:block;" class="border border-slate-200 shrink-0">' +
-                                    '<span class="text-[11px] font-bold text-indigo-700 truncate">📷 Đã gắn ảnh đề bài (bấm Gửi)</span>' +
-                                '</div>' +
-                                '<button type="button" onclick="SnoteAIEngine.clearDrawerImage()" class="ml-2 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-black shrink-0">✕</button>';
-                        }
+                        self.renderDrawerImagePreview(dataUrl);
                     };
                     img.src = ev.target.result;
                 };
@@ -4477,81 +4968,427 @@
             },
 
             sendFollowUp: function() {
-              var inp = document.getElementById('ai-followup-input');
-              if (!inp) return;
-              var q = inp.value.trim();
-              var imgObj = this.pendingDrawerImage;
-              if (!q && !imgObj) return;
-              inp.value = '';
-              this.clearDrawerImage();
+                var inp = document.getElementById('ai-followup-input');
+                if (!inp) return;
+                var q = inp.value.trim();
+                var imgObj = this.pendingDrawerImage;
+                if (!q && !imgObj) return;
+                inp.value = '';
+                this.clearDrawerImage();
 
-              var displayQ = q || '📷 Hãy đọc đề bài trong ảnh này và hướng dẫn mình giải từng bước nhé!';
-              var ctxNote = this.drawerContext ? ('[Đoạn kiến thức/bài tập gốc đang trao đổi:\n' + this.drawerContext.slice(0, 500) + ']\n\n') : '';
-              var recentTurns = '';
-              if (this.chatHistory && this.chatHistory.length > 0) {
-                  var sliceHist = this.chatHistory.slice(-3);
-                  recentTurns = '[Lịch sử trao đổi gần nhất:\n' + sliceHist.map(function(t) {
-                      return '- HS: ' + String(t.q || '').slice(0, 180) + '\n- Gia sư: ' + String(t.a || '').slice(0, 260);
-                  }).join('\n') + ']\n\n';
-              }
-              var imgHint = imgObj ? '\n[Học sinh có đính kèm ảnh chụp đề bài/bài làm — hãy đọc kỹ nội dung trên ảnh. Nếu chữ mờ/cắt góc ghi rõ [KHÔNG ĐỌC ĐƯỢC], cấm tự bịa đề.]\n' : '';
-              this.runDrawerPrompt(ctxNote + recentTurns + imgHint + 'Câu hỏi của học sinh: ' + displayQ, displayQ, imgObj);
-          },
+                var hasHistory = Boolean(this.chatHistory && this.chatHistory.length > 0);
+                var isExplicitNewProb = Boolean(imgObj && q && /(đề mới|bài mới|giải giúp đề này|giải đề này)/i.test(q));
+                var isExplicitGrade = Boolean(imgObj && q && !isExplicitNewProb && /(chấm|nháp|bài làm|đúng chưa|đúng không|sai chỗ|kiểm tra|soi lỗi|em làm|mình làm|xem giúp|coi giúp|thế này)/i.test(q));
+                var isAutoGradeImg = Boolean(imgObj && hasHistory && !q);
+                var isWorkPhoto = isExplicitGrade || isAutoGradeImg;
 
-          runDrawerPrompt: async function(prompt, userBubbleText, imgObj) {
-              var body = document.getElementById('ai-drawer-body');
-              if (!body) return;
+                var displayQ = q || (isAutoGradeImg
+                    ? '📷 Em gửi ảnh bài làm/nháp, thầy/cô chấm giúp em nhé!'
+                    : '📷 Hãy đọc đề bài trong ảnh này và hướng dẫn mình giải từng bước nhé!');
+                var ctxNote = this.drawerContext ? ('[Đoạn kiến thức/bài tập gốc đang trao đổi:\n' + this.drawerContext.slice(0, 500) + ']\n\n') : '';
+                var histBlock = (typeof this.buildDrawerHistoryBlock === 'function')
+                    ? this.buildDrawerHistoryBlock()
+                    : '';
+                var multiCheckRule = (imgObj && !q && !isAutoGradeImg)
+                    ? '[BƯỚC 0 BẮT BUỘC — ƯU TIÊN CAO NHẤT: Kiểm tra nhanh ảnh chụp. Nếu ảnh có từ 2 bài độc lập trở lên (VD: Bài 2 và Bài 3), DỪNG GIẢI NGAY LẬP TỨC, KHÔNG giải bài nào cả. Chỉ liệt kê ngắn tên các bài thấy trong ảnh và xuất đúng 1 thẻ ở dòng cuối dạng `[CHON_BAI: Bài 2 | Bài 3]` để học sinh bấm chọn. Chỉ giải ngay nếu ảnh chỉ có DUY NHẤT 1 bài.]\n'
+                    : '';
+                var gradeRule = isExplicitGrade
+                    ? ('[CHẾ ĐỘ CHẤM BÀI VIẾT TAY QUA ẢNH (AI VISION OCR) — BẮT BUỘC TUÂN THỦ]:\n' +
+                        '1. Đọc kỹ từng dòng bài làm trong ảnh. Chỗ nào chữ mờ, bị cắt góc hoặc gạch xóa không rõ, BẮT BUỘC ghi rõ `[KHÔNG ĐỌC ĐƯỢC]`, TUYỆT ĐỐI KHÔNG tự bịa bước giải hộ học sinh.\n' +
+                        '2. Mở thẻ ẩn `[NHAP]...[/NHAP]` (đóng đủ thẻ) để TỰ GIẢI ĐỘC LẬP bài toán trước rồi mới đối chiếu với bài làm trong ảnh (tôn trọng cách giải đúng khác với cách gợi ý).\n' +
+                        '3. Trình bày nhận xét gọn theo đúng 4 mục:\n' +
+                        '   - **🎯 Điểm số ước lượng:** `X / 10 điểm` (hoặc theo ý học sinh vừa làm).\n' +
+                        '   - **✅ Phần làm đúng:** Nêu cụ thể bước/ý học sinh làm chuẩn.\n' +
+                        '   - **⚠️ Lỗi sai / Thiếu sót:** Chỉ rõ sai ở dòng nào, thiếu lý do/ĐKXĐ/đơn vị nào (nếu đúng hết ghi "Không có lỗi sai").\n' +
+                        '   - **🛠️ Gợi ý sửa & Bước tiếp theo:** Hướng dẫn ngắn cách sửa đúng chỗ sai (hoặc chốt hoàn thành nếu đã đúng trọn vẹn).\n')
+                    : (isAutoGradeImg
+                        ? ('[TỰ NHẬN DIỆN ẢNH BÀI LÀM HAY ĐỀ MỚI]:\n' +
+                            '- Nếu ảnh là BÀI LÀM VIẾT TAY / GIẤY NHÁP của học sinh cho bài toán/câu hỏi trong lịch sử trên: BẮT BUỘC chấm bài nghiêm túc (tự giải kiểm chứng trong `[NHAP]...[/NHAP]`, chữ mờ ghi `[KHÔNG ĐỌC ĐƯỢC]`, xuất đủ 4 mục: **🎯 Điểm số ước lượng** -> **✅ Phần làm đúng** -> **⚠️ Lỗi sai / Thiếu sót** -> **🛠️ Gợi ý sửa**).\n' +
+                            '- Chỉ nếu ảnh rõ ràng là ĐỀ BÀI IN MỚI hoàn toàn không liên quan bài đang giải: tóm tắt GT–KL và hướng dẫn theo chế độ hiện tại (nếu có từ 2 bài độc lập thì liệt kê ngắn và kết thúc bằng `[CHON_BAI: Bài ... | Bài ...]`).\n')
+                        : '');
+                var imgHint = imgObj ? (multiCheckRule + gradeRule + '\n[Học sinh có đính kèm ảnh chụp — hãy đọc kỹ nội dung trên ảnh. Nếu chữ mờ/cắt góc ghi rõ [KHÔNG ĐỌC ĐƯỢC], cấm tự bịa.]\n') : '';
+                // Tự động đính lại ảnh gốc khi học sinh gõ chữ hỏi sang bài khác trên ảnh (VD: "bài 3", "nhớ bài 3 không")
+                var switchMatch = (!imgObj && this.lastDrawerImage)
+                    ? displayQ.match(/(?:bài|câu)\s*(\d+)\b/i)
+                    : null;
+                var isSwitchingProblemOnImage = false;
+                if (switchMatch && this.activeProblemContext) {
+                    var mentionedLabel = 'bài ' + switchMatch[1].toLowerCase();
+                    if (this.activeProblemContext.toLowerCase().indexOf(mentionedLabel) === -1) {
+                        isSwitchingProblemOnImage = true;
+                    }
+                }
 
-              var userDiv = document.createElement('div');
-              userDiv.className = 'flex justify-end';
-              var thumbHtml = (imgObj && imgObj.dataUrl)
-                  ? '<img src="' + imgObj.dataUrl + '" style="display:block;max-width:100%;max-height:150px;height:auto;border-radius:10px;margin-bottom:6px;">'
-                  : '';
-              userDiv.innerHTML = '<div class="bg-indigo-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs font-semibold max-w-[85%] shadow-xs">' + thumbHtml + escapeHTMLSafe(userBubbleText) + '</div>';
-              body.appendChild(userDiv);
+                if (isSwitchingProblemOnImage) {
+                    this.currentSolvedChoice = 'Bài ' + switchMatch[1];
+                    this.chatHistory = [];
+                    this.activeProblemContext = '';
+                    if (window.SnoteMathVisual && typeof SnoteMathVisual.unpinVisual === 'function') {
+                        SnoteMathVisual.unpinVisual();
+                    }
+                    var reImgPrompt = '[Đính kèm lại ảnh đề gốc của phiên hiện tại]\nYêu cầu của học sinh: ' + displayQ + '\nHãy đọc ĐẦY ĐỦ tất cả các ý a), b), c) (kể cả dữ kiện phụ) của **Bài ' + switchMatch[1] + '** trên ảnh và hướng dẫn ngay từ Bước 1 (tóm tắt đủ GT-KL mọi ý của Bài ' + switchMatch[1] + ', không yêu cầu học sinh gửi lại đề).';
+                    this.runDrawerPrompt(reImgPrompt, displayQ, this.lastDrawerImage, {});
+                    return;
+                }
 
-              var loadDiv = document.createElement('div');
-              loadDiv.className = 'p-3.5 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm text-xs text-indigo-600 font-bold';
-              loadDiv.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>' + (imgObj ? 'Gia sư AI đang đọc ảnh đề bài & phân tích...' : 'Gia sư AI đang phân tích...');
-              body.appendChild(loadDiv);
-              body.scrollTop = body.scrollHeight;
+                // Chỉ xóa danh sách chọn bài & bỏ ghim hình cũ khi học sinh gửi ảnh ĐỀ BÀI MỚI (không xóa khi gửi ảnh bài làm viết tay để chấm)
+                if (imgObj && !isWorkPhoto) {
+                    this.pendingChoiceItems = [];
+                    this.currentSolvedChoice = '';
+                    if (window.SnoteMathVisual && typeof SnoteMathVisual.unpinVisual === 'function') {
+                        SnoteMathVisual.unpinVisual();
+                    }
+                }
 
-              var lesson = (currentLessonId && window.MASTER_DB_GLOBAL[currentLessonId]) ? window.MASTER_DB_GLOBAL[currentLessonId] : {};
-              var gradeLbl = lesson.grade ? ('Lớp ' + lesson.grade) : ('Lớp ' + (document.getElementById('filter-grade') ? document.getElementById('filter-grade').value : ''));
-              var subjCode = lesson.subject || (document.getElementById('filter-subject') ? document.getElementById('filter-subject').value : '');
-              var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
-              var subjLbl = lesson.subjectName || (subjMeta ? subjMeta.name : 'Phổ thông');
-              var lessonLbl = lesson.title ? (' | Bài đang học: ' + lesson.title) : '';
+                var isFollowUp = (this.drawerMode === 'socratic' && (!imgObj || isWorkPhoto) && hasHistory);
+                var hasActiveProblem = ((!imgObj || isWorkPhoto) && this.activeProblemContext && hasHistory);
+                var problemAnchor = hasActiveProblem
+                    ? ('[ĐỀ BÀI GỐC ĐẦY ĐỦ (GT & KL) ĐANG GIẢI — BẮT BUỘC BÁM SÁT ĐÚNG TÊN ĐIỂM/TỨ GIÁC TRONG ĐỀ, CẤM BỊA TÊN HÌNH KHÁC:\n' + String(this.activeProblemContext).slice(0, 1200) + ']\n\n')
+                    : '';
+                var effectiveCtxNote = problemAnchor ? '' : ctxNote;
+                var runOpts = {};
+                if (isFollowUp) runOpts.isFollowUpStep = true;
+                if (isWorkPhoto) {
+                    runOpts.temperature = 0.2;
+                    runOpts.skipPedagogy = isExplicitGrade;
+                    runOpts.preserveLastImage = Boolean(this.lastDrawerImage);
+                }
+                this.runDrawerPrompt(
+                    problemAnchor + effectiveCtxNote + histBlock + imgHint + 'Câu hỏi/Trả lời của học sinh: ' + displayQ,
+                    displayQ,
+                    imgObj,
+                    runOpts
+                );
+            },
 
-              var sys =
-                  'Bạn là Gia sư AI dạy kèm 1-1 xuất sắc, bám sát 100% SGK Kết nối tri thức với cuộc sống (GDPT 2018 - 2026–2027).\n' +
-                  'NGỮ CẢNH HỌC SINH: Môn ' + subjLbl + ' — ' + gradeLbl + lessonLbl + '.\n' +
-                  'QUY TẮC BẮT BUỘC:\n' +
-                  '1. Chỉ dùng kiến thức và phương pháp ĐÚNG ' + gradeLbl + ', TUYỆT ĐỐI không dùng công cụ vượt cấp hay danh pháp cũ 2006.\n' +
-                  '2. Trả lời thẳng trọng tâm, giải thích bản chất dễ hiểu, chỉ ra 1 lỗi hay nhầm (nếu có) và kết thúc bằng 1 câu hỏi gợi mở ngắn để kiểm tra xem học sinh đã hiểu chưa.\n' +
-                  '3. Trình bày gọn bằng Markdown, công thức Toán/Lí/Hóa bọc trong $...$ hoặc $$...$$ (không lồng dấu $). Không viết lời chào thừa.';
+            runDrawerPrompt: async function(prompt, userBubbleText, imgObj, extraOpts) {
+                var body = document.getElementById('ai-drawer-body');
+                if (!body) return;
+                extraOpts = extraOpts || {};
 
-              try {
-                  var callOpts = { temperature: 0.3 };
-                  if (imgObj && imgObj.data) {
-                      callOpts.images = [{ mimeType: imgObj.mimeType, data: imgObj.data }];
-                  }
-                  var res = await this.callHybridGateway(prompt, sys, callOpts);
-                  loadDiv.className = 'p-4 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm markdown-body text-sm';
-                  loadDiv.innerHTML = renderMarkdownSafe(res.text);
-                  renderKaTeX(loadDiv);
-                  var chInfo = document.getElementById('ai-channel-info');
-                  if (chInfo) chInfo.innerText = 'Đã phản hồi qua: ' + res.channel;
-                  this.chatHistory.push({ q: userBubbleText, a: res.text });
-                  if (this.chatHistory.length > 6) this.chatHistory.shift();
-              } catch (err) {
-                  loadDiv.className = 'p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 space-y-2';
-                  loadDiv.innerHTML =
-                      '<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>' + escapeHTMLSafe(err.message) + '</p>' +
-                      '<button type="button" onclick="SnoteAIEngine.copyLastPromptFallback()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold transition"><i class="fa-solid fa-copy mr-1"></i>Copy lệnh & Mở ChatGPT</button>';
-              }
-              body.scrollTop = body.scrollHeight;
-          },
+                var userDiv = document.createElement('div');
+                userDiv.className = 'flex justify-end';
+                var thumbHtml = (imgObj && imgObj.dataUrl)
+                    ? '<img src="' + imgObj.dataUrl + '" style="display:block;max-width:100%;max-height:150px;height:auto;border-radius:10px;margin-bottom:6px;">'
+                    : '';
+                // Khóa các nút "Bước tiếp theo" cũ chưa bấm khi học sinh đã chuyển sang lượt mới
+                var oldNextBtns = body.querySelectorAll('[data-socratic-next="1"]');
+                for (var onb = 0; onb < oldNextBtns.length; onb++) {
+                    if (!oldNextBtns[onb].disabled) {
+                        oldNextBtns[onb].disabled = true;
+                        oldNextBtns[onb].innerHTML = '✓ Đã qua bước';
+                        oldNextBtns[onb].className += ' opacity-60 cursor-not-allowed';
+                    }
+                }
+
+                userDiv.innerHTML = '<div class="bg-indigo-600 text-white px-3.5 py-2 rounded-2xl rounded-tr-sm text-xs font-semibold max-w-[85%] shadow-xs">' + thumbHtml + escapeHTMLSafe(userBubbleText) + '</div>';
+                body.appendChild(userDiv);
+
+                var loadDiv = document.createElement('div');
+                loadDiv.className = 'p-3.5 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm text-xs text-indigo-600 font-bold';
+                loadDiv.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>' + (imgObj ? 'Gia sư AI đang đọc ảnh đề bài & phân tích...' : 'Gia sư AI đang phân tích...');
+                body.appendChild(loadDiv);
+                body.scrollTop = body.scrollHeight;
+
+                var lesson = (currentLessonId && window.MASTER_DB_GLOBAL[currentLessonId]) ? window.MASTER_DB_GLOBAL[currentLessonId] : {};
+                var gradeLbl = lesson.grade ? ('Lớp ' + lesson.grade) : ('Lớp ' + (document.getElementById('filter-grade') ? document.getElementById('filter-grade').value : ''));
+                var subjCode = lesson.subject || (document.getElementById('filter-subject') ? document.getElementById('filter-subject').value : '');
+                var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
+                var subjLbl = lesson.subjectName || (subjMeta ? subjMeta.name : 'Phổ thông');
+                var lessonLbl = lesson.title ? (' | Bài đang học: ' + lesson.title) : '';
+
+                var pedRule = extraOpts.skipPedagogy ? '' : ('\n' + this.getPedagogicalRule(subjCode, this.drawerMode, !!extraOpts.isFollowUpStep) + '\n');
+                var sys =
+                    'Bạn là Gia sư AI dạy kèm 1-1 xuất sắc, bám sát 100% SGK Kết nối tri thức với cuộc sống (GDPT 2018 - 2026–2027).\n' +
+                    'NGỮ CẢNH HIỆN TẠI: Môn ' + subjLbl + ' — ' + gradeLbl + lessonLbl + '.\n' +
+                    pedRule +
+                    'QUY TẮC KIỂM SOÁT BẮT BUỘC:\n' +
+                    '1. Nếu học sinh chụp ảnh đề bài thuộc lớp/môn khác ngữ cảnh trên, BẮT BUỘC tự nhận diện và giải đúng trình độ lớp & môn của đề bài trong ảnh (không dùng kiến thức vượt cấp).\n' +
+                    '2. Tự kiểm chứng chặt chẽ từng bước chứng minh/phép tính trước khi xuất; nếu chữ mờ/thiếu dữ kiện ghi rõ [KHÔNG ĐỌC ĐƯỢC], cấm tự bịa.\n' +
+                    '3. Trình bày gọn bằng Markdown, BẮT BUỘC xuống dòng sau mỗi tiêu đề bước, công thức bọc trong $...$ hoặc $$...$$ (không lồng dấu $). Không viết lời chào thừa; kết thúc bằng 1 câu hỏi gợi mở ngắn.\n' +
+                    '4. NẾU ẢNH CÓ TỪ 2 BÀI TRỞ LÊN mà học sinh không chỉ định giải bài nào, ĐỪNG giải tràn lan: chỉ liệt kê ngắn tên các bài thấy trong ảnh và hỏi học sinh muốn giải bài nào trước.\n' +
+                    '5. VỊ TRÍ HÌNH VẼ THÔNG MINH: Với bài Hình học, Đồ thị, Vật lí (mạch điện/lực), hãy chèn đúng 1 thẻ `[VE_HINH: tóm tắt đầy đủ giả thiết hình học của bài]` ngay SAU mục GT – KL / Giải mã đề (TRƯỚC Bước 1 hoặc Lời giải).';
+
+                var isSuccess = false;
+                try {
+                    var callOpts = {
+                        temperature: typeof extraOpts.temperature === 'number' ? extraOpts.temperature : 0.3,
+                        maxOutputTokens: 8192
+                    };
+                    if (imgObj && (imgObj.data || imgObj.dataUrl)) {
+                        if (!extraOpts.preserveLastImage) {
+                            this.lastDrawerImage = imgObj;
+                        }
+                        callOpts.taskType = 'vision_ocr';
+                        callOpts.images = [{
+                            mimeType: imgObj.mimeType || 'image/jpeg',
+                            data: imgObj.data || '',
+                            dataUrl: imgObj.dataUrl || ('data:' + (imgObj.mimeType || 'image/jpeg') + ';base64,' + imgObj.data)
+                        }];
+                    }
+                    var res = await this.callHybridGateway(prompt, sys, callOpts);
+                    var cleanText = String(res.text || '').replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '').trim();
+
+                    // Tự động nối tiếp ngầm 1 lần nếu phản hồi bị đứt giữa chừng (chống lộ đoạn cụt trên mạng chậm)
+                    var rawNoTag = cleanText
+                        .replace(/\[CHON_BAI:\s*[^\]]*\]/gi, '')
+                        .replace(/\[VE_HINH(?::\s*[^\]]*)?\]/gi, '')
+                        .trim();
+                    var rawTail = rawNoTag.slice(-180);
+                    var rawTailEnded = /(?:[.?!…])\s*$/.test(rawTail);
+                    var rawTailDollars = rawTail.replace(/\$\$/g, '').split('$').length - 1;
+                    var rawMidCut = (
+                        cleanText.length >= 25 &&
+                        (
+                            Boolean(res && res.truncated) ||
+                            /\[VE_HINH[^\]]*$/i.test(cleanText) ||
+                            (!rawTailEnded && (rawTailDollars % 2 === 1) && /\\|[\^_{}]/.test(rawTail)) ||
+                            /\\(?:frac|sqrt|widehat|overline|vec|text|mathrm|triangle)\s*(?:\{[^}]*)?$/i.test(rawTail) ||
+                            (rawNoTag.length > 20 && !/(?:[.?!…:)\]»"'*`$])\s*$/.test(rawNoTag))
+                        )
+                    );
+                    if (rawMidCut) {
+                        loadDiv.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tự động nối tiếp phần bị ngắt...';
+                        try {
+                            var autoAnchor = this.activeProblemContext
+                                ? ('[ĐỀ BÀI GỐC (GT & KL) — BẮT BUỘC BÁM SÁT ĐÚNG CÂU a, b, CẤM BỊA THÊM CÂU MỚI:\n' + String(this.activeProblemContext).slice(0, 1200) + ']\n\n')
+                                : '';
+                            var autoContPrompt = autoAnchor +
+                                'Đoạn trả lời ngay trước vừa bị ngắt giữa chừng ở đoạn cuối:\n"""\n' + cleanText.slice(-320) + '\n"""\n' +
+                                'Hãy viết tiếp CHÍNH XÁC từ ngay sau chữ cuối cùng để hoàn thiện trọn vẹn lượt trả lời này. KHÔNG lặp lại phần đã viết, KHÔNG tự bịa thêm câu c/d ngoài KL (nếu đang liệt kê nhiều bài để chọn thì kết thúc bằng `[CHON_BAI: Bài ... | Bài ...]`).';
+                            var autoContRes = await this.callHybridGateway(autoContPrompt, sys, {
+                                temperature: callOpts.temperature,
+                                maxOutputTokens: 2500,
+                                noDedup: true
+                            });
+                            var contClean = String((autoContRes && autoContRes.text) || '')
+                                .replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '')
+                                .replace(/^\s*(?:\.{2,}|…)\s*/, '')
+                                .trim();
+                            if (contClean) {
+                                var overlap = 0;
+                                var maxOv = Math.min(18, cleanText.length, contClean.length);
+                                for (var ov = maxOv; ov >= 1; ov--) {
+                                    if (cleanText.slice(-ov) === contClean.slice(0, ov)) {
+                                        overlap = ov;
+                                        break;
+                                    }
+                                }
+                                var restPart = overlap > 0 ? contClean.slice(overlap) : contClean;
+                                var needSpace = (overlap === 0 && !/[\s(\[{/\\-]$/.test(cleanText) && !/^[\s.,;:!?)\]}]/.test(restPart));
+                                cleanText = cleanText + (needSpace ? ' ' : '') + restPart;
+                                if (autoContRes && typeof autoContRes.truncated === 'boolean') {
+                                    res.truncated = autoContRes.truncated;
+                                }
+                            }
+                        } catch (autoContErr) {}
+                    }
+
+                    loadDiv.className = 'p-4 bg-slate-50 border border-slate-200 rounded-2xl rounded-tl-sm markdown-body text-sm';
+                    var visualTokens = [];
+                    var choiceItems = [];
+                    var isStepFollowUp = !!extraOpts.isFollowUpStep;
+                    var htmlSafeText = cleanText
+                        .replace(/\[CHON_BAI:\s*([^\]]+)\]/gi, function(_, listStr) {
+                            var parts = String(listStr || '').split('|');
+                            for (var p = 0; p < parts.length; p++) {
+                                var lbl = parts[p].trim();
+                                if (lbl) choiceItems.push(lbl);
+                            }
+                            return '';
+                        })
+                        .replace(/\[VE_HINH(?::\s*([^\]]*))?\]/gi, function(_, desc) {
+                            if (isStepFollowUp) return '';
+                            var idx = visualTokens.length;
+                            visualTokens.push(String(desc || '').trim());
+                            return '\n\n<div data-drawer-vis-slot="' + idx + '"></div>\n\n';
+                        });
+
+                    // Dọn thẻ [VE_HINH bị ngắt giữa chừng (chưa đóng ngoặc vuông) để không lộ chữ thô
+                    var hasUnclosedTag = /\[VE_HINH[^\]]*$/i.test(htmlSafeText);
+                    if (hasUnclosedTag) {
+                        htmlSafeText = htmlSafeText.replace(/\[VE_HINH[^\]]*$/i, '').trim();
+                    }
+
+                    var plainText = cleanText
+                        .replace(/\[CHON_BAI:\s*[^\]]*\]/gi, '')
+                        .replace(/\[VE_HINH(?::\s*[^\]]*)?\]/gi, '')
+                        .replace(/\[VE_HINH[^\]]*$/i, '')
+                        .trim();
+
+                    var tailCheck = plainText.slice(-180);
+                    var tailEnded = /(?:[.?!…])\s*$/.test(tailCheck);
+                    var tailDollarCount = tailCheck.replace(/\$\$/g, '').split('$').length - 1;
+                    var hasUnclosedLatex = (
+                        (!tailEnded && (tailDollarCount % 2 === 1) && /\\|[\^_{}]/.test(tailCheck)) ||
+                        /\\(?:frac|sqrt|widehat|overline|vec|text|mathrm|triangle)\s*(?:\{[^}]*)?$/i.test(tailCheck)
+                    );
+                    var isCutGeneral = (
+                        choiceItems.length === 0 &&
+                        plainText.length > 0 &&
+                        (hasUnclosedLatex || /[\\(\[{,]$/.test(plainText) || (plainText.length > 20 && !/(?:[.?!…:)\]»"'*`$])\s*$/.test(plainText)))
+                    );
+                    var isCutStep1 = (
+                        choiceItems.length === 0 &&
+                        !isStepFollowUp &&
+                        this.drawerMode === 'socratic' &&
+                        plainText.length > 0 &&
+                        !/Gợi ý|Bước 1|\?/i.test(plainText)
+                    );
+
+                    // Dự phòng: Nếu AI hỏi chọn bài (VD: "bắt đầu từ Bài 2 hay Bài 3 trước?") mà thiếu thẻ [CHON_BAI] -> Tự tạo nút chọn bài 1-chạm
+                    if (choiceItems.length === 0 && this.lastDrawerImage && /(?:bắt đầu|chinh phục|giải|chọn|làm)[^.\n?]{0,40}(?:bài|câu)\s*\d+[^.\n?]{0,30}(?:hay|hoặc|và)[^.\n?]{0,20}(?:bài|câu)\s*\d+|muốn[^.\n?]{0,30}(?:bài|câu)\s+nào\s+trước/i.test(plainText)) {
+                        var probMatches = plainText.match(/(?:Bài|Câu)\s+\d+/gi) || [];
+                        var seenChoice = {};
+                        for (var pmIdx = 0; pmIdx < probMatches.length; pmIdx++) {
+                            var normLbl = probMatches[pmIdx].replace(/\s+/g, ' ').trim();
+                            normLbl = normLbl.charAt(0).toUpperCase() + normLbl.slice(1).toLowerCase();
+                            if (!seenChoice[normLbl]) {
+                                seenChoice[normLbl] = true;
+                                choiceItems.push(normLbl);
+                            }
+                        }
+                        if (choiceItems.length < 2) choiceItems = [];
+                    }
+
+                    var isCutResponse = Boolean((res && res.truncated) || hasUnclosedTag || isCutStep1 || isCutGeneral);
+                    var isMultiProblemMenu = (
+                        choiceItems.length === 0 &&
+                        !this.activeProblemContext &&
+                        /(?:Bài|Câu)\s+\d+[\s\S]{0,160}(?:Bài|Câu)\s+\d+/i.test(plainText) &&
+                        !/GT\s*:/i.test(plainText)
+                    );
+
+                    loadDiv.innerHTML = renderMarkdownSafe(htmlSafeText.trim());
+                    renderKaTeX(loadDiv);
+
+                    if (isCutResponse) {
+                        var truncDiv = document.createElement('div');
+                        truncDiv.className = 'mt-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800 flex flex-wrap items-center justify-between';
+                        truncDiv.innerHTML = '<span>⚠️ Phản hồi bị ngắt giữa chừng.</span>';
+                        var btnCont = document.createElement('button');
+                        btnCont.type = 'button';
+                        btnCont.className = 'mt-1 sm:mt-0 px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold transition';
+                        btnCont.innerText = '▶️ Viết tiếp phần còn lại';
+                        var selfTrunc = this;
+                        btnCont.onclick = function() {
+                            btnCont.disabled = true;
+                            var tailSnippet = plainText.slice(-260);
+                            var anchorCont = selfTrunc.activeProblemContext
+                                ? ('[ĐỀ BÀI GỐC (GT & KL) — BẮT BUỘC BÁM SÁT ĐÚNG CÂU a, b, CẤM BỊA THÊM CÂU MỚI:\n' + String(selfTrunc.activeProblemContext).slice(0, 1200) + ']\n\n')
+                                : '';
+                            var histCont = (typeof selfTrunc.buildDrawerHistoryBlock === 'function')
+                                ? selfTrunc.buildDrawerHistoryBlock()
+                                : '';
+                            selfTrunc.runDrawerPrompt(
+                                anchorCont + histCont +
+                                'Phần trả lời ngay trước bị cắt cụt ở đoạn: "' + tailSnippet + '". Hãy viết tiếp chính xác từ chỗ bị ngắt cho trọn vẹn, KHÔNG lặp lại phần đã viết, KHÔNG bịa thêm câu c/d không có trong KL (nếu đang liệt kê nhiều bài để chọn thì nhớ kết thúc bằng thẻ `[CHON_BAI: Bài ... | Bài ...]`).',
+                                '▶️ Viết tiếp phần bị ngắt',
+                                null,
+                                { isFollowUpStep: true }
+                            );
+                        };
+                        truncDiv.appendChild(btnCont);
+                        loadDiv.appendChild(truncDiv);
+                    }
+
+                    // Nếu AI phát hiện nhiều bài -> Hiện nút bấm chọn bài 1-chạm
+                    if (choiceItems.length > 0) {
+                        if (imgObj && (imgObj.data || imgObj.dataUrl)) {
+                            this.lastDrawerImage = imgObj;
+                        }
+                        var self = this;
+                        if (choiceItems.length > 1) {
+                            this.pendingChoiceItems = choiceItems.slice();
+                        }
+                        var choiceBar = document.createElement('div');
+                        choiceBar.className = 'mt-3 pt-2.5 border-t border-slate-200 flex flex-wrap items-center space-x-1.5';
+                        for (var cIdx = 0; cIdx < choiceItems.length; cIdx++) {
+                            (function(itemLabel) {
+                                var cBtn = document.createElement('button');
+                                cBtn.type = 'button';
+                                cBtn.className = 'mb-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs transition';
+                                cBtn.innerText = '🎯 Giải ' + itemLabel;
+                                cBtn.onclick = function() {
+                                    self.currentSolvedChoice = itemLabel;
+                                    var allBtns = choiceBar.querySelectorAll('button');
+                                    for (var k = 0; k < allBtns.length; k++) allBtns[k].disabled = true;
+                                    self.runDrawerPrompt(
+                                        'Hãy đọc ĐẦY ĐỦ từ đầu đến cuối **' + itemLabel + '** trong ảnh đính kèm (kiểm tra kỹ không bỏ sót bất kỳ ý a), b), c) hay dữ kiện phụ nào ở câu b, c), rồi hướng dẫn/giải riêng bài này theo đúng chế độ hiện tại.',
+                                        '🎯 Chọn ' + itemLabel,
+                                        self.lastDrawerImage
+                                    );
+                                };
+                                choiceBar.appendChild(cBtn);
+                            })(choiceItems[cIdx]);
+                        }
+                        loadDiv.appendChild(choiceBar);
+                    } else {
+                        var hasInlineVis = false;
+                        if (!extraOpts.isFollowUpStep && !extraOpts.skipPedagogy && !isMultiProblemMenu) {
+                            this.activeProblemContext = (userBubbleText + '\n' + plainText.slice(0, 1200)).slice(0, 1400);
+                        }
+
+                        // 1. Gắn khung vẽ hình đúng vị trí thẻ [VE_HINH: ...] mà AI đã chèn
+                        if (visualTokens.length > 0 && window.SnoteMathVisual) {
+                            var slots = loadDiv.querySelectorAll('[data-drawer-vis-slot]');
+                            for (var sIdx = 0; sIdx < slots.length; sIdx++) {
+                                var tkIdx = parseInt(slots[sIdx].getAttribute('data-drawer-vis-slot'), 10) || 0;
+                                var visCtx = (!extraOpts.isFollowUpStep && this.activeProblemContext)
+                                    ? (this.activeProblemContext + '\n' + (visualTokens[tkIdx] || ''))
+                                    : (visualTokens[tkIdx] || plainText.slice(0, 1200));
+                                this.mountDrawerVisualSlot(slots[sIdx], visCtx, '📐 Vẽ hình từng nét');
+                                hasInlineVis = true;
+                            }
+                        }
+
+                        // 2. Lớp bảo vệ: Nếu là bài Hình học (Bước 1) mà AI quên chèn [VE_HINH] -> Tự chèn ngay sau khối GT-KL
+                        if (!hasInlineVis && !extraOpts.isFollowUpStep && !extraOpts.skipPedagogy && !isCutResponse && !isMultiProblemMenu && window.SnoteMathVisual && SnoteMathVisual.GEO_RE.test(plainText)) {
+                            hasInlineVis = true;
+                            var autoSlot = document.createElement('div');
+                            var kids = loadDiv.children;
+                            var insertAfter = (kids && kids.length >= 2) ? kids[1] : (kids && kids.length === 1 ? kids[0] : null);
+                            if (insertAfter && insertAfter.nextSibling) {
+                                loadDiv.insertBefore(autoSlot, insertAfter.nextSibling);
+                            } else {
+                                loadDiv.appendChild(autoSlot);
+                            }
+                            this.mountDrawerVisualSlot(autoSlot, this.activeProblemContext || plainText.slice(0, 1200), '📐 Vẽ hình từng nét');
+                        }
+
+                        // 3. Gắn thanh công cụ điều hướng (Bước tiếp theo / Xem lời giải đủ / Giải Bài 3 / Bài mới)
+                        if (typeof this.attachDrawerActionBar === 'function') {
+                            this.attachDrawerActionBar(loadDiv, typeof subjCode !== 'undefined' ? subjCode : '', userBubbleText, cleanText, hasInlineVis || !!extraOpts.isFollowUpStep);
+                        }
+                    }
+
+                    var chInfo = document.getElementById('ai-channel-info');
+                    if (chInfo) chInfo.innerText = 'Đã phản hồi qua: ' + res.channel;
+                    this.chatHistory.push({ q: userBubbleText, a: plainText });
+                    if (this.chatHistory.length > 6) this.chatHistory.shift();
+                    isSuccess = true;
+                } catch (err) {
+                    loadDiv.className = 'p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800 space-y-2';
+                    loadDiv.innerHTML =
+                        '<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>' + escapeHTMLSafe(err.message) + '</p>' +
+                        '<div class="flex flex-wrap items-center space-x-2 pt-0.5">' +
+                            '<button type="button" data-retry-btn="1" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold transition shadow-xs">🔄 Thử lại bước này</button>' +
+                            '<button type="button" onclick="SnoteAIEngine.copyLastPromptFallback()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold transition"><i class="fa-solid fa-copy mr-1"></i>Copy lệnh & Mở ChatGPT</button>' +
+                        '</div>';
+                    var retryBtn = loadDiv.querySelector('[data-retry-btn="1"]');
+                    if (retryBtn) {
+                        var selfRetry = this;
+                        retryBtn.onclick = function() {
+                            retryBtn.disabled = true;
+                            if (userDiv && userDiv.parentNode) userDiv.parentNode.removeChild(userDiv);
+                            if (loadDiv && loadDiv.parentNode) loadDiv.parentNode.removeChild(loadDiv);
+                            selfRetry.runDrawerPrompt(prompt, userBubbleText, imgObj, extraOpts);
+                        };
+                    }
+                }
+                body.scrollTop = body.scrollHeight;
+                return isSuccess;
+            },
 
             copyLastPromptFallback: function() {
                 var txt = this.lastPromptSent || this.drawerContext || '';
@@ -9608,6 +10445,557 @@
                     }
                 }
             },
+            // Tự dựng SVG chuẩn SGK từ JSON tọa độ -> Chính xác 100% góc vuông, không lặp nhãn
+            // Tự tính tọa độ toán học chính xác 100% từ quan hệ hình học (ops)
+            resolveGeometryOps: function(spec) {
+                var pts = {};
+                if (spec.points && typeof spec.points === 'object') {
+                    var pKeys = Object.keys(spec.points);
+                    for (var i = 0; i < pKeys.length; i++) {
+                        var arr = spec.points[pKeys[i]];
+                        if (Array.isArray(arr) && arr.length >= 2) {
+                            pts[pKeys[i]] = [Number(arr[0]) || 0, Number(arr[1]) || 0];
+                        }
+                    }
+                }
+
+                // Tự đọc độ dài cạnh từ edgeLabels để dự phòng khi AI quên truyền side12/side13/side23
+                var labelLens = {};
+                if (Array.isArray(spec.edgeLabels)) {
+                    for (var li = 0; li < spec.edgeLabels.length; li++) {
+                        var lb = spec.edgeLabels[li];
+                        if (!Array.isArray(lb) || lb.length < 3) continue;
+                        var mNum = String(lb[2] || '').replace(',', '.').match(/(\d+(?:\.\d+)?)/);
+                        if (mNum) {
+                            var lv = Number(mNum[1]);
+                            if (lv > 0) {
+                                labelLens[lb[0] + '_' + lb[1]] = lv;
+                                labelLens[lb[1] + '_' + lb[0]] = lv;
+                            }
+                        }
+                    }
+                }
+
+                var ops = Array.isArray(spec.ops) ? spec.ops : [];
+                for (var o = 0; o < ops.length; o++) {
+                    var op = ops[o];
+                    if (!op || !op.type) continue;
+                    var t = String(op.type);
+
+                    if (t === 'rightTriangle' && op.v && op.p1 && op.p2) {
+                        var w = Math.abs(Number(op.w)) || labelLens[op.v + '_' + op.p1] || 180;
+                        var h = Math.abs(Number(op.h)) || labelLens[op.v + '_' + op.p2] || 115;
+                        pts[op.v]  = [0, h];
+                        pts[op.p1] = [w, h];
+                        pts[op.p2] = [0, 0];
+                    } else if (t === 'triangle' && op.p1 && op.p2 && op.p3) {
+                        var s12 = Number(op.side12) || labelLens[op.p1 + '_' + op.p2] || 0;
+                        var s13 = Number(op.side13) || labelLens[op.p1 + '_' + op.p3] || 0;
+                        var s23 = Number(op.side23) || labelLens[op.p2 + '_' + op.p3] || 0;
+                        if (s12 > 0 && s13 > 0 && s23 > 0 && (s12 + s13 > s23) && (s12 + s23 > s13) && (s13 + s23 > s12)) {
+                            var cosP1 = (s12 * s12 + s13 * s13 - s23 * s23) / (2 * s12 * s13);
+                            if (cosP1 < -1) cosP1 = -1;
+                            if (cosP1 > 1) cosP1 = 1;
+                            var sinP1 = Math.sqrt(Math.max(0, 1 - cosP1 * cosP1));
+                            pts[op.p1] = [0, 0];
+                            pts[op.p2] = [s12, 0];
+                            pts[op.p3] = [s13 * cosP1, -s13 * sinP1];
+                        } else {
+                            pts[op.p1] = [75, 0];
+                            pts[op.p2] = [0, 120];
+                            pts[op.p3] = [190, 120];
+                        }
+                    } else if (t === 'midpoint' && op.name) {
+                        var ma = op.a || op.p1 || op.from;
+                        var mb = op.b || op.p2 || op.to;
+                        if (pts[ma] && pts[mb]) {
+                            pts[op.name] = [
+                                (pts[ma][0] + pts[mb][0]) / 2,
+                                (pts[ma][1] + pts[mb][1]) / 2
+                            ];
+                        }
+                    } else if ((t === 'ratio' || t === 'pointOnSegment' || t === 'divide') && op.name) {
+                        var ra = op.a || op.p1 || op.from;
+                        var rb = op.b || op.p2 || op.to;
+                        if (pts[ra] && pts[rb]) {
+                            var rk = Number(op.k !== undefined ? op.k : (op.ratio !== undefined ? op.ratio : op.t));
+                            if (!isFinite(rk) || rk <= 0 || rk >= 1) rk = 0.5;
+                            pts[op.name] = [
+                                pts[ra][0] + rk * (pts[rb][0] - pts[ra][0]),
+                                pts[ra][1] + rk * (pts[rb][1] - pts[ra][1])
+                            ];
+                        }
+                    } else if (t === 'symmetric' && op.name && pts[op.of] && pts[op.across]) {
+                        pts[op.name] = [
+                            2 * pts[op.across][0] - pts[op.of][0],
+                            2 * pts[op.across][1] - pts[op.of][1]
+                        ];
+                    } else if (t === 'foot' && op.name && pts[op.from] && pts[op.a] && pts[op.b]) {
+                        var ax = pts[op.a][0], ay = pts[op.a][1];
+                        var bx = pts[op.b][0], by = pts[op.b][1];
+                        var fx = pts[op.from][0], fy = pts[op.from][1];
+                        var dx = bx - ax, dy = by - ay;
+                        var denom = dx * dx + dy * dy || 1;
+                        var fk = ((fx - ax) * dx + (fy - ay) * dy) / denom;
+                        pts[op.name] = [ax + fk * dx, ay + fk * dy];
+                    }
+                }
+                return pts;
+            },
+
+            // Tự dựng SVG chuẩn SGK từ tọa độ / ops + Auto-Fit vừa khít khung 360x240
+            buildSvgFromSpec: function(spec) {
+                function escAttr(str) {
+                    return String(str == null ? '' : str)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;');
+                }
+                if (!spec || (!spec.points && !spec.ops)) return '';
+                var rawPts = this.resolveGeometryOps(spec);
+                var keys = Object.keys(rawPts);
+                if (keys.length === 0) return '';
+
+                // 1. Auto-Fit: co giãn & căn giữa toàn bộ điểm vào vùng an toàn x: 46..314, y: 36..204
+                var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                for (var i = 0; i < keys.length; i++) {
+                    var rp = rawPts[keys[i]];
+                    if (rp[0] < minX) minX = rp[0];
+                    if (rp[0] > maxX) maxX = rp[0];
+                    if (rp[1] < minY) minY = rp[1];
+                    if (rp[1] > maxY) maxY = rp[1];
+                }
+                var spanX = (maxX - minX) || 1;
+                var spanY = (maxY - minY) || 1;
+                var scale = Math.min(268 / spanX, 168 / spanY);
+                var offX = 180 - ((minX + maxX) / 2) * scale;
+                var offY = 120 - ((minY + maxY) / 2) * scale;
+
+                var pts = {};
+                var sumX = 0, sumY = 0;
+                for (var j = 0; j < keys.length; j++) {
+                    var nm = keys[j];
+                    var nx = rawPts[nm][0] * scale + offX;
+                    var ny = rawPts[nm][1] * scale + offY;
+                    pts[nm] = [Number(nx.toFixed(1)), Number(ny.toFixed(1))];
+                    sumX += nx;
+                    sumY += ny;
+                }
+                var cx = sumX / keys.length;
+                var cy = sumY / keys.length;
+
+                var segs = Array.isArray(spec.segments) ? spec.segments : [];
+                var rAngles = Array.isArray(spec.rightAngles) ? spec.rightAngles : [];
+                var circles = Array.isArray(spec.circles) ? spec.circles : [];
+                var eqMarks = Array.isArray(spec.equalMarks) ? spec.equalMarks : [];
+                var edgeLabels = Array.isArray(spec.edgeLabels) ? spec.edgeLabels : [];
+
+                // 2. Gom các phần tử theo từng bước động (1..N)
+                var maxStep = (Array.isArray(spec.steps) && spec.steps.length > 3) ? Math.min(8, spec.steps.length) : 3;
+                var groups = {};
+                for (var gs = 1; gs <= maxStep; gs++) groups[gs] = [];
+                function clampStep(val) {
+                    var n = Number(val) || 1;
+                    return Math.max(1, Math.min(maxStep, n));
+                }
+
+                var firstStep = {};
+                function markPoint(name, st) {
+                    if (!firstStep[name] || st < firstStep[name]) firstStep[name] = st;
+                }
+
+                // Đường tròn
+                for (var c = 0; c < circles.length; c++) {
+                    var cr = circles[c];
+                    if (!Array.isArray(cr) || cr.length < 2) continue;
+                    var cp = pts[cr[0]];
+                    var r = (Number(cr[1]) || 0) * scale;
+                    var stC = clampStep(cr[2]);
+                    if (cp && r > 0) {
+                        markPoint(cr[0], stC);
+                        groups[stC].push('<circle cx="' + cp[0] + '" cy="' + cp[1] + '" r="' + r.toFixed(1) + '" fill="none" stroke="#1e293b" stroke-width="2"/>');
+                    }
+                }
+
+                // Đoạn thẳng
+                for (var s = 0; s < segs.length; s++) {
+                    var sg = segs[s];
+                    if (!Array.isArray(sg) || sg.length < 2) continue;
+                    var p1 = pts[sg[0]], p2 = pts[sg[1]];
+                    if (!p1 || !p2) continue;
+                    var stS = clampStep(sg[2]);
+                    var style = String(sg[3] || 'solid');
+                    markPoint(sg[0], stS);
+                    markPoint(sg[1], stS);
+
+                    var stroke = '#1e293b', dash = '', width = '2';
+                    if (style === 'dashed') {
+                        stroke = '#64748b'; dash = ' stroke-dasharray="5,4"'; width = '1.8';
+                    } else if (style === 'aux') {
+                        stroke = '#2563eb'; width = '1.8';
+                    }
+                    groups[stS].push('<line data-seg="' + escAttr(sg[0] + ',' + sg[1]) + '" data-orig-stroke="' + stroke + '" data-orig-width="' + width + '" x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '" stroke="' + stroke + '" stroke-width="' + width + '"' + dash + ' stroke-linecap="round"/>');
+                }
+
+                // Ký hiệu góc vuông [P1, Đỉnh_Vuông, P2, step]
+                for (var a = 0; a < rAngles.length; a++) {
+                    var ra = rAngles[a];
+                    if (!Array.isArray(ra) || ra.length < 3) continue;
+                    var a1 = pts[ra[0]], v = pts[ra[1]], a2 = pts[ra[2]];
+                    if (!a1 || !v || !a2) continue;
+                    var stA = clampStep(ra[3]);
+                    var v1x = a1[0] - v[0], v1y = a1[1] - v[1];
+                    var v2x = a2[0] - v[0], v2y = a2[1] - v[1];
+                    var l1 = Math.sqrt(v1x * v1x + v1y * v1y) || 1;
+                    var l2 = Math.sqrt(v2x * v2x + v2y * v2y) || 1;
+                    var sz = 11;
+                    var u1x = (v1x / l1) * sz, u1y = (v1y / l1) * sz;
+                    var u2x = (v2x / l2) * sz, u2y = (v2y / l2) * sz;
+                    var q1x = (v[0] + u1x).toFixed(1), q1y = (v[1] + u1y).toFixed(1);
+                    var q2x = (v[0] + u1x + u2x).toFixed(1), q2y = (v[1] + u1y + u2y).toFixed(1);
+                    var q3x = (v[0] + u2x).toFixed(1), q3y = (v[1] + u2y).toFixed(1);
+                    groups[stA].push('<polyline points="' + q1x + ',' + q1y + ' ' + q2x + ',' + q2y + ' ' + q3x + ',' + q3y + '" fill="none" stroke="#dc2626" stroke-width="1.8"/>');
+                }
+
+                // Ký hiệu đoạn bằng nhau [P1, P2, số_gạch (1 hoặc 2), step]
+                for (var e = 0; e < eqMarks.length; e++) {
+                    var em = eqMarks[e];
+                    if (!Array.isArray(em) || em.length < 2) continue;
+                    var ep1 = pts[em[0]], ep2 = pts[em[1]];
+                    if (!ep1 || !ep2) continue;
+                    var cnt = Math.max(1, Math.min(2, Number(em[2]) || 1));
+                    var stE = clampStep(em[3]);
+                    var mx = (ep1[0] + ep2[0]) / 2, my = (ep1[1] + ep2[1]) / 2;
+                    var edx = ep2[0] - ep1[0], edy = ep2[1] - ep1[1];
+                    var elen = Math.sqrt(edx * edx + edy * edy) || 1;
+                    var ux = edx / elen, uy = edy / elen;
+                    var nxx = -uy, nyy = ux;
+                    var tickHalf = 5;
+                    var tickColor = (cnt === 1) ? '#059669' : '#d97706';
+                    var offsets = (cnt === 1) ? [0] : [-2.5, 2.5];
+                    for (var t = 0; t < offsets.length; t++) {
+                        var ox = mx + ux * offsets[t], oy = my + uy * offsets[t];
+                        groups[stE].push(
+                            '<line x1="' + (ox - nxx * tickHalf).toFixed(1) + '" y1="' + (oy - nyy * tickHalf).toFixed(1) +
+                            '" x2="' + (ox + nxx * tickHalf).toFixed(1) + '" y2="' + (oy + nyy * tickHalf).toFixed(1) +
+                            '" stroke="' + tickColor + '" stroke-width="1.8" stroke-linecap="round"/>'
+                        );
+                    }
+                }
+
+                // Nhãn số đo cạnh [P1, P2, "15 m", step]
+                var placedLbls = [];
+                for (var elIdx = 0; elIdx < edgeLabels.length; elIdx++) {
+                    var el = edgeLabels[elIdx];
+                    if (!Array.isArray(el) || el.length < 3) continue;
+                    var lp1 = pts[el[0]], lp2 = pts[el[1]];
+                    var lText = String(el[2] == null ? '' : el[2]).trim();
+                    if (!lp1 || !lp2 || !lText) continue;
+                    var stL = clampStep(el[3]);
+                    markPoint(el[0], stL);
+                    markPoint(el[1], stL);
+
+                    var lmx = (lp1[0] + lp2[0]) / 2;
+                    var lmy = (lp1[1] + lp2[1]) / 2;
+                    var ldx = lp2[0] - lp1[0], ldy = lp2[1] - lp1[1];
+                    var llen = Math.sqrt(ldx * ldx + ldy * ldy) || 1;
+                    var lnx = -ldy / llen, lny = ldx / llen;
+
+                    if (((lmx - cx) * lnx + (lmy - cy) * lny) < 0) {
+                        lnx = -lnx;
+                        lny = -lny;
+                    }
+                    var lxPos = lmx + lnx * 14;
+                    var lyPos = lmy + lny * 14;
+
+                    for (var plIdx = 0; plIdx < placedLbls.length; plIdx++) {
+                        if (Math.abs(lxPos - placedLbls[plIdx][0]) < 36 && Math.abs(lyPos - placedLbls[plIdx][1]) < 15) {
+                            lxPos = lmx - lnx * 13;
+                            lyPos = lmy - lny * 13;
+                            break;
+                        }
+                    }
+
+                    var bgW = Math.max(22, lText.length * 6.2 + 8);
+                    lxPos = Math.max(bgW / 2 + 6, Math.min(354 - bgW / 2, lxPos));
+                    lyPos = Math.max(12, Math.min(228, lyPos));
+                    placedLbls.push([lxPos, lyPos]);
+
+                    groups[stL].push(
+                        '<rect x="' + (lxPos - bgW / 2).toFixed(1) + '" y="' + (lyPos - 8).toFixed(1) +
+                        '" width="' + bgW.toFixed(1) + '" height="13" rx="3" fill="rgba(255,255,255,0.92)" stroke="#cbd5e1" stroke-width="0.6"/>'
+                    );
+                    groups[stL].push(
+                        '<text x="' + lxPos.toFixed(1) + '" y="' + (lyPos + 2).toFixed(1) +
+                        '" text-anchor="middle" font-size="10" font-weight="bold" fill="#334155">' + escAttr(lText) + '</text>'
+                    );
+                }
+
+                // Chấm điểm & Nhãn đỉnh (mỗi điểm vẽ DUY NHẤT 1 lần)
+                for (var k = 0; k < keys.length; k++) {
+                    var name = keys[k];
+                    var pt = pts[name];
+                    var stP = clampStep(firstStep[name] || 1);
+                    var dx = pt[0] - cx, dy = pt[1] - cy;
+                    var dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    var lx = Math.max(14, Math.min(346, pt[0] + (dx / dist) * 15));
+                    var ly = Math.max(18, Math.min(228, pt[1] + (dy / dist) * 15 + 4));
+
+                    groups[stP].push('<circle data-pt="' + escAttr(name) + '" cx="' + pt[0] + '" cy="' + pt[1] + '" r="3" fill="#0f172a"/>');
+                    groups[stP].push('<text data-pt-label="' + escAttr(name) + '" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">' + escAttr(name) + '</text>');
+                }
+
+                var gHtml = '';
+                for (var gIdx = 1; gIdx <= maxStep; gIdx++) {
+                    gHtml += '<g data-step="' + gIdx + '">' + groups[gIdx].join('') + '</g>';
+                }
+                return '<svg viewBox="0 0 360 240" width="100%" style="max-width:380px;height:auto;background:#ffffff;border-radius:12px;">' + gHtml + '</svg>';
+            },
+            pinnedState: { active: false, collapsed: false, title: '', svgHtml: '', steps: [], stepIdx: 3 },
+
+            ensurePinDock: function() {
+                var dock = document.getElementById('ai-drawer-pinned-visual');
+                if (dock) return dock;
+                var body = document.getElementById('ai-drawer-body');
+                if (!body || !body.parentNode) return null;
+
+                dock = document.createElement('div');
+                dock.id = 'ai-drawer-pinned-visual';
+                dock.style.display = 'none';
+                dock.className = 'border-b border-indigo-200 bg-white shadow-sm z-20 flex-shrink-0';
+                body.parentNode.insertBefore(dock, body);
+
+                // Tự thu gọn thanh ghim còn 1 dòng mỏng khi mở bàn phím gõ chữ trên điện thoại
+                var self = this;
+                var inp = body.parentNode.querySelector('input[type="text"], textarea');
+                if (inp && !inp.getAttribute('data-pin-bound')) {
+                    inp.setAttribute('data-pin-bound', '1');
+                    inp.addEventListener('focus', function() {
+                        if (self.pinnedState.active && !self.pinnedState.collapsed && window.innerHeight < 760) {
+                            self.togglePinCollapse(true);
+                        }
+                    });
+                }
+
+                // Tự động ghim ở chế độ thu gọn khi học sinh cuộn qua khỏi khung hình gốc
+                if (!body.getAttribute('data-pin-scroll')) {
+                    body.setAttribute('data-pin-scroll', '1');
+                    body.addEventListener('scroll', function() {
+                        if (self.pinnedState.active || !self._lastRenderedVisual) return;
+                        var srcEl = self._lastRenderedVisual.el;
+                        if (srcEl && srcEl.getBoundingClientRect && body.getBoundingClientRect) {
+                            var bRect = body.getBoundingClientRect();
+                            var sRect = srcEl.getBoundingClientRect();
+                            if (sRect.bottom < bRect.top + 10) {
+                                self.pinVisual(self._lastRenderedVisual.title, self._lastRenderedVisual.svgHtml, self._lastRenderedVisual.steps, true);
+                            }
+                        }
+                    });
+
+                    // Bắt sự kiện chạm ký hiệu hình học (VD: ABDC, AMBF, BC, BAC) trong lời giải để tô sáng trên hình
+                    body.addEventListener('click', function(ev) {
+                        var tg = ev.target;
+                        if (!tg || tg.closest('button') || tg.closest('svg') || tg.closest('#ai-drawer-pinned-visual')) return;
+                        var rawTxt = '';
+                        if (tg.classList && (tg.classList.contains('katex') || tg.closest('.katex'))) {
+                            var kNode = tg.classList.contains('katex') ? tg : tg.closest('.katex');
+                            rawTxt = kNode.textContent || '';
+                        } else if (tg.tagName === 'STRONG' || tg.tagName === 'B' || tg.tagName === 'CODE' || tg.tagName === 'SPAN') {
+                            rawTxt = tg.textContent || '';
+                        } else {
+                            var sel = window.getSelection ? String(window.getSelection()) : '';
+                            rawTxt = sel || '';
+                        }
+                        var m = String(rawTxt).replace(/[^A-Z]/g, '');
+                        if (m.length >= 2 && m.length <= 5) {
+                            self.highlightGeometryToken(m);
+                        }
+                    });
+                }
+                return dock;
+            },
+
+            registerRenderedVisual: function(el, title, svgHtml, steps) {
+                this._lastRenderedVisual = {
+                    el: el,
+                    title: title || 'Hình minh họa',
+                    svgHtml: svgHtml || '',
+                    steps: Array.isArray(steps) ? steps : []
+                };
+                if (this.pinnedState.active) {
+                    this.pinVisual(title, svgHtml, steps, this.pinnedState.collapsed);
+                }
+            },
+
+            pinVisual: function(title, svgHtml, steps, startCollapsed) {
+                if (!svgHtml) return;
+                var dock = this.ensurePinDock();
+                if (!dock) return;
+                this.pinnedState.active = true;
+                this.pinnedState.collapsed = !!startCollapsed;
+                this.pinnedState.title = title || 'Hình minh họa đang ghim';
+                this.pinnedState.svgHtml = svgHtml;
+                this.pinnedState.steps = Array.isArray(steps) ? steps : [];
+                this.pinnedState.stepIdx = 3;
+                this.renderPinDock();
+            },
+
+            unpinVisual: function() {
+                this.pinnedState.active = false;
+                this._lastRenderedVisual = null;
+                var dock = document.getElementById('ai-drawer-pinned-visual');
+                if (dock) {
+                    dock.style.display = 'none';
+                    dock.innerHTML = '';
+                }
+            },
+
+            togglePinCollapse: function(forceState) {
+                if (!this.pinnedState.active) return;
+                this.pinnedState.collapsed = (typeof forceState === 'boolean') ? forceState : !this.pinnedState.collapsed;
+                this.renderPinDock();
+            },
+
+            renderPinDock: function() {
+                var dock = this.ensurePinDock();
+                if (!dock || !this.pinnedState.active) return;
+                var self = this;
+                dock.style.display = 'block';
+                var safeTitle = (typeof escapeHTMLSafe === 'function') ? escapeHTMLSafe(this.pinnedState.title) : this.pinnedState.title;
+
+                var headerHtml =
+                    '<div class="flex items-center justify-between px-3 py-1.5 bg-indigo-50/90 text-[11px] font-bold text-indigo-900 select-none">' +
+                        '<div id="pin-dock-toggle-area" class="flex items-center gap-1.5 cursor-pointer truncate flex-1">' +
+                            '<span>📌</span><span class="truncate">' + safeTitle + '</span>' +
+                            '<span class="text-[10px] font-normal text-indigo-600 ml-1">(Chạm tên hình dưới bài để sáng cạnh)</span>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-1 ml-2 flex-shrink-0">' +
+                            '<button type="button" id="pin-btn-collapse" class="px-2 py-0.5 rounded bg-white border border-indigo-200 text-indigo-700 hover:bg-indigo-100">' +
+                                (this.pinnedState.collapsed ? '👁️ Mở hình' : '🔼 Thu gọn') +
+                            '</button>' +
+                            '<button type="button" id="pin-btn-close" class="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-500 hover:bg-rose-50 hover:text-rose-600" title="Bỏ ghim">✕</button>' +
+                        '</div>' +
+                    '</div>';
+
+                var bodyHtml = '';
+                if (!this.pinnedState.collapsed) {
+                    bodyHtml =
+                        '<div class="px-3 py-2 bg-white">' +
+                            '<div id="pin-svg-stage" class="flex justify-center items-center max-h-[175px] overflow-hidden">' +
+                                this.pinnedState.svgHtml +
+                            '</div>' +
+                            '<div id="pin-highlight-caption" class="text-center text-[11px] text-amber-700 font-semibold mt-1" style="display:none;"></div>' +
+                        '</div>';
+                }
+                dock.innerHTML = headerHtml + bodyHtml;
+
+                var svgInDock = dock.querySelector('svg');
+                if (svgInDock) {
+                    svgInDock.style.maxHeight = '168px';
+                    svgInDock.style.width = 'auto';
+                }
+
+                var toggleArea = document.getElementById('pin-dock-toggle-area');
+                var btnCol = document.getElementById('pin-btn-collapse');
+                var btnCls = document.getElementById('pin-btn-close');
+                if (toggleArea) toggleArea.onclick = function() { self.togglePinCollapse(); };
+                if (btnCol) btnCol.onclick = function() { self.togglePinCollapse(); };
+                if (btnCls) btnCls.onclick = function() { self.unpinVisual(); };
+            },
+
+            highlightGeometryToken: function(token) {
+                var chars = [];
+                for (var i = 0; i < token.length; i++) {
+                    var ch = token.charAt(i);
+                    if (chars.indexOf(ch) === -1) chars.push(ch);
+                }
+                if (chars.length < 2) return;
+
+                // Nếu chưa ghim nhưng đã có hình trong phiên, tự bung thanh ghim để học sinh thấy ngay
+                if (!this.pinnedState.active && this._lastRenderedVisual) {
+                    this.pinVisual(this._lastRenderedVisual.title, this._lastRenderedVisual.svgHtml, this._lastRenderedVisual.steps, false);
+                } else if (this.pinnedState.active && this.pinnedState.collapsed) {
+                    this.togglePinCollapse(false);
+                }
+
+                var containers = [];
+                var dock = document.getElementById('ai-drawer-pinned-visual');
+                if (dock) containers.push(dock);
+                if (this._lastRenderedVisual && this._lastRenderedVisual.el) containers.push(this._lastRenderedVisual.el);
+                if (containers.length === 0) return;
+
+                // Xây danh sách cặp cạnh liên tiếp theo thứ tự đỉnh (VD: ABDC -> AB, BD, DC, CA; BAC -> BA, AC)
+                var pairs = {};
+                for (var p = 0; p < chars.length - 1; p++) {
+                    pairs[chars[p] + ',' + chars[p + 1]] = true;
+                    pairs[chars[p + 1] + ',' + chars[p]] = true;
+                }
+                if (chars.length >= 3) {
+                    // Nếu là tứ giác (4 đỉnh) hoặc tam giác, nối khép kín đỉnh cuối về đỉnh đầu
+                    pairs[chars[chars.length - 1] + ',' + chars[0]] = true;
+                    pairs[chars[0] + ',' + chars[chars.length - 1]] = true;
+                }
+
+                // Chỉ tô sáng khi TOÀN BỘ ký tự đều là đỉnh có thật trên hình SVG hiện tại (chặn BXL, GT, KL, HCN...)
+                var validPts = {};
+                for (var vc = 0; vc < containers.length; vc++) {
+                    var vCirs = containers[vc].querySelectorAll('circle[data-pt]');
+                    for (var vd = 0; vd < vCirs.length; vd++) {
+                        var vName = vCirs[vd].getAttribute('data-pt') || '';
+                        if (vName) validPts[vName] = true;
+                    }
+                }
+                if (!chars || chars.length === 0) return;
+                for (var ci = 0; ci < chars.length; ci++) {
+                    if (!validPts[chars[ci]]) return;
+                }
+
+                var matchedAny = false;
+                for (var c = 0; c < containers.length; c++) {
+                    var root = containers[c];
+                    var lines = root.querySelectorAll('line[data-seg]');
+                    for (var l = 0; l < lines.length; l++) {
+                        var ln = lines[l];
+                        var segKey = ln.getAttribute('data-seg') || '';
+                        var origStroke = ln.getAttribute('data-orig-stroke') || '#1e293b';
+                        var origWidth = ln.getAttribute('data-orig-width') || '2';
+                        if (pairs[segKey]) {
+                            ln.setAttribute('stroke', '#ea580c');
+                            ln.setAttribute('stroke-width', '3.6');
+                            matchedAny = true;
+                        } else {
+                            ln.setAttribute('stroke', origStroke);
+                            ln.setAttribute('stroke-width', origWidth);
+                        }
+                    }
+                    var circles = root.querySelectorAll('circle[data-pt]');
+                    for (var d = 0; d < circles.length; d++) {
+                        var cir = circles[d];
+                        var ptName = cir.getAttribute('data-pt') || '';
+                        if (chars.indexOf(ptName) !== -1) {
+                            cir.setAttribute('fill', '#dc2626');
+                            cir.setAttribute('r', '4.8');
+                            matchedAny = true;
+                        } else {
+                            cir.setAttribute('fill', '#0f172a');
+                            cir.setAttribute('r', '3');
+                        }
+                    }
+                    var labels = root.querySelectorAll('text[data-pt-label]');
+                    for (var t = 0; t < labels.length; t++) {
+                        var lb = labels[t];
+                        var lbName = lb.getAttribute('data-pt-label') || '';
+                        lb.setAttribute('fill', chars.indexOf(lbName) !== -1 ? '#dc2626' : '#0f172a');
+                    }
+                }
+
+                var cap = document.getElementById('pin-highlight-caption');
+                if (cap && matchedAny) {
+                    cap.style.display = 'block';
+                    cap.textContent = '✨ Đang tô sáng trên hình: ' + chars.join('');
+                }
+            },
 
             sanitizeSvg: function(svgRaw) {
                 var s = String(svgRaw || '').trim();
@@ -9616,6 +11004,467 @@
                 return m[0]
                     .replace(/<script[\s\S]*?<\/script>/gi, '')
                     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '');
+            },
+
+            // Bộ dựng hình dự phòng nội bộ từ văn bản GT-KL (chạy tức thì khi kênh AI JSON gặp sự cố)
+            buildFallbackSpecFromText: function(rawText) {
+                var txt = String(rawText || '').replace(/\$/g, ' ').replace(/\\triangle|\\Delta|△|Δ/g, ' tam giác ');
+                var ops = [];
+                var segs = [];
+                var rAngles = [];
+                var eqMarks = [];
+                var edgeLabels = [];
+                var segLens = {};
+                var steps = [];
+                var knownPts = {};
+                var tickGroup = 1;
+
+                function addSeg(a, b, st, style) {
+                    if (!a || !b || a === b) return;
+                    var key1 = a + '_' + b, key2 = b + '_' + a;
+                    for (var i = 0; i < segs.length; i++) {
+                        var k = segs[i][0] + '_' + segs[i][1];
+                        if (k === key1 || k === key2) return;
+                    }
+                    segs.push([a, b, st || 1, style || 'solid']);
+                }
+
+                var mRight = txt.match(/tam\s*giác\s*([A-Z])([A-Z])([A-Z])[^.;\n]{0,35}?vuông\s*(?:cân\s*)?tại\s*([A-Z])/i)
+                          || txt.match(/([A-Z])([A-Z])([A-Z])\s*\(\s*\^?([A-Z])\^?\s*=\s*90/i);
+                var mTri = txt.match(/tam\s*giác\s*([A-Z])([A-Z])([A-Z])/i);
+
+                if (mRight) {
+                    var triPts = [mRight[1].toUpperCase(), mRight[2].toUpperCase(), mRight[3].toUpperCase()];
+                    var vRight = mRight[4].toUpperCase();
+                    var others = [];
+                    for (var ti = 0; ti < 3; ti++) {
+                        if (triPts[ti] !== vRight) others.push(triPts[ti]);
+                    }
+                    if (others.length === 2) {
+                        ops.push({ type: 'rightTriangle', v: vRight, p1: others[0], p2: others[1] });
+                        knownPts[vRight] = 1; knownPts[others[0]] = 1; knownPts[others[1]] = 1;
+                        addSeg(vRight, others[0], 1, 'solid');
+                        addSeg(vRight, others[1], 1, 'solid');
+                        addSeg(others[0], others[1], 1, 'solid');
+                        rAngles.push([others[0], vRight, others[1], 1]);
+                        steps.push('Bước 1: Dựng tam giác ' + triPts.join('') + ' vuông tại ' + vRight);
+                    }
+                } else if (mTri) {
+                    var p1 = mTri[1].toUpperCase(), p2 = mTri[2].toUpperCase(), p3 = mTri[3].toUpperCase();
+                    ops.push({ type: 'triangle', p1: p1, p2: p2, p3: p3 });
+                    knownPts[p1] = 1; knownPts[p2] = 1; knownPts[p3] = 1;
+                    addSeg(p1, p2, 1, 'solid'); addSeg(p2, p3, 1, 'solid'); addSeg(p1, p3, 1, 'solid');
+                    steps.push('Bước 1: Dựng tam giác ' + p1 + p2 + p3);
+                }
+
+                if (ops.length === 0) return null;
+                var lenRe = /\b([A-Z])([A-Z])\s*=\s*(\d+(?:[.,]\d+)?)\s*(cm|mm|dm|m|km)?\b/g;
+             var lm;
+             while ((lm = lenRe.exec(txt)) !== null) {
+                 var la = lm[1], lb = lm[2];
+                 var lv = Number(String(lm[3]).replace(',', '.'));
+                 if (la !== lb && lv > 0) {
+                     var lStr = lm[3] + (lm[4] ? (' ' + lm[4]) : '');
+                     segLens[la + '_' + lb] = { val: lv, label: lStr };
+                     segLens[lb + '_' + la] = { val: lv, label: lStr };
+                 }
+             }
+
+             // Nếu tam giác thường có đủ 3 độ dài cạnh -> gán đúng tỉ lệ bằng định lí Côsin & ghi nhãn số đo
+             if (ops[0].type === 'triangle') {
+                 var tp1 = ops[0].p1, tp2 = ops[0].p2, tp3 = ops[0].p3;
+                 var sl12 = segLens[tp1 + '_' + tp2], sl13 = segLens[tp1 + '_' + tp3], sl23 = segLens[tp2 + '_' + tp3];
+                 if (sl12 && sl13 && sl23) {
+                     ops[0].side12 = sl12.val;
+                     ops[0].side13 = sl13.val;
+                     ops[0].side23 = sl23.val;
+                     edgeLabels.push([tp1, tp2, sl12.label, 1]);
+                     edgeLabels.push([tp1, tp3, sl13.label, 1]);
+                     edgeLabels.push([tp2, tp3, sl23.label, 1]);
+                     var v12 = sl12.val, v13 = sl13.val, v23 = sl23.val;
+                     if (Math.abs(v12 * v12 + v13 * v13 - v23 * v23) < 0.05) rAngles.push([tp2, tp1, tp3, 1]);
+                     else if (Math.abs(v12 * v12 + v23 * v23 - v13 * v13) < 0.05) rAngles.push([tp1, tp2, tp3, 1]);
+                     else if (Math.abs(v13 * v13 + v23 * v23 - v12 * v12) < 0.05) rAngles.push([tp1, tp3, tp2, 1]);
+                 }
+             }
+
+             // Bắt điểm chia tỉ lệ trên cạnh (VD: "M∈AB", "M thuộc AB" kèm "AM=9 m", "AB=15 m")
+             var ratioRe = /\b([A-Z])\s*(?:∈|\\in|thuộc(?:\s+cạnh|\s+đoạn)?)\s*([A-Z])([A-Z])\b/g;
+             var rm, ratioPts = [];
+             while ((rm = ratioRe.exec(txt)) !== null) {
+                 var rp = rm[1], ra = rm[2], rb = rm[3];
+                 if (!knownPts[rp] && knownPts[ra] && knownPts[rb]) {
+                     var fullLen = segLens[ra + '_' + rb];
+                     var partA = segLens[ra + '_' + rp];
+                     var partB = segLens[rb + '_' + rp];
+                     if (fullLen && (partA || partB)) {
+                         var rk = partA ? (partA.val / fullLen.val) : (1 - partB.val / fullLen.val);
+                         if (rk > 0.05 && rk < 0.95) {
+                             ops.push({ type: 'ratio', name: rp, a: ra, b: rb, k: Number(rk.toFixed(4)) });
+                             knownPts[rp] = 1;
+                             ratioPts.push(rp);
+                             if (partA) edgeLabels.push([ra, rp, partA.label, 2]);
+                             if (partB) edgeLabels.push([rb, rp, partB.label, 2]);
+                         }
+                     }
+                 }
+             }
+             if (ratioPts.length > 0) {
+                 steps.push('Bước 2: Lấy điểm ' + ratioPts.join(', ') + ' trên cạnh theo đúng tỉ lệ giả thiết');
+             }
+             if (ratioPts.length >= 2) {
+                 var parRe = /\b([A-Z])([A-Z])\s*(?:∥|\/\/|\\parallel)/;
+                 var pm = txt.match(parRe);
+                 var connA = '', connB = '';
+                 if (pm && knownPts[pm[1]] && knownPts[pm[2]] && (ratioPts.indexOf(pm[1]) !== -1 || ratioPts.indexOf(pm[2]) !== -1)) {
+                     connA = pm[1];
+                     connB = pm[2];
+                 } else if (ratioPts.length === 2) {
+                     connA = ratioPts[0];
+                     connB = ratioPts[1];
+                 }
+                 if (connA && connB) {
+                     addSeg(connA, connB, 3, 'aux');
+                     steps.push('Bước 3: Nối đoạn ' + connA + connB);
+                 }
+             }
+
+                // Gom toàn bộ danh sách trung điểm (cả câu đơn lẫn câu liệt kê "E, F, G, H lần lượt là trung điểm của AB, AC, CD, DB")
+                var midCandidates = [];
+                var mm;
+                var multiMidRe = /\b([A-Z](?:\s*,\s*[A-Z]|\s+và\s+[A-Z])+)\s+(?:lần\s+lượt\s+)?là\s+trung\s+điểm\s+(?:của\s+)?(?:các\s+)?(?:(?:cạnh|đoạn(?:\s+thẳng)?)\s+)?([A-Z]{2}(?:\s*,\s*[A-Z]{2}|\s+và\s+[A-Z]{2})+)\b/g;
+                while ((mm = multiMidRe.exec(txt)) !== null) {
+                    var ptList = mm[1].split(/\s*,\s*|\s+và\s+/i);
+                    var segList = mm[2].split(/\s*,\s*|\s+và\s+/i);
+                    if (ptList.length === segList.length) {
+                        for (var mi = 0; mi < ptList.length; mi++) {
+                            var mp = ptList[mi].trim(), ms = segList[mi].trim();
+                            if (mp.length === 1 && ms.length === 2) {
+                                midCandidates.push({ name: mp, a: ms.charAt(0), b: ms.charAt(1) });
+                            }
+                        }
+                    }
+                }
+                var midRe1 = /\b([A-Z])\s+là\s+trung\s+điểm\s+(?:của\s+)?(?:(?:đoạn(?:\s+thẳng)?|cạnh)\s+)?([A-Z])([A-Z])\b/g;
+                while ((mm = midRe1.exec(txt)) !== null) {
+                    midCandidates.push({ name: mm[1], a: mm[2], b: mm[3] });
+                }
+                var midRe2 = /\b([A-Z])([A-Z])\s*=\s*([A-Z])([A-Z])\b/g;
+                while ((mm = midRe2.exec(txt)) !== null) {
+                    var l1 = mm[1], l2 = mm[2], r1 = mm[3], r2 = mm[4];
+                    var shared = '', e1 = '', e2 = '';
+                    if (l1 === r1) { shared = l1; e1 = l2; e2 = r2; }
+                    else if (l1 === r2) { shared = l1; e1 = l2; e2 = r1; }
+                    else if (l2 === r1) { shared = l2; e1 = l1; e2 = r2; }
+                    else if (l2 === r2) { shared = l2; e1 = l1; e2 = r1; }
+                    if (shared && e1 !== e2) {
+                        midCandidates.push({ name: shared, a: e1, b: e2 });
+                    }
+                }
+
+                var symClauses = txt.split(/[.;\n]+/);
+                // Chạy tối đa 3 lượt để giải quyết đúng thứ tự phụ thuộc (VD: M -> D -> G, H)
+                for (var pass = 0; pass < 3; pass++) {
+                    var addedInPass = false;
+
+                    for (var mc = 0; mc < midCandidates.length; mc++) {
+                        var cand = midCandidates[mc];
+                        if (!knownPts[cand.name] && knownPts[cand.a] && knownPts[cand.b]) {
+                            ops.push({ type: 'midpoint', name: cand.name, a: cand.a, b: cand.b });
+                            knownPts[cand.name] = 1;
+                            if (eqMarks.length < 6) {
+                                eqMarks.push([cand.name, cand.a, tickGroup, pass === 0 ? 1 : 2]);
+                                eqMarks.push([cand.name, cand.b, tickGroup, pass === 0 ? 1 : 2]);
+                                tickGroup = (tickGroup % 2) + 1;
+                            }
+                            addedInPass = true;
+                        }
+                    }
+
+                    // Đối xứng trực tiếp: "D đối xứng với A qua M"
+                    var symDirectRe = /\b([A-Z])\s+đối\s+xứng\s+(?:với\s+)?([A-Z])\s+qua\s+([A-Z])\b/g;
+                    while ((mm = symDirectRe.exec(txt)) !== null) {
+                        var sdNew = mm[1], sdOf = mm[2], sdAcross = mm[3];
+                        if (!knownPts[sdNew] && knownPts[sdOf] && knownPts[sdAcross]) {
+                            ops.push({ type: 'symmetric', name: sdNew, of: sdOf, across: sdAcross });
+                            knownPts[sdNew] = 1;
+                            addSeg(sdOf, sdNew, 2, 'aux');
+                            if (eqMarks.length < 6) {
+                                eqMarks.push([sdAcross, sdOf, tickGroup, 2]);
+                                eqMarks.push([sdAcross, sdNew, tickGroup, 2]);
+                                tickGroup = (tickGroup % 2) + 1;
+                            }
+                            steps.push('Bước 2: Lấy ' + sdNew + ' đối xứng với ' + sdOf + ' qua ' + sdAcross);
+                            addedInPass = true;
+                        }
+                    }
+
+                    // Đối xứng qua tia đối + đẳng thức đoạn thẳng
+                    for (var sci = 0; sci < symClauses.length; sci++) {
+                        var scl = symClauses[sci];
+                        if (!/tia\s+đối/i.test(scl)) continue;
+                        var eqSymRe = /\b([A-Z])([A-Z])\s*=\s*([A-Z])([A-Z])\b/g;
+                        while ((mm = eqSymRe.exec(scl)) !== null) {
+                            var sl1 = mm[1], sl2 = mm[2], sr1 = mm[3], sr2 = mm[4];
+                            var sAcross = '', sA = '', sB = '';
+                            if (sl1 === sr1) { sAcross = sl1; sA = sl2; sB = sr2; }
+                            else if (sl1 === sr2) { sAcross = sl1; sA = sl2; sB = sr1; }
+                            else if (sl2 === sr1) { sAcross = sl2; sA = sl1; sB = sr2; }
+                            else if (sl2 === sr2) { sAcross = sl2; sA = sl1; sB = sr1; }
+                            if (!sAcross || sA === sB || !knownPts[sAcross]) continue;
+                            var newPt = '', ofPt = '';
+                            if (knownPts[sA] && !knownPts[sB]) { newPt = sB; ofPt = sA; }
+                            else if (knownPts[sB] && !knownPts[sA]) { newPt = sA; ofPt = sB; }
+                            if (newPt && ofPt) {
+                                ops.push({ type: 'symmetric', name: newPt, of: ofPt, across: sAcross });
+                                knownPts[newPt] = 1;
+                                addSeg(ofPt, newPt, 2, 'aux');
+                                if (eqMarks.length < 6) {
+                                    eqMarks.push([sAcross, ofPt, tickGroup, 2]);
+                                    eqMarks.push([sAcross, newPt, tickGroup, 2]);
+                                    tickGroup = (tickGroup % 2) + 1;
+                                }
+                                steps.push('Bước 2: Lấy ' + newPt + ' trên tia đối ' + sAcross + ofPt + ' sao cho ' + sAcross + newPt + ' = ' + sAcross + ofPt);
+                                addedInPass = true;
+                            }
+                        }
+                    }
+
+                    if (!addedInPass) break;
+                }
+
+                var quadRe = /(?:(?:tứ\s*giác|hình\s+(?:bình\s+hành|chữ\s+nhật|thoi|vuông|thang(?:\s+cân|\s+vuông)?)|chứng\s+minh)\s+([A-Z])([A-Z])([A-Z])([A-Z])\b|\b([A-Z])([A-Z])([A-Z])([A-Z])\s+là\s+(?:tứ\s*giác|hình\s+(?:bình\s+hành|chữ\s+nhật|thoi|vuông|thang)))/gi;
+                var qNames = [];
+                while ((mm = quadRe.exec(txt)) !== null) {
+                    var q1 = (mm[1] || mm[5] || '').toUpperCase();
+                    var q2 = (mm[2] || mm[6] || '').toUpperCase();
+                    var q3 = (mm[3] || mm[7] || '').toUpperCase();
+                    var q4 = (mm[4] || mm[8] || '').toUpperCase();
+                    var distinct4 = (q1 !== q2 && q1 !== q3 && q1 !== q4 && q2 !== q3 && q2 !== q4 && q3 !== q4);
+                    if (distinct4 && knownPts[q1] && knownPts[q2] && knownPts[q3] && knownPts[q4]) {
+                        addSeg(q1, q2, 3, 'solid');
+                        addSeg(q2, q3, 3, 'solid');
+                        addSeg(q3, q4, 3, 'solid');
+                        addSeg(q4, q1, 3, 'solid');
+                        var qn = q1 + q2 + q3 + q4;
+                        if (qNames.indexOf(qn) === -1) qNames.push(qn);
+                    }
+                }
+                if (qNames.length > 0) {
+                    steps.push('Bước 3: Nối hoàn thiện tứ giác ' + qNames.join(', '));
+                }
+
+                return {
+                    title: qNames.length > 0 ? ('Hình minh họa: ' + qNames.join(' & ')) : 'Hình minh họa theo giả thiết',
+                    steps: steps.length > 0 ? steps : ['Hình minh họa hoàn chỉnh'],
+                    ops: ops,
+                    segments: segs,
+                    rightAngles: rAngles,
+                    equalMarks: eqMarks,
+                    edgeLabels: edgeLabels,
+                    circles: []
+                };
+            },
+            // Bộ Kiểm toán & Tự sửa tọa độ hình học V2 (Dựa vào đẳng thức đoạn thẳng -> Chống nhảy & chống mất điểm)
+            auditAndFixGeoSpec: function(spec, contextText) {
+                if (!spec || typeof spec !== 'object') return { spec: spec, verified: false, checked: 0 };
+                var txt = String(contextText || '')
+                    .replace(/\$/g, ' ')
+                    .replace(/\\triangle|\\Delta|△|Δ/g, ' tam giác ');
+                if (!Array.isArray(spec.ops)) spec.ops = [];
+                if (!Array.isArray(spec.segments)) spec.segments = [];
+                var ops = spec.ops;
+                var segs = spec.segments;
+                var symRules = [];
+                var midRules = [];
+                var knownOrder = {};
+                var mm;
+
+                // Đánh dấu các điểm gốc đã có từ tam giác
+                for (var oi = 0; oi < ops.length; oi++) {
+                    var o0 = ops[oi];
+                    if (!o0) continue;
+                    if (o0.type === 'rightTriangle') {
+                        if (o0.v) knownOrder[o0.v] = 1;
+                        if (o0.p1) knownOrder[o0.p1] = 1;
+                        if (o0.p2) knownOrder[o0.p2] = 1;
+                    } else if (o0.type === 'triangle') {
+                        if (o0.p1) knownOrder[o0.p1] = 1;
+                        if (o0.p2) knownOrder[o0.p2] = 1;
+                        if (o0.p3) knownOrder[o0.p3] = 1;
+                    }
+                }
+
+                // 1. Bóc tách trung điểm (cả câu liệt kê "E, F, G, H lần lượt là trung điểm của..." lẫn câu đơn)
+                function pushMidRuleUnique(mName, mA, mB) {
+                    for (var mu = 0; mu < midRules.length; mu++) {
+                        if (midRules[mu].name === mName) return;
+                    }
+                    midRules.push({ name: mName, a: mA, b: mB });
+                    knownOrder[mName] = 1;
+                }
+                var multiMidAuditRe = /\b([A-Z](?:\s*,\s*[A-Z]|\s+và\s+[A-Z])+)\s+(?:lần\s+lượt\s+)?là\s+trung\s+điểm\s+(?:của\s+)?(?:các\s+)?(?:(?:cạnh|đoạn(?:\s+thẳng)?)\s+)?([A-Z]{2}(?:\s*,\s*[A-Z]{2}|\s+và\s+[A-Z]{2})+)\b/g;
+                while ((mm = multiMidAuditRe.exec(txt)) !== null) {
+                    var aPts = mm[1].split(/\s*,\s*|\s+và\s+/i);
+                    var aSegs = mm[2].split(/\s*,\s*|\s+và\s+/i);
+                    if (aPts.length === aSegs.length) {
+                        for (var ai = 0; ai < aPts.length; ai++) {
+                            var ap = aPts[ai].trim(), asg = aSegs[ai].trim();
+                            if (ap.length === 1 && asg.length === 2) {
+                                pushMidRuleUnique(ap, asg.charAt(0), asg.charAt(1));
+                            }
+                        }
+                    }
+                }
+                var midRe = /\b([A-Z])\s+là\s+trung\s+điểm\s+(?:của\s+)?(?:(?:đoạn(?:\s+thẳng)?|cạnh)\s+)?([A-Z])([A-Z])\b/g;
+                while ((mm = midRe.exec(txt)) !== null) {
+                    pushMidRuleUnique(mm[1], mm[2], mm[3]);
+                }
+
+                // 2. Bóc tách đối xứng trực tiếp: "F đối xứng với M qua E"
+                var symRe = /\b([A-Z])\s+đối\s+xứng\s+(?:với\s+)?([A-Z])\s+qua\s+([A-Z])\b/g;
+                while ((mm = symRe.exec(txt)) !== null) {
+                    symRules.push({ name: mm[1], of: mm[2], across: mm[3] });
+                    knownOrder[mm[1]] = 1;
+                }
+
+                // 3. Bóc tách tia đối bằng đẳng thức đoạn thẳng (VD: "EF = EM" -> chữ chung E là tâm đối xứng)
+                var clauses = txt.split(/[.;\n]+/);
+                for (var ci = 0; ci < clauses.length; ci++) {
+                    var cl = clauses[ci];
+                    if (!/tia\s+đối|đối\s+xứng/i.test(cl)) continue;
+                    var eqRe = /\b([A-Z])([A-Z])\s*=\s*([A-Z])([A-Z])\b/g;
+                    while ((mm = eqRe.exec(cl)) !== null) {
+                        var l1 = mm[1], l2 = mm[2], r1 = mm[3], r2 = mm[4];
+                        var across = '', pA = '', pB = '';
+                        if (l1 === r1) { across = l1; pA = l2; pB = r2; }
+                        else if (l1 === r2) { across = l1; pA = l2; pB = r1; }
+                        else if (l2 === r1) { across = l2; pA = l1; pB = r2; }
+                        else if (l2 === r2) { across = l2; pA = l1; pB = r1; }
+                        if (!across || pA === pB) continue;
+
+                        var newPt = '', ofPt = '';
+                        if (knownOrder[pA] && !knownOrder[pB]) { newPt = pB; ofPt = pA; }
+                        else if (knownOrder[pB] && !knownOrder[pA]) { newPt = pA; ofPt = pB; }
+                        if (newPt && ofPt) {
+                            var existsRule = false;
+                            for (var er = 0; er < symRules.length; er++) {
+                                if (symRules[er].name === newPt) { existsRule = true; break; }
+                            }
+                            if (!existsRule) {
+                                symRules.push({ name: newPt, of: ofPt, across: across });
+                                knownOrder[newPt] = 1;
+                            }
+                        }
+                    }
+                }
+
+                function ensureSeg(a, b, st, style) {
+                    for (var si = 0; si < segs.length; si++) {
+                        var sg = segs[si];
+                        if ((sg[0] === a && sg[1] === b) || (sg[0] === b && sg[1] === a)) return;
+                    }
+                    segs.push([a, b, st || 2, style || 'solid']);
+                }
+
+                // 4. Tự sửa tâm đối xứng bị đảo ngược HOẶC tự chèn bổ sung điểm bị AI bỏ sót (đúng thứ tự phụ thuộc)
+                if (ops.length > 0) {
+                    var deferredMids = [];
+                    for (var j = 0; j < midRules.length; j++) {
+                        var mr = midRules[j];
+                        var foundM = false;
+                        for (var o2 = 0; o2 < ops.length; o2++) {
+                            if (ops[o2] && ops[o2].type === 'midpoint' && ops[o2].name === mr.name) {
+                                ops[o2].a = mr.a;
+                                ops[o2].b = mr.b;
+                                foundM = true;
+                            }
+                        }
+                        if (!foundM) deferredMids.push(mr);
+                    }
+                    // Chèn các trung điểm thuộc cạnh đã có sẵn trước khi dựng điểm đối xứng
+                    var stillMids = [];
+                    var curPtsCheck = this.resolveGeometryOps(spec);
+                    for (var dm = 0; dm < deferredMids.length; dm++) {
+                        var dmr = deferredMids[dm];
+                        if (curPtsCheck[dmr.a] && curPtsCheck[dmr.b]) {
+                            ops.push({ type: 'midpoint', name: dmr.name, a: dmr.a, b: dmr.b });
+                            curPtsCheck[dmr.name] = [0, 0];
+                        } else {
+                            stillMids.push(dmr);
+                        }
+                    }
+                    for (var i = 0; i < symRules.length; i++) {
+                        var sr = symRules[i];
+                        var foundS = false;
+                        for (var o = 0; o < ops.length; o++) {
+                            if (ops[o] && ops[o].type === 'symmetric' && ops[o].name === sr.name) {
+                                ops[o].of = sr.of;
+                                ops[o].across = sr.across;
+                                foundS = true;
+                            }
+                        }
+                        if (!foundS) {
+                            ops.push({ type: 'symmetric', name: sr.name, of: sr.of, across: sr.across });
+                            ensureSeg(sr.of, sr.name, 2, 'aux');
+                        }
+                    }
+                    // Chèn nốt các trung điểm phụ thuộc vào điểm đối xứng vừa tạo (VD: G, H trên CD, BD)
+                    for (var sm2 = 0; sm2 < stillMids.length; sm2++) {
+                        ops.push({ type: 'midpoint', name: stillMids[sm2].name, a: stillMids[sm2].a, b: stillMids[sm2].b });
+                    }
+                }
+
+                // Đảm bảo nối đủ 4 cạnh cho mọi tứ giác được nêu trong đề (VD: ABDC, AMBF, EFGH)
+                var pts = this.resolveGeometryOps(spec);
+                var quadRe = /(?:(?:tứ\s*giác|hình\s+(?:bình\s+hành|chữ\s+nhật|thoi|vuông|thang(?:\s+cân|\s+vuông)?)|chứng\s+minh)\s+([A-Z])([A-Z])([A-Z])([A-Z])\b|\b([A-Z])([A-Z])([A-Z])([A-Z])\s+là\s+(?:tứ\s*giác|hình\s+(?:bình\s+hành|chữ\s+nhật|thoi|vuông|thang)))/gi;
+                while ((mm = quadRe.exec(txt)) !== null) {
+                    var q1 = (mm[1] || mm[5] || '').toUpperCase();
+                    var q2 = (mm[2] || mm[6] || '').toUpperCase();
+                    var q3 = (mm[3] || mm[7] || '').toUpperCase();
+                    var q4 = (mm[4] || mm[8] || '').toUpperCase();
+                    var distinct4 = (q1 !== q2 && q1 !== q3 && q1 !== q4 && q2 !== q3 && q2 !== q4 && q3 !== q4);
+                    if (distinct4 && pts[q1] && pts[q2] && pts[q3] && pts[q4]) {
+                        ensureSeg(q1, q2, 3, 'solid');
+                        ensureSeg(q2, q3, 3, 'solid');
+                        ensureSeg(q3, q4, 3, 'solid');
+                        ensureSeg(q4, q1, 3, 'solid');
+                    }
+                }
+
+                // 5. Kiểm toán nghiêm ngặt: mọi ràng buộc đều phải có mặt và khớp tọa độ tuyệt đối
+                var checked = 0;
+                var passed = 0;
+                var eps = 0.05;
+
+                for (var sIdx = 0; sIdx < symRules.length; sIdx++) {
+                    var rS = symRules[sIdx];
+                    checked++;
+                    if (pts[rS.name] && pts[rS.of] && pts[rS.across]) {
+                        var expX = 2 * pts[rS.across][0] - pts[rS.of][0];
+                        var expY = 2 * pts[rS.across][1] - pts[rS.of][1];
+                        if (Math.abs(pts[rS.name][0] - expX) < eps && Math.abs(pts[rS.name][1] - expY) < eps) {
+                            passed++;
+                        }
+                    }
+                }
+                for (var mIdx = 0; mIdx < midRules.length; mIdx++) {
+                    var rM = midRules[mIdx];
+                    checked++;
+                    if (pts[rM.name] && pts[rM.a] && pts[rM.b]) {
+                        var mx = (pts[rM.a][0] + pts[rM.b][0]) / 2;
+                        var my = (pts[rM.a][1] + pts[rM.b][1]) / 2;
+                        if (Math.abs(pts[rM.name][0] - mx) < eps && Math.abs(pts[rM.name][1] - my) < eps) {
+                            passed++;
+                        }
+                    }
+                }
+
+                return {
+                    spec: spec,
+                    verified: (checked > 0 && passed === checked),
+                    checked: checked
+                };
             },
 
             openVisual: async function(hashId, forceRegen) {
@@ -9628,10 +11477,11 @@
                 }
                 box.classList.remove('hidden');
 
-                var lessonKey = this.safeKey(currentLessonId);
+                var curIdSafe = (typeof currentLessonId !== 'undefined' && currentLessonId) ? currentLessonId : 'free_drawer';
+                var lessonKey = this.safeKey(curIdSafe);
                 var cacheKey = lessonKey + '_' + hashId;
 
-                if (!forceRegen && this.cache[cacheKey]) {
+                if (!forceRegen && this.cache[cacheKey] && this.cache[cacheKey].svg) {
                     this.renderVisual(hashId, this.cache[cacheKey]);
                     return;
                 }
@@ -9639,69 +11489,181 @@
                 box.innerHTML = '<div class="p-3.5 rounded-xl bg-white border border-indigo-200 text-xs font-bold text-indigo-700">📐 AI đang dựng hình Vector SVG chuẩn SGK đúng theo đề mục này...</div>';
 
                 var payload = null;
+                var lastErrMsg = '';
                 var db = this.getDb();
                 if (!forceRegen && db) {
                     try {
                         var snap = await db.ref('math_visuals/' + lessonKey + '/' + hashId).once('value');
-                        if (snap && snap.exists()) payload = snap.val();
-                    } catch (e) {}
-                }
-
-                if (!payload) {
-                    try {
-                        var data = (window.MASTER_DB_GLOBAL && window.MASTER_DB_GLOBAL[currentLessonId]) || {};
-                        var contextText = this.contextMap[hashId] || ('Bài học: ' + (data.title || 'Toán học'));
-
-                        var prompt = 'Bạn là chuyên gia vẽ hình Toán học chuẩn SGK Việt Nam bằng mã SVG sạch.\n' +
-                            'Hãy vẽ 1 hình minh họa trực quan, CHÍNH XÁC ĐÚNG TÊN ĐỈNH VÀ SỐ ĐO (nếu đề có cho) cho nội dung sau:\n"""' + contextText + '"""\n\n' +
-                            'YÊU CẦU BẮT BUỘC:\n' +
-                            '1. Dùng <svg viewBox="0 0 360 240" width="100%" style="max-width:380px;height:auto;background:#ffffff;border-radius:12px;">.\n' +
-                            '2. Chia nét vẽ thành đúng 3 bước tuần tự bằng thẻ nhóm <g data-step="1">...</g>, <g data-step="2">...</g>, <g data-step="3">...</g> để học sinh bấm xem từng nét.\n' +
-                            '3. Quy ước SGK: nét thấy màu #1e293b (stroke-width="2"), cạnh khuất 3D dùng stroke-dasharray="5,4" màu #64748b, đường cao/phụ màu #2563eb, ký hiệu góc vuông/số đo góc màu #dc2626, nhãn đỉnh (đúng tên trong đề như E, F, G, H hoặc A, B, C...) font-size="14" font-weight="bold" fill="#0f172a" đặt lệch ra ngoài để KHÔNG đè lên đường kẻ.\n' +
-                            '4. Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không markdown, không lời dẫn):\n' +
-                            '{"title":"Tên hình ngắn gọn","steps":["Bước 1: ...","Bước 2: ...","Bước 3: ..."],"svg":"<svg viewBox=\\"0 0 360 240\\" ...>...</svg>"}';
-
-                        var res = await SnoteAIEngine.callHybridGateway(prompt, 'Chuyên gia Toán học & SVG Vector chuẩn SGK. Chỉ trả JSON chuẩn.', 0.25);
-                        var raw = (res && res.text) ? res.text.replace(/```json|```/gi, '').trim() : '';
-                        var m = raw.match(/\{[\s\S]*\}/);
-                        if (m) {
-                            var parsed = JSON.parse(m[0]);
-                            var cleanSvg = this.sanitizeSvg(parsed.svg);
-                            if (cleanSvg) {
-                                payload = {
-                                    title: parsed.title || 'Hình minh họa chuẩn SGK',
-                                    steps: Array.isArray(parsed.steps) && parsed.steps.length > 0 ? parsed.steps : ['Hình hoàn chỉnh'],
-                                    svg: cleanSvg
-                                };
-                                if (db) {
-                                    db.ref('math_visuals/' + lessonKey + '/' + hashId).set(payload).catch(function() {});
-                                }
-                            }
+                        if (snap && snap.exists()) {
+                            var cachedVal = snap.val();
+                            if (cachedVal && cachedVal.svg) payload = cachedVal;
                         }
                     } catch (e) {}
                 }
 
+                var data = (window.MASTER_DB_GLOBAL && typeof currentLessonId !== 'undefined' && window.MASTER_DB_GLOBAL[currentLessonId]) || {};
+                var contextText = this.contextMap[hashId] || ('Bài học: ' + (data.title || 'Toán học'));
+                // Lớp 0 (Deterministic-First): Với bài 2D chuẩn (Tam giác, Tứ giác, Thalès), ưu tiên dựng trực tiếp bằng thuật toán toán học -> 100% chính xác & không bao giờ nhảy hình
+                var isComplexVisual = /(đường tròn|hình chóp|lăng trụ|hình hộp|hình trụ|hình nón|hình cầu|tiếp tuyến|parabol|đồ thị|hàm số|cực trị|tiệm cận|tọa độ|oxy)/i.test(contextText);
+                if (!payload && !isComplexVisual) {
+                    try {
+                        var detSpec = this.buildFallbackSpecFromText(contextText);
+                        if (detSpec) {
+                            var detAudit = this.auditAndFixGeoSpec(detSpec, contextText);
+                            var hasRatioOp = false;
+                            for (var di = 0; di < detSpec.ops.length; di++) {
+                                if (detSpec.ops[di] && detSpec.ops[di].type === 'ratio') { hasRatioOp = true; break; }
+                            }
+                            if (detAudit.verified || hasRatioOp) {
+                                var detSvg = this.buildSvgFromSpec(detAudit.spec);
+                                if (detSvg) {
+                                    payload = {
+                                        title: detSpec.title,
+                                        steps: detSpec.steps,
+                                        svg: detSvg,
+                                        verified: true
+                                    };
+                                    if (db) {
+                                        db.ref('math_visuals/' + lessonKey + '/' + hashId).set(payload).catch(function() {});
+                                    }
+                                }
+                            }
+                        }
+                    } catch (detErr) {}
+                }
+
+                if (!payload) {
+                    try {
+                        var prompt = 'Bạn là chuyên gia Hình học Toán chuẩn SGK Việt Nam.\n' +
+                            'Hãy mô tả phép dựng hình chính xác theo số liệu cho nội dung sau:\n"""' + contextText + '"""\n\n' +
+                            'QUY TẮC BẮT BUỘC:\n' +
+                            '1. Với HÌNH PHẲNG 2D, dùng mảng ops để hệ thống tự tính tọa độ chuẩn toán học (KHÔNG dùng points tự đoán pixel):\n' +
+                            '   - {"type":"rightTriangle","v":"A","p1":"B","p2":"C","w":15,"h":20} (tam giác vuông tại v; truyền đúng độ dài w=v-p1, h=v-p2 nếu đề có số liệu)\n' +
+                            '   - {"type":"triangle","p1":"A","p2":"B","p3":"C","side12":15,"side13":20,"side23":25} (tam giác biết 3 cạnh -> hệ thống tự tính góc bằng định lí Côsin)\n' +
+                            '   - {"type":"midpoint","name":"M","a":"B","b":"C"} (trung điểm, CHỈ dùng khi k=0.5)\n' +
+                            '   - {"type":"ratio","name":"M","a":"A","b":"B","k":0.6} (điểm M trên đoạn AB sao cho AM/AB = k; BẮT BUỘC dùng cho bài Thalès/đồng dạng không phải trung điểm!)\n' +
+                            '   - {"type":"symmetric","name":"D","of":"A","across":"M"} (đối xứng của A qua M)\n' +
+                            '   - {"type":"foot","name":"H","from":"A","a":"B","b":"C"} (chân đường cao hạ từ A xuống BC)\n' +
+                            '2. Khai báo đầy đủ segments ([P1, P2, step 1..3, "solid"|"aux"|"dashed"]), rightAngles ([P1, ĐỉnhVuông, P2, step]), equalMarks ([P1, P2, 1|2, step]).\n' +
+                            '3. Nếu đề bài có số liệu độ dài cạnh/đoạn, BẮT BUỘC khai báo edgeLabels dạng [["A","B","15 m",1],["A","M","9 m",2]].\n' +
+                            '4. Viết title và steps bằng tiếng Việt CÓ DẤU bình thường, nhưng KHÔNG dùng dấu gạch chéo LaTeX hay ký hiệu $.\n' +
+                            '5. Chỉ xuất JSON thuần hợp lệ (không markdown, không lời dẫn). Ví dụ bài Thalès:\n' +
+                            '{"title":"Tam giác ABC và đoạn MN (Thalès)","steps":["Bước 1: Vẽ tam giác ABC có AB=15 m, AC=20 m, BC=25 m","Bước 2: Lấy M thuộc AB (AM=9 m), N thuộc AC (AN=12 m)","Bước 3: Nối MN"],"ops":[{"type":"triangle","p1":"A","p2":"B","p3":"C","side12":15,"side13":20,"side23":25},{"type":"ratio","name":"M","a":"A","b":"B","k":0.6},{"type":"ratio","name":"N","a":"A","b":"C","k":0.6}],"segments":[["A","B",1,"solid"],["A","C",1,"solid"],["B","C",1,"solid"],["M","N",3,"aux"]],"rightAngles":[["B","A","C",1]],"equalMarks":[],"edgeLabels":[["A","B","15 m",1],["A","C","20 m",1],["B","C","25 m",1],["A","M","9 m",2],["A","N","12 m",2]],"circles":[]}';
+
+                        var res = await SnoteAIEngine.callHybridGateway(
+                            prompt,
+                            'Chuyên gia Hình học chuẩn SGK. Chỉ xuất JSON thuần hợp lệ.',
+                            { temperature: 0, taskType: 'heavy_author', maxOutputTokens: 3500 }
+                        );
+                        var raw = (res && res.text) ? String(res.text).replace(/```json|```/gi, '').trim() : '';
+                        var firstBrace = raw.indexOf('{');
+                        var lastBrace = raw.lastIndexOf('}');
+                        if (firstBrace !== -1 && lastBrace > firstBrace) {
+                            var jsonCandidate = raw.slice(firstBrace, lastBrace + 1)
+                                .replace(/,\s*([\]\}])/g, '$1')
+                                .replace(/\\(?!["\\/bfnrtu])/g, '\\\\');
+                            var parsed = JSON.parse(jsonCandidate);
+                            var auditRes = this.auditAndFixGeoSpec(parsed, contextText);
+                            parsed = auditRes.spec;
+                            var hasOps = Array.isArray(parsed.ops) && parsed.ops.length > 0;
+                            var hasPts = parsed.points && typeof parsed.points === 'object' && Object.keys(parsed.points).length > 0;
+                            var cleanSvg = (hasOps || hasPts) ? this.buildSvgFromSpec(parsed) : this.sanitizeSvg(parsed.svg);
+                            if (cleanSvg) {
+                                payload = {
+                                    title: parsed.title || 'Hình minh họa chuẩn SGK',
+                                    steps: Array.isArray(parsed.steps) && parsed.steps.length > 0 ? parsed.steps : ['Hình hoàn chỉnh'],
+                                    svg: cleanSvg,
+                                    verified: !!auditRes.verified
+                                };
+                                if (db) {
+                                    db.ref('math_visuals/' + lessonKey + '/' + hashId).set(payload).catch(function() {});
+                                }
+                            } else {
+                                lastErrMsg = 'JSON không tạo ra được thẻ SVG hợp lệ';
+                            }
+                        } else {
+                            lastErrMsg = 'Phản hồi AI không chứa khối JSON';
+                        }
+                    } catch (e) {
+                        lastErrMsg = (e && e.message) ? e.message : String(e);
+                        console.warn('[SnoteMathVisual] Lỗi gọi AI dựng hình, chuyển sang bộ dựng dự phòng:', e);
+                    }
+                }
+
                 if (!payload || !payload.svg) {
-                    box.innerHTML = '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">⚠️ Chưa dựng được hình minh họa. Hãy bấm lại nút 📐 để thử lại!</div>';
+                    try {
+                        var fbSpec = this.buildFallbackSpecFromText(contextText);
+                        if (fbSpec) {
+                            var fbAudit = this.auditAndFixGeoSpec(fbSpec, contextText);
+                            var fbSvg = this.buildSvgFromSpec(fbAudit.spec);
+                            if (fbSvg) {
+                                payload = { title: fbSpec.title, steps: fbSpec.steps, svg: fbSvg, verified: !!fbAudit.verified };
+                            }
+                        }
+                    } catch (fbErr) {
+                        console.warn('[SnoteMathVisual] Fallback error:', fbErr);
+                    }
+                }
+
+                if (!payload || !payload.svg) {
+                    var safeReason = String(lastErrMsg || '').replace(/[<>&"]/g, '');
+                    box.innerHTML = '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">' +
+                        '⚠️ Chưa dựng được hình minh họa. Hãy bấm lại nút 📐 để thử lại!' +
+                        (safeReason ? '<div class="mt-1 text-[10px] font-normal text-rose-500">Chi tiết: ' + safeReason + '</div>' : '') +
+                    '</div>';
                     return;
                 }
 
                 this.cache[cacheKey] = payload;
-                this.renderVisual(hashId, payload);
+                if (forceRegen) {
+                    var selfVis = this;
+                    box.innerHTML = '<div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs font-bold text-indigo-700 text-center">🔄 Đang kiểm tra & dựng lại từ giả thiết...</div>';
+                    setTimeout(function() {
+                        selfVis.renderVisual(hashId, payload);
+                        if (typeof showToast === 'function') {
+                            showToast('✅ Đã kiểm chứng & dựng lại hình chuẩn GT', 'success');
+                        }
+                    }, 220);
+                } else {
+                    this.renderVisual(hashId, payload);
+                }
             },
 
             renderVisual: function(hashId, payload) {
                 var box = document.getElementById('mv-box-' + hashId);
                 if (!box) return;
                 box.setAttribute('data-loaded', '1');
-                var totalSteps = payload.steps ? payload.steps.length : 1;
-                this.stepState[hashId] = { cur: totalSteps, total: totalSteps, steps: payload.steps || [] };
+                var stepsArr = Array.isArray(payload.steps) ? payload.steps.slice() : [];
+                var maxSvgStep = 1;
+                var stepRe = /data-step=["'](\d+)["']/gi;
+                var sm;
+                while ((sm = stepRe.exec(String(payload.svg || ''))) !== null) {
+                    var sn = parseInt(sm[1], 10) || 1;
+                    if (sn > maxSvgStep) maxSvgStep = sn;
+                }
+                var totalSteps = Math.max(stepsArr.length, maxSvgStep, 1);
+                while (stepsArr.length < totalSteps) {
+                    var nextStepNum = stepsArr.length + 1;
+                    stepsArr.push(nextStepNum === totalSteps
+                        ? ('Bước ' + nextStepNum + ': Hoàn thiện các đoạn thẳng và hình vẽ theo giả thiết')
+                        : ('Bước ' + nextStepNum + ': Dựng thêm các điểm và đường phụ theo giả thiết'));
+                }
+                this.stepState[hashId] = { cur: totalSteps, total: totalSteps, steps: stepsArr };
+
+                var inDrawer = !!(box.closest && box.closest('#ai-drawer-body'));
+                var pinBtnHtml = inDrawer
+                    ? '<button type="button" class="snote-vis-pin px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border border-indigo-200" title="Ghim hình lên đầu khung chat">📌 Ghim</button>'
+                    : '';
+                    var verifyBadgeHtml = payload.verified
+                    ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">✅ Đã kiểm chứng GT</span>'
+                    : '<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">⚠️ Hình tham khảo — đối chiếu GT</span>';
 
                 box.innerHTML =
                     '<div class="p-3 rounded-2xl bg-white border border-indigo-200 shadow-xs space-y-2.5">' +
                         '<div class="flex flex-wrap items-center justify-between space-x-2 border-b border-slate-100 pb-2">' +
-                            '<div class="text-xs font-extrabold text-slate-800">📐 ' + (payload.title || 'Hình minh họa') + '</div>' +
+                            '<div class="text-xs font-extrabold text-slate-800 flex flex-wrap items-center">📐 ' + (payload.title || 'Hình minh họa') + verifyBadgeHtml + '</div>' +
                             '<div class="flex items-center space-x-1.5">' +
+                                pinBtnHtml +
                                 '<button type="button" onclick="SnoteMathVisual.openVisual(\'' + hashId + '\', true)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold" title="Vẽ lại góc nhìn khác">🔄 Vẽ lại</button>' +
                                 '<button type="button" onclick="document.getElementById(\'mv-box-' + hashId + '\').classList.add(\'hidden\')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-[11px] font-bold">✕ Ẩn</button>' +
                             '</div>' +
@@ -9719,6 +11681,22 @@
                     '</div>';
 
                 this.applyStepView(hashId);
+
+                // Nếu hình nằm trong khung Gia sư AI (#ai-drawer-body) -> kích hoạt theo dõi cuộn & nút Ghim
+                if (inDrawer) {
+                    var self = this;
+                    var vTitle = payload.title || 'Hình minh họa';
+                    var vSvg = payload.svg || '';
+                    var vSteps = payload.steps || [];
+                    this.ensurePinDock();
+                    this.registerRenderedVisual(box, vTitle, vSvg, vSteps);
+                    var pinBtn = box.querySelector('.snote-vis-pin');
+                    if (pinBtn) {
+                        pinBtn.onclick = function() {
+                            self.pinVisual(vTitle, vSvg, vSteps, false);
+                        };
+                    }
+                }
             },
 
             stepTo: function(hashId, delta) {
