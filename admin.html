@@ -246,6 +246,50 @@
             #pr-a4-print-sheet { display: block !important; width: 100% !important; background: #ffffff !important; color: #0f172a !important; padding: 8px 12px !important; }
             @page { size: A4 portrait; margin: 12mm; }
         }
+        /* =====================================================================
+   MODULE XUẤT PHIẾU OMR & IN ĐỀ THI CHUẨN A4 (ADMIN PRO - IOS 12 SAFE)
+   ===================================================================== */
+#admin-omr-print-sheet { display: none; }
+
+@media print {
+    @page { size: A4 portrait; margin: 8mm 10mm; }
+    body.omr-printing-active { background: #ffffff !important; height: auto !important; overflow: visible !important; }
+    body.omr-printing-active > *:not(#admin-omr-print-sheet) { display: none !important; }
+    body.omr-printing-active #admin-omr-print-sheet {
+        display: block !important;
+        width: 100% !important;
+        color: #0f172a !important;
+        font-family: 'Be Vietnam Pro', Arial, sans-serif !important;
+        font-size: 9.5pt !important;
+        line-height: 1.38 !important;
+    }
+    .omr-p-avoid { page-break-inside: avoid; break-inside: avoid; }
+    .omr-p-2col {
+        -webkit-column-count: 2;
+        column-count: 2;
+        -webkit-column-gap: 14px;
+        column-gap: 14px;
+    }
+    .omr-p-card {
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 7px 9px;
+        margin-bottom: 8px;
+        background: #ffffff;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    .omr-p-opt {
+        padding: 3px 6px;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        margin-top: 3px;
+        font-size: 9pt;
+    }
+    .omr-p-opt-ok { background: #ecfdf5 !important; border-color: #10b981 !important; color: #065f46 !important; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .omr-p-opt-wrong { background: #fff1f2 !important; border-color: #f43f5e !important; color: #9f1239 !important; font-weight: 700; text-decoration: line-through; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .omr-p-opt-ans { background: #f0fdf4 !important; border: 1.5px dashed #059669 !important; color: #047857 !important; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
     </style>
 </head>
 <body class="bg-slate-100 fixed top-0 right-0 bottom-0 left-0 w-full h-full overflow-hidden flex text-slate-800">
@@ -1319,13 +1363,18 @@
         <div class="bg-white rounded-3xl w-full max-w-4xl flex flex-col shadow-2xl overflow-hidden border border-slate-200" style="max-height: 90vh; height: 90vh; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;">
             <!-- Header khóa cứng -->
             <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-slate-50" style="flex-shrink: 0; -webkit-flex-shrink: 0; position: relative; z-index: 20;">
-                <div class="pr-3">
-                    <h3 class="font-black text-slate-800 text-base leading-tight">Chấm & Phúc Khảo: <span id="grad-student-name" class="text-blue-600">...</span></h3>
+                <div class="pr-3 min-w-0">
+                    <h3 class="font-black text-slate-800 text-base leading-tight">Chấm &amp; Phúc Khảo: <span id="grad-student-name" class="text-blue-600">...</span></h3>
                     <p class="text-xs text-slate-500 font-semibold mt-0.5">Phòng thi: <span id="grad-room-name" class="font-bold text-slate-700">...</span></p>
                 </div>
-                <button type="button" onclick="document.getElementById('grading-modal').classList.add('hidden'); document.getElementById('grading-modal').classList.remove('flex');" class="w-8 h-8 bg-slate-200 hover:bg-rose-500 hover:text-white rounded-full font-bold transition flex items-center justify-center" style="flex-shrink: 0;">✕</button>
+                <div class="flex items-center" style="flex-shrink: 0;">
+                    <button type="button" onclick="AdminOMRExporter.open()" class="mr-2 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black shadow-sm transition flex items-center" title="Xem & Xuất Phiếu tô OMR gửi Zalo hoặc In A4">
+                        <span class="mr-1">📋</span><span>Phiếu OMR &amp; In Đề</span>
+                    </button>
+                    <button type="button" onclick="document.getElementById('grading-modal').classList.add('hidden'); document.getElementById('grading-modal').classList.remove('flex');" class="w-8 h-8 bg-slate-200 hover:bg-rose-500 hover:text-white rounded-full font-bold transition flex items-center justify-center">✕</button>
+                </div>
             </div>
-            
+
             <!-- Vùng cuộn độc lập chống tràn & chống lag iOS 12 -->
             <div class="p-5 sm:p-6 space-y-6 custom-scrollbar bg-white" id="grad-content" style="flex: 1 1 0%; -webkit-flex: 1 1 0%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; transform: translateZ(0); position: relative; z-index: 10;">
                 <!-- Render từ JS -->
@@ -1335,7 +1384,7 @@
             <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex flex-col lg:flex-row items-center justify-between" style="flex-shrink: 0; -webkit-flex-shrink: 0; position: relative; z-index: 20;">
                 <div class="flex flex-wrap items-center justify-center lg:justify-start mb-2.5 lg:mb-0">
                     <button type="button" onclick="AdminEngine.triggerAIGrading()" id="btn-ai-grade" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black py-2 px-4 rounded-xl text-xs uppercase tracking-wider transition shadow-md flex items-center mr-2 mb-1 sm:mb-0">
-                        <span class="mr-1.5">✨</span><span>AI Đọc & Chấm</span>
+                        <span class="mr-1.5">✨</span><span>AI Đọc &amp; Chấm</span>
                     </button>
                     <select id="grad-weight-mode" onchange="AdminEngine.updateFinalScorePreview()" class="px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-xs font-black text-slate-700 outline-none focus:border-blue-500" title="Chọn công thức tính điểm tổng kết">
                         <option value="auto">⚖️ Theo trọng số đề</option>
@@ -1359,11 +1408,60 @@
                         <span id="grad-final-preview" class="text-sm font-black text-emerald-400">--</span>
                     </div>
                     <button type="button" onclick="AdminEngine.saveGradeToSystem()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black py-2.5 px-4 sm:px-5 rounded-xl shadow-lg transition active:scale-95 uppercase tracking-wide text-xs mb-1 sm:mb-0">
-                        Lưu & Công Bố
+                        Lưu &amp; Công Bố
                     </button>
                 </div>
             </div>
         </div>
+    </div>
+        <!-- MODAL XUẤT PHIẾU OMR & IN HỒ SƠ BÀI THI CHUẨN A4 / ZALO -->
+    <div id="omr-export-modal" class="fixed top-0 right-0 bottom-0 left-0 hidden items-center justify-center p-2 sm:p-4" style="z-index: 120; background-color: rgba(15, 23, 42, 0.85);">
+        <div class="bg-white rounded-3xl w-full max-w-4xl flex flex-col shadow-2xl overflow-hidden border border-slate-200" style="max-height: 92vh; height: 92vh;">
+            <!-- Header -->
+            <div class="px-5 py-3.5 border-b border-slate-200 flex justify-between items-center bg-slate-50" style="flex-shrink: 0;">
+                <div class="pr-3">
+                    <h3 class="font-black text-slate-800 text-sm sm:text-base">📋 Xuất Phiếu Tô OMR &amp; Hồ Sơ Bài Thi</h3>
+                    <p id="omr-exp-subtitle" class="text-xs text-slate-500 font-semibold mt-0.5">...</p>
+                </div>
+                <button type="button" onclick="AdminOMRExporter.close()" class="w-8 h-8 bg-slate-200 hover:bg-rose-500 hover:text-white rounded-full font-bold transition flex items-center justify-center" style="flex-shrink: 0;">✕</button>
+            </div>
+
+            <!-- Thanh chọn 3 chế độ xuất -->
+            <div class="px-5 py-2.5 bg-blue-50 border-b border-blue-100 flex flex-wrap items-center justify-between" style="flex-shrink: 0;">
+                <div class="flex flex-wrap items-center">
+                    <button type="button" id="omr-tab-card" onclick="AdminOMRExporter.setMode('card')" class="mr-2 mb-1 sm:mb-0 px-3 py-1.5 rounded-xl text-xs font-black bg-blue-600 text-white shadow-sm transition">🖼️ 1. Ảnh Phiếu OMR (Zalo)</button>
+                    <button type="button" id="omr-tab-wrong" onclick="AdminOMRExporter.setMode('wrong')" class="mr-2 mb-1 sm:mb-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">📄 2. Nén A4 (OMR + Câu Sai)</button>
+                    <button type="button" id="omr-tab-full" onclick="AdminOMRExporter.setMode('full')" class="mb-1 sm:mb-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition">📚 3. Trọn Bộ Đề + OMR (A4)</button>
+                </div>
+            </div>
+
+            <!-- Vùng xem trước (Cuộn mượt iOS 12) -->
+            <div class="p-4 sm:p-5 bg-slate-100 custom-scrollbar" style="flex: 1 1 0%; -webkit-flex: 1 1 0%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;">
+                <!-- Chế độ 1: Ảnh Canvas Phiếu OMR -->
+                <div id="omr-exp-canvas-wrap" class="block text-center">
+                    <img id="omr-exp-preview-img" src="" alt="Phiếu OMR" style="display:block; margin:0 auto; max-width:100%; height:auto;" class="rounded-xl shadow-lg border border-slate-300 bg-white">
+                    <p class="text-[11px] text-slate-500 font-semibold mt-2">💡 Mẹo: Trên PC bấm <b>Copy Ảnh Dán Zalo</b> rồi nhấn Ctrl+V vào Zalo. Trên iPad/Điện thoại có thể nhấn giữ vào ảnh để Lưu/Chia sẻ.</p>
+                </div>
+                <!-- Chế độ 2 & 3: Xem trước Bản in A4 -->
+                <div id="omr-exp-doc-preview" class="hidden bg-white p-5 rounded-xl shadow-md border border-slate-300 text-slate-800 text-xs leading-relaxed"></div>
+            </div>
+
+            <!-- Footer thao tác 1 chạm -->
+            <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between" style="flex-shrink: 0;">
+                <div class="flex flex-wrap items-center">
+                    <button type="button" id="omr-btn-copy-img" onclick="AdminOMRExporter.copyImageToZalo()" class="mr-2 mb-1 sm:mb-0 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md transition">📋 Copy Ảnh Dán Zalo</button>
+                    <button type="button" id="omr-btn-dl-img" onclick="AdminOMRExporter.downloadPNG()" class="mr-2 mb-1 sm:mb-0 px-4 py-2.5 bg-slate-800 hover:bg-black text-white rounded-xl text-xs font-black transition shadow-sm">🖼️ Tải Ảnh (.PNG)</button>
+                </div>
+                <div class="flex items-center">
+                    <button type="button" onclick="AdminOMRExporter.printA4()" class="mr-2 mb-1 sm:mb-0 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-md transition">🖨️ In / Lưu PDF (A4)</button>
+                    <button type="button" onclick="AdminOMRExporter.close()" class="mb-1 sm:mb-0 px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHUNG IN A4 CHUYÊN DỤNG (CHỈ HIỆN KHI BẤM IN / XUẤT PDF) -->
+    <div id="admin-omr-print-sheet"></div>
     </div>
     <!-- MODAL KIỂM DUYỆT & CHỈNH SỬA TRỰC TIẾP BÀI GIẢNG S-NOTE -->
     <div id="snote-qa-modal" class="fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 z-[100] hidden items-center justify-center p-3 sm:p-5">
@@ -6694,10 +6792,24 @@
                   const subDetail = (r.mode === 'essay_ai') ? 'AI chấm' : ((r.correct || 0) + '/' + (r.total || 0) + ' câu');
                   const safeKeyJs = Utils.escapeHTML(String(r._key || r.id || '')).replace(/'/g, "\\'");
 
+                  let badge4D = '';
+                  if (r.analytics4d && typeof r.analytics4d === 'object') {
+                      const a4 = r.analytics4d;
+                      const errs = a4.errors || {};
+                      let mainErr = '';
+                      if ((errs.conceptual || 0) >= 2) mainErr = '⚠️ Hổng nền';
+                      else if ((errs.procedural || 0) >= 2) mainErr = '⚠️ Sai bước';
+                      else if ((errs.careless || 0) >= 2) mainErr = '⚠️ Bất cẩn';
+                      else if ((errs.guessing || 0) >= 2) mainErr = '⚠️ Làm vội';
+                      const indTxt = sc < 5 ? 'Cần kèm' : ('Tự lập ' + (typeof a4.independence === 'number' ? a4.independence : 100) + '%');
+                      const bCls = sc < 5 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-indigo-50 text-indigo-700 border-indigo-100';
+                      badge4D = '<span class="inline-block mt-1 px-1.5 py-0.5 rounded border text-[9px] font-extrabold ' + bCls + '">' + indTxt + (mainErr ? (' • ' + mainErr) : '') + '</span>';
+                  }
+
                   return '<tr class="hover:bg-slate-50/80 transition">' +
                       '<td class="px-4 py-3.5"><p class="font-bold text-slate-800">' + Utils.escapeHTML(r.name || 'Học sinh') + '</p><p class="text-[10px] text-slate-400 font-bold">Lớp ' + Utils.escapeHTML(r.className || '---') + ' • Khối ' + Utils.escapeHTML(r.grade || '---') + '</p></td>' +
                       '<td class="px-4 py-3.5"><div class="mb-1">' + (modeBadges[r.mode] || modeBadges.exam_15p) + ' <span class="text-[10px] font-bold text-slate-500 ml-1">' + Utils.escapeHTML(r.subjectName || '') + '</span></div><p class="font-bold text-slate-700 text-xs max-w-xs truncate" title="' + Utils.escapeHTML(r.title || '') + '">' + Utils.escapeHTML(r.title || r.lessonTitle || '---') + '</p></td>' +
-                      '<td class="px-4 py-3.5"><span class="text-sm font-black ' + scCls + '">' + sc.toFixed(1) + 'đ</span><span class="block text-[10px] text-slate-400 font-bold">' + subDetail + '</span></td>' +
+                      '<td class="px-4 py-3.5"><span class="text-sm font-black ' + scCls + '">' + sc.toFixed(1) + 'đ</span><span class="block text-[10px] text-slate-400 font-bold">' + subDetail + '</span>' + badge4D + '</td>' +
                       '<td class="px-4 py-3.5"><span class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-black text-[11px]">⏱️ ' + self.formatDur(r.studySecToday) + '</span>' + (r.durationSec > 0 ? '<span class="block text-[10px] text-slate-400 mt-0.5">Làm bài: ' + self.formatDur(r.durationSec) + '</span>' : '') + '</td>' +
                       '<td class="px-4 py-3.5 text-[11px] font-mono text-slate-500">' + timeStr + '</td>' +
                       '<td class="px-4 py-3.5 text-right whitespace-nowrap">' +
@@ -6721,9 +6833,11 @@
               if (titleEl) titleEl.innerText = '👁️ ' + (rec.name || 'Học sinh') + ' (' + (rec.className || '---') + ') — ' + (Number(rec.score) || 0).toFixed(1) + 'đ';
               if (metaEl) metaEl.innerText = (rec.title || rec.lessonTitle || '') + ' • Tự học hôm nay: ' + this.formatDur(rec.studySecToday);
 
+              const top4DHtml = this.build4DBoxHtml(rec);
               const det = rec.details;
+              let detailHtml = '';
               if (!det) {
-                  bodyEl.innerHTML = '<div class="p-8 text-center text-slate-400 font-bold bg-white rounded-2xl border border-slate-200">Bài nộp cũ này chỉ lưu điểm tổng kết (chưa có dữ liệu chi tiết từng câu).</div>';
+                  detailHtml = '<div class="p-8 text-center text-slate-400 font-bold bg-white rounded-2xl border border-slate-200">Bài nộp cũ này chỉ lưu điểm tổng kết (chưa có dữ liệu chi tiết từng câu).</div>';
               } else if (det.type === 'essay') {
                   const imgDomId = 'snw-essay-img-' + Date.now();
                   bodyEl.innerHTML =
@@ -6761,15 +6875,292 @@
                       '</div>';
                   }).join('');
               } else {
-                  bodyEl.innerHTML = '<div class="p-6 text-center text-slate-400 font-bold">Không có dữ liệu chi tiết.</div>';
+                  detailHtml = '<div class="p-6 text-center text-slate-400 font-bold">Không có dữ liệu chi tiết.</div>';
               }
+
+              // Lưu ý: nếu ở 2 nhánh essay / quiz trên vẫn đang gán trực tiếp bodyEl.innerHTML,
+              // ta gắn top4DHtml lên ngay đầu bodyEl sau khi render xong để không cần sửa 2 nhánh đó
+              if (detailHtml) {
+                  bodyEl.innerHTML = top4DHtml + detailHtml;
+              } else if (top4DHtml) {
+                  bodyEl.insertAdjacentHTML('afterbegin', top4DHtml);
+              }
+
+              this.loadStudentDnaIntoModal(rec);
 
               modal.classList.remove('hidden');
               modal.classList.add('flex');
 
               if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
-                  window.MathJax.typesetPromise([bodyEl]).catch(function() {});
+                  setTimeout(function() {
+                      window.MathJax.typesetPromise([bodyEl]).catch(function() {});
+                  }, 70);
               }
+          },
+
+          _lastParentReport: '',
+          _activeModalRec: null,
+          _activeModalDna: [],
+
+          build4DBoxHtml: function(rec) {
+              this._activeModalRec = rec;
+              this._activeModalDna = [];
+              const a4 = (rec && rec.analytics4d && typeof rec.analytics4d === 'object') ? rec.analytics4d : null;
+              const sc = Number(rec && rec.score) || 0;
+              let barsHtml = '';
+              let errText = 'Chưa có dữ liệu phân tích 4D (bài nộp trước khi bật 4D).';
+              let metaLine = '';
+              let weakHtml = '';
+
+              if (a4) {
+                  const lvOrder = [
+                      { k: 'NB', lbl: 'Nhận biết' },
+                      { k: 'TH', lbl: 'Thông hiểu' },
+                      { k: 'VD', lbl: 'Vận dụng' },
+                      { k: 'VDC', lbl: 'VD Cao' }
+                  ];
+                  for (let i = 0; i < lvOrder.length; i++) {
+                      const val = a4.levels ? a4.levels[lvOrder[i].k] : null;
+                      if (val === null || val === undefined) continue;
+                      const col = val >= 80 ? 'bg-emerald-500' : (val >= 50 ? 'bg-amber-500' : 'bg-rose-500');
+                      barsHtml +=
+                          '<div class="flex items-center text-[11px] mb-1.5">' +
+                              '<span class="w-20 font-bold text-slate-600 shrink-0">' + lvOrder[i].lbl + '</span>' +
+                              '<div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden mx-2"><div class="' + col + ' h-full" style="width:' + val + '%"></div></div>' +
+                              '<span class="w-9 text-right font-black text-slate-700">' + val + '%</span>' +
+                          '</div>';
+                  }
+                  const errs = a4.errors || {};
+                  const parts = [];
+                  if (errs.conceptual > 0) parts.push('Hổng khái niệm (' + errs.conceptual + ')');
+                  if (errs.procedural > 0) parts.push('Sai quy trình (' + errs.procedural + ')');
+                  if (errs.careless > 0) parts.push('Bất cẩn/đọc sót (' + errs.careless + ')');
+                  if (errs.guessing > 0) parts.push('Làm vội/bỏ trống (' + errs.guessing + ')');
+                  errText = parts.length > 0 ? ('Gốc lỗi sai bài này: ' + parts.join(' • ')) : '✅ Không phát hiện lỗi hệ thống — Nắm chắc kiến thức!';
+
+                  const indLbl = a4.independenceLabel || (sc < 5 ? 'Tự làm (chưa đạt)' : ('Tự lập: ' + (a4.independence || 100) + '%'));
+                  // Hiệu chỉnh fallback phản xạ cho các bài lưu theo công thức cũ
+                  const accRatio = (rec.total > 0) ? ((Number(rec.correct) || 0) / Number(rec.total)) : (sc / 10);
+                  const fluVal = (typeof a4.avgSecPerQuestion === 'number')
+                      ? (a4.fluency || 0)
+                      : Math.min(a4.fluency || 0, Math.round(100 * accRatio));
+                  const secUnit = (typeof a4.avgSecPerQuestion === 'number' && a4.avgSecPerQuestion > 0)
+                      ? (' (' + a4.avgSecPerQuestion + 's/câu)')
+                      : '';
+                  metaLine = indLbl + ' • Phản xạ thực chất: ' + fluVal + '%' + secUnit;
+
+                  if (Array.isArray(a4.weakPoints) && a4.weakPoints.length > 0) {
+                      weakHtml = '<div class="pt-2 border-t border-indigo-100 space-y-1">' +
+                          '<p class="text-[10px] font-black uppercase text-slate-500">📌 Điểm hổng cụ thể trong bài:</p>' +
+                          a4.weakPoints.slice(0, 4).map(function(w) {
+                              return '<p class="text-[11px] text-slate-700 leading-snug">• <b>Câu ' + (w.idx || '') + ' (' + Utils.escapeHTML(w.level || '') + '):</b> ' + Utils.escapeHTML(w.snippet || '') + '</p>';
+                          }).join('') +
+                      '</div>';
+                  }
+              }
+
+              const hasWrongQuiz = Boolean(rec && rec.details && rec.details.type === 'quiz' && Array.isArray(rec.details.items) && rec.details.items.some(function(it) { return !it.isCorrect; }));
+              const safeKeyJs = Utils.escapeHTML(String((rec && (rec._key || rec.id)) || '')).replace(/'/g, "\\'");
+              this._lastParentReport = this.composeParentSummary(rec, [], '');
+
+              return '<div class="mb-4 p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 to-white border-2 border-indigo-200 space-y-2.5">' +
+                  '<div class="flex flex-wrap items-center justify-between">' +
+                      '<div class="mr-2 mb-1">' +
+                          '<p class="text-xs font-black text-indigo-800 uppercase">📊 Hồ Sơ Chẩn Đoán Năng Lực 4D &amp; DNA Lỗi Sai</p>' +
+                          (metaLine ? ('<p class="text-[11px] font-bold text-slate-600">' + Utils.escapeHTML(metaLine) + '</p>') : '') +
+                      '</div>' +
+                      '<div class="flex flex-wrap items-center mb-1">' +
+                          (hasWrongQuiz ? ('<button type="button" id="snw-deep-ai-btn" onclick="SnoteResultsAdmin.runDeepAIDiagnosis(\'' + safeKeyJs + '\')" class="mr-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black shadow-xs transition">🧠 AI Chẩn đoán sâu</button>') : '') +
+                          '<button type="button" onclick="SnoteResultsAdmin.copyParentSummary()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black shadow-xs transition">📋 Copy báo cáo PH (Zalo)</button>' +
+                      '</div>' +
+                  '</div>' +
+                  (barsHtml ? ('<div class="pt-1">' + barsHtml + '</div>') : '') +
+                  '<div class="text-[11px] font-bold ' + (a4 && errText.indexOf('✅') !== -1 ? 'text-emerald-700' : 'text-rose-700') + '">' + Utils.escapeHTML(errText) + '</div>' +
+                  weakHtml +
+                  '<div id="snw-deep-ai-box" class="hidden p-3 rounded-xl bg-white border-2 border-indigo-200 text-xs text-slate-800 space-y-1.5"></div>' +
+                  '<div id="snw-dna-box" class="pt-2 border-t border-indigo-100 text-[11px] text-slate-500 font-bold">🧬 Đang kiểm tra hồ sơ DNA lỗi sai dài hạn...</div>' +
+              '</div>';
+          },
+
+          composeParentSummary: function(rec, dnaList, deepNote) {
+              const scNum = Number(rec.score) || 0;
+              const sc = scNum.toFixed(1);
+              const studyStr = this.formatDur(rec.studySecToday);
+              const a4 = (rec && rec.analytics4d) ? rec.analytics4d : null;
+              const line2 = '• Kết quả: ' + sc + '/10đ' + (rec.total ? (' (' + (rec.correct || 0) + '/' + rec.total + ' câu)') : '') + ' | Tự học hôm nay: ' + studyStr + '.';
+              let line3 = '• Đánh giá: ';
+              if (deepNote) {
+                  line3 += deepNote;
+              } else if (a4) {
+                  const accRatio = (rec.total > 0) ? ((Number(rec.correct) || 0) / Number(rec.total)) : (scNum / 10);
+                  const fluVal = (typeof a4.avgSecPerQuestion === 'number') ? (a4.fluency || 0) : Math.min(a4.fluency || 0, Math.round(100 * accRatio));
+                  const indTxt = a4.independenceLabel || (scNum < 5 ? 'tự làm (chưa đạt)' : ('tự lập ' + (a4.independence || 100) + '%'));
+                  const weakStr = (Array.isArray(a4.weakPoints) && a4.weakPoints.length > 0)
+                      ? (' Điểm hổng cần ôn ngay: ' + a4.weakPoints.slice(0, 2).map(function(w) { return w.snippet; }).join('; ') + '.')
+                      : '';
+                  line3 += indTxt + ', phản xạ ' + fluVal + '%.' + (weakStr || (scNum >= 8 ? ' Em nắm bài chắc chắn.' : ' Em cần ôn lại kiến thức nền của bài.'));
+              } else {
+                  line3 += (scNum >= 8 ? 'Em nắm bài tốt.' : 'Em cần ôn kỹ lại phần lý thuyết và làm thêm bài tự luyện.');
+              }
+              let line4 = '';
+              if (Array.isArray(dnaList) && dnaList.length > 0) {
+                  const topTags = dnaList.slice(0, 2).map(function(d) { return d.tag + ' (x' + (d.count || 1) + ')'; }).join('; ');
+                  line4 = '\n• Lỗi trọng tâm đang được Gia sư AI kèm riêng: ' + topTags + '.';
+              }
+              return '📘 BÁO CÁO TỰ HỌC S-NOTE — ' + (rec.name || 'Học sinh') + ' (Lớp ' + (rec.className || '---') + ')\n' +
+                  '• Bài học: ' + (rec.title || rec.lessonTitle || '---') + ' (' + (rec.subjectName || '') + ')\n' +
+                  line2 + '\n' + line3 + line4;
+          },
+
+          runDeepAIDiagnosis: async function(key) {
+              const rec = (this.results || []).find(function(r) { return String(r._key || r.id) === String(key); }) || this._activeModalRec;
+              if (!rec || !rec.details || !Array.isArray(rec.details.items)) return;
+              const wrongItems = rec.details.items.filter(function(it) { return !it.isCorrect; });
+              if (wrongItems.length === 0) {
+                  Utils.toast('Bài này không có câu sai để chẩn đoán!', 'info');
+                  return;
+              }
+              const btn = document.getElementById('snw-deep-ai-btn');
+              const box = document.getElementById('snw-deep-ai-box');
+              if (!box) return;
+
+              if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang chẩn đoán...'; }
+              box.classList.remove('hidden');
+              box.innerHTML = '<p class="text-indigo-700 font-bold">🧠 AI đang đọc từng câu sai và đáp án học sinh đã chọn để tìm nguyên nhân gốc...</p>';
+
+              const wrongText = wrongItems.slice(0, 8).map(function(it) {
+                  return 'Câu ' + it.idx + ': ' + it.q + '\n- HS chọn: ' + it.chosen + '\n- Đáp án đúng: ' + it.correct;
+              }).join('\n\n');
+
+              const sysPrompt =
+                  'Bạn là Chuyên gia Chẩn đoán Sư phạm (' + (rec.subjectName || 'Phổ thông') + ' - Lớp ' + (rec.grade || '') + ', SGK Kết nối tri thức).\n' +
+                  'Hãy phân tích ngắn gọn, trúng bản chất lỗi sai của học sinh (tuyệt đối không viết chung chung) theo đúng định dạng thẻ:\n' +
+                  '[CHANDOAN]\n- (2-4 gạch đầu dòng nêu rõ em nhầm khái niệm/công thức nào ở từng nhóm câu sai)\n[/CHANDOAN]\n' +
+                  '[DNA_LOI: conceptual|procedural|careless | mô tả lỗi bản chất cụ thể dưới 65 ký tự]\n' +
+                  '[PHU_HUYNH]\n(Đúng 2 câu ngắn gọn, lịch sự gửi phụ huynh nêu rõ điểm hổng cụ thể và hướng ôn)\n[/PHU_HUYNH]';
+
+              let timerId = null;
+              try {
+                  const aiPromise = (typeof callAdminAI === 'function')
+                      ? callAdminAI('Học sinh đạt ' + rec.score + '/10 ở bài "' + (rec.title || rec.lessonTitle || '') + '". Danh sách câu làm sai:\n\n' + wrongText, sysPrompt, 0.25)
+                      : ((window.EduAI && typeof window.EduAI.call === 'function')
+                          ? window.EduAI.call('Học sinh đạt ' + rec.score + '/10 ở bài "' + (rec.title || rec.lessonTitle || '') + '". Danh sách câu làm sai:\n\n' + wrongText, sysPrompt, { temperature: 0.25, taskType: 'fast_json', maxOutputTokens: 1500 })
+                          : Promise.reject(new Error('Không tìm thấy bộ gọi AI trên Admin.')));
+
+                  const timeoutPromise = new Promise(function(_, reject) {
+                      timerId = setTimeout(function() { reject(new Error('Hết thời gian chờ AI (35s).')); }, 35000);
+                  });
+                  const rawRes = await Promise.race([aiPromise, timeoutPromise]);
+                  clearTimeout(timerId);
+                  const txt = (rawRes && typeof rawRes === 'object') ? String(rawRes.text || '') : String(rawRes || '');
+
+                  const diagM = txt.match(/\[CHANDOAN\]([\s\S]*?)\[\/CHANDOAN\]/i);
+                  const phM = txt.match(/\[PHU_HUYNH\]([\s\S]*?)\[\/PHU_HUYNH\]/i);
+                  const dnaRe = /\[DNA_LOI:\s*([^\]]+)\]/gi;
+                  const newDnas = [];
+                  let dm;
+                  while ((dm = dnaRe.exec(txt)) !== null) {
+                      const parts = String(dm[1] || '').split('|');
+                      const dType = parts.length >= 2 ? parts[0].trim().toLowerCase() : 'conceptual';
+                      const dTag = (parts.length >= 2 ? parts.slice(1).join(' ') : parts[0]).trim().slice(0, 75);
+                      if (dTag) newDnas.push({ tag: dTag, type: dType });
+                  }
+
+                  const diagText = diagM ? diagM[1].trim() : txt.replace(/\[DNA_LOI:[^\]]+\]/gi, '').trim();
+                  const phNote = phM ? phM[1].trim().replace(/\s+/g, ' ') : '';
+
+                  box.innerHTML =
+                      '<p class="text-[10px] font-black uppercase text-indigo-700">🧠 Chẩn đoán sư phạm chuyên sâu (AI):</p>' +
+                      '<div class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">' + Utils.escapeHTML(diagText) + '</div>' +
+                      (phNote ? ('<div class="pt-1.5 border-t border-indigo-100 text-[11px] text-emerald-800 font-bold">💬 Đã cập nhật vào nút Copy báo cáo PH: ' + Utils.escapeHTML(phNote) + '</div>') : '');
+
+                  if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                      setTimeout(function() { window.MathJax.typesetPromise([box]).catch(function() {}); }, 60);
+                  }
+
+                  // Cập nhật DNA lỗi sai chất lượng cao vào hồ sơ học sinh trên Firebase
+                  const uid = rec.uid || rec.userId || '';
+                  if (uid && newDnas.length > 0 && window.firebase && firebase.database) {
+                      const self = this;
+                      const ref = firebase.database().ref('users/' + uid + '/learning_profile/mistake_dna');
+                      ref.once('value').then(function(snap) {
+                          const cur = (snap && snap.exists() && Array.isArray(snap.val())) ? snap.val() : [];
+                          for (let i = 0; i < newDnas.length; i++) {
+                              const nd = newDnas[i];
+                              const found = cur.find(function(x) { return String(x.tag || '').toLowerCase() === nd.tag.toLowerCase(); });
+                              if (found) { found.count = (Number(found.count) || 1) + 1; found.lastAt = Date.now(); }
+                              else cur.unshift({ tag: nd.tag, type: nd.type, subject: rec.subject || '', count: 1, lastAt: Date.now() });
+                          }
+                          const cleanDna = JSON.parse(JSON.stringify(cur.slice(0, 8)));
+                          ref.set(cleanDna).then(function() {
+                              self._lastParentReport = self.composeParentSummary(rec, cleanDna, phNote);
+                              self.loadStudentDnaIntoModal(rec);
+                          }).catch(function() {});
+                      }).catch(function() {});
+                  } else if (phNote) {
+                      this._lastParentReport = this.composeParentSummary(rec, this._activeModalDna, phNote);
+                  }
+                  Utils.toast('Đã hoàn tất chẩn đoán sâu & cập nhật báo cáo PH!', 'success');
+              } catch (err) {
+                  clearTimeout(timerId);
+                  box.innerHTML = '<p class="text-rose-700 font-bold">⚠️ ' + Utils.escapeHTML((err && err.message) ? err.message : 'Không thể chẩn đoán sâu lúc này.') + '</p>';
+              } finally {
+                  if (btn) { btn.disabled = false; btn.innerText = '🧠 AI Chẩn đoán sâu'; }
+              }
+          },
+
+          loadStudentDnaIntoModal: function(rec) {
+              const box = document.getElementById('snw-dna-box');
+              if (!box) return;
+              const uid = rec.uid || rec.userId || '';
+              if (!uid || !window.firebase || !firebase.database) {
+                  box.innerHTML = '<span class="text-slate-400">🧬 Chưa gắn mã học sinh (UID) để tra cứu DNA dài hạn.</span>';
+                  return;
+              }
+              const self = this;
+              firebase.database().ref('users/' + uid + '/learning_profile/mistake_dna').once('value').then(function(snap) {
+                  const curBox = document.getElementById('snw-dna-box');
+                  if (!curBox) return;
+                  const dna = (snap && snap.exists() && Array.isArray(snap.val())) ? snap.val() : [];
+                  self._lastParentReport = self.composeParentSummary(rec, dna);
+                  if (dna.length === 0) {
+                      curBox.innerHTML = '<span class="text-emerald-700">🧬 Hồ sơ DNA dài hạn: Chưa ghi nhận lỗi lặp lại nào.</span>';
+                      return;
+                  }
+                  const chips = dna.slice(0, 4).map(function(d) {
+                      return '<span class="inline-block mr-1.5 mb-1 px-2 py-0.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-extrabold">' +
+                          Utils.escapeHTML(d.tag || '') + ' (x' + (d.count || 1) + ')</span>';
+                  }).join('');
+                  curBox.innerHTML = '<p class="text-[10px] font-black uppercase text-rose-700 mb-1">🧬 Top lỗi DNA lặp lại của học sinh này:</p><div>' + chips + '</div>';
+              }).catch(function() {
+                  const curBox = document.getElementById('snw-dna-box');
+                  if (curBox) curBox.innerHTML = '<span class="text-slate-400">🧬 Không tải được hồ sơ DNA lúc này.</span>';
+              });
+          },
+
+          copyParentSummary: function() {
+              const txt = this._lastParentReport || '';
+              if (!txt) return;
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(txt).then(function() {
+                      Utils.toast('Đã copy báo cáo 3 dòng gửi Phụ huynh (Zalo)!', 'success');
+                  }).catch(function() {
+                      SnoteResultsAdmin._fallbackCopy(txt);
+                  });
+              } else {
+                  this._fallbackCopy(txt);
+              }
+          },
+
+          _fallbackCopy: function(txt) {
+              const ta = document.createElement('textarea');
+              ta.value = txt;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              try { document.execCommand('copy'); Utils.toast('Đã copy báo cáo gửi Phụ huynh!', 'success'); } catch (e) {}
+              document.body.removeChild(ta);
           },
 
           closeModal: function() {
@@ -8409,6 +8800,16 @@
                     tierLabel = 'Tầng 3 • Bứt phá (Xuất sắc)';
                     defaultAdvice = 'Con học tập rất chủ động và nắm chắc kiến thức. Khuyến khích con thử sức thêm chế độ Luyện Nâng cao trên Arena để phát huy tối đa năng lực.';
                 }
+                // 4b. Gộp kết quả phân tích lỗi chi tiết từ Hồ sơ 360° (nếu có)
+                let aiErrorDiag = null;
+                let jsErrorSummary = '';
+                if (typeof Student360Diagnostic !== 'undefined') {
+                    aiErrorDiag = Student360Diagnostic.getSavedAIDiagnosis(uid);
+                    jsErrorSummary = Student360Diagnostic.buildJSErrorSummary(uid);
+                    if (aiErrorDiag && aiErrorDiag.nhanXetPH) {
+                        defaultAdvice = aiErrorDiag.nhanXetPH;
+                    }
+                }
 
                 // 5. Đồng bộ tiến độ Lịch 7 ngày, Mục tiêu kỳ thi (roadmap) & Sổ lỗi SRS
                 let planDone = 0, planTotal = 0;
@@ -8450,7 +8851,9 @@
                     srsTotal: srsTotal,
                     srsDue: srsDue,
                     tierLabel: tierLabel,
-                    remark: defaultAdvice
+                    remark: defaultAdvice,
+                    aiErrorDiag: aiErrorDiag,
+                    jsErrorSummary: jsErrorSummary
                 };
             },
 
@@ -8485,7 +8888,7 @@
                 } else {
                     lines.push('• Thi & Luyện bài S-Note: Chưa có lượt nộp bài');
                 }
-                lines.push('• Đã nắm vững: ' + d.greenList.length + ' bài 🟢 | Hay sai: ' + d.yellowList.length + ' bài 🟡 | Chưa nắm: ' + d.redList.length + ' bài 🔴');
+                
                 if (d.redList.length > 0) {
                     lines.push('• Bài cần ưu tiên ôn lại ngay (🔴):');
                     d.redList.slice(0, 4).forEach(function(r) {
@@ -8502,6 +8905,17 @@
                 lines.push('');
                 lines.push('3️⃣ ĐÁNH GIÁ & ĐỊNH HƯỚNG:');
                 lines.push('• Phân tầng hiện tại: ' + d.tierLabel);
+                if (d.aiErrorDiag && (d.aiErrorDiag.loiThaoTac || d.aiErrorDiag.loHong)) {
+                    const diagSubjTxt = (d.aiErrorDiag.subject && d.aiErrorDiag.subject !== 'all') ? (' (' + d.aiErrorDiag.subject + ')') : '';
+                    if (d.aiErrorDiag.loiThaoTac) {
+                        lines.push('• 🔍 Lỗi thao tác hay mắc' + diagSubjTxt + ': ' + d.aiErrorDiag.loiThaoTac.replace(/[\r\n]+/g, '; ').replace(/^[-•\s]+/, ''));
+                    }
+                    if (d.aiErrorDiag.loHong) {
+                        lines.push('• 🧩 Lỗ hổng trọng tâm' + diagSubjTxt + ': ' + d.aiErrorDiag.loHong.replace(/[\r\n]+/g, '; ').replace(/^[-•\s]+/, ''));
+                    }
+                } else if (d.jsErrorSummary) {
+                    lines.push('• 🔍 Phân tích lỗi Arena: ' + d.jsErrorSummary);
+                }
                 lines.push('• Nhận xét của Giáo viên: ' + d.remark);
                 lines.push('----------------------------------------');
                 lines.push('Trân trọng cảm ơn sự phối hợp của Quý phụ huynh!');
@@ -8565,7 +8979,7 @@
                   'Nhiệm vụ: Viết ĐÚNG 1 đoạn nhận xét (3–4 câu, khoảng 65–95 chữ) để đưa vào Phiếu báo học tập gửi Zalo Phụ huynh.\n' +
                   'CẤU TRÚC BẮT BUỘC (Tạo cảm giác giáo viên theo sát từng em):\n' +
                   '1. Ghi nhận điểm sáng cụ thể từ dữ liệu (điểm TB, số lượt tự luyện, số bài đã vững xanh hoặc ý thức làm bài).\n' +
-                  '2. Chỉ rõ nhưng nhẹ nhàng 1–2 lỗ hổng cụ thể (BẮT BUỘC nêu đích danh tên bài trong `baiChuaNamDo` hoặc `baiHaySaiVang` nếu có; nếu `canhBaoChuyenTab > 0`, nhắc khéo về sự tập trung khi thi trực tuyến).\n' +
+                  '2. Chỉ rõ nhưng nhẹ nhàng 1–2 lỗ hổng cụ thể (nếu có `chanDoanLoiChiTiet`, nêu đích danh lỗi thao tác/dạng bài hay sai như nhầm dấu, nhầm công thức...; nêu tên bài trong `baiChuaNamDo`/`baiHaySaiVang` nếu có; nếu `canhBaoChuyenTab > 0`, nhắc khéo về sự tập trung khi thi trực tuyến).\n' +
                   '3. Đề xuất đúng 1 hành động cụ thể, dễ làm cho gia đình (VD: "Tối nay gia đình nhắc con dành 15 phút mở S-Note xem lại bài [Tên bài] và làm lại 1 đề cơ bản trên Arena").\n' +
                   'CHỈ trả về đoạn văn nhận xét liền mạch, không thêm tiêu đề, gạch đầu dòng hay lời chào thừa.';
 
@@ -8582,7 +8996,15 @@
                     soBaiDatSmartFlashcard: d.fcPassedCnt || 0,
                     soLuotThiSnote: d.snoteExamCount || 0,
                     diemTBSnote: d.snoteAvgScore !== null ? d.snoteAvgScore.toFixed(1) : 'Chưa có điểm',
-                    phanTang: d.tierLabel
+                    phanTang: d.tierLabel,
+                    chanDoanLoiChiTiet: (d.aiErrorDiag && (d.aiErrorDiag.loiThaoTac || d.aiErrorDiag.loHong))
+                        ? {
+                            mon: d.aiErrorDiag.subject,
+                            loiThaoTac: d.aiErrorDiag.loiThaoTac,
+                            loHong: d.aiErrorDiag.loHong,
+                            loTrinh: d.aiErrorDiag.loTrinh
+                          }
+                        : (d.jsErrorSummary || '')
                 };
 
                 try {
@@ -8941,6 +9363,15 @@
                         '<div style="font-size:12px;font-weight:900;color:#0f172a;text-transform:uppercase;border-left:4px solid #e11d48;padding-left:8px;">2. Kiến Thức Cần Ưu Tiên Ôn Tập (S-Note)</div>' +
                         gapsHtml +
                     '</div>' +
+                    ((d.aiErrorDiag && (d.aiErrorDiag.loiThaoTac || d.aiErrorDiag.loHong))
+                        ? '<div style="margin-top:14px;padding:10px 14px;border:1px solid #c7d2fe;background:#eef2ff;border-radius:10px;font-size:11px;line-height:1.6;">' +
+                            '<div style="font-weight:900;color:#312e81;text-transform:uppercase;margin-bottom:4px;">🔍 Chẩn Đoán Lỗi Chi Tiết' + ((d.aiErrorDiag.subject && d.aiErrorDiag.subject !== 'all') ? (' (' + Utils.escapeHTML(d.aiErrorDiag.subject) + ')') : '') + '</div>' +
+                            (d.aiErrorDiag.loiThaoTac ? '<div><strong>Lỗi thao tác:</strong> ' + Utils.escapeHTML(d.aiErrorDiag.loiThaoTac.replace(/[\r\n]+/g, '; ')) + '</div>' : '') +
+                            (d.aiErrorDiag.loHong ? '<div><strong>Lỗ hổng trọng tâm:</strong> ' + Utils.escapeHTML(d.aiErrorDiag.loHong.replace(/[\r\n]+/g, '; ')) + '</div>' : '') +
+                          '</div>'
+                        : (d.jsErrorSummary
+                            ? '<div style="margin-top:14px;padding:10px 14px;border:1px solid #fde68a;background:#fffbeb;border-radius:10px;font-size:11px;color:#78350f;"><strong>🔍 Phân tích lỗi Arena:</strong> ' + Utils.escapeHTML(d.jsErrorSummary) + '</div>'
+                            : '')) +
 
                     '<div style="margin-top:16px;padding:12px 14px;border:1.5px solid #cbd5e1;background:#f8fafc;border-radius:10px;">' +
                         '<div style="font-size:11px;font-weight:900;color:#1e3a8a;text-transform:uppercase;margin-bottom:5px;">3. Nhận Xét Sư Phạm &amp; Định Hướng Của Giáo Viên</div>' +
@@ -11692,6 +12123,1718 @@
             }
         };
         Admin360SnotePro.init();
+        /* =========================================================================
+   ADMIN OMR EXPORTER — XUẤT PHIẾU TÔ OMR (ZALO PNG) & IN ĐỀ THI CHUẨN A4
+   Thuần ES5, không dùng ctx.roundRect(), tương thích 100% Safari iOS 12
+   ========================================================================= */
+var AdminOMRExporter = {
+    _mode: 'card', // 'card' | 'wrong' | 'full'
+    _lastDataUrl: '',
+    _lastFileName: 'PhieuOMR.png',
+
+    getCurrentSub: function() {
+        if (typeof AdminEngine === 'undefined' || !AdminEngine.currentGradingSubId) return null;
+        var list = AdminEngine.submissions || [];
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].id === AdminEngine.currentGradingSubId) return list[i];
+        }
+        return null;
+    },
+
+    resolveImg: function(rawUrl) {
+        if (!rawUrl) return '';
+        var u = String(rawUrl).trim();
+        var m = u.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || u.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        return (m && m[1]) ? ('https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1000') : u;
+    },
+
+    normShort: function(s) {
+        if (typeof AdminEngine !== 'undefined' && typeof AdminEngine.normalizeAnswer === 'function') {
+            return AdminEngine.normalizeAnswer(s);
+        }
+        return String(s || '').toLowerCase().replace(/\./g, ',').replace(/\s+/g, '').trim();
+    },
+
+    checkShort: function(stdAns, corAns) {
+        if (stdAns === undefined || stdAns === null || String(stdAns).trim() === '') return false;
+        var s = this.normShort(stdAns);
+        if (Array.isArray(corAns)) {
+            for (var i = 0; i < corAns.length; i++) {
+                if (this.normShort(corAns[i]) === s) return true;
+            }
+            return false;
+        }
+        var raw = String(corAns || '');
+        if (raw.indexOf('|') !== -1) {
+            var parts = raw.split('|');
+            for (var j = 0; j < parts.length; j++) {
+                if (this.normShort(parts[j]) === s) return true;
+            }
+            return false;
+        }
+        return this.normShort(raw) === s;
+    },
+
+    collectExamSnapshot: function(sub) {
+        var qs = sub.examQuestions || [];
+        var ansMap = sub.answers || {};
+        var singles = [], tfs = [], shorts = [], essays = [];
+        var cntOk = 0, cntWrong = 0, cntEmpty = 0;
+
+        for (var i = 0; i < qs.length; i++) {
+            var q = qs[i];
+            if (!q) continue;
+            var rawAns = ansMap[q.id];
+            var isNoi = (q.skill && String(q.skill).trim().toLowerCase() === 'noi') || (q.q && /\[(nói|noi)\]/i.test(q.q));
+            if (isNoi) continue;
+
+            if (q.type === 'single') {
+                var isEmptyS = (rawAns === undefined || rawAns === null || rawAns === '');
+                var isOkS = !isEmptyS && String(rawAns) === String(q.correct);
+                if (isEmptyS) cntEmpty++; else if (isOkS) cntOk++; else cntWrong++;
+                singles.push({ num: singles.length + 1, idx: i + 1, q: q, std: isEmptyS ? -1 : parseInt(rawAns, 10), cor: parseInt(q.correct, 10), ok: isOkS, empty: isEmptyS });
+            } else if (q.type === 'tf') {
+                var stmts = q.statements || [1, 2, 3, 4];
+                var tfObj = (rawAns && typeof rawAns === 'object') ? rawAns : {};
+                var subOkCnt = 0, subAnsCnt = 0, subItems = [];
+                for (var s = 0; s < stmts.length; s++) {
+                    var sv = tfObj[s] || '';
+                    var cv = (q.correct && q.correct[s]) ? q.correct[s] : '';
+                    if (sv === 'T' || sv === 'F') subAnsCnt++;
+                    if (sv && sv === cv) subOkCnt++;
+                    subItems.push({ letter: String.fromCharCode(97 + s), text: stmts[s], std: sv, cor: cv, ok: (sv && sv === cv) });
+                }
+                var isEmptyT = (subAnsCnt === 0);
+                var isOkT = !isEmptyT && (subOkCnt === stmts.length);
+                if (isEmptyT) cntEmpty++; else if (isOkT) cntOk++; else cntWrong++;
+                tfs.push({ num: tfs.length + 1, idx: i + 1, q: q, items: subItems, okCnt: subOkCnt, total: stmts.length, ok: isOkT, empty: isEmptyT });
+            } else if (q.type === 'short') {
+                var valStr = (rawAns !== undefined && rawAns !== null) ? String(rawAns).trim() : '';
+                var isEmptySh = (valStr === '');
+                var isOkSh = this.checkShort(valStr, q.correct);
+                if (isEmptySh) cntEmpty++; else if (isOkSh) cntOk++; else cntWrong++;
+                var corDisp = Array.isArray(q.correct) ? String(q.correct[0] || '') : String(q.correct || '').split('|')[0];
+                shorts.push({ num: shorts.length + 1, idx: i + 1, q: q, std: valStr, cor: corDisp, ok: isOkSh, empty: isEmptySh });
+            } else {
+                var txt = (rawAns !== undefined && rawAns !== null) ? String(rawAns).trim() : '';
+                var hasImg = !!(ansMap['__img_' + q.id] || ansMap['__img_' + String(q.id).trim()]);
+                var isEmptyE = (txt === '' && !hasImg);
+                if (isEmptyE) cntEmpty++;
+                // Lấy điểm tự luận GV đang nhập trên form nếu có
+                var scInp = document.querySelector('.essay-q-score-input[data-qid="' + String(q.id).replace(/"/g, '') + '"]');
+                var scVal = scInp ? scInp.value : '';
+                var maxPts = (typeof AdminEngine.extractEssayMaxPoints === 'function') ? AdminEngine.extractEssayMaxPoints(q) : 1;
+                essays.push({ num: essays.length + 1, idx: i + 1, q: q, txt: txt, hasImg: hasImg, empty: isEmptyE, score: scVal, maxPts: maxPts });
+            }
+        }
+
+        var objScoreEl = document.getElementById('grad-obj-input');
+        var essScoreEl = document.getElementById('grad-input-score');
+        var finalEl = document.getElementById('grad-final-preview');
+
+        return {
+            sub: sub,
+            objScore: objScoreEl ? objScoreEl.value : (sub.objScore || 0),
+            essayScore: essScoreEl ? essScoreEl.value : (sub.essayScore || ''),
+            finalScore: finalEl ? finalEl.innerText : '--',
+            singles: singles,
+            tfs: tfs,
+            shorts: shorts,
+            essays: essays,
+            cntOk: cntOk,
+            cntWrong: cntWrong,
+            cntEmpty: cntEmpty,
+            totalQ: qs.length
+        };
+    },
+
+    open: function() {
+        var sub = this.getCurrentSub();
+        if (!sub) {
+            if (typeof Utils !== 'undefined') Utils.toast('Không tìm thấy dữ liệu bài thi đang mở!', 'error');
+            return;
+        }
+        var subEl = document.getElementById('omr-exp-subtitle');
+        if (subEl) subEl.innerText = sub.studentName + ' (Lớp ' + sub.className + ') • ' + (sub.roomName || '');
+
+        var safeName = String(sub.studentName || 'HocSinh').replace(/[^a-zA-Z0-9À-ỹ]+/g, '_');
+        var safeRoom = String(sub.roomId || 'DeThi').replace(/[^a-zA-Z0-9_-]+/g, '_');
+        this._lastFileName = 'PhieuOMR_' + safeName + '_' + safeRoom + '.png';
+
+        var modal = document.getElementById('omr-export-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        this.setMode('card');
+    },
+
+    close: function() {
+        var modal = document.getElementById('omr-export-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    },
+
+    setMode: function(mode) {
+        this._mode = mode;
+        var tabs = ['card', 'wrong', 'full'];
+        for (var i = 0; i < tabs.length; i++) {
+            var btn = document.getElementById('omr-tab-' + tabs[i]);
+            if (!btn) continue;
+            if (tabs[i] === mode) {
+                btn.className = 'mr-2 mb-1 sm:mb-0 px-3 py-1.5 rounded-xl text-xs font-black bg-blue-600 text-white shadow-sm transition';
+            } else {
+                btn.className = 'mr-2 mb-1 sm:mb-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 transition';
+            }
+        }
+
+        var canvasWrap = document.getElementById('omr-exp-canvas-wrap');
+        var docWrap = document.getElementById('omr-exp-doc-preview');
+        var btnCopy = document.getElementById('omr-btn-copy-img');
+        var btnDl = document.getElementById('omr-btn-dl-img');
+
+        var sub = this.getCurrentSub();
+        if (!sub) return;
+        var snap = this.collectExamSnapshot(sub);
+
+        if (mode === 'card') {
+            if (canvasWrap) canvasWrap.classList.remove('hidden');
+            if (docWrap) docWrap.classList.add('hidden');
+            if (btnCopy) btnCopy.classList.remove('hidden');
+            if (btnDl) btnDl.classList.remove('hidden');
+            this.renderOMRCanvas(snap);
+        } else {
+            if (canvasWrap) canvasWrap.classList.add('hidden');
+            if (docWrap) {
+                docWrap.classList.remove('hidden');
+                docWrap.innerHTML = this.buildPrintHTML(snap, mode === 'wrong');
+                if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                    setTimeout(function() {
+                        window.MathJax.typesetPromise([docWrap]).catch(function() {});
+                    }, 60);
+                }
+            }
+            if (btnCopy) btnCopy.classList.add('hidden');
+            if (btnDl) btnDl.classList.add('hidden');
+        }
+    },
+
+    // Helper vẽ hình chữ nhật bo góc an toàn 100% trên Safari iOS 12
+    drawRoundRect: function(ctx, x, y, w, h, r, fillStyle, strokeStyle, lineWidth) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+        if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+        if (strokeStyle) { ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth || 1; ctx.stroke(); }
+    },
+
+    renderOMRCanvas: function(snap) {
+        var W = 1080;
+        var p1Rows = Math.ceil(snap.singles.length / 3);
+        var p2Rows = Math.ceil(snap.tfs.length / 2);
+        var p3Rows = Math.ceil(snap.shorts.length / 2);
+        var p4Rows = snap.essays.length;
+
+        var H = 265;
+        if (snap.singles.length > 0) H += 52 + p1Rows * 38 + 20;
+        if (snap.tfs.length > 0) H += 52 + p2Rows * 124 + 20;
+        if (snap.shorts.length > 0) H += 52 + p3Rows * 46 + 20;
+        if (snap.essays.length > 0) H += 52 + p4Rows * 40 + 20;
+        H += 72; // Footer chữ ký & chú thích
+
+        var cv = document.createElement('canvas');
+        cv.width = W;
+        cv.height = H;
+        var ctx = cv.getContext('2d');
+
+        // Nền giấy trắng
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        // Khung viền ngoài
+        this.drawRoundRect(ctx, 20, 20, W - 40, H - 40, 16, '#ffffff', '#cbd5e1', 2);
+
+        // 1. HEADER TIÊU NGỮ & HỘP ĐIỂM TỔNG KẾT
+        ctx.fillStyle = '#1e3a8a';
+        ctx.font = 'bold 16px Arial, sans-serif';
+        ctx.fillText('PHIẾU KẾT QUẢ & BẢN ĐỒ TÔ TRẮC NGHIỆM (CHUẨN BGD 2025+)', 46, 62);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 24px Arial, sans-serif';
+        var roomTitle = String(snap.sub.roomName || 'ĐỀ KIỂM TRA ĐỊNH KỲ').slice(0, 52);
+        ctx.fillText(roomTitle, 46, 98);
+
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 18px Arial, sans-serif';
+        ctx.fillText('Học sinh: ' + (snap.sub.studentName || '---') + '   •   Lớp: ' + (snap.sub.className || '---'), 46, 132);
+
+        // Hộp điểm nổi bật bên phải
+        this.drawRoundRect(ctx, W - 260, 40, 214, 114, 14, '#eff6ff', '#3b82f6', 2);
+        ctx.fillStyle = '#1d4ed8';
+        ctx.font = 'bold 13px Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('TỔNG ĐIỂM', W - 153, 66);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 42px Arial, sans-serif';
+        ctx.fillText(String(snap.finalScore || '--'), W - 153, 114);
+        ctx.fillStyle = '#475569';
+        ctx.font = 'bold 13px Arial, sans-serif';
+        ctx.fillText('TN: ' + snap.objScore + (snap.essays.length > 0 ? (' | TL: ' + (snap.essayScore !== '' ? snap.essayScore : 'Chờ')) : ''), W - 153, 140);
+        ctx.textAlign = 'left';
+
+        // Thanh thống kê Đúng / Sai / Trống / Chuyển tab
+        this.drawRoundRect(ctx, 46, 166, W - 92, 46, 10, '#f8fafc', '#e2e8f0', 1.5);
+        ctx.font = 'bold 15px Arial, sans-serif';
+        ctx.fillStyle = '#047857';
+        ctx.fillText('✓ Đúng: ' + snap.cntOk, 68, 195);
+        ctx.fillStyle = '#be123c';
+        ctx.fillText('✗ Sai: ' + snap.cntWrong, 215, 195);
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('⚪ Trống: ' + snap.cntEmpty, 340, 195);
+        ctx.fillStyle = '#334155';
+        ctx.fillText('Tổng: ' + snap.totalQ + ' câu', 485, 195);
+        if (snap.sub.cheatCount > 0) {
+            ctx.fillStyle = '#dc2626';
+            ctx.fillText('⚠️ Chuyển tab: ' + snap.sub.cheatCount + ' lần', 640, 195);
+        } else {
+            ctx.fillStyle = '#059669';
+            ctx.fillText('🛡️ Nghiêm túc (0 vi phạm)', 640, 195);
+        }
+
+        // Chú thích màu ô tô
+        ctx.font = 'bold 13px Arial, sans-serif';
+        ctx.fillStyle = '#059669'; ctx.fillText('● Xanh đậm: Chọn đúng', 46, 236);
+        ctx.fillStyle = '#e11d48'; ctx.fillText('● Đỏ: Chọn sai', 240, 236);
+        ctx.fillStyle = '#047857'; ctx.fillText('◌ Viền xanh nét đứt: Đáp án chuẩn', 390, 236);
+
+        var y = 256;
+
+        // 2. PHẦN I: TRẮC NGHIỆM 4 LỰA CHỌN (3 CỘT SONG SONG)
+        if (snap.singles.length > 0) {
+            this.drawRoundRect(ctx, 46, y, W - 92, 34, 8, '#eff6ff', '#bfdbfe', 1);
+            ctx.fillStyle = '#1d4ed8';
+            ctx.font = 'bold 14px Arial, sans-serif';
+            ctx.fillText('PHẦN I. TRẮC NGHIỆM NHIỀU LỰA CHỌN (' + snap.singles.length + ' câu)', 62, y + 22);
+            y += 46;
+
+            var colW = (W - 92) / 3;
+            var letters = ['A', 'B', 'C', 'D'];
+            for (var i = 0; i < snap.singles.length; i++) {
+                var item = snap.singles[i];
+                var col = i % 3;
+                var row = Math.floor(i / 3);
+                var bx = 46 + col * colW;
+                var by = y + row * 38;
+
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 14px Arial, sans-serif';
+                ctx.fillText('Câu ' + item.num + ':', bx + 8, by + 20);
+
+                for (var a = 0; a < 4; a++) {
+                    var cx = bx + 92 + a * 42;
+                    var cy = by + 15;
+                    var isPick = (item.std === a);
+                    var isCor = (item.cor === a);
+
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+                    if (isPick && isCor) {
+                        ctx.fillStyle = '#10b981'; ctx.fill();
+                        ctx.strokeStyle = '#059669'; ctx.lineWidth = 2; ctx.stroke();
+                        ctx.fillStyle = '#ffffff';
+                    } else if (isPick && !isCor) {
+                        ctx.fillStyle = '#f43f5e'; ctx.fill();
+                        ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 2; ctx.stroke();
+                        ctx.fillStyle = '#ffffff';
+                    } else if (!isPick && isCor) {
+                        ctx.fillStyle = '#d1fae5'; ctx.fill();
+                        ctx.setLineDash([4, 3]);
+                        ctx.strokeStyle = '#059669'; ctx.lineWidth = 2; ctx.stroke();
+                        ctx.setLineDash([]);
+                        ctx.fillStyle = '#047857';
+                    } else {
+                        ctx.fillStyle = '#ffffff'; ctx.fill();
+                        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5; ctx.stroke();
+                        ctx.fillStyle = '#94a3b8';
+                    }
+                    ctx.font = 'bold 12px Arial, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(letters[a], cx, cy + 4);
+                    ctx.textAlign = 'left';
+                }
+            }
+            y += p1Rows * 38 + 20;
+        }
+
+        // 3. PHẦN II: ĐÚNG / SAI CỤM (2 CỘT SONG SONG)
+        if (snap.tfs.length > 0) {
+            this.drawRoundRect(ctx, 46, y, W - 92, 34, 8, '#eef2ff', '#c7d2fe', 1);
+            ctx.fillStyle = '#4338ca';
+            ctx.font = 'bold 14px Arial, sans-serif';
+            ctx.fillText('PHẦN II. TRẮC NGHIỆM ĐÚNG / SAI (' + snap.tfs.length + ' câu)', 62, y + 22);
+            y += 46;
+
+            var colW2 = (W - 108) / 2;
+            for (var t = 0; t < snap.tfs.length; t++) {
+                var tf = snap.tfs[t];
+                var col2 = t % 2;
+                var row2 = Math.floor(t / 2);
+                var tx = 46 + col2 * (colW2 + 16);
+                var ty = y + row2 * 124;
+
+                this.drawRoundRect(ctx, tx, ty, colW2, 114, 10, '#fafafa', '#e2e8f0', 1.2);
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 14px Arial, sans-serif';
+                ctx.fillText('Câu ' + tf.num + ' (Đúng ' + tf.okCnt + '/' + tf.total + ' ý)', tx + 14, ty + 24);
+
+                for (var s = 0; s < tf.items.length; s++) {
+                    var subI = tf.items[s];
+                    var sx = tx + 14 + (s % 2) * (colW2 / 2 - 8);
+                    var sy = ty + 48 + Math.floor(s / 2) * 34;
+
+                    ctx.fillStyle = '#475569';
+                    ctx.font = 'bold 13px Arial, sans-serif';
+                    ctx.fillText(subI.letter + ')', sx, sy + 14);
+
+                    var optsTF = ['T', 'F'];
+                    var lblTF = ['Đ', 'S'];
+                    for (var k = 0; k < 2; k++) {
+                        var bxTF = sx + 32 + k * 42;
+                        var isPickT = (subI.std === optsTF[k]);
+                        var isCorT = (subI.cor === optsTF[k]);
+                        var bgT = '#ffffff', bdT = '#cbd5e1', txtT = '#94a3b8';
+                        if (isPickT && isCorT) { bgT = '#10b981'; bdT = '#059669'; txtT = '#ffffff'; }
+                        else if (isPickT && !isCorT) { bgT = '#f43f5e'; bdT = '#e11d48'; txtT = '#ffffff'; }
+                        else if (!isPickT && isCorT) { bgT = '#d1fae5'; bdT = '#059669'; txtT = '#047857'; }
+
+                        this.drawRoundRect(ctx, bxTF, sy - 4, 32, 24, 6, bgT, bdT, 1.5);
+                        ctx.fillStyle = txtT;
+                        ctx.font = 'bold 12px Arial, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(lblTF[k], bxTF + 16, sy + 13);
+                        ctx.textAlign = 'left';
+                    }
+                }
+            }
+            y += p2Rows * 124 + 20;
+        }
+
+        // 4. PHẦN III: TRẢ LỜI NGẮN (2 CỘT SONG SONG — 4 Ô KÝ TỰ OMR CHUẨN BGD)
+        if (snap.shorts.length > 0) {
+            this.drawRoundRect(ctx, 46, y, W - 92, 34, 8, '#ecfdf5', '#a7f3d0', 1);
+            ctx.fillStyle = '#047857';
+            ctx.font = 'bold 14px Arial, sans-serif';
+            ctx.fillText('PHẦN III. TRẮC NGHIỆM TRẢ LỜI NGẮN (' + snap.shorts.length + ' câu)', 62, y + 22);
+            y += 46;
+
+            var colW3 = (W - 108) / 2;
+            for (var sh = 0; sh < snap.shorts.length; sh++) {
+                var shItem = snap.shorts[sh];
+                var col3 = sh % 2;
+                var row3 = Math.floor(sh / 2);
+                var shx = 46 + col3 * (colW3 + 16);
+                var shy = y + row3 * 46;
+
+                var bgSh = shItem.ok ? '#ecfdf5' : '#fff1f2';
+                var bdSh = shItem.ok ? '#6ee7b7' : '#fda4af';
+                this.drawRoundRect(ctx, shx, shy, colW3, 38, 8, bgSh, bdSh, 1.2);
+
+                // Nhãn Câu
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 14px Arial, sans-serif';
+                ctx.fillText('Câu ' + shItem.num + ':', shx + 12, shy + 24);
+
+                // 4 ô vuông ký tự OMR của học sinh
+                var cleanStd = String(shItem.std || '').replace(/\./g, ',').replace(/\s+/g, '').slice(0, 4);
+                var boxBg = '#ffffff';
+                var boxBd = shItem.ok ? '#10b981' : '#f43f5e';
+                var boxTxt = shItem.ok ? '#047857' : '#be123c';
+
+                for (var b = 0; b < 4; b++) {
+                    var bx3 = shx + 80 + b * 31;
+                    var by3 = shy + 6;
+                    var ch3 = cleanStd.charAt(b) || '';
+                    this.drawRoundRect(ctx, bx3, by3, 27, 26, 5, boxBg, ch3 ? boxBd : '#cbd5e1', ch3 ? 1.6 : 1);
+                    if (ch3) {
+                        ctx.fillStyle = boxTxt;
+                        ctx.font = 'bold 14px Arial, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(ch3, bx3 + 13.5, by3 + 18);
+                        ctx.textAlign = 'left';
+                    }
+                }
+
+                // Trạng thái Đúng / Sai + Đáp án chuẩn
+                if (shItem.ok) {
+                    ctx.fillStyle = '#047857';
+                    ctx.font = 'bold 14px Arial, sans-serif';
+                    ctx.fillText('✓ Chính xác', shx + 216, shy + 24);
+                } else {
+                    ctx.fillStyle = '#be123c';
+                    ctx.font = 'bold 14px Arial, sans-serif';
+                    ctx.fillText('✗', shx + 212, shy + 24);
+
+                    // Nhãn Đáp án chuẩn dạng pill xanh ngọc nổi bật
+                    var corClean = String(shItem.cor || '').slice(0, 12);
+                    this.drawRoundRect(ctx, shx + 232, shy + 7, colW3 - 242, 24, 6, '#d1fae5', '#6ee7b7', 1);
+                    ctx.fillStyle = '#065f46';
+                    ctx.font = 'bold 13px Arial, sans-serif';
+                    ctx.fillText('Đáp án: ' + corClean, shx + 242, shy + 24);
+                }
+            }
+            y += p3Rows * 46 + 20;
+        }
+
+        // 5. PHẦN IV: TỰ LUẬN
+        if (snap.essays.length > 0) {
+            this.drawRoundRect(ctx, 46, y, W - 92, 34, 8, '#fffbeb', '#fde68a', 1);
+            ctx.fillStyle = '#b45309';
+            ctx.font = 'bold 14px Arial, sans-serif';
+            ctx.fillText('PHẦN IV. TỰ LUẬN (' + snap.essays.length + ' bài)', 62, y + 22);
+            y += 46;
+
+            for (var e = 0; e < snap.essays.length; e++) {
+                var es = snap.essays[e];
+                this.drawRoundRect(ctx, 46, y, W - 92, 32, 6, '#ffffff', '#e2e8f0', 1);
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 14px Arial, sans-serif';
+                var stText = es.empty ? 'Bỏ trống' : (es.hasImg ? 'Có ảnh viết tay' : 'Có bài gõ');
+                var scText = (es.score !== '' && es.score !== undefined) ? (es.score + ' / ' + es.maxPts + 'đ') : ('Tối đa ' + es.maxPts + 'đ');
+                ctx.fillText('Bài ' + es.num + ':  ' + stText + '   —   Điểm: ' + scText, 62, y + 21);
+                y += 40;
+            }
+        }
+
+        // Footer
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'italic 13px Arial, sans-serif';
+        ctx.fillText('Hệ thống Khảo thí EduMaster Live Arena • Xuất ngày ' + new Date().toLocaleDateString('vi-VN'), 46, H - 36);
+
+        this._lastDataUrl = cv.toDataURL('image/png');
+        var imgEl = document.getElementById('omr-exp-preview-img');
+        if (imgEl) imgEl.src = this._lastDataUrl;
+    },
+
+    buildPrintHTML: function(snap, wrongOnly) {
+        var sub = snap.sub;
+        var html = '';
+
+        // Header A4
+        html += '<div style="border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:flex-start;">';
+        html += '<div>';
+        html += '<div style="font-size:10px; font-weight:800; color:#1d4ed8; text-transform:uppercase;">HỒ SƠ BÀI THI &amp; PHIẾU TÔ OMR (CHUẨN BGD 2025+)</div>';
+        html += '<div style="font-size:15px; font-weight:900; color:#0f172a; margin-top:2px;">' + Utils.escapeHTML(sub.roomName || 'ĐỀ KIỂM TRA') + '</div>';
+        html += '<div style="font-size:11px; margin-top:3px;">Học sinh: <b>' + Utils.escapeHTML(sub.studentName || '') + '</b> &bull; Lớp: <b>' + Utils.escapeHTML(sub.className || '') + '</b> &bull; ' + (wrongOnly ? '<b>Bản nén Câu Sai / Bỏ trống</b>' : '<b>Bản trọn bộ Đề &amp; Đáp án</b>') + '</div>';
+        html += '</div>';
+        html += '<div style="border:2px solid #2563eb; background:#eff6ff; border-radius:8px; padding:5px 12px; text-align:center; min-width:110px;">';
+        html += '<div style="font-size:9px; font-weight:800; color:#1d4ed8;">TỔNG ĐIỂM</div>';
+        html += '<div style="font-size:20px; font-weight:900; color:#0f172a; line-height:1.1;">' + Utils.escapeHTML(String(snap.finalScore || '--')) + '</div>';
+        html += '<div style="font-size:9px; color:#475569; font-weight:700;">✓' + snap.cntOk + ' &bull; ✗' + snap.cntWrong + ' &bull; ⚪' + snap.cntEmpty + '</div>';
+        html += '</div></div>';
+
+        // Bảng tóm tắt Phiếu tô OMR siêu gọn ngay đầu trang A4
+        html += '<div class="omr-p-avoid" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:6px 9px; margin-bottom:10px; font-size:10px;">';
+        html += '<b style="color:#1e3a8a; text-transform:uppercase;">📋 Tóm tắt Phiếu Tô OMR:</b> ';
+        var letters = ['A', 'B', 'C', 'D'];
+        if (snap.singles.length > 0) {
+            html += '<div style="margin-top:3px;"><b>Phần I:</b> ';
+            for (var i = 0; i < snap.singles.length; i++) {
+                var s1 = snap.singles[i];
+                var pickL = (s1.std >= 0 && letters[s1.std]) ? letters[s1.std] : '-';
+                var corL = (s1.cor >= 0 && letters[s1.cor]) ? letters[s1.cor] : '?';
+                var colStyle = s1.ok ? 'color:#047857; background:#d1fae5;' : 'color:#be123c; background:#ffe4e6;';
+                html += '<span style="display:inline-block; margin:1px 3px 1px 0; padding:1px 4px; border-radius:3px; font-weight:800; ' + colStyle + '">' + s1.num + '.' + pickL + (s1.ok ? '✓' : '→' + corL) + '</span>';
+            }
+            html += '</div>';
+        }
+        if (snap.tfs.length > 0) {
+            html += '<div style="margin-top:3px;"><b>Phần II:</b> ';
+            for (var t = 0; t < snap.tfs.length; t++) {
+                var tf = snap.tfs[t];
+                html += '<span style="display:inline-block; margin-right:8px;"><b>C' + tf.num + ':</b> ' + tf.okCnt + '/' + tf.total + ' ý</span>';
+            }
+            html += '</div>';
+        }
+        if (snap.shorts.length > 0) {
+            html += '<div style="margin-top:3px;"><b>Phần III:</b> ';
+            for (var sh = 0; sh < snap.shorts.length; sh++) {
+                var s3 = snap.shorts[sh];
+                html += '<span style="display:inline-block; margin-right:8px; font-weight:700; color:' + (s3.ok ? '#047857' : '#be123c') + ';">C' + s3.num + ': ' + Utils.escapeHTML(s3.std || '-') + (s3.ok ? '✓' : ' (ĐA:' + Utils.escapeHTML(s3.cor) + ')') + '</span>';
+            }
+            html += '</div>';
+        }
+        html += '</div>';
+
+        // Nội dung câu hỏi (chia 2 cột gọn cho Phần I, II, III)
+        var bodyItems = [];
+        var self = this;
+
+        // Phần I
+        for (var i1 = 0; i1 < snap.singles.length; i1++) {
+            var q1 = snap.singles[i1];
+            if (wrongOnly && q1.ok) continue;
+            var qText1 = String(q1.q.q || '').replace(/\[AUDIO:[^\]]+\]/gi, '').split('{SCRIPT}')[0].trim();
+            var card1 = '<div class="omr-p-card">';
+            card1 += '<div style="font-weight:800; margin-bottom:4px;"><span style="color:#1d4ed8;">P.I - Câu ' + q1.num + '</span> ' + (q1.ok ? '<span style="color:#047857;">[✓ Đúng]</span>' : '<span style="color:#be123c;">[✗ Sai]</span>') + ': ' + qText1 + '</div>';
+            if (q1.q.image) card1 += '<img src="' + self.resolveImg(q1.q.image) + '" referrerpolicy="no-referrer" style="max-width:100%; max-height:110px; display:block; margin:4px auto;">';
+            var opts = q1.q.a || [];
+            for (var a = 0; a < opts.length; a++) {
+                if (opts[a] === null || opts[a] === undefined || String(opts[a]).trim() === '') continue;
+                var isPick = (q1.std === a);
+                var isCor = (q1.cor === a);
+                var cls = 'omr-p-opt';
+                var tag = '';
+                if (isPick && isCor) { cls += ' omr-p-opt-ok'; tag = ' ✓ (HS chọn đúng)'; }
+                else if (isPick && !isCor) { cls += ' omr-p-opt-wrong'; tag = ' ✗ (HS chọn)'; }
+                else if (!isPick && isCor) { cls += ' omr-p-opt-ans'; tag = ' ★ (Đáp án đúng)'; }
+                var cleanOpt = String(opts[a]).replace(/^\s*[A-F][\.\)\:]\s*/i, '').trim();
+                card1 += '<div class="' + cls + '"><b>' + (letters[a] || '') + '.</b> ' + cleanOpt + '<span>' + tag + '</span></div>';
+            }
+            card1 += '</div>';
+            bodyItems.push(card1);
+        }
+
+        // Phần II
+        for (var i2 = 0; i2 < snap.tfs.length; i2++) {
+            var q2 = snap.tfs[i2];
+            if (wrongOnly && q2.ok) continue;
+            var qText2 = String(q2.q.q || '').replace(/\[AUDIO:[^\]]+\]/gi, '').split('{SCRIPT}')[0].trim();
+            var card2 = '<div class="omr-p-card">';
+            card2 += '<div style="font-weight:800; margin-bottom:4px;"><span style="color:#4338ca;">P.II - Câu ' + q2.num + '</span> (' + q2.okCnt + '/' + q2.total + ' ý): ' + qText2 + '</div>';
+            if (q2.q.image) card2 += '<img src="' + self.resolveImg(q2.q.image) + '" referrerpolicy="no-referrer" style="max-width:100%; max-height:110px; display:block; margin:4px auto;">';
+            for (var s = 0; s < q2.items.length; s++) {
+                var it = q2.items[s];
+                var sLbl = it.std === 'T' ? 'Đ' : (it.std === 'F' ? 'S' : '-');
+                var cLbl = it.cor === 'T' ? 'Đ' : (it.cor === 'F' ? 'S' : '-');
+                card2 += '<div class="omr-p-opt ' + (it.ok ? 'omr-p-opt-ok' : 'omr-p-opt-wrong') + '" style="text-decoration:none;"><b>' + it.letter + ')</b> ' + it.text + ' — <b>HS: ' + sLbl + (it.ok ? ' ✓' : ' ✗ | ĐA: ' + cLbl) + '</b></div>';
+            }
+            card2 += '</div>';
+            bodyItems.push(card2);
+        }
+
+        // Phần III
+        for (var i3 = 0; i3 < snap.shorts.length; i3++) {
+            var q3 = snap.shorts[i3];
+            if (wrongOnly && q3.ok) continue;
+            var qText3 = String(q3.q.q || '').replace(/\[AUDIO:[^\]]+\]/gi, '').split('{SCRIPT}')[0].trim();
+            var card3 = '<div class="omr-p-card">';
+            card3 += '<div style="font-weight:800; margin-bottom:4px;"><span style="color:#047857;">P.III - Câu ' + q3.num + '</span>: ' + qText3 + '</div>';
+            if (q3.q.image) card3 += '<img src="' + self.resolveImg(q3.q.image) + '" referrerpolicy="no-referrer" style="max-width:100%; max-height:110px; display:block; margin:4px auto;">';
+            card3 += '<div class="omr-p-opt ' + (q3.ok ? 'omr-p-opt-ok' : 'omr-p-opt-ans') + '">HS điền: <b>' + Utils.escapeHTML(q3.std || 'Bỏ trống') + (q3.ok ? ' ✓' : ' ✗') + '</b> &nbsp;|&nbsp; Đáp án chuẩn: <b>' + Utils.escapeHTML(q3.cor) + '</b></div>';
+            card3 += '</div>';
+            bodyItems.push(card3);
+        }
+
+        if (bodyItems.length > 0) {
+            html += '<div class="omr-p-2col">' + bodyItems.join('') + '</div>';
+        } else if (wrongOnly) {
+            html += '<div style="padding:14px; text-align:center; background:#ecfdf5; border:1px solid #6ee7b7; border-radius:8px; color:#047857; font-weight:800;">🎉 Học sinh đã làm đúng 100% phần trắc nghiệm!</div>';
+        }
+
+        // Phần IV Tự luận (chỉ hiện ở bản Trọn bộ hoặc khi bỏ trống)
+        if (!wrongOnly && snap.essays.length > 0) {
+            html += '<div style="margin-top:8px; font-weight:900; color:#b45309; border-bottom:1px solid #fde68a; padding-bottom:3px; margin-bottom:6px;">PHẦN IV. TỰ LUẬN (' + snap.essays.length + ' bài)</div>';
+            for (var i4 = 0; i4 < snap.essays.length; i4++) {
+                var e4 = snap.essays[i4];
+                var qText4 = String(e4.q.q || '').replace(/\[AUDIO:[^\]]+\]/gi, '').split('{SCRIPT}')[0].trim();
+                html += '<div class="omr-p-card">';
+                html += '<div style="font-weight:800; margin-bottom:4px;">Bài ' + e4.num + ' (Điểm: ' + (e4.score !== '' ? e4.score : '...') + '/' + e4.maxPts + 'đ): ' + qText4 + '</div>';
+                html += '<div style="font-size:10px; color:#334155;"><b>Bài làm HS:</b> ' + (e4.empty ? '<i>Bỏ trống</i>' : (e4.txt ? Utils.escapeHTML(e4.txt.slice(0, 300)) : '<i>Đã nộp ảnh bài viết tay</i>')) + '</div>';
+                html += '</div>';
+            }
+        }
+
+        // Dòng chữ ký Phụ huynh
+        html += '<div class="omr-p-avoid" style="margin-top:14px; padding-top:8px; border-top:1px dashed #cbd5e1; display:flex; justify-content:space-between; font-size:10px; color:#475569;">';
+        html += '<div><i>EduMaster Live Arena • Xuất ngày ' + new Date().toLocaleDateString('vi-VN') + '</i></div>';
+        html += '<div style="text-align:center;"><b>Xác nhận của Phụ huynh</b><br><span style="font-size:9px;">(Ký và ghi rõ họ tên)</span></div>';
+        html += '</div>';
+
+        return html;
+    },
+
+    copyImageToZalo: function() {
+        if (!this._lastDataUrl) return;
+        var self = this;
+        // Hỗ trợ ClipboardItem trên Chrome/Edge/Safari mới; tự fallback tải ảnh trên iOS 12
+        if (navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof window.ClipboardItem !== 'undefined') {
+            fetch(this._lastDataUrl)
+                .then(function(res) { return res.blob(); })
+                .then(function(blob) {
+                    var item = new window.ClipboardItem({ 'image/png': blob });
+                    return navigator.clipboard.write([item]);
+                })
+                .then(function() {
+                    if (typeof Utils !== 'undefined') Utils.toast('✅ Đã copy ảnh Phiếu OMR! Mở Zalo bấm Ctrl+V để gửi ngay.', 'success');
+                })
+                .catch(function() {
+                    self.downloadPNG();
+                });
+        } else {
+            this.downloadPNG();
+        }
+    },
+
+    downloadPNG: function() {
+        if (!this._lastDataUrl) return;
+        var a = document.createElement('a');
+        a.href = this._lastDataUrl;
+        a.download = this._lastFileName || 'PhieuOMR.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        if (typeof Utils !== 'undefined') Utils.toast('🖼️ Đã tải ảnh Phiếu OMR về máy!', 'success');
+    },
+
+    printA4: function() {
+        var sub = this.getCurrentSub();
+        if (!sub) return;
+        var snap = this.collectExamSnapshot(sub);
+        var sheet = document.getElementById('admin-omr-print-sheet');
+        if (!sheet) return;
+
+        if (this._mode === 'card' && this._lastDataUrl) {
+            sheet.innerHTML = '<div style="text-align:center;"><img src="' + this._lastDataUrl + '" style="max-width:100%; height:auto;"></div>';
+        } else {
+            sheet.innerHTML = this.buildPrintHTML(snap, this._mode === 'wrong');
+        }
+
+        document.body.classList.add('omr-printing-active');
+
+        var doPrint = function() {
+            window.print();
+            setTimeout(function() {
+                document.body.classList.remove('omr-printing-active');
+            }, 600);
+        };
+
+        if (this._mode !== 'card' && window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+            window.MathJax.typesetPromise([sheet]).then(function() {
+                setTimeout(doPrint, 120);
+            }).catch(doPrint);
+        } else {
+            setTimeout(doPrint, 120);
+        }
+    }
+};
+/* =========================================================================
+   MODULE CHẨN ĐOÁN LỖ HỔNG 4 TẦNG + BẮT LỖI KỸ THUẬT & AI SOI BỆNH ÁN (ES5)
+   Liên thông thẳng sang ParentReportEngine • An toàn Safari iOS 12
+   ========================================================================= */
+var Student360Diagnostic = {
+    _currentProfile: null,
+    _selectedSubject: 'all',
+    _showWrongBank: false,
+    _aiLoading: false,
+    _aiError: '',
+    _aiCache: {},
+    _preferredReportSubj: null,
+
+    storageKey: function(uid) {
+        return 'eduMaster_s360_ai_diag_' + String(uid || '');
+    },
+
+    loadUserAICache: function(uid) {
+        var key = String(uid || '');
+        if (!key) return {};
+        if (this._aiCache[key]) return this._aiCache[key];
+        try {
+            var raw = localStorage.getItem(this.storageKey(key));
+            if (raw) {
+                var parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    this._aiCache[key] = parsed;
+                    return parsed;
+                }
+            }
+        } catch (e) {}
+        this._aiCache[key] = {};
+        return this._aiCache[key];
+    },
+
+    saveUserAICache: function(uid, subjKey, entry) {
+        var key = String(uid || '');
+        if (!key) return;
+        var map = this.loadUserAICache(key);
+        map[subjKey] = entry;
+        map.__lastSubj = subjKey;
+        this._aiCache[key] = map;
+        try {
+            localStorage.setItem(this.storageKey(key), JSON.stringify(map));
+        } catch (e) {}
+    },
+
+    getSavedAIDiagnosis: function(uid, preferSubj) {
+        var key = String(uid || '');
+        if (!key) return null;
+        var map = this.loadUserAICache(key);
+        var wanted = preferSubj || this._preferredReportSubj || '';
+        if (wanted && map[wanted] && typeof map[wanted] === 'object') {
+            return map[wanted];
+        }
+        if (map.__lastSubj && map[map.__lastSubj] && typeof map[map.__lastSubj] === 'object') {
+            return map[map.__lastSubj];
+        }
+        var best = null;
+        var keys = Object.keys(map);
+        for (var i = 0; i < keys.length; i++) {
+            if (keys[i] === '__lastSubj') continue;
+            var item = map[keys[i]];
+            if (item && typeof item === 'object') {
+                if (!best || (Number(item.updatedAt) || 0) > (Number(best.updatedAt) || 0)) {
+                    best = item;
+                }
+            }
+        }
+        return best;
+    },
+
+    detectSubject: function(rawSubj, titleText) {
+        var s = String(rawSubj || '').trim();
+        var sl = s.toLowerCase();
+        if (sl === 'math' || sl === 'toan' || sl === 'toán học') return 'Toán';
+        if (sl === 'eng' || sl === 'english' || sl === 'tieng anh') return 'Tiếng Anh';
+        if (sl === 'khtn' || sl === 'khoa học tự nhiên' || sl === 'khoa hoc tu nhien') return 'KHTN';
+        if (sl === 'van' || sl === 'ngữ văn' || sl === 'ngu van') return 'Ngữ Văn';
+        if (sl === 'ly' || sl === 'vật lí' || sl === 'vật lý' || sl === 'vat ly') return 'Vật lí';
+        if (sl === 'hoa' || sl === 'hóa học' || sl === 'hoa hoc') return 'Hóa học';
+        if (sl === 'su' || sl === 'lịch sử' || sl === 'lich su') return 'Lịch sử';
+        if (sl === 'dia' || sl === 'địa lí' || sl === 'địa lý' || sl === 'dia ly') return 'Địa lí';
+        if (s && s !== '---' && sl !== 'khác') return s;
+
+        var t = String(titleText || '').toLowerCase();
+        if (/toán|toan|đại số|hình học|hằng đẳng thức|đa thức/.test(t)) return 'Toán';
+        if (/tiếng anh|tieng anh|english|global success|anh\s*\d/.test(t)) return 'Tiếng Anh';
+        if (/khtn|khoa học tự nhiên/.test(t)) return 'KHTN';
+        if (/ngữ văn|ngu van|văn\s*\d/.test(t)) return 'Ngữ Văn';
+        if (/vật lí|vật lý|vat ly/.test(t)) return 'Vật lí';
+        if (/hóa học|hoa hoc/.test(t)) return 'Hóa học';
+        if (/lịch sử|lich su/.test(t)) return 'Lịch sử';
+        if (/địa lí|địa lý|dia ly/.test(t)) return 'Địa lí';
+        return 'Môn chung';
+    },
+
+    normLevel: function(lv) {
+        var s = String(lv || '').trim().toLowerCase();
+        if (!s) return '';
+        if (s === 'nb' || s.indexOf('nhận biết') !== -1 || s.indexOf('nhan biet') !== -1) return 'NB';
+        if (s === 'th' || s.indexOf('thông hiểu') !== -1 || s.indexOf('thong hieu') !== -1) return 'TH';
+        if (s === 'vd' || s === 'vdc' || s.indexOf('vận dụng') !== -1 || s.indexOf('van dung') !== -1) return 'VD';
+        return '';
+    },
+
+    prettifyMathPlain: function(raw) {
+        var s = String(raw || '');
+        s = s.replace(/\[AUDIO:[^\]]+\]/gi, '');
+        s = s.replace(/\[IMG:[^\]]+\]/gi, '[Hình ảnh]');
+        s = s.split('{SCRIPT}')[0];
+        s = s.replace(/<[^>]+>/g, ' ');
+        s = s.replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>');
+        s = s.replace(/\\left|\\right/g, '');
+        s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1)/($2)');
+        s = s.replace(/\\sqrt\{([^{}]+)\}/g, '√($1)');
+        s = s.replace(/\\cdot|\\times/g, '×');
+        s = s.replace(/\\div/g, '÷');
+        s = s.replace(/\\angle/g, '∠');
+        s = s.replace(/\\triangle|\\Delta/g, 'Δ');
+        s = s.replace(/\\perp/g, '⊥');
+        s = s.replace(/\\parallel/g, '∥');
+        s = s.replace(/\\leq|\\le/g, '≤');
+        s = s.replace(/\\geq|\\ge/g, '≥');
+        s = s.replace(/\\neq|\\ne/g, '≠');
+        s = s.replace(/\\pm/g, '±');
+        s = s.replace(/\^\{2\}/g, '²').replace(/\^2(?![0-9a-zA-Z])/g, '²');
+        s = s.replace(/\^\{3\}/g, '³').replace(/\^3(?![0-9a-zA-Z])/g, '³');
+        s = s.replace(/\^\{([^{}]+)\}/g, '^$1');
+        s = s.replace(/\$/g, '');
+        s = s.replace(/\\/g, '');
+        return s.replace(/\s+/g, ' ').trim();
+    },
+
+    cleanMathForCompare: function(raw) {
+        var s = this.prettifyMathPlain(raw).toLowerCase();
+        s = s.replace(/[−–—]/g, '-');
+        s = s.replace(/²/g, '^2').replace(/³/g, '^3');
+        s = s.replace(/(\d),(\d)/g, '$1.$2');
+        s = s.replace(/×/g, '*');
+        s = s.replace(/\s+/g, '');
+        return s;
+    },
+
+    parseStrictNumber: function(s) {
+        var c = String(s || '').trim();
+        if (/^[-+]?\d+(?:\.\d+)?$/.test(c)) {
+            var n = parseFloat(c);
+            return isFinite(n) ? n : null;
+        }
+        var fm = c.match(/^([-+]?\d+)\/([-+]?\d+)$/);
+        if (fm) {
+            var den = parseFloat(fm[2]);
+            if (den !== 0) return parseFloat(fm[1]) / den;
+        }
+        return null;
+    },
+
+    autoClassifyTopic: function(q, subj, fallbackTitle) {
+        var explicitTopic = String((q && q.topic) || '').trim();
+        if (explicitTopic) return explicitTopic;
+
+        var rawText = String((q && q.q) || '');
+        if (q && Array.isArray(q.statements)) {
+            rawText += ' ' + q.statements.join(' ');
+        }
+        var t = this.prettifyMathPlain(rawText).toLowerCase();
+
+        if (subj === 'Toán') {
+            if (/phân tích.*nhân tử|đặt nhân tử chung|nhóm hạng tử/.test(t)) return 'Phân tích đa thức thành nhân tử';
+            if (/hằng đẳng thức|bình phương của|lập phương của|hiệu hai bình phương|hiệu hai lập phương|khai triển/.test(t)) return 'Hằng đẳng thức đáng nhớ';
+            if (/phân thức|mẫu thức|điều kiện xác định|quy đồng mẫu|rút gọn phân thức/.test(t)) return 'Phân thức đại số';
+            if (/biểu đồ|số liệu|tần số|tần suất|xác suất|dữ liệu|định tính|định lượng|trung bình cộng|trung vị/.test(t)) return 'Thống kê, Biểu đồ & Xác suất';
+            if (/tứ giác|hình thang|hình bình hành|hình chữ nhật|hình thoi|hình vuông|đường chéo|cạnh kề|góc đối/.test(t)) return 'Tứ giác đặc biệt (HBH, HCN, Thoi, Vuông)';
+            if (/đường trung bình|thalès|thales|đồng dạng|đường phân giác|pitago|pythagore|tam giác/.test(t)) return 'Tam giác, Đường TB & Thalès';
+            if (/đạo hàm|tích phân|nguyên hàm|logarit|giới hạn|hàm số mũ|tiệm cận|cực trị|đồng biến|nghịch biến/.test(t)) return 'Giải tích (Hàm số / Đạo hàm)';
+            if (/phương trình|hệ phương trình|bất phương trình|hàm số|đồ thị|hệ số góc|tọa độ|tìm x/.test(t)) return 'Phương trình & Hàm số';
+            if (/đơn thức|đa thức|bậc của|thu gọn|hệ số của|phép chia đa thức|nhân đơn thức|nhân đa thức|rút gọn biểu thức/.test(t)) return 'Đơn thức & Đa thức';
+            if (/thực tế|chi phí|giá tiền|vận tốc|quãng đường|mảnh đất|năng suất|lãi suất|phần trăm|bán kính|chu vi|diện tích/.test(t)) return 'Toán thực tế & Hình đo lường';
+            if (/căn bậc|lũy thừa|số hữu tỉ|số thực|phân số|ước chung|bội chung|số nguyên tố|tỉ lệ thức/.test(t)) return 'Số học, Lũy thừa & Căn thức';
+        } else if (subj === 'Tiếng Anh') {
+            if (/pronunciation|stress|phát âm|trọng âm|underlined|differs/.test(t)) return 'Ngữ âm & Trọng âm';
+            if (/closest in meaning|opposite in meaning|best completes.*exchange|conversation|dialogue|replied:/.test(t)) return 'Từ vựng & Giao tiếp';
+            if (/read the passage|following passage|announcement|leaflet|notice|sign|fill in.*blank|numbered blank/.test(t)) return 'Đọc hiểu & Điền từ';
+            if (/arrangement|best arrangement|order of|rewrite|closest in meaning to the original|combine/.test(t)) return 'Sắp xếp & Viết lại câu';
+            if (/tense|passive|conditional|reported|relative|article|mạo từ|preposition|comparative|modal|gerund|infinitive|used to/.test(t)) return 'Ngữ pháp & Cấu trúc câu';
+        } else if (subj === 'KHTN' || subj === 'Vật lí' || subj === 'Hóa học') {
+            if (/áp suất|khối lượng riêng|lực|đòn bẩy|mômen|vận tốc|tốc độ|quãng đường/.test(t)) return 'Cơ học (Lực, Áp suất, Tốc độ)';
+            if (/điện trở|cường độ|hiệu điện thế|mạch điện|nhiệt năng|nhiệt lượng|dẫn nhiệt|bức xạ/.test(t)) return 'Điện học & Nhiệt học';
+            if (/mol|phương trình hóa học|nồng độ|dung dịch|phản ứng|acid|base|muối|oxide|\bph\b|tốc độ phản ứng/.test(t)) return 'Hóa học & Phản ứng';
+            if (/tế bào|tiêu hóa|tuần hoàn|hô hấp|thần kinh|hệ sinh thái|quần thể|sinh vật|di truyền|adn/.test(t)) return 'Sinh học & Cơ thể sống';
+        }
+
+        var fb = String(fallbackTitle || '').replace(/^Đề\s*(kiểm tra|thi|cương)\s*/i, '').trim();
+        return fb ? fb.slice(0, 42) : ('Chuyên đề ' + subj);
+    },
+
+    detectErrorPattern: function(qType, stdText, corText, qText, tfOkCnt, tfTotal) {
+        if (qType === 'tf') {
+            if (tfOkCnt > 0 && tfOkCnt < tfTotal) {
+                return { code: 'partial_tf', label: 'Dính bẫy ý Đ/S' };
+            }
+            return { code: '', label: '' };
+        }
+        if (qType === 'essay') return { code: '', label: '' };
+
+        var cStd = this.cleanMathForCompare(stdText);
+        var cCor = this.cleanMathForCompare(corText);
+        if (!cStd || !cCor || cStd === cCor) return { code: '', label: '' };
+
+        // 1. Trả lời ngắn ghi kèm đơn vị / ký tự thừa hoặc khác dạng phân số/thập phân
+        var nStd = this.parseStrictNumber(cStd);
+        var nCor = this.parseStrictNumber(cCor);
+        if (qType === 'short') {
+            var strippedUnit = cStd.replace(/(cm|dm|mm|km|kg|m|g|°|độ|h|phút|giây|s|đồng|đ|vnd|lít|l)$/g, '');
+            if (strippedUnit !== cStd && strippedUnit && strippedUnit === cCor) {
+                return { code: 'wrong_format_short', label: 'Ghi kèm đơn vị / ký tự thừa' };
+            }
+            if (nStd !== null && nCor !== null && Math.abs(nStd - nCor) < 1e-6 && cStd !== cCor) {
+                return { code: 'wrong_format_short', label: 'Đúng giá trị nhưng lệch định dạng' };
+            }
+        }
+
+        // 2. Đối chiếu số học thuần (ngược dấu, quên nhân/chia 2, lệch hàng thập phân)
+        if (nStd !== null && nCor !== null && nCor !== 0) {
+            if (Math.abs(nStd + nCor) < 1e-6) {
+                return { code: 'opposite_sign', label: 'Ngược dấu (±)' };
+            }
+            var ratio = Math.abs(nStd / nCor);
+            if (Math.abs(ratio - 2) < 1e-4 || Math.abs(ratio - 0.5) < 1e-4) {
+                return { code: 'double_half', label: 'Nhầm hệ số ×2 / ÷2' };
+            }
+            if (Math.abs(ratio - 10) < 1e-3 || Math.abs(ratio - 0.1) < 1e-4 || Math.abs(ratio - 100) < 1e-2 || Math.abs(ratio - 0.01) < 1e-5) {
+                return { code: 'decimal_scale', label: 'Lệch dấu phẩy / đơn vị' };
+            }
+        }
+
+        // 3. Đối chiếu dấu trong biểu thức đại số (chỉ chạy với biểu thức ngắn, tránh câu tiếng Việt)
+        var rawShort = this.prettifyMathPlain(stdText);
+        var looksLikeMath = (cStd.length <= 42) && !/[a-zà-ỹ]{4,}/i.test(rawShort) && (cStd.indexOf('+') !== -1 || cStd.indexOf('-') !== -1) && (cCor.indexOf('+') !== -1 || cCor.indexOf('-') !== -1 || /[\dxya-z]/.test(cCor));
+        if (looksLikeMath) {
+            var skStd = cStd.replace(/[+-]/g, '');
+            var skCor = cCor.replace(/[+-]/g, '');
+            if (skStd.length >= 2 && skStd === skCor) {
+                if (cStd === '-' + cCor || '-' + cStd === cCor) {
+                    return { code: 'opposite_sign', label: 'Ngược dấu (±)' };
+                }
+                return { code: 'sign_in_expr', label: 'Nhầm dấu trong biểu thức' };
+            }
+        }
+
+        // 4. Nhầm bậc / số mũ
+        if (/bậc|số mũ|lũy thừa/i.test(qText) && nStd !== null && nCor !== null && Math.floor(nStd) === nStd && Math.floor(nCor) === nCor && nStd >= 0 && nStd <= 20 && nCor >= 0 && nCor <= 20) {
+            return { code: 'degree_or_power', label: 'Nhầm bậc / số mũ' };
+        }
+
+        // 5. Nhầm dấu hiệu tứ giác đặc biệt
+        var geoRe = /hình thang|hình bình hành|hình chữ nhật|hình thoi|hình vuông/i;
+        if (geoRe.test(stdText) && geoRe.test(corText)) {
+            return { code: 'geometry_mix', label: 'Nhầm dấu hiệu hình học' };
+        }
+
+        // 6. Bẫy từ phủ định trong đề trắc nghiệm
+        if (qType === 'single' && /\bkhông\b|ngoại trừ|\bsai\b|\bnot\b|\bexcept\b/i.test(qText)) {
+            return { code: 'negation_trap', label: 'Câu bẫy từ phủ định' };
+        }
+
+        return { code: '', label: '' };
+    },
+
+    checkShort: function(stdAns, corAns) {
+        if (stdAns === undefined || stdAns === null || String(stdAns).trim() === '') return false;
+        var norm = function(x) {
+            if (typeof AdminEngine !== 'undefined' && typeof AdminEngine.normalizeAnswer === 'function') {
+                return AdminEngine.normalizeAnswer(x);
+            }
+            return String(x || '').toLowerCase().replace(/\./g, ',').replace(/\s+/g, '').trim();
+        };
+        var s = norm(stdAns);
+        if (Array.isArray(corAns)) {
+            for (var i = 0; i < corAns.length; i++) { if (norm(corAns[i]) === s) return true; }
+            return false;
+        }
+        var raw = String(corAns || '');
+        if (raw.indexOf('|') !== -1) {
+            var parts = raw.split('|');
+            for (var j = 0; j < parts.length; j++) { if (norm(parts[j]) === s) return true; }
+            return false;
+        }
+        return norm(raw) === s;
+    },
+
+    stripOptPrefix: function(opt) {
+        return String(opt === undefined || opt === null ? '' : opt).replace(/^\s*[A-F][\.\)\:]\s*/i, '').trim();
+    },
+
+    analyzeProfile: function(profile, filterSubj) {
+        var self = this;
+        var subjectsMap = {};
+        var byType = {
+            single: { label: 'Phần I (4 lựa chọn)', ok: 0, wrong: 0, empty: 0, total: 0 },
+            tf:     { label: 'Phần II (Đúng / Sai)', ok: 0, wrong: 0, empty: 0, total: 0 },
+            short:  { label: 'Phần III (Trả lời ngắn)', ok: 0, wrong: 0, empty: 0, total: 0 },
+            essay:  { label: 'Phần IV (Tự luận)', ok: 0, wrong: 0, empty: 0, total: 0 }
+        };
+        var byLevel = {
+            NB: { label: 'Nhận biết (Gốc)', ok: 0, wrong: 0, empty: 0, total: 0 },
+            TH: { label: 'Thông hiểu', ok: 0, wrong: 0, empty: 0, total: 0 },
+            VD: { label: 'Vận dụng', ok: 0, wrong: 0, empty: 0, total: 0 }
+        };
+        var topicStats = {};
+        var errorPatterns = {}; // { code: { code, label, count } }
+        var wrongBank = [];
+        var totalWrong = 0, totalEmpty = 0, totalOk = 0;
+
+        var subs = (profile && profile.arenaSubs) ? profile.arenaSubs : [];
+        for (var i = 0; i < subs.length; i++) {
+            var sub = subs[i];
+            if (!sub) continue;
+            var subj = self.detectSubject(sub.subject, sub.roomName || sub.roomId);
+            subjectsMap[subj] = true;
+            if (filterSubj !== 'all' && subj !== filterSubj) continue;
+
+            var qs = sub.examQuestions || [];
+            if (qs && !Array.isArray(qs) && typeof qs === 'object') {
+                qs = Object.values(qs);
+            }
+            if (qs.length === 0 && sub.roomId && typeof AdminEngine !== 'undefined') {
+                var db = AdminEngine.database || [];
+                for (var d = 0; d < db.length; d++) {
+                    if (db[d] && db[d].roomId === sub.roomId && Array.isArray(db[d].questions)) {
+                        qs = db[d].questions;
+                        break;
+                    }
+                }
+            }
+            var ansMap = sub.answers || {};
+
+            for (var qIdx = 0; qIdx < qs.length; qIdx++) {
+                var q = qs[qIdx];
+                if (!q) continue;
+                var qType = (q.type === 'single' || q.type === 'tf' || q.type === 'short') ? q.type : 'essay';
+                var rawAns = ansMap[q.id];
+                var qClean = self.prettifyMathPlain(q.q || '');
+                var explainPlain = q.explain ? self.prettifyMathPlain(q.explain).slice(0, 140) : '';
+                var state = 'ok';
+                var stdDisp = '', corDisp = '';
+                var stdCompareTxt = '', corCompareTxt = '';
+                var tfOkCnt = 0, tfTotal = 0, tfWrongDetails = [];
+
+                if (qType === 'single') {
+                    var letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+                    var opts = Array.isArray(q.a) ? q.a : [];
+                    var corIdx = parseInt(q.correct, 10);
+                    var corOptTxt = (opts[corIdx] !== undefined) ? self.prettifyMathPlain(self.stripOptPrefix(opts[corIdx])) : '';
+                    corCompareTxt = corOptTxt;
+                    corDisp = (letters[corIdx] || '') + (corOptTxt ? (' — ' + corOptTxt) : '');
+
+                    if (rawAns === undefined || rawAns === null || rawAns === '') {
+                        state = 'empty';
+                        stdDisp = 'Bỏ trống';
+                    } else {
+                        var stdIdx = parseInt(rawAns, 10);
+                        var stdOptTxt = (opts[stdIdx] !== undefined) ? self.prettifyMathPlain(self.stripOptPrefix(opts[stdIdx])) : String(rawAns);
+                        stdCompareTxt = stdOptTxt;
+                        stdDisp = (letters[stdIdx] || String(rawAns)) + (stdOptTxt ? (' — ' + stdOptTxt) : '');
+                        state = (String(rawAns) === String(q.correct)) ? 'ok' : 'wrong';
+                    }
+                } else if (qType === 'tf') {
+                    var stmts = Array.isArray(q.statements) ? q.statements : [1, 2, 3, 4];
+                    var tfObj = (rawAns && typeof rawAns === 'object') ? rawAns : {};
+                    var ansCnt = 0;
+                    tfTotal = stmts.length;
+                    for (var s = 0; s < stmts.length; s++) {
+                        var sv = tfObj[s] || '';
+                        var cv = (q.correct && q.correct[s]) ? q.correct[s] : '';
+                        if (sv === 'T' || sv === 'F') ansCnt++;
+                        if (sv && sv === cv) tfOkCnt++;
+                        else if (sv === 'T' || sv === 'F') {
+                            var sTxt = (typeof stmts[s] === 'string') ? self.prettifyMathPlain(stmts[s]).slice(0, 90) : '';
+                            tfWrongDetails.push(String.fromCharCode(97 + s) + ') ' + sTxt + ' [HS:' + (sv === 'T' ? 'Đ' : 'S') + '|ĐA:' + (cv === 'T' ? 'Đ' : 'S') + ']');
+                        }
+                    }
+                    if (ansCnt === 0) { state = 'empty'; stdDisp = 'Bỏ trống'; }
+                    else if (tfOkCnt === stmts.length) { state = 'ok'; stdDisp = 'Đúng ' + tfOkCnt + '/' + stmts.length + ' ý'; }
+                    else { state = 'wrong'; stdDisp = 'Đúng ' + tfOkCnt + '/' + stmts.length + ' ý'; }
+                    corDisp = 'Đủ ' + stmts.length + ' ý Đ/S';
+                } else if (qType === 'short') {
+                    var sVal = (rawAns !== undefined && rawAns !== null) ? String(rawAns).trim() : '';
+                    var corSh = Array.isArray(q.correct) ? String(q.correct[0] || '') : String(q.correct || '').split('|')[0];
+                    corCompareTxt = corSh;
+                    corDisp = self.prettifyMathPlain(corSh);
+                    if (sVal === '') { state = 'empty'; stdDisp = 'Bỏ trống'; }
+                    else if (self.checkShort(sVal, q.correct)) { state = 'ok'; stdDisp = self.prettifyMathPlain(sVal); }
+                    else { state = 'wrong'; stdDisp = self.prettifyMathPlain(sVal); stdCompareTxt = sVal; }
+                } else {
+                    var eTxt = (rawAns !== undefined && rawAns !== null) ? String(rawAns).trim() : '';
+                    var hasImg = !!(ansMap['__img_' + q.id] || ansMap['__img_' + String(q.id).trim()]);
+                    if (eTxt === '' && !hasImg) { state = 'empty'; stdDisp = 'Bỏ trống'; }
+                    else { state = 'ok'; stdDisp = hasImg ? 'Có ảnh viết tay' : 'Có bài làm'; }
+                    corDisp = 'Tự luận';
+                }
+
+                byType[qType].total++;
+                byType[qType][state]++;
+                if (state === 'ok') totalOk++;
+                else if (state === 'wrong') totalWrong++;
+                else totalEmpty++;
+
+                var lv = self.normLevel(q.level);
+                if (lv && byLevel[lv]) {
+                    byLevel[lv].total++;
+                    byLevel[lv][state]++;
+                }
+
+                var topicName = self.autoClassifyTopic(q, subj, sub.roomName || '');
+                if (!topicStats[topicName]) topicStats[topicName] = { name: topicName, subj: subj, ok: 0, wrong: 0, empty: 0, total: 0 };
+                topicStats[topicName].total++;
+                topicStats[topicName][state]++;
+
+                if (state !== 'ok') {
+                    var errPat = { code: '', label: '' };
+                    if (state === 'wrong') {
+                        errPat = self.detectErrorPattern(qType, stdCompareTxt, corCompareTxt, qClean, tfOkCnt, tfTotal);
+                        if (errPat.code) {
+                            if (!errorPatterns[errPat.code]) {
+                                errorPatterns[errPat.code] = { code: errPat.code, label: errPat.label, count: 0 };
+                            }
+                            errorPatterns[errPat.code].count++;
+                        }
+                    }
+
+                    wrongBank.push({
+                        subj: subj,
+                        room: sub.roomName || '',
+                        topic: topicName,
+                        qType: qType,
+                        typeLabel: byType[qType].label,
+                        level: lv || '---',
+                        state: state,
+                        errCode: errPat.code,
+                        errLabel: errPat.label,
+                        qText: qClean.slice(0, 170) + (qClean.length > 170 ? '...' : ''),
+                        std: stdDisp,
+                        cor: corDisp,
+                        tfWrongDetails: tfWrongDetails,
+                        explain: explainPlain
+                    });
+                }
+            }
+        }
+
+        // Bổ sung môn từ S-Note & SRS
+        var snoteWeak = [];
+        var snList = (profile && profile.snoteList) ? profile.snoteList : [];
+        for (var k = 0; k < snList.length; k++) {
+            var snSubj = self.detectSubject(snList[k].subject, snList[k].title);
+            subjectsMap[snSubj] = true;
+            if ((filterSubj === 'all' || snSubj === filterSubj) && (snList[k].status === 'red' || snList[k].status === 'yellow')) {
+                snoteWeak.push(snList[k]);
+            }
+        }
+
+        var weakTopics = [];
+        var tKeys = Object.keys(topicStats);
+        for (var tk = 0; tk < tKeys.length; tk++) {
+            var ts = topicStats[tKeys[tk]];
+            var errCnt = ts.wrong + ts.empty;
+            if (errCnt > 0) {
+                ts.errRate = Math.round((errCnt / ts.total) * 100);
+                weakTopics.push(ts);
+            }
+        }
+        weakTopics.sort(function(a, b) { return (b.wrong + b.empty) - (a.wrong + a.empty); });
+
+        var patternList = [];
+        var pKeys = Object.keys(errorPatterns);
+        for (var pk = 0; pk < pKeys.length; pk++) {
+            patternList.push(errorPatterns[pKeys[pk]]);
+        }
+        patternList.sort(function(a, b) { return b.count - a.count; });
+
+        return {
+            subjects: Object.keys(subjectsMap).sort(),
+            byType: byType,
+            byLevel: byLevel,
+            weakTopics: weakTopics.slice(0, 5),
+            errorPatterns: patternList,
+            wrongBank: wrongBank,
+            snoteWeak: snoteWeak,
+            totalOk: totalOk,
+            totalWrong: totalWrong,
+            totalEmpty: totalEmpty,
+            totalAll: totalOk + totalWrong + totalEmpty
+        };
+    },
+
+    buildJSErrorSummary: function(uid) {
+        if (typeof Student360Admin === 'undefined' || typeof AdminEngine === 'undefined') return '';
+        var users = AdminEngine.usersList || [];
+        var user = null;
+        for (var i = 0; i < users.length; i++) {
+            if (users[i] && String(users[i].uid) === String(uid)) { user = users[i]; break; }
+        }
+        if (!user) return '';
+        var profile = Student360Admin.compileStudentProfile(user);
+        var data = this.analyzeProfile(profile, 'all');
+        if (data.totalAll === 0 || (data.totalWrong + data.totalEmpty === 0)) return '';
+
+        var parts = [];
+        if (data.weakTopics.length > 0) {
+            var tp = [];
+            for (var t = 0; t < Math.min(2, data.weakTopics.length); t++) {
+                tp.push(data.weakTopics[t].name + ' (' + (data.weakTopics[t].wrong + data.weakTopics[t].empty) + '/' + data.weakTopics[t].total + ')');
+            }
+            parts.push('Mảng hay mất điểm: ' + tp.join(', '));
+        }
+        if (data.errorPatterns.length > 0) {
+            var ep = [];
+            for (var e = 0; e < Math.min(3, data.errorPatterns.length); e++) {
+                ep.push(data.errorPatterns[e].label + ' (' + data.errorPatterns[e].count + ' câu)');
+            }
+            parts.push('Dấu hiệu lỗi kỹ thuật: ' + ep.join(', '));
+        }
+        if (data.totalEmpty > data.totalWrong * 1.4 && data.totalEmpty >= 3) {
+            parts.push('Tình trạng bỏ trống cao (' + data.totalEmpty + ' câu)');
+        }
+        return parts.join(' | ');
+    },
+
+    buildAutoDiagnosisText: function(data, profile) {
+        if (data.totalAll === 0) {
+            return 'Chưa có đủ dữ liệu câu hỏi chi tiết ở môn này để chẩn đoán lỗ hổng.';
+        }
+        var notes = [];
+        if (data.byLevel.NB.total >= 3) {
+            var nbAcc = Math.round((data.byLevel.NB.ok / data.byLevel.NB.total) * 100);
+            if (nbAcc < 60) notes.push('⚠️ <b>Hổng kiến thức nền</b> (Nhận biết mới đạt ' + nbAcc + '%)');
+            else if (nbAcc >= 80 && data.byLevel.VD.total >= 2 && (data.byLevel.VD.ok / data.byLevel.VD.total) < 0.5) {
+                notes.push('🎯 <b>Nền tảng vững</b> (NB ' + nbAcc + '%), chỉ cần luyện thêm câu Vận dụng');
+            }
+        }
+        var weakestType = null, minAcc = 101;
+        var tKeys = ['single', 'tf', 'short', 'essay'];
+        for (var i = 0; i < tKeys.length; i++) {
+            var bt = data.byType[tKeys[i]];
+            if (bt.total >= 2) {
+                var acc = Math.round((bt.ok / bt.total) * 100);
+                if (acc < minAcc && acc < 70) { minAcc = acc; weakestType = bt; }
+            }
+        }
+        if (weakestType) {
+            notes.push('📉 Yếu nhất <b>' + weakestType.label + '</b> (đạt ' + minAcc + '%)');
+        }
+        var totalErr = data.totalWrong + data.totalEmpty;
+        if (totalErr >= 3) {
+            if (data.totalEmpty > data.totalWrong * 1.4) {
+                notes.push('⏳ <b>Bỏ trống nhiều (' + data.totalEmpty + ' câu)</b> — cần rèn tốc độ và hướng khởi đầu');
+            } else if (data.totalWrong > data.totalEmpty * 1.4) {
+                notes.push('🔍 <b>Chọn sai nhiều (' + data.totalWrong + ' câu)</b> — hay nhầm công thức hoặc đọc đề ẩu');
+            }
+        }
+        if (profile && profile.srsDueCount > 0) {
+            notes.push('🧠 Đang tồn <b>' + profile.srsDueCount + ' câu lỗi SRS</b> đến hạn ôn');
+        }
+        if (data.snoteWeak.length > 0) {
+            notes.push('📓 Còn <b>' + data.snoteWeak.length + ' bài S-Note</b> báo đỏ/vàng');
+        }
+        return notes.length > 0 ? notes.join(' • ') : '✅ Phong độ ổn định, chưa phát hiện lỗ hổng nghiêm trọng ở môn này.';
+    },
+
+    extractTag: function(text, tag) {
+        var re = new RegExp('\\[' + tag + '\\]([\\s\\S]*?)\\[\\/' + tag + '\\]', 'i');
+        var m = String(text || '').match(re);
+        return m ? String(m[1] || '').trim() : '';
+    },
+
+    formatSafeMultiline: function(str) {
+        var safe = (typeof Utils !== 'undefined' && typeof Utils.escapeHTML === 'function')
+            ? Utils.escapeHTML(String(str || '').trim())
+            : String(str || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return safe.replace(/\r?\n/g, '<br>');
+    },
+
+    runAIDiagnosis: function() {
+        if (this._aiLoading || !this._currentProfile) return;
+        if (typeof SnoteAdminQA === 'undefined' || typeof SnoteAdminQA.callAdminAI !== 'function') {
+            if (typeof Utils !== 'undefined') Utils.toast('Chưa kết nối cổng AI (SnoteAdminQA.callAdminAI)!', 'error');
+            return;
+        }
+
+        var self = this;
+        var profile = this._currentProfile;
+        var subjKey = this._selectedSubject || 'all';
+        var subjLabel = subjKey === 'all' ? 'Tất cả môn' : subjKey;
+        var data = this.analyzeProfile(profile, subjKey);
+
+        if (data.wrongBank.length === 0) {
+            if (typeof Utils !== 'undefined') Utils.toast('Học sinh chưa có câu sai hoặc bỏ trống nào ở ' + subjLabel + '.', 'info');
+            return;
+        }
+
+        // Ưu tiên lấy các câu HS ĐÃ CHỌN SAI (vì bộc lộ lỗi dấu/nhầm công thức), sau đó bổ sung tối đa 4 câu bỏ trống
+        var attemptedWrong = [];
+        var skippedItems = [];
+        for (var i = 0; i < data.wrongBank.length; i++) {
+            var wb = data.wrongBank[i];
+            if (wb.state === 'wrong') attemptedWrong.push(wb);
+            else skippedItems.push(wb);
+        }
+        // Ưu tiên câu có dấu hiệu JS phát hiện trước
+        attemptedWrong.sort(function(a, b) {
+            return (b.errCode ? 1 : 0) - (a.errCode ? 1 : 0);
+        });
+
+        var sampleWrong = attemptedWrong.slice(0, 18).map(function(w) {
+            var obj = {
+                mon: w.subj,
+                dangBai: w.topic,
+                loai: w.typeLabel,
+                cauHoi: w.qText,
+                hsChon: w.std,
+                dapAnDung: w.cor
+            };
+            if (w.tfWrongDetails && w.tfWrongDetails.length > 0) obj.ySai = w.tfWrongDetails;
+            if (w.errLabel) obj.dauHieuJS = w.errLabel;
+            if (w.explain) obj.loiGiaiGoc = w.explain;
+            return obj;
+        });
+
+        var sampleSkipped = skippedItems.slice(0, 4).map(function(sk) {
+            return {
+                mon: sk.subj,
+                dangBai: sk.topic,
+                loai: sk.typeLabel,
+                cauHoi: sk.qText.slice(0, 110)
+            };
+        });
+
+        var sysPrompt =
+            'Bạn là Chuyên gia Khảo thí & Giáo viên bộ môn giàu kinh nghiệm sư phạm (chuẩn SGK Kết nối tri thức - GDPT 2018).\n' +
+            'Nhiệm vụ: Soi trực tiếp các câu học sinh CHỌN SAI (so sánh `hsChon` với `dapAnDung`) và các mảng `boTrong` để chẩn đoán CHÍNH XÁC bệnh án lỗi sai.\n' +
+            'QUY TẮC BẮT BUỘC:\n' +
+            '1. Tự giải nhẩm kiểm chứng phép tính trước khi kết luận; nếu nghi đáp án gốc (`dapAnDung`) bị sai đề/sai đáp án, ghi rõ "⚠️ Nghi đáp án đề sai ở câu..." chứ không đổ lỗi cho học sinh.\n' +
+            '2. CHỈ RA CỤ THỂ lỗi thao tác nếu thấy bằng chứng trong dữ liệu (VD: quên đổi dấu khi phá ngoặc/chuyển vế, nhầm dấu hằng đẳng thức (a-b)² với a²-b², quên chia 2, nhầm dấu hiệu nhận biết hình học, đọc sót từ phủ định, nhầm thì động từ, sai mạo từ...). Không nói chung chung vô căn cứ.\n' +
+            '3. Dùng chữ Toán Unicode đẹp (x², x³, −, ×, ÷, ≠, ≤, ≥, ∠, Δ, →). TUYỆT ĐỐI KHÔNG dùng ký hiệu LaTeX `$`, không dùng thẻ HTML, không in đậm `**`.\n' +
+            '4. TRẢ VỀ ĐÚNG 4 CẶP THẺ SAU (mỗi thẻ ngắn gọn, thực chiến, tối đa 3 gạch đầu dòng):\n' +
+            '[LOI_THAO_TAC]\n- (Nêu 1–3 lỗi thao tác cụ thể + trích dẫn ngắn ví dụ câu sai HS vừa mắc)\n[/LOI_THAO_TAC]\n' +
+            '[LO_HONG_KIEN_THUC]\n- (Nêu 1–3 mảng kiến thức/dạng bài bị hổng nặng nhất)\n[/LO_HONG_KIEN_THUC]\n' +
+            '[LO_TRINH_KHAC_PHUC]\n- (1–3 hành động ôn tập cụ thể trong 7 ngày tới)\n[/LO_TRINH_KHAC_PHUC]\n' +
+            '[NHAN_XET_PH]\n(Đúng 1 đoạn liền mạch 3 câu, khoảng 60–85 chữ, giọng ấm áp tôn trọng, nêu rõ điểm cần lưu ý + hướng dẫn cụ thể 1 việc cho gia đình)\n[/NHAN_XET_PH]';
+
+        var payload = {
+            hocSinh: profile.name,
+            lop: profile.cls,
+            khoi: profile.grade,
+            monPhanTich: subjLabel,
+            tongQuan: {
+                dung: data.totalOk,
+                chonSai: data.totalWrong,
+                boTrong: data.totalEmpty,
+                dauHieuLoiKyThuatJS: data.errorPatterns
+            },
+            chuyenDeYeuNhat: data.weakTopics.map(function(tp) {
+                return tp.name + ' (sai/trống ' + (tp.wrong + tp.empty) + '/' + tp.total + ')';
+            }),
+            baiSnoteBaoDoVang: data.snoteWeak.slice(0, 5).map(function(sn) { return sn.title; }),
+            cacCauChonSaiDeSoi: sampleWrong,
+            mauCauBoTrong: sampleSkipped
+        };
+
+        this._aiLoading = true;
+        this._aiError = '';
+        this.injectIntoModal();
+
+        var timer = null;
+        var finished = false;
+        var finalizeError = function(msg) {
+            if (finished) return;
+            finished = true;
+            if (timer) clearTimeout(timer);
+            self._aiLoading = false;
+            self._aiError = msg || 'Không thể kết nối AI lúc này.';
+            if (typeof Utils !== 'undefined') Utils.toast('AI Soi Lỗi: ' + self._aiError, 'error');
+            self.injectIntoModal();
+        };
+
+        try {
+            var aiPromise = SnoteAdminQA.callAdminAI('Dữ liệu bài làm cần soi lỗi chi tiết:\n' + JSON.stringify(payload, null, 2), sysPrompt);
+            var timeoutPromise = new Promise(function(_, reject) {
+                timer = setTimeout(function() {
+                    reject(new Error('AI phản hồi quá lâu (>38s), vui lòng bấm thử lại.'));
+                }, 38000);
+            });
+
+            Promise.race([aiPromise, timeoutPromise]).then(function(rawResp) {
+                if (finished) return;
+                finished = true;
+                if (timer) clearTimeout(timer);
+                var txt = String(rawResp || '').trim();
+                if (!txt) {
+                    self._aiLoading = false;
+                    self._aiError = 'AI trả về nội dung trống.';
+                    self.injectIntoModal();
+                    return;
+                }
+
+                var loiThaoTac = self.extractTag(txt, 'LOI_THAO_TAC');
+                var loHong = self.extractTag(txt, 'LO_HONG_KIEN_THUC');
+                var loTrinh = self.extractTag(txt, 'LO_TRINH_KHAC_PHUC');
+                var nhanXetPH = self.extractTag(txt, 'NHAN_XET_PH').replace(/[\r\n]+/g, ' ').trim();
+
+                if (!loiThaoTac && !loHong && !loTrinh && !nhanXetPH) {
+                    loiThaoTac = txt.slice(0, 500);
+                    nhanXetPH = txt.replace(/[\r\n]+/g, ' ').slice(0, 260).trim();
+                }
+
+                self.saveUserAICache(profile.uid, subjKey, {
+                    subject: subjKey,
+                    loiThaoTac: loiThaoTac,
+                    loHong: loHong,
+                    loTrinh: loTrinh,
+                    nhanXetPH: nhanXetPH,
+                    sampleCount: sampleWrong.length,
+                    updatedAt: Date.now()
+                });
+
+                self._aiLoading = false;
+                self._aiError = '';
+                if (typeof Utils !== 'undefined') Utils.toast('✨ Đã soi xong bệnh án lỗi sai (' + subjLabel + ')!', 'success');
+                self.injectIntoModal();
+            }).catch(function(err) {
+                finalizeError((err && err.message) ? err.message : 'Lỗi mạng khi gọi AI.');
+            });
+        } catch (syncErr) {
+            finalizeError((syncErr && syncErr.message) ? syncErr.message : 'Không thể khởi chạy yêu cầu AI.');
+        }
+    },
+
+    pushToParentReport: function() {
+        if (!this._currentProfile || typeof ParentReportEngine === 'undefined') return;
+        this._preferredReportSubj = this._selectedSubject || 'all';
+        ParentReportEngine.open(this._currentProfile.uid);
+        this._preferredReportSubj = null;
+        if (typeof Utils !== 'undefined') Utils.toast('📨 Đã chuyển chẩn đoán lỗi vào Phiếu Báo Phụ Huynh!', 'success');
+    },
+
+    renderBarRow: function(label, ok, wrong, empty, total) {
+        if (!total) return '';
+        var pct = Math.round((ok / total) * 100);
+        var barCol = pct >= 75 ? 'bg-emerald-500' : (pct >= 50 ? 'bg-amber-500' : 'bg-rose-500');
+        var txtCol = pct >= 75 ? 'text-emerald-700' : (pct >= 50 ? 'text-amber-700' : 'text-rose-700');
+        return '<div class="mb-2">' +
+            '<div class="flex justify-between items-center text-[11px] mb-1">' +
+                '<span class="font-bold text-slate-700">' + Utils.escapeHTML(label) + '</span>' +
+                '<span class="font-black ' + txtCol + '">' + pct + '% <span class="text-[10px] font-semibold text-slate-400">(' + ok + '✓ / ' + wrong + '✗ / ' + empty + '⚪)</span></span>' +
+            '</div>' +
+            '<div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">' +
+                '<div class="' + barCol + ' h-full rounded-full" style="width:' + pct + '%"></div>' +
+            '</div>' +
+        '</div>';
+    },
+
+    renderPanelHTML: function(profile) {
+        var data = this.analyzeProfile(profile, this._selectedSubject);
+        var diagText = this.buildAutoDiagnosisText(data, profile);
+        var subjLabel = this._selectedSubject === 'all' ? 'Tất cả môn' : this._selectedSubject;
+
+        // Nút lọc Môn học
+        var pillsHTML = '<button type="button" onclick="Student360Diagnostic.setSubject(\'all\')" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg text-[11px] font-black transition ' +
+            (this._selectedSubject === 'all' ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-300 hover:bg-slate-100') + '">Tất cả môn</button>';
+        for (var i = 0; i < data.subjects.length; i++) {
+            var sName = data.subjects[i];
+            var safeS = sName.replace(/'/g, "\\'");
+            pillsHTML += '<button type="button" onclick="Student360Diagnostic.setSubject(\'' + safeS + '\')" class="mr-1.5 mb-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ' +
+                (this._selectedSubject === sName ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-300 hover:bg-slate-100') + '">' + Utils.escapeHTML(sName) + '</button>';
+        }
+
+        // Huy hiệu dấu hiệu lỗi kỹ thuật (JS Tầng 1)
+        var patternHTML = '';
+        if (data.errorPatterns.length > 0) {
+            patternHTML = '<div class="flex flex-wrap items-center mb-3">';
+            patternHTML += '<span class="text-[10px] font-black uppercase text-rose-700 mr-2 mb-1">⚡ Lỗi kỹ thuật phát hiện tự động:</span>';
+            for (var p = 0; p < data.errorPatterns.length; p++) {
+                var ep = data.errorPatterns[p];
+                patternHTML += '<span class="mr-1.5 mb-1 px-2 py-0.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-black">' + Utils.escapeHTML(ep.label) + ' (' + ep.count + ')</span>';
+            }
+            patternHTML += '</div>';
+        }
+
+        // Khung AI Soi Bệnh Án Lỗi Sai (Tầng 2)
+        var cacheMap = this.loadUserAICache(profile.uid);
+        var savedAI = cacheMap[this._selectedSubject] || null;
+        var aiBtnHTML = '<button type="button" onclick="Student360Diagnostic.runAIDiagnosis()" ' + (this._aiLoading ? 'disabled' : '') +
+            ' class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-[11px] font-black shadow-sm transition ' + (this._aiLoading ? 'opacity-70 cursor-wait' : '') + '">' +
+            (this._aiLoading ? '⏳ AI đang soi từng câu sai...' : (savedAI ? ('🔄 AI soi lại (' + Utils.escapeHTML(subjLabel) + ')') : ('✨ AI Soi Lỗi Sai (' + Utils.escapeHTML(subjLabel) + ')'))) +
+        '</button>';
+
+        var aiBoxHTML = '';
+        if (this._aiError && !this._aiLoading) {
+            aiBoxHTML = '<div class="mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-700">⚠️ ' + Utils.escapeHTML(this._aiError) + '</div>';
+        } else if (savedAI) {
+            var timeTxt = savedAI.updatedAt ? new Date(savedAI.updatedAt).toLocaleString('vi-VN') : '';
+            aiBoxHTML = '<div class="mb-3 p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-slate-800">' +
+                '<div class="flex flex-wrap items-center justify-between mb-2">' +
+                    '<span class="text-[11px] font-black uppercase text-indigo-800">🩺 Bệnh án lỗi sai AI (' + Utils.escapeHTML(subjLabel) + ' • soi ' + (savedAI.sampleCount || 0) + ' câu chọn sai)</span>' +
+                    '<div class="flex items-center mt-1 sm:mt-0">' +
+                        (timeTxt ? '<span class="text-[10px] text-slate-500 mr-2">' + Utils.escapeHTML(timeTxt) + '</span>' : '') +
+                        '<button type="button" onclick="Student360Diagnostic.pushToParentReport()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-black transition">📨 Đẩy vào Phiếu Báo PH</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">' +
+                    '<div class="bg-white p-2.5 rounded-lg border border-indigo-100">' +
+                        '<p class="text-[10px] font-black uppercase text-rose-600 mb-1">⚠️ Lỗi thao tác hay mắc</p>' +
+                        '<div class="text-[11px] leading-relaxed text-slate-700">' + (savedAI.loiThaoTac ? this.formatSafeMultiline(savedAI.loiThaoTac) : '<i>Không phát hiện rõ</i>') + '</div>' +
+                    '</div>' +
+                    '<div class="bg-white p-2.5 rounded-lg border border-indigo-100">' +
+                        '<p class="text-[10px] font-black uppercase text-amber-600 mb-1">🧩 Lỗ hổng kiến thức</p>' +
+                        '<div class="text-[11px] leading-relaxed text-slate-700">' + (savedAI.loHong ? this.formatSafeMultiline(savedAI.loHong) : '<i>Không phát hiện rõ</i>') + '</div>' +
+                    '</div>' +
+                    '<div class="bg-white p-2.5 rounded-lg border border-indigo-100">' +
+                        '<p class="text-[10px] font-black uppercase text-emerald-700 mb-1">🎯 Lộ trình 7 ngày tới</p>' +
+                        '<div class="text-[11px] leading-relaxed text-slate-700">' + (savedAI.loTrinh ? this.formatSafeMultiline(savedAI.loTrinh) : '<i>Ôn tập trọng tâm câu sai</i>') + '</div>' +
+                    '</div>' +
+                '</div>' +
+                (savedAI.nhanXetPH ? '<div class="mt-2 pt-2 border-t border-indigo-200 text-[11px] text-slate-700"><b class="text-indigo-800">💬 Gợi ý gửi PH:</b> ' + Utils.escapeHTML(savedAI.nhanXetPH) + '</div>' : '') +
+            '</div>';
+        }
+
+        // Cột trái: Theo Dạng câu BGD 2025+
+        var typeBars = '' +
+            this.renderBarRow(data.byType.single.label, data.byType.single.ok, data.byType.single.wrong, data.byType.single.empty, data.byType.single.total) +
+            this.renderBarRow(data.byType.tf.label, data.byType.tf.ok, data.byType.tf.wrong, data.byType.tf.empty, data.byType.tf.total) +
+            this.renderBarRow(data.byType.short.label, data.byType.short.ok, data.byType.short.wrong, data.byType.short.empty, data.byType.short.total) +
+            this.renderBarRow(data.byType.essay.label, data.byType.essay.ok, data.byType.essay.wrong, data.byType.essay.empty, data.byType.essay.total);
+        if (!typeBars) typeBars = '<p class="text-xs text-slate-400 italic">Chưa có dữ liệu bài thi Arena ở môn này.</p>';
+
+        // Cột phải: Theo Mức độ & Dạng bài (Auto-Topic)
+        var lvBars = '' +
+            this.renderBarRow(data.byLevel.NB.label, data.byLevel.NB.ok, data.byLevel.NB.wrong, data.byLevel.NB.empty, data.byLevel.NB.total) +
+            this.renderBarRow(data.byLevel.TH.label, data.byLevel.TH.ok, data.byLevel.TH.wrong, data.byLevel.TH.empty, data.byLevel.TH.total) +
+            this.renderBarRow(data.byLevel.VD.label, data.byLevel.VD.ok, data.byLevel.VD.wrong, data.byLevel.VD.empty, data.byLevel.VD.total);
+
+        var topicHTML = '';
+        if (data.weakTopics.length > 0) {
+            topicHTML = '<div class="mt-3 pt-2.5 border-t border-slate-200"><p class="text-[10px] font-black uppercase text-slate-500 mb-1.5">🎯 Dạng bài / Chuyên đề mất điểm nhiều nhất:</p>';
+            for (var t = 0; t < data.weakTopics.length; t++) {
+                var wt = data.weakTopics[t];
+                topicHTML += '<div class="flex justify-between items-center text-[11px] py-1 border-b border-slate-100 last:border-0">' +
+                    '<span class="font-bold text-slate-700 truncate pr-2">' + Utils.escapeHTML(wt.name) + '</span>' +
+                    '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 font-black text-[10px] shrink-0">Sai ' + wt.wrong + ' • Trống ' + wt.empty + ' / ' + wt.total + '</span>' +
+                '</div>';
+            }
+            topicHTML += '</div>';
+        }
+
+        // Ngân hàng câu sai/trống (hiện rõ nội dung đáp án HS chọn vs Đáp án chuẩn + nhãn dạng bài + cờ lỗi JS)
+        var bankHTML = '';
+        if (data.wrongBank.length > 0) {
+            bankHTML += '<div class="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between">';
+            bankHTML += '<button type="button" onclick="Student360Diagnostic.toggleWrongBank()" class="mb-1 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-black text-white text-[11px] font-black transition">' +
+                (this._showWrongBank ? '▲ Ẩn danh sách câu sai' : '🔍 Xem chi tiết ' + data.wrongBank.length + ' câu sai / bỏ trống') + '</button>';
+            bankHTML += '<span class="text-[10px] text-slate-500 font-semibold">Đã tự nhận diện dạng bài &amp; nội dung phương án chọn sai</span>';
+            bankHTML += '</div>';
+
+            if (this._showWrongBank) {
+                bankHTML += '<div class="mt-2.5 space-y-2 max-h-72 overflow-y-auto custom-scrollbar pr-1">';
+                var maxShow = Math.min(data.wrongBank.length, 35);
+                for (var w = 0; w < maxShow; w++) {
+                    var wb = data.wrongBank[w];
+                    bankHTML += '<div class="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px]">' +
+                        '<div class="flex flex-wrap items-center justify-between mb-1">' +
+                            '<div class="flex flex-wrap items-center">' +
+                                '<span class="font-black text-blue-700 mr-1.5">' + Utils.escapeHTML(wb.subj + ' • ' + wb.topic) + '</span>' +
+                                (wb.errLabel ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black mr-1.5">' + Utils.escapeHTML(wb.errLabel) + '</span>' : '') +
+                            '</div>' +
+                            '<span class="px-1.5 py-0.5 rounded text-[10px] font-black ' + (wb.state === 'empty' ? 'bg-slate-100 text-slate-600' : 'bg-rose-100 text-rose-700') + '">' + (wb.state === 'empty' ? '⚪ Bỏ trống' : '✗ Chọn sai') + '</span>' +
+                        '</div>' +
+                        '<p class="text-slate-700 font-medium mb-1">' + Utils.escapeHTML(wb.qText) + '</p>' +
+                        '<p class="text-[10px] font-bold"><span class="text-rose-600">HS: ' + Utils.escapeHTML(wb.std) + '</span> &nbsp;|&nbsp; <span class="text-emerald-700">ĐA chuẩn: ' + Utils.escapeHTML(wb.cor) + '</span></p>' +
+                        ((wb.tfWrongDetails && wb.tfWrongDetails.length > 0) ? '<p class="text-[10px] text-slate-600 mt-1">Ý sai: ' + Utils.escapeHTML(wb.tfWrongDetails.join(' • ')) + '</p>' : '') +
+                    '</div>';
+                }
+                if (data.wrongBank.length > 35) {
+                    bankHTML += '<p class="text-center text-[10px] text-slate-400 font-bold">...và ' + (data.wrongBank.length - 35) + ' câu khác.</p>';
+                }
+                bankHTML += '</div>';
+            }
+        }
+
+        return '<div id="s360-diag-4tier" class="col-span-full w-full mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200" style="grid-column: 1 / -1; width: 100%;">' +
+            '<div class="flex flex-wrap items-center justify-between mb-2.5">' +
+                '<h4 class="text-xs font-black uppercase tracking-wider text-slate-800 mr-2">🔬 Chẩn Đoán Lỗ Hổng 4 Tầng (Theo Môn &amp; Lỗi Chi Tiết)</h4>' +
+                '<div class="flex flex-wrap items-center mt-1 sm:mt-0">' + pillsHTML + '<div class="ml-1 mb-1">' + aiBtnHTML + '</div></div>' +
+            '</div>' +
+            '<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-slate-800 leading-relaxed mb-3">' + diagText + '</div>' +
+            patternHTML +
+            aiBoxHTML +
+            '<div class="grid grid-cols-1 md:grid-cols-2 gap-4">' +
+                '<div class="bg-white p-3.5 rounded-xl border border-slate-200">' +
+                    '<p class="text-[10px] font-black uppercase text-blue-700 mb-2">📊 Năng lực theo Dạng câu BGD 2025+</p>' + typeBars +
+                '</div>' +
+                '<div class="bg-white p-3.5 rounded-xl border border-slate-200">' +
+                    '<p class="text-[10px] font-black uppercase text-indigo-700 mb-2">🧠 Năng lực theo Mức độ &amp; Dạng bài</p>' +
+                    (lvBars || '<p class="text-[11px] text-slate-400 italic mb-2">Đề chưa gắn nhãn NB/TH/VD.</p>') + topicHTML +
+                '</div>' +
+            '</div>' +
+            bankHTML +
+        '</div>';
+    },
+
+    injectIntoModal: function() {
+        if (!this._currentProfile) return;
+        var host = document.getElementById('s360-tab-content') || document.getElementById('student360-body') || document.getElementById('s360-body');
+        if (!host) {
+            var cv = document.getElementById('s360-score-chart') || document.querySelector('[id*="360"] canvas');
+            if (cv && cv.parentNode && cv.parentNode.parentNode && cv.parentNode.parentNode.parentNode) {
+                host = cv.parentNode.parentNode.parentNode;
+            }
+        }
+        if (!host) return;
+
+        var oldBox = document.getElementById('s360-diag-4tier');
+        if (oldBox && oldBox.parentNode) oldBox.parentNode.removeChild(oldBox);
+
+        var wrap = document.createElement('div');
+        wrap.innerHTML = this.renderPanelHTML(this._currentProfile);
+        if (wrap.firstChild) host.appendChild(wrap.firstChild);
+    },
+
+    setSubject: function(subj) {
+        this._selectedSubject = subj;
+        this._showWrongBank = false;
+        this._aiError = '';
+        this.injectIntoModal();
+    },
+
+    toggleWrongBank: function() {
+        this._showWrongBank = !this._showWrongBank;
+        this.injectIntoModal();
+    },
+
+    bindHeatmapTo360: function() {
+        document.addEventListener('click', function(e) {
+            var target = e.target;
+            if (!target || target.tagName === 'BUTTON' || target.closest('button')) return;
+            if (target.closest('#s360-diag-4tier')) return;
+            var heatmapArea = target.closest('[id*="heatmap"], [id*="Heatmap"]');
+            if (!heatmapArea) return;
+
+            var txt = String(target.innerText || '').trim();
+            if (!txt || txt.length > 60 || txt.indexOf('đ') === -1) return;
+            var cleanName = txt.replace(/\d+(\.\d+)?\s*đ.*/i, '').trim().toLowerCase();
+            if (!cleanName || typeof AdminEngine === 'undefined' || !Array.isArray(AdminEngine.usersList)) return;
+
+            for (var i = 0; i < AdminEngine.usersList.length; i++) {
+                var u = AdminEngine.usersList[i];
+                if (u && String(u.name || '').trim().toLowerCase() === cleanName && u.uid) {
+                    Student360Admin.open(u.uid);
+                    break;
+                }
+            }
+        });
+    },
+
+    init: function() {
+        var self = this;
+        if (typeof Student360Admin === 'undefined') return;
+
+        if (typeof Student360Admin.open === 'function' && !Student360Admin._diagWrapped) {
+            var origOpen = Student360Admin.open;
+            Student360Admin.open = function(uid) {
+                var res = origOpen.apply(this, arguments);
+                self._selectedSubject = 'all';
+                self._showWrongBank = false;
+                self._aiError = '';
+                var users = (typeof AdminEngine !== 'undefined' && Array.isArray(AdminEngine.usersList)) ? AdminEngine.usersList : [];
+                var found = null;
+                for (var i = 0; i < users.length; i++) {
+                    if (users[i] && String(users[i].uid) === String(uid)) { found = users[i]; break; }
+                }
+                if (found) {
+                    self._currentProfile = Student360Admin.compileStudentProfile(found);
+                    setTimeout(function() { self.injectIntoModal(); }, 120);
+                }
+                return res;
+            };
+            Student360Admin._diagWrapped = true;
+        }
+
+        if (typeof Student360Admin.switchSubTab === 'function' && !Student360Admin._tabWrapped) {
+            var origTab = Student360Admin.switchSubTab;
+            Student360Admin.switchSubTab = function(tabName) {
+                var res = origTab.apply(this, arguments);
+                if (tabName === 'overview' && self._currentProfile) {
+                    setTimeout(function() { self.injectIntoModal(); }, 100);
+                }
+                return res;
+            };
+            Student360Admin._tabWrapped = true;
+        }
+
+        this.bindHeatmapTo360();
+    }
+};
+
+// Khởi chạy ngay lập tức (không bọc trong window.load)
+Student360Diagnostic.init();
     </script>
 </body>
 </html>
