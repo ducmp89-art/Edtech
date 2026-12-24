@@ -1,4 +1,4 @@
-var CACHE_NAME = 'edumaster-cache-v8.8';
+var CACHE_NAME = 'edumaster-cache-v8.9';
 
 var ASSETS_TO_CACHE = [
     './',
@@ -18,7 +18,9 @@ var ASSETS_TO_CACHE = [
     './assets/mall-catalog.js',
     './assets/roaming-pet.js',
     './assets/student-card.js',
-    './assets/mall-arcade-v2.js'
+    './assets/mall-arcade-v2.js',
+    './assets/mindmap-render.js',
+    './assets/ai-tutor.js'
 ];
 
 self.addEventListener('install', function(event) {
