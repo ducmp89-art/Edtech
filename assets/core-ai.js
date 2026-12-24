@@ -189,7 +189,7 @@ window.EduAI = {
     },
 
     // Gọi 1 trạm hỗ trợ cả Streaming SSE (V4.2) lẫn JSON trọn gói (GAS & Safari iOS 12)
-    fetchSingleNodeV4: function(node, bodyObj, timeoutMs, onChunk) {
+    fetchSingleNodeV4: function(node, bodyObj, timeoutMs, onChunk, onFirstToken, allowStream) {
         var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
         var timer = null;
         var limit = timeoutMs || this.TIMEOUT_MS;
@@ -198,7 +198,7 @@ window.EduAI = {
         for (var k in bodyObj) {
             if (Object.prototype.hasOwnProperty.call(bodyObj, k)) payloadObj[k] = bodyObj[k];
         }
-        if (!node.isGas && typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined') {
+        if (allowStream !== false && !node.isGas && typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined') {
             payloadObj.stream = true;
         }
 
@@ -225,6 +225,8 @@ window.EduAI = {
                     var decoder = new TextDecoder('utf-8');
                     var fullText = '';
                     var streamModel = '';
+                    var streamTrace = null;
+                    var firedFirstToken = false;
                     var buf = '';
                     var isTrunc = false;
 
@@ -236,7 +238,14 @@ window.EduAI = {
                         try {
                             var ev = JSON.parse(dataStr);
                             if (ev.model) streamModel = String(ev.model);
+                            if (ev.trace) streamTrace = ev.trace;
                             if (ev.text) {
+                                if (!firedFirstToken) {
+                                    firedFirstToken = true;
+                                    if (typeof onFirstToken === 'function') {
+                                        try { onFirstToken(); } catch (ftErr) {}
+                                    }
+                                }
                                 fullText += ev.text;
                                 if (typeof onChunk === 'function') {
                                     try { onChunk(fullText); } catch (cbErr) {}
@@ -265,7 +274,7 @@ window.EduAI = {
                                 if (fullText) {
                                     resolve({
                                         httpStatus: 200,
-                                        data: { status: 'success', text: fullText, model: streamModel, truncated: isTrunc }
+                                        data: { status: 'success', text: fullText, model: streamModel, truncated: isTrunc, trace: streamTrace }
                                     });
                                 } else {
                                     reject(new Error('Luồng SSE trống từ ' + node.label));
@@ -380,12 +389,19 @@ window.EduAI = {
             var nodes = self.getOrderedNodes();
             var errNotes = [];
 
+            var allowStream = (options.stream !== false);
             var fastNodes = [];
             var backupNodes = [];
+            var fastIds = {};
             for (var i = 0; i < nodes.length; i++) {
                 if (nodes[i].isGas) backupNodes.push(nodes[i]);
-                else fastNodes.push(nodes[i]);
+                else {
+                    fastNodes.push(nodes[i]);
+                    fastIds[nodes[i].id] = true;
+                }
             }
+            if (self.VERCEL_URL && !fastIds.vercel) errNotes.push("Vercel Edge SIN1: đang tạm nghỉ cooldown");
+            if (self.WORKER_URL && !fastIds.worker) errNotes.push("Cloudflare Worker: đang tạm nghỉ cooldown");
 
             // Đua song song có trễ (Hedged Racing) giữa Vercel Edge SIN1 & Cloudflare Worker
             if (fastNodes.length >= 2) {
@@ -414,14 +430,20 @@ window.EduAI = {
                             if (settled || !fastNodes[idx]) return;
                             var node = fastNodes[idx];
                             if (idx === 1) emitStatus('Đang gọi song song trạm ' + node.label + '...');
-                            var h = self.fetchSingleNodeV4(node, bodyObj, timeoutMs, makeSafeOnChunk(idx));
+                            var onFirstTok = (idx === 0) ? function() {
+                                if (hedgeTimer) {
+                                    clearTimeout(hedgeTimer);
+                                    hedgeTimer = null;
+                                }
+                            } : null;
+                            var h = self.fetchSingleNodeV4(node, bodyObj, timeoutMs, makeSafeOnChunk(idx), onFirstTok, allowStream);
                             handles.push(h);
 
                             h.promise.then(function(resp) {
                                 if (settled) return;
                                 var data = resp && resp.data ? resp.data : {};
                                 if (resp.httpStatus === 451 || (data && (data.code === "REGION_BLOCKED" || /location is not supported/i.test(String(data.error || ""))))) {
-                                    self.markNodeDead(node.id, 30 * 60 * 1000);
+                                    self.markNodeDead(node.id, 5 * 60 * 1000);
                                     errNotes.push(node.label + ": Bị chặn vùng (451)");
                                     onNodeFail(idx);
                                     return;
@@ -440,7 +462,8 @@ window.EduAI = {
                                         text: data.text,
                                         channel: node.label,
                                         model: data.model || "",
-                                        truncated: Boolean(data.truncated)
+                                        truncated: Boolean(data.truncated),
+                                        trace: data.trace || null
                                     });
                                     return;
                                 }
@@ -494,10 +517,10 @@ window.EduAI = {
                 var fNode = fallbackList[fi];
                 emitStatus('Đang chuyển sang trạm ' + fNode.label + '...');
                 try {
-                    var fResp = await self.fetchSingleNodeV4(fNode, bodyObj, timeoutMs, options.onChunk).promise;
+                    var fResp = await self.fetchSingleNodeV4(fNode, bodyObj, timeoutMs, options.onChunk, null, allowStream).promise;
                     var fData = fResp && fResp.data ? fResp.data : {};
                     if (fResp.httpStatus === 451 || (fData && (fData.code === "REGION_BLOCKED" || /location is not supported/i.test(String(fData.error || ""))))) {
-                        self.markNodeDead(fNode.id, 30 * 60 * 1000);
+                        self.markNodeDead(fNode.id, 5 * 60 * 1000);
                         errNotes.push(fNode.label + ": Bị chặn vùng (451)");
                         continue;
                     }
@@ -507,7 +530,8 @@ window.EduAI = {
                             text: fData.text,
                             channel: fNode.label,
                             model: fData.model || "",
-                            truncated: Boolean(fData.truncated)
+                            truncated: Boolean(fData.truncated),
+                            trace: fData.trace || null
                         };
                     }
                     if (!fNode.isGas) self.markNodeDead(fNode.id, 20 * 1000);
