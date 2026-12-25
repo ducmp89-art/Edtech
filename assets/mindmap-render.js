@@ -32,7 +32,8 @@
     if (document.getElementById(STYLE_ID)) return;
     var css = ''
       + '.emm-card{background:#faf8f2;border:1.5px solid #e5dec9;border-radius:18px;padding:16px 16px 14px;margin:10px 0;color:#1e293b;box-shadow:0 4px 16px rgba(15,23,42,0.06);position:relative;overflow:hidden;font-family:inherit;}'
-      + '.emm-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:6px;}'
+      + '.emm-toolbar{display:flex;align-items:center;justify-content:flex-end;margin-bottom:6px;}'
+      + '.emm-toolbar .emm-btn{margin-left:6px;}'
       + '.emm-btn{border:1px solid #cbd5e1;background:#ffffff;color:#334155;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer;line-height:1.3;transition:background .15s;}'
       + '.emm-btn:hover{background:#f1f5f9;border-color:#94a3b8;}'
       + '.emm-head{text-align:center;margin-bottom:12px;padding:0 6px;}'
@@ -42,7 +43,8 @@
       + '.emm-stage{position:relative;display:flex;align-items:center;justify-content:space-between;min-width:680px;padding:12px 10px;box-sizing:border-box;}'
       + '.emm-svg-layer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible;}'
       + '.emm-labels-layer{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:3;}'
-      + '.emm-col{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px;flex:0 0 auto;}'
+      + '.emm-col{position:relative;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;flex:0 0 auto;}'
+      + '.emm-col .emm-node{margin:13px 0;}'
       + '.emm-node{background:#ffffff;border:2px solid #64748b;border-radius:14px;padding:9px 11px 8px;width:124px;box-sizing:border-box;text-align:center;box-shadow:0 3px 10px rgba(15,23,42,0.07);position:relative;}'
       + '.emm-node-blue{border-color:#1e3a8a;box-shadow:0 4px 12px rgba(30,58,138,0.14);}'
       + '.emm-node-emerald{border-color:#047857;}'
@@ -58,11 +60,12 @@
       + '.emm-edge-box{position:absolute;transform:translate(-50%,-50%);background:rgba(250,248,242,0.96);border:1px solid #dfd7c2;border-radius:9px;padding:4px 7px;max-width:162px;min-width:82px;text-align:center;font-size:10px;line-height:1.28;color:#1e293b;font-weight:600;box-shadow:0 2px 6px rgba(15,23,42,0.05);pointer-events:auto;}'
       + '.emm-edge-line{display:block;margin:1px 0;}'
       + '.emm-or-pill{display:inline-block;background:#e2e8f0;color:#334155;font-weight:900;font-size:9px;padding:0 5px;border-radius:999px;margin:1px 0;letter-spacing:0.4px;}'
-      + '.emm-notes{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;}'
-      + '.emm-note{flex:1 1 240px;border-radius:12px;padding:10px 12px;font-size:11.5px;line-height:1.45;border:1.5px solid #cbd5e1;}'
+      + '.emm-notes{display:flex;flex-wrap:wrap;margin:10px -5px 0 -5px;}'
+      + '.emm-note{flex:1 1 240px;margin:5px;border-radius:12px;padding:10px 12px;font-size:11.5px;line-height:1.45;border:1.5px solid #cbd5e1;}'
       + '.emm-note-tip{background:#e8f4f8;border-color:#93c5fd;color:#0f172a;}'
       + '.emm-note-warn{background:#fef9e7;border-color:#fcd34d;color:#0f172a;}'
-      + '.emm-note-title{font-weight:900;font-size:12px;text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;gap:5px;}'
+      + '.emm-note-title{font-weight:900;font-size:12px;text-transform:uppercase;margin-bottom:4px;display:flex;align-items:center;}'
+      + '.emm-note-title span:first-child{margin-right:5px;}'
       + '.emm-note-item{margin:2px 0;}'
       + '.emm-inline-arrow{display:inline-block;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-weight:700;font-size:11.5px;padding:1px 8px;border-radius:999px;margin:2px 3px;vertical-align:middle;line-height:1.4;}'
       + '#' + MODAL_ID + '{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(15,23,42,0.82);z-index:10050;display:none;align-items:center;justify-content:center;padding:14px;}'
@@ -427,10 +430,14 @@
       }
     }
 
+    var scopeId = String(cardEl.getAttribute('data-emm-instance') || 'x').replace(/[^a-zA-Z0-9_-]/g, '') + (cardEl.closest && cardEl.closest('#' + MODAL_ID) ? '_z' : '');
+    var mSlate = 'emm-as-' + scopeId;
+    var mWarm = 'emm-aw-' + scopeId;
+    var mGold = 'emm-ag-' + scopeId;
     var defs = '<defs>'
-      + '<marker id="emm-arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b"/></marker>'
-      + '<marker id="emm-arr-warm" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#e11d48"/></marker>'
-      + '<marker id="emm-arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706"/></marker>'
+      + '<marker id="' + mSlate + '" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b"/></marker>'
+      + '<marker id="' + mWarm + '" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#e11d48"/></marker>'
+      + '<marker id="' + mGold + '" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#d97706"/></marker>'
       + '</defs>';
 
     var pathsHtml = '';
@@ -477,13 +484,13 @@
 
       var targetNode = nodeDataMap[ed.to] || {};
       var stroke = '#64748b';
-      var marker = 'url(#emm-arr-slate)';
+      var marker = 'url(#' + mSlate + ')';
       if (targetNode.highlight) {
         stroke = '#d97706';
-        marker = 'url(#emm-arr-gold)';
+        marker = 'url(#' + mGold + ')';
       } else if (targetNode.color === 'rose' || ed.color === 'rose') {
         stroke = '#e11d48';
-        marker = 'url(#emm-arr-warm)';
+        marker = 'url(#' + mWarm + ')';
       }
 
       var d = 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1)
@@ -554,8 +561,8 @@
       + '<div class="emm-modal-box">'
       + '  <div class="emm-modal-bar">'
       + '    <span style="font-size:13px;font-weight:800;">🗺️ Chế độ xem rộng Sơ đồ tư duy</span>'
-      + '    <div style="display:flex;gap:8px;align-items:center;">'
-      + '      <button type="button" id="emm-modal-print-btn" class="emm-btn">🖨️ In trang A4 ngang</button>'
+      + '    <div style="display:flex;align-items:center;">'
+      + '      <button type="button" id="emm-modal-print-btn" class="emm-btn" style="margin-right:8px;">🖨️ In trang A4 ngang</button>'
       + '      <button type="button" id="emm-modal-close-btn" class="emm-btn" style="background:#ef4444;color:#fff;border-color:#ef4444;">✕ Đóng</button>'
       + '    </div>'
       + '  </div>'
@@ -575,7 +582,7 @@
 
   var EduMindmap = {
     extractBlocks: function (rawText, storeArr) {
-      if (!rawText || rawText.indexOf('[MINDMAP]') === -1) return rawText;
+      if (!rawText || !/\[MINDMAP\s*\]/i.test(rawText)) return rawText;
       injectStyles();
       bindGlobalResize();
       return String(rawText).replace(/\[MINDMAP\]([\s\S]*?)\[\/MINDMAP\]/gi, function (_, jsonPart) {
