@@ -1,4 +1,4 @@
-var CACHE_NAME = 'edumaster-cache-v8.9';
+var CACHE_NAME = 'edumaster-cache-v8.95';
 
 var ASSETS_TO_CACHE = [
     './',
