@@ -117,9 +117,23 @@ window.EduAI = {
         }
     },
 
+    _getDeadEntry: function(deadMap, nodeId) {
+        var raw = deadMap ? deadMap[nodeId] : null;
+        if (!raw) return { exp: 0, fails: 0, lastFail: 0, reason: '' };
+        if (typeof raw === 'number') {
+            return { exp: raw, fails: 2, lastFail: 0, reason: 'legacy' };
+        }
+        return {
+            exp: Number(raw.exp || 0),
+            fails: Number(raw.fails || 0),
+            lastFail: Number(raw.lastFail || 0),
+            reason: String(raw.reason || '')
+        };
+    },
+
     getOrderedNodes: function() {
         var all = [];
-        // Ưu tiên V4.2: Vercel Edge SIN1 -> Cloudflare Worker V4 -> GAS USA
+        // Ưu tiên V4.3: Vercel Edge SIN1 -> Cloudflare Worker V4 -> GAS USA
         if (this.VERCEL_URL) all.push({ id: "vercel", label: "Vercel Edge SIN1", url: this.VERCEL_URL, isGas: false });
         if (this.WORKER_URL) all.push({ id: "worker", label: "Cloudflare Worker", url: this.WORKER_URL, isGas: false });
         var gasUrl = this.GAS_URL || this.GAS_BACKUP_URL;
@@ -134,7 +148,32 @@ window.EduAI = {
             deadMap = JSON.parse(this._readStore(this.KEY_DEAD) || "{}") || {};
         } catch (e) {}
 
-        var alive = all.filter(function(n) { return !(deadMap[n.id] && deadMap[n.id] > now); });
+        var self = this;
+        var alive = all.filter(function(n) {
+            var entry = self._getDeadEntry(deadMap, n.id);
+            return !(entry.exp && entry.exp > now);
+        });
+
+        // Cơ chế Half-Open: nếu cả Vercel và Worker đều đang cooldown (không phải 451),
+        // mở hé 1 trạm nhanh hết hạn sớm nhất để thăm dò trước khi phải rơi sang GAS 42s
+        var hasAliveFast = false;
+        for (var ai = 0; ai < alive.length; ai++) {
+            if (!alive[ai].isGas) { hasAliveFast = true; break; }
+        }
+        if (!hasAliveFast) {
+            var probeNode = null;
+            var bestExp = Infinity;
+            for (var hi = 0; hi < all.length; hi++) {
+                if (all[hi].isGas) continue;
+                var hEntry = self._getDeadEntry(deadMap, all[hi].id);
+                if (hEntry.reason === '451') continue;
+                if (hEntry.exp < bestExp) {
+                    bestExp = hEntry.exp;
+                    probeNode = all[hi];
+                }
+            }
+            if (probeNode) alive.unshift(probeNode);
+        }
         if (alive.length === 0) alive = all;
 
         // Ghim ưu tiên trạm nhanh vừa thành công (Vercel hoặc Worker); GAS luôn là phao cuối
@@ -159,10 +198,36 @@ window.EduAI = {
         } catch (e) {}
     },
 
-    markNodeDead: function(nodeId, customMs) {
+    markNodeDead: function(nodeId, customMs, opts) {
         try {
+            var options = opts || {};
+            var now = Date.now();
             var deadMap = JSON.parse(this._readStore(this.KEY_DEAD) || "{}") || {};
-            deadMap[nodeId] = Date.now() + (customMs || this.TTL_MS);
+            var prev = this._getDeadEntry(deadMap, nodeId);
+
+            if (options.force) {
+                deadMap[nodeId] = {
+                    exp: now + (customMs || 5 * 60 * 1000),
+                    fails: 99,
+                    lastFail: now,
+                    reason: String(options.reason || '451')
+                };
+            } else {
+                // Chỉ kích hoạt cooldown 25s khi lỗi tạm thời >= 2 lần liên tiếp trong 60 giây
+                var fails = (prev.lastFail && (now - prev.lastFail) <= 60000) ? (prev.fails + 1) : 1;
+                var cooldown = (fails >= 2) ? (customMs || 25 * 1000) : 0;
+                deadMap[nodeId] = {
+                    exp: cooldown > 0 ? (now + cooldown) : 0,
+                    fails: fails,
+                    lastFail: now,
+                    reason: String(options.reason || 'temp')
+                };
+                // Gỡ ghim ưu tiên nếu trạm vừa vấp lỗi để lượt sau ưu tiên trạm đang khỏe
+                try {
+                    var pObj = JSON.parse(this._readStore(this.KEY_PREF) || "{}");
+                    if (pObj && pObj.id === nodeId) this._writeStore(this.KEY_PREF, "{}");
+                } catch (pe) {}
+            }
             this._writeStore(this.KEY_DEAD, JSON.stringify(deadMap));
         } catch (e) {}
     },
@@ -189,7 +254,7 @@ window.EduAI = {
     },
 
     // Gọi 1 trạm hỗ trợ cả Streaming SSE (V4.2) lẫn JSON trọn gói (GAS & Safari iOS 12)
-    fetchSingleNodeV4: function(node, bodyObj, timeoutMs, onChunk, onFirstToken, allowStream) {
+    fetchSingleNodeV4: function(node, bodyObj, timeoutMs, onChunk, onFirstToken, allowStream, onConnected) {
         var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
         var timer = null;
         var limit = timeoutMs || this.TIMEOUT_MS;
@@ -218,6 +283,9 @@ window.EduAI = {
             fetch(node.url, fetchOpts).then(function(res) {
                 var httpStatus = res.status;
                 var ctype = (res.headers && res.headers.get) ? String(res.headers.get('content-type') || '').toLowerCase() : '';
+                if (httpStatus >= 200 && httpStatus < 300 && typeof onConnected === 'function') {
+                    try { onConnected(); } catch (connErr) {}
+                }
 
                 // Nhánh 1: Streaming SSE (Vercel Edge SIN1 & Cloudflare Worker)
                 if (httpStatus === 200 && ctype.indexOf('text/event-stream') !== -1 && res.body && res.body.getReader) {
@@ -385,7 +453,7 @@ window.EduAI = {
             var timeoutMs = (typeof options.timeoutMs === 'number' && options.timeoutMs > 5000)
                 ? options.timeoutMs
                 : (self.TIMEOUT_MS || 55000);
-            var hedgeDelayMs = isFastTask ? 4500 : 6500;
+            var hedgeDelayMs = 4000;
             var nodes = self.getOrderedNodes();
             var errNotes = [];
 
@@ -430,20 +498,22 @@ window.EduAI = {
                             if (settled || !fastNodes[idx]) return;
                             var node = fastNodes[idx];
                             if (idx === 1) emitStatus('Đang gọi song song trạm ' + node.label + '...');
-                            var onFirstTok = (idx === 0) ? function() {
+                            var clearHedge = function() {
                                 if (hedgeTimer) {
                                     clearTimeout(hedgeTimer);
                                     hedgeTimer = null;
                                 }
-                            } : null;
-                            var h = self.fetchSingleNodeV4(node, bodyObj, timeoutMs, makeSafeOnChunk(idx), onFirstTok, allowStream);
+                            };
+                            var onConnectedCb = (idx === 0) ? clearHedge : null;
+                            var onFirstTok = (idx === 0) ? clearHedge : null;
+                            var h = self.fetchSingleNodeV4(node, bodyObj, timeoutMs, makeSafeOnChunk(idx), onFirstTok, allowStream, onConnectedCb);
                             handles.push(h);
 
                             h.promise.then(function(resp) {
                                 if (settled) return;
                                 var data = resp && resp.data ? resp.data : {};
                                 if (resp.httpStatus === 451 || (data && (data.code === "REGION_BLOCKED" || /location is not supported/i.test(String(data.error || ""))))) {
-                                    self.markNodeDead(node.id, 5 * 60 * 1000);
+                                    self.markNodeDead(node.id, 5 * 60 * 1000, { force: true, reason: '451' });
                                     errNotes.push(node.label + ": Bị chặn vùng (451)");
                                     onNodeFail(idx);
                                     return;
@@ -467,13 +537,13 @@ window.EduAI = {
                                     });
                                     return;
                                 }
-                                self.markNodeDead(node.id, 20 * 1000);
+                                self.markNodeDead(node.id, 25 * 1000, { reason: 'temp' });
                                 errNotes.push(node.label + ": " + ((data && data.error) ? data.error : ("HTTP " + resp.httpStatus)));
                                 onNodeFail(idx);
                             }).catch(function(err) {
                                 if (settled) return;
                                 if (!err || err.name !== 'AbortError') {
-                                    self.markNodeDead(node.id, 20 * 1000);
+                                    self.markNodeDead(node.id, 25 * 1000, { reason: 'temp' });
                                 }
                                 errNotes.push(node.label + ": " + ((err && err.message) ? err.message : "Lỗi kết nối"));
                                 onNodeFail(idx);
@@ -520,7 +590,7 @@ window.EduAI = {
                     var fResp = await self.fetchSingleNodeV4(fNode, bodyObj, timeoutMs, options.onChunk, null, allowStream).promise;
                     var fData = fResp && fResp.data ? fResp.data : {};
                     if (fResp.httpStatus === 451 || (fData && (fData.code === "REGION_BLOCKED" || /location is not supported/i.test(String(fData.error || ""))))) {
-                        self.markNodeDead(fNode.id, 5 * 60 * 1000);
+                        self.markNodeDead(fNode.id, 5 * 60 * 1000, { force: true, reason: '451' });
                         errNotes.push(fNode.label + ": Bị chặn vùng (451)");
                         continue;
                     }
@@ -534,11 +604,11 @@ window.EduAI = {
                             trace: fData.trace || null
                         };
                     }
-                    if (!fNode.isGas) self.markNodeDead(fNode.id, 20 * 1000);
+                    if (!fNode.isGas) self.markNodeDead(fNode.id, 25 * 1000, { reason: 'temp' });
                     errNotes.push(fNode.label + ": " + ((fData && fData.error) ? fData.error : ("HTTP " + fResp.httpStatus)));
                 } catch (fErr) {
                     if (!fNode.isGas && (!fErr || fErr.name !== 'AbortError')) {
-                        self.markNodeDead(fNode.id, 20 * 1000);
+                        self.markNodeDead(fNode.id, 25 * 1000, { reason: 'temp' });
                     }
                     errNotes.push(fNode.label + ": " + ((fErr && fErr.message) ? fErr.message : "Lỗi kết nối"));
                 }
