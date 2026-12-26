@@ -46,7 +46,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
     <script src="assets/core-firebase.js?v=10.5"></script>
-    <script src="assets/core-ai.js?v=4.3"></script>
+    <script src="assets/core-ai.js?v=5.1"></script>
     <script src="assets/mall-catalog.js?v=10.5"></script>
     <script src="assets/student-card.js?v=10.5"></script>
     <script src="assets/roaming-pet.js?v=10.5"></script>
@@ -3478,6 +3478,7 @@ body.arena-paper-mode #questions-container > .section-banner-header.from-slate-7
                 this.saveDraft();
               if (window.ArenaWakeLock && !ArenaWakeLock._userDisabled) ArenaWakeLock.enable();
               if (typeof ArenaTimeTracker !== 'undefined') ArenaTimeTracker.start(this.examData[0] ? this.examData[0].id : null);
+              if (window.ArenaSparkScale) ArenaSparkScale.enterExamOfflineMode(3500);
                 
                 this.examInterval = setInterval(() => {
                     const diff = Math.floor((this.roomData.endTime - Date.now()) / 1000);
@@ -4402,6 +4403,7 @@ body.arena-paper-mode #questions-container > .section-banner-header.from-slate-7
               try {
                   clearInterval(this.examInterval); this.clearDraft();
                   if (window.ArenaWakeLock) ArenaWakeLock.disable(true);
+                  if (window.ArenaSparkScale) await ArenaSparkScale.ensureOnline(1200);
                     if (this._boundAntiCheat) document.removeEventListener("visibilitychange", this._boundAntiCheat);
                     if (this._boundBlurCheat) window.removeEventListener("blur", this._boundBlurCheat);
                     if (this._boundFocusReturn) window.removeEventListener("focus", this._boundFocusReturn);
@@ -9289,5 +9291,157 @@ var ArenaTelemetry = {
 ArenaTelemetry.watchResultModal();
     </script>
     <script src="assets/seasonal-theme.js?v=2.1"></script>
+    <script>
+// ============================================================================
+// ARENA SPARK SCALE V5.1.1 (AUTO-HOOK & FAIL-SAFE - iOS 12 SAFE)
+// Tự động giải phóng WebSocket khi thi & đảm bảo 100% khôi phục khi nộp bài
+// ============================================================================
+window.ArenaSparkScale = {
+    _offlineTimer: null,
+    _sessionActive: false,
+    isExamOffline: false,
+
+    enterExamOfflineMode: function(delayMs) {
+        this.cancelOfflineTimer();
+        this._sessionActive = true;
+        var wait = (typeof delayMs === 'number' && delayMs >= 0) ? delayMs : 3500;
+        var self = this;
+        this._offlineTimer = setTimeout(function() {
+            self._offlineTimer = null;
+            // Chốt chặn: Nếu thí sinh đã bấm nộp bài trước 3.5s thì TUYỆT ĐỐI không ngắt mạng nữa
+            if (!self._sessionActive) return;
+            var resModal = document.getElementById('result-modal');
+            if (resModal && !resModal.classList.contains('hidden') && resModal.style.display !== 'none') {
+                return;
+            }
+            try {
+                if (typeof firebase !== 'undefined' && firebase.database) {
+                    firebase.database().goOffline();
+                }
+                self.isExamOffline = true;
+            } catch (e) {
+                self.isExamOffline = false;
+            }
+        }, wait);
+    },
+
+    cancelOfflineTimer: function() {
+        if (this._offlineTimer) {
+            clearTimeout(this._offlineTimer);
+            this._offlineTimer = null;
+        }
+    },
+
+    exitExamOfflineMode: function() {
+        // Đưa cờ về false NGAY LẬP TỨC ở dòng đầu tiên (không bao giờ bị kẹt bởi try/catch)
+        this._sessionActive = false;
+        this.cancelOfflineTimer();
+        this.isExamOffline = false;
+        try {
+            if (typeof firebase !== 'undefined' && firebase.database) {
+                firebase.database().goOnline();
+            }
+        } catch (e) {}
+    },
+
+    ensureOnline: function(maxWaitMs) {
+        var wasOffline = this.isExamOffline;
+        // Bắt buộc hạ cờ và gọi goOnline() ngay từ đầu
+        this.exitExamOfflineMode();
+
+        if (!wasOffline || typeof firebase === 'undefined' || !firebase.database) {
+            return Promise.resolve(true);
+        }
+
+        var limit = (typeof maxWaitMs === 'number' && maxWaitMs > 200) ? maxWaitMs : 1200;
+        return new Promise(function(resolve) {
+            var done = false;
+            var connRef = null;
+            var timer = null;
+            var finish = function(ok) {
+                if (done) return;
+                done = true;
+                if (timer) clearTimeout(timer);
+                try { if (connRef) connRef.off('value', onConn); } catch (e) {}
+                resolve(ok);
+            };
+            var onConn = function(snap) {
+                if (snap && snap.val() === true) finish(true);
+            };
+            timer = setTimeout(function() { finish(false); }, limit);
+            try {
+                connRef = firebase.database().ref('.info/connected');
+                connRef.on('value', onConn);
+            } catch (err) {
+                finish(false);
+            }
+        });
+    },
+
+    // Tự động bọc (Auto-Hook) vào đối tượng quản lý phòng thi (kể cả khi bị plugin khác ghi đè)
+    installHooks: function() {
+        var self = this;
+        var engine = window.ExamEngine || window.ArenaEngine || window.App || null;
+
+        // Tìm đúng object chứa startExam & forceSubmit nếu tên biến khác
+        if (!engine) {
+            var candidates = ['ExamEngine', 'ArenaApp', 'QuizEngine', 'Arena'];
+            for (var i = 0; i < candidates.length; i++) {
+                if (window[candidates[i]] && typeof window[candidates[i]].forceSubmit === 'function') {
+                    engine = window[candidates[i]];
+                    break;
+                }
+            }
+        }
+
+        if (engine && !engine._sparkScaleHooked) {
+            engine._sparkScaleHooked = true;
+
+            if (typeof engine.startExam === 'function') {
+                var origStart = engine.startExam;
+                engine.startExam = function() {
+                    var r = origStart.apply(this, arguments);
+                    self.enterExamOfflineMode(3500);
+                    return r;
+                };
+            }
+
+            if (typeof engine.forceSubmit === 'function') {
+                var origForce = engine.forceSubmit;
+                engine.forceSubmit = async function() {
+                    await self.ensureOnline(1200);
+                    try {
+                        return await origForce.apply(this, arguments);
+                    } finally {
+                        self.exitExamOfflineMode();
+                    }
+                };
+            }
+        }
+
+        // Chốt bảo hiểm tầng DOM: Hễ bảng kết quả (#result-modal) bật hiện ra là tự động hạ cờ offline ngay!
+        var resModal = document.getElementById('result-modal');
+        if (resModal && typeof MutationObserver !== 'undefined' && !resModal._sparkObserved) {
+            resModal._sparkObserved = true;
+            var obs = new MutationObserver(function() {
+                if (!resModal.classList.contains('hidden') && resModal.style.display !== 'none') {
+                    if (self.isExamOffline || self._offlineTimer) {
+                        self.exitExamOfflineMode();
+                    }
+                }
+            });
+            obs.observe(resModal, { attributes: true, attributeFilter: ['class', 'style'] });
+        }
+    }
+};
+
+// Kích hoạt Auto-Hook ngay khi DOM tải xong và quét lại sau 1s để bọc ngoài mọi plugin khác
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { window.ArenaSparkScale.installHooks(); });
+} else {
+    window.ArenaSparkScale.installHooks();
+}
+setTimeout(function() { if (window.ArenaSparkScale) window.ArenaSparkScale.installHooks(); }, 1000);
+</script>
 </body>
 </html>
