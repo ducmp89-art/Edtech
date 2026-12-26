@@ -615,8 +615,310 @@
       return images;
     },
 
+    // ========================================================================
+    // AUTO-INTENT ROUTER V5.1: PHÂN LUỒNG TỰ ĐỘNG (GIA SƯ BÀI TẬP <-> CỐ VẤN)
+    // ========================================================================
+    chatIntent: 'homework', // 'homework' | 'advisor'
+
+    detectUserIntent: function (userText, hasImage, needPlan) {
+      if (hasImage) return 'homework';
+      var t = String(userText || '').trim();
+      var lower = t.toLowerCase();
+
+      // Dấu hiệu rõ ràng của 1 bài tập / đề thi cần giải theo lộ trình Socratic
+      var isHomework =
+        /(?:^|\s)(?:bài|câu|ví dụ|đề)\s*\d+/i.test(t) ||
+        /(?:tìm\s+[a-z]|giải\s+(?:phương trình|bất phương trình|hệ|bài toán|bài tập)|chứng minh|tính\s+(?:giá trị|tổng|tích|chu vi|diện tích|thể tích|nhanh|hợp lý)|rút gọn|phân tích đa thức|vẽ đồ thị|viết\s+(?:đoạn văn|bài văn|mở bài|kết bài)\s+(?:về|phân tích|cảm nhận|nghị luận)|chọn đáp án|điền vào chỗ trống|chia động từ|viết lại câu|sửa lỗi sai)/i.test(lower) ||
+        /[=<>±√∫∑]|\b\d+\s*[xXyY]\b|\^\d/.test(t);
+
+      if (isHomework) return 'homework';
+
+      // Dấu hiệu của câu hỏi cố vấn học tập / kiến thức mở rộng / đời sống
+      var isAdvisor =
+        /(?:phương pháp|cách học|bí quyết|mẹo học|ôn thi|lập kế hoạch|thời gian biểu|tư vấn|hướng nghiệp|tâm lý|áp lực|mất gốc|khó hiểu|là gì|tại sao|vì sao|khác nhau thế nào|so sánh|giải thích khái niệm|kể về|lịch sử của|ứng dụng thực tế|hướng dẫn tôi|hướng dẫn em|cho em hỏi|thầy ơi|cô ơi)/i.test(lower);
+
+      if (needPlan) {
+        return isAdvisor ? 'advisor' : (t.length < 180 ? 'advisor' : 'homework');
+      }
+      // Nếu đang ở chế độ Cố vấn và học sinh hỏi tiếp câu ngắn không phải bài tập -> giữ nguyên Cố vấn
+      if (this.chatIntent === 'advisor') return 'advisor';
+      return 'homework';
+    },
+    // Tự động chuyển môn/lớp ngay trong khung chat nếu học sinh nhắc đến môn hoặc lớp khác
+    autoSwitchContextFromText: function (text) {
+      var lower = String(text || '').toLowerCase();
+      if (!lower) return;
+
+      var subjRules = [
+        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:toán\s*học|toán)\b/i, name: 'Toán học' },
+        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:ngữ\s*văn|môn\s*văn|viết\s*văn|làm\s*văn)\b/i, name: 'Ngữ văn' },
+        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:tiếng\s*anh|môn\s*anh|anh\s*văn)\b/i, name: 'Tiếng Anh' },
+        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:vật\s*l[ýí]|môn\s*l[ýí])\b/i, name: 'Vật lí' },
+        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:hóa\s*học|môn\s*hóa)\b/i, name: 'Hóa học' },
+        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:sinh\s*học|môn\s*sinh)\b/i, name: 'Sinh học' },
+        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:khoa\s*học\s*tự\s*nhiên|khtn)\b/i, name: 'KHTN' },
+        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:lịch\s*sử|môn\s*sử)\b/i, name: 'Lịch sử' },
+        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:địa\s*l[ýí]|môn\s*địa)\b/i, name: 'Địa lí' }
+      ];
+
+      if (!this.currentContext) this.currentContext = { subject: 'Toán học', grade: '8', lessonTitle: '' };
+      var changed = false;
+
+      for (var i = 0; i < subjRules.length; i++) {
+        if (subjRules[i].re.test(lower)) {
+          if (this.currentContext.subject !== subjRules[i].name) {
+            this.currentContext.subject = subjRules[i].name;
+            this.currentContext.lessonTitle = ''; // Xóa tên bài của môn cũ để không bị lệch
+            changed = true;
+          }
+          break;
+        }
+      }
+
+      // Bắt thêm khối lớp nếu học sinh nhắc rõ (ví dụ: "lớp 9", "lớp 12")
+      var gradeMatch = lower.match(/lớp\s*(6|7|8|9|10|11|12)\b/);
+      if (gradeMatch && gradeMatch[1] && String(this.currentContext.grade) !== gradeMatch[1]) {
+        this.currentContext.grade = gradeMatch[1];
+        this.currentContext.lessonTitle = '';
+        changed = true;
+      }
+
+      if (changed && window.console && console.info) {
+        console.info('[AI-Tutor] 🔄 Tự động chuyển ngữ cảnh sang:', this.currentContext.subject, 'Lớp', this.currentContext.grade);
+      }
+    },
+
+    // Bộ làm sạch tên bài & Neo chương trình thật từ S-Note (Đa môn - Đa lớp)
+    getCurriculumAnchor: function () {
+      var ctx = this.currentContext || {};
+      var grade = String(ctx.grade || '').replace(/[^\d]/g, '');
+      var subj = String(ctx.subject || '').trim();
+      var rawTitle = String(ctx.lessonTitle || '').trim();
+
+      // 1. Chặn rác document.title (S-Note Pro, EduMaster, dấu |)
+      var isWebTitle = /S-Note|EduMaster|Hệ Thống|Admin Pro|Live Arena|\|/i.test(rawTitle);
+      var cleanLesson = isWebTitle ? '' : rawTitle;
+
+      // 2. Bảng ánh xạ mã môn chuẩn S-Note (đa môn)
+      var subjNorm = subj.toLowerCase();
+      var codeMap = {
+        'toán': 'math', 'math': 'math',
+        'ngữ văn': 'lit', 'văn': 'lit', 'lit': 'lit',
+        'tiếng anh': 'eng', 'anh': 'eng', 'eng': 'eng',
+        'vật lý': 'phy', 'vật lí': 'phy', 'lý': 'phy', 'phy': 'phy',
+        'hóa học': 'chem', 'hóa': 'chem', 'chem': 'chem',
+        'sinh học': 'bio', 'sinh': 'bio', 'bio': 'bio',
+        'khoa học tự nhiên': 'khtn', 'khtn': 'khtn', 'sci': 'khtn',
+        'lịch sử': 'his', 'sử': 'his', 'his': 'his',
+        'địa lý': 'geo', 'địa lí': 'geo', 'địa': 'geo', 'geo': 'geo',
+        'gdcd': 'civ', 'giáo dục công dân': 'civ', 'ktpl': 'civ'
+      };
+      var mappedCode = '';
+      var mapKeys = Object.keys(codeMap);
+      for (var m = 0; m < mapKeys.length; m++) {
+        if (subjNorm.indexOf(mapKeys[m]) !== -1) {
+          mappedCode = codeMap[mapKeys[m]];
+          break;
+        }
+      }
+
+      var anchorLines = [];
+      var db = window.MASTER_DB_GLOBAL;
+
+      if (db && typeof db === 'object') {
+        // 3. Nếu đang mở 1 bài học thật trên S-Note -> neo trực tiếp vào bài đó
+        var curId = window.currentLessonId || '';
+        if (curId && db[curId]) {
+          var curObj = db[curId];
+          cleanLesson = curObj.title || cleanLesson;
+          anchorLines.push('- Bài học đang mở: "' + cleanLesson + '"' + (curObj.chapter ? (' (Chương/Chủ đề: ' + curObj.chapter + ')') : ''));
+        }
+
+        // 4. Quét danh sách tối đa 12 bài học thật cùng Khối + Môn trong MASTER_DB_GLOBAL
+        var matchedTitles = [];
+        var keys = Object.keys(db);
+        for (var i = 0; i < keys.length; i++) {
+          var item = db[keys[i]];
+          if (!item || !item.title) continue;
+          var itemGrade = String(item.grade || '').replace(/[^\d]/g, '');
+          var itemCode = String(item.subject || '').toLowerCase();
+          var itemName = String(item.subjectName || '').toLowerCase();
+
+          var gradeOk = !grade || !itemGrade || (itemGrade === grade);
+          var subjOk = !subjNorm
+            || (itemName && (itemName.indexOf(subjNorm) !== -1 || subjNorm.indexOf(itemName) !== -1))
+            || (mappedCode && itemCode === mappedCode)
+            || (itemCode && (itemCode === subjNorm || subjNorm.indexOf(itemCode) !== -1));
+
+          if (gradeOk && subjOk) {
+            if (matchedTitles.indexOf(item.title) === -1) {
+              matchedTitles.push(item.title);
+              if (matchedTitles.length >= 12) break;
+            }
+          }
+        }
+        if (matchedTitles.length > 0) {
+          anchorLines.push('- Danh sách bài học thật trong SGK hiện tại: ' + matchedTitles.join(' | '));
+        }
+      }
+
+      return {
+        grade: grade,
+        subject: subj || 'học tập',
+        lessonTitle: cleanLesson,
+        anchorText: anchorLines.length > 0 ? ('\n[NEO CHƯƠNG TRÌNH THỰC TẾ — CHỈ CHỌN BÀI TRONG DANH SÁCH NÀY KHI LẤY VÍ DỤ]:\n' + anchorLines.join('\n')) : ''
+      };
+    },
+
+    buildAdvisorSystemPrompt: function () {
+      var info = this.getCurriculumAnchor();
+      var gradeStr = info.grade ? ('lớp ' + info.grade) : 'THCS/THPT';
+      return 'Bạn là Gia sư & Cố vấn Tri thức AI của hệ thống EduMaster (học sinh ' + gradeStr + ', ngữ cảnh môn ' + info.subject + ').'
+        + info.anchorText + '\n'
+        + 'QUY TẮC BẮT BUỘC:\n'
+        + '1. Trả lời TRỰC TIẾP, tự nhiên, ấm áp như người thầy/cố vấn. KHÔNG hỏi vặn ngược lại, KHÔNG bắt học sinh bấm "Bước tiếp theo".\n'
+        + '2. Chỉ nhắc đến môn ' + info.subject + ' khi câu hỏi thực sự liên quan. Nếu học sinh tâm sự, hỏi đời sống hay tuyển sinh chung thì trả lời đúng trọng tâm, KHÔNG gượng ép kéo về môn học.\n'
+        + '3. Khi lấy ví dụ minh họa hoặc ra bài tập: BẮT BUỘC bám sát đúng khối ' + gradeStr + ' và ưu tiên chọn bài trong mục [NEO CHƯƠNG TRÌNH THỰC TẾ] (nếu có). TUYỆT ĐỐI không lấy nhầm bài của SGK cũ hoặc lệch cấp học. Khi phân tích tác phẩm văn học, chỉ nêu ý chính và hình ảnh tiêu biểu, KHÔNG tự trích dẫn nguyên văn câu thơ dài nếu không có sẵn văn bản gốc trong đề.\n'
+        + '4. Với thông tin thời sự/lịch thi/chốt môn thi năm nay: trả lời theo thông lệ gần đây và nhắc nhẹ học sinh đối chiếu thông báo chính thức của Sở GD&ĐT.\n'
+        + '5. Ngôn ngữ & định dạng: Viết 100% tiếng Việt chuẩn (chỉ dùng tiếng Anh/ngoại ngữ khi đúng môn ngoại ngữ), TUYỆT ĐỐI KHÔNG lẫn ký tự tiếng Trung/Nhật/Hàn (CJK). Dùng tiêu đề in đậm **1. Tiêu đề**, **2. Tiêu đề** cho các mục lớn.';
+        + '6. Cấu trúc đề kiểm tra định kỳ (chuẩn Công văn 7991/BGDĐT-GDTrH): Với các môn Toán, KHTN, Lý, Hóa, Sinh, Sử, Địa, GDCD, Tiếng Anh... khung chuẩn là 70% Trắc nghiệm (3,0đ Nhiều lựa chọn; 2,0đ Đúng/Sai dạng chùm 4 ý; 2,0đ Trả lời ngắn — môn không dùng Trả lời ngắn thì dồn sang Đúng/Sai) + 30% Tự luận, theo tỉ lệ 40% Biết - 30% Hiểu - 30% Vận dụng. Riêng môn Ngữ văn là môn đặc thù thi Tự luận (theo CV 3175): gồm 2 phần lớn là Đọc hiểu ngữ liệu ngoài SGK (4,0đ) và Viết (6,0đ: đoạn văn 2,0đ + bài văn 4,0đ). Tổng điểm luôn khớp đúng 10,0 điểm.';
+    },
+
+    runAdvisorTurn: function (promptText, displayText) {
+      this.isBusy = true;
+      this.toggleInput(false);
+      this.chatIntent = 'advisor';
+
+      var shownMsg = String(displayText || promptText || '').trim();
+      var actualPrompt = String(promptText || '').trim();
+      this.autoSwitchContextFromText(shownMsg);
+
+      this.appendMessage('user', shownMsg);
+      var loadingEl = this.appendMessage('ai', '<span style="color:#64748b;">✨ Gia sư đang soạn câu trả lời...</span>');
+
+      var payloadPrompt = '';
+      if (this.history.length > 0) {
+        var recent = this.history.slice(-8);
+        payloadPrompt += '### LỊCH SỬ TRÒ CHUYỆN GẦN NHẤT\n';
+        for (var i = 0; i < recent.length; i++) {
+          payloadPrompt += (recent[i].role === 'user' ? 'Học sinh: ' : 'Cố vấn: ') + recent[i].text + '\n';
+        }
+        payloadPrompt += '\n';
+      }
+      payloadPrompt += '### YÊU CẦU HIỆN TẠI CỦA HỌC SINH:\n' + actualPrompt;
+
+      var sysPrompt = this.buildAdvisorSystemPrompt();
+      var self = this;
+
+      if (window.console && console.info) {
+        console.info('[AI-Tutor] 💬 Chế độ Cố vấn tự nhiên (ADVISOR) | task=heavy_author');
+      }
+
+      this.callAI(sysPrompt, payloadPrompt, [], 0.3, 'heavy_author')
+        .then(function (res) {
+          var replyText = String((res && res.text) || 'Thầy/cô chưa nhận được phản hồi, em thử hỏi lại nhé!').trim();
+          loadingEl.innerHTML = self.renderMarkdownSafe(replyText);
+
+          // Nút gợi ý biến hóa theo ngữ cảnh lớp/môn (tách displayText sạch khỏi promptText)
+          var isSmallTalk = /^(chào|hi|hello|alo|nói chuyện|tâm sự|buồn|mệt|cảm ơn|ok|vâng|dạ)/i.test(shownMsg);
+          if (!isSmallTalk && replyText.length >= 380) {
+            var info = self.getCurriculumAnchor();
+            var gradeTxt = info.grade ? ('Lớp ' + info.grade) : 'khối học hiện tại';
+            var subjTxt = info.subject;
+            var lessonHint = info.lessonTitle ? (' (ưu tiên bài: "' + info.lessonTitle + '")') : '';
+            var isJustExample = /ví dụ|dạng bài khác/i.test(shownMsg);
+
+            var quickChips = isJustExample
+              ? [
+                  {
+                    label: '🎯 Thử sức 1 bài tương tự',
+                    display: '🎯 Cho em thử sức 1 bài tương tự nhé!',
+                    mode: 'homework',
+                    prompt: 'Hãy ra cho em 1 bài tập ngắn tương tự chuẩn ' + subjTxt + ' ' + gradeTxt + lessonHint + ' (chọn đúng bài trong chương trình GDPT 2018 hiện hành) để em tự làm thử và thầy chấm từng bước.'
+                  },
+                  {
+                    label: '🔄 Ví dụ dạng khác (' + gradeTxt + ')',
+                    display: '🔄 Cho em xem thêm 1 ví dụ dạng bài khác của ' + gradeTxt,
+                    mode: 'advisor',
+                    prompt: 'Hãy cho em 1 ví dụ thực tế khác bám sát đúng 1 dạng bài và 1 bài học thật trong [NEO CHƯƠNG TRÌNH THỰC TẾ] của ' + subjTxt + ' ' + gradeTxt + '. Ghi rõ tên dạng bài ở đầu.'
+                  }
+                ]
+              : [
+                  {
+                    label: '📌 Ví dụ chuẩn ' + gradeTxt,
+                    display: '📌 Cho em 1 ví dụ cụ thể chuẩn ' + subjTxt + ' ' + gradeTxt,
+                    mode: 'advisor',
+                    prompt: 'Hãy cho em 1 ví dụ cụ thể bám sát đúng 1 bài học thật trong [NEO CHƯƠNG TRÌNH THỰC TẾ] của ' + subjTxt + ' ' + gradeTxt + lessonHint + '. Ghi rõ tên dạng bài và minh họa từng bước.'
+                  },
+                  {
+                    label: '🎯 Thử sức 1 bài',
+                    display: '🎯 Cho em thử sức 1 bài tập ngắn ngay nhé!',
+                    mode: 'homework',
+                    prompt: 'Hãy ra cho em 1 bài tập ngắn đúng chuẩn ' + subjTxt + ' ' + gradeTxt + lessonHint + ' để em thử sức ngay và thầy hướng dẫn từng bước.'
+                  },
+                  {
+                    label: '🗓️ Lộ trình 1 tuần',
+                    display: '🗓️ Lập giúp em lộ trình ôn tập trong 1 tuần',
+                    mode: 'advisor',
+                    prompt: 'Hãy lập giúp em kế hoạch ôn luyện ngắn gọn trong 1 tuần cho ' + subjTxt + ' ' + gradeTxt + ' để áp dụng phương pháp trên.'
+                  }
+                ];
+
+            var bar = document.createElement('div');
+            bar.style.cssText = 'display:flex;flex-wrap:wrap;margin-top:8px;';
+            for (var c = 0; c < quickChips.length; c++) {
+              (function (chip) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.innerText = chip.label;
+                btn.style.cssText = 'margin:4px 6px 0 0;padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:11px;font-weight:700;cursor:pointer;';
+                btn.onclick = function () {
+                  if (self.isBusy) return;
+                  if (chip.mode === 'homework') {
+                    self.chatIntent = 'homework';
+                    self.runTurn(chip.prompt, true, false, 'USER_ANSWER');
+                  } else {
+                    self.runAdvisorTurn(chip.prompt, chip.display);
+                  }
+                };
+                bar.appendChild(btn);
+              })(quickChips[c]);
+            }
+            loadingEl.appendChild(bar);
+          }
+
+          self.typesetMath(loadingEl);
+          if (window.EduMindmap && typeof window.EduMindmap.mountAll === 'function') {
+            window.EduMindmap.mountAll(loadingEl);
+          }
+
+          self.history.push({ role: 'user', text: shownMsg });
+          self.history.push({ role: 'ai', text: replyText });
+          self.isBusy = false;
+          self.toggleInput(true);
+        })
+        .catch(function (err) {
+          loadingEl.innerHTML = '<span style="color:#e11d48;">⚠️ Kết nối AI tạm gián đoạn: ' + String((err && err.message) || 'Thử lại sau vài giây') + '</span>';
+          self.isBusy = false;
+          self.toggleInput(true);
+        });
+    },
+
     runTurn: function (userText, needPlan, triggerCheckIn, actionType) {
       if (this.isBusy) return;
+
+      // Tự động rẽ nhánh sang Chế độ Cố vấn tự nhiên nếu không phải bài tập/soi vở
+      var hasImgForRoute = Boolean(needPlan && this.currentImage);
+      var isHomeworkAction = (actionType === 'NEXT_STEP' || actionType === 'WANT_FULL' || actionType === 'ASK_EXPLAIN');
+      if (!isHomeworkAction && this.tutorStyle !== 'check_draft') {
+        var detectedIntent = this.detectUserIntent(userText, hasImgForRoute, needPlan);
+        if (detectedIntent === 'advisor') {
+          this.runAdvisorTurn(userText);
+          return;
+        }
+        this.chatIntent = 'homework';
+      }
+
       this.isBusy = true;
       this.toggleInput(false);
 
@@ -1436,10 +1738,81 @@
         .catch(function () {});
     },
 
-    // ========================================================================
-    // 7. KẾT NỐI TRỰC TIẾP EDUAI.CALL V4.2 (KHÔNG RƠI TASKTYPE, TRẢ RÕ MODEL)
-    // ========================================================================
+    // --- NÂNG CẤP V5.1 (5/5): BỘ BẮT LỖ HỔNG TƯ DUY [LOI: ...] ĐỒNG BỘ VỀ HEATMAP ADMIN ---
+    _misconceptionHint: '\n\n[QUY TẮC CHẨN ĐOÁN ẨN]: Nếu trong lượt này học sinh giải sai, trả lời nhầm hoặc bộc lộ lỗ hổng kiến thức, ở DÒNG CUỐI CÙNG của câu trả lời hãy đính kèm đúng 1 thẻ ẩn theo mẫu: [LOI: MÃ | Mô tả ngắn 4-8 từ] với MÃ chỉ chọn 1 trong 4 giá trị: CONG_THUC (quên/nhầm công thức, quy tắc), TINH_TOAN (nhầm dấu, tính toán sai), DOC_DE (đọc sót dữ kiện, nhầm yêu cầu), BAN_CHAT (hiểu sai bản chất khái niệm). Nếu học sinh làm đúng hoặc chỉ hỏi đề mới thì KHÔNG xuất thẻ này.',
+
+    _syncWeakTagToFirebase: function (code, detail) {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.database) return;
+        var validCodes = { CONG_THUC: 1, TINH_TOAN: 1, DOC_DE: 1, BAN_CHAT: 1 };
+        if (!validCodes[code]) return;
+
+        var rawUser = {};
+        try { rawUser = JSON.parse(localStorage.getItem('eduMasterLastUser') || '{}') || {}; } catch (e) {}
+        if ((!rawUser || !rawUser.uid) && typeof window.getSnoteCurrentUser === 'function') {
+          rawUser = window.getSnoteCurrentUser() || {};
+        }
+        var uid = String(rawUser.uid || '').trim();
+        if (!uid || uid === 'guest') return;
+
+        var stuName = String(rawUser.name || rawUser.fullName || 'Học sinh').trim();
+        var stuClass = String(rawUser.class || rawUser.className || '').trim();
+        if (!stuClass) {
+          try {
+            var profs = JSON.parse(localStorage.getItem('eduMasterProfiles') || '{}');
+            if (profs[uid] && (profs[uid].className || profs[uid].class)) {
+              stuClass = String(profs[uid].className || profs[uid].class).trim();
+            }
+          } catch (e2) {}
+        }
+
+        // Tránh cộng trùng lặp 1 thẻ nhiều lần khi re-render cùng tin nhắn
+        var dedupSig = uid + '|' + code + '|' + String(detail || '').slice(0, 40);
+        if (this._lastWeakSig === dedupSig) return;
+        this._lastWeakSig = dedupSig;
+
+        var tagRef = firebase.database().ref('users/' + uid + '/weak_tags/' + code);
+        tagRef.once('value').then(function (snap) {
+          var cur = snap.val() || {};
+          var nextCount = (Number(cur.count) || 0) + 1;
+          var samples = Array.isArray(cur.samples) ? cur.samples.slice(0, 4) : [];
+          if (detail) {
+            samples.unshift(String(detail).slice(0, 80));
+          }
+          tagRef.set({
+            code: code,
+            count: nextCount,
+            lastDetail: String(detail || '').slice(0, 80),
+            samples: samples.slice(0, 5),
+            studentName: stuName,
+            className: stuClass || 'Chưa rõ lớp',
+            updatedAt: Date.now()
+          }).catch(function () {});
+        }).catch(function () {});
+      } catch (err) {}
+    },
+
+    stripAndCaptureWeakTag: function (rawText) {
+      var self = this;
+      var text = String(rawText || '');
+      var re = /\[\s*LOI\s*:\s*(CONG_THUC|TINH_TOAN|DOC_DE|BAN_CHAT)\s*(?:\|\s*([^\]]+))?\]/gi;
+      var matchedCode = '';
+      var matchedNote = '';
+
+      var cleaned = text.replace(re, function (_, c, note) {
+        matchedCode = String(c || '').toUpperCase();
+        matchedNote = String(note || '').trim();
+        return '';
+      }).trim();
+
+      if (matchedCode) {
+        self._syncWeakTagToFirebase(matchedCode, matchedNote);
+      }
+      return cleaned;
+    },
+
     callAI: function (sysPrompt, userPrompt, images, temperature, taskType, extraOpts) {
+      var self = this;
       var timeoutMs = taskType === 'deep_reasoning' ? 48000 : 42000;
       var opts = {
         images: images || [],
@@ -1455,31 +1828,38 @@
         if (typeof extraOpts.timeoutMs === 'number') opts.timeoutMs = extraOpts.timeoutMs;
       }
 
-      // Ưu tiên gọi thẳng window.EduAI.call trong core-ai.js để bảo toàn 100% taskType & model metadata
+      // Chỉ gắn chỉ thị bắt lỗi [LOI: ...] cho hội thoại sư phạm (bỏ qua lệnh fast_json / xuất JSON hình học GEOM)
+      var finalSys = String(sysPrompt || '');
+      var isPureJsonCall = (taskType === 'fast_json') || /json|\[GEOM\]|tọa\s*độ/i.test(finalSys.slice(0, 220) + ' ' + String(userPrompt || '').slice(0, 140));
+      if (!isPureJsonCall && finalSys.indexOf('[LOI:') === -1) {
+        finalSys += this._misconceptionHint;
+      }
+
+      // Ưu tiên gọi thẳng window.EduAI.call trong core-ai.js để bảo toàn taskType & model metadata
       if (window.EduAI && typeof window.EduAI.call === 'function') {
-        return window.EduAI.call(userPrompt, sysPrompt, opts).then(function (res) {
+        return window.EduAI.call(userPrompt, finalSys, opts).then(function (res) {
           if (res && typeof res === 'object') {
             return {
-              text: String(res.text || ''),
+              text: self.stripAndCaptureWeakTag(res.text || ''),
               model: String(res.model || ''),
               channel: String(res.channel || '')
             };
           }
-          return { text: String(res || ''), model: '', channel: '' };
+          return { text: self.stripAndCaptureWeakTag(res || ''), model: '', channel: '' };
         });
       }
 
       // Fallback tương thích nếu mở ở trang chỉ có SnoteAIEngine
       if (window.SnoteAIEngine && typeof window.SnoteAIEngine.callHybridGateway === 'function') {
-        return window.SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, opts).then(function (res) {
+        return window.SnoteAIEngine.callHybridGateway(userPrompt, finalSys, opts).then(function (res) {
           if (res && typeof res === 'object') {
             return {
-              text: String(res.text || res.reply || res.content || ''),
+              text: self.stripAndCaptureWeakTag(res.text || res.reply || res.content || ''),
               model: String(res.model || ''),
               channel: String(res.channel || '')
             };
           }
-          return { text: String(res || ''), model: '', channel: '' };
+          return { text: self.stripAndCaptureWeakTag(res || ''), model: '', channel: '' };
         });
       }
 
@@ -1513,7 +1893,7 @@
     },
 
     renderMarkdownSafe: function (md) {
-      var str = String(md || '');
+      var str = this.stripAndCaptureWeakTag(md || '');
       var mathStore = [];
       var boxStore = [];
       var self = this;
