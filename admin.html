@@ -77,7 +77,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
     <script src="assets/core-firebase.js?v=10.5"></script>
-    <script src="assets/core-ai.js?v=4.3"></script>
+    <script src="assets/core-ai.js?v=5.1"></script>
     <script src="assets/mall-catalog.js"></script>
     <script>
         const firebaseConfig = { databaseURL: "https://edumaster-quiz-default-rtdb.asia-southeast1.firebasedatabase.app" };
@@ -381,8 +381,7 @@
                 <span class="nav-label ml-2.5 truncate">KQ EduMaster</span>
                 <span class="nav-badge ml-auto bg-indigo-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0" id="badge-exam-results">0</span>
             </button>
-            <button type="button" onclick="AdminEngine.switchTab('mall-rewards')" id="nav-mall-rewards" title="Duyệt Quà Thực Tế & Kệ Quà GV" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
-                <button type="button" onclick="AdminEngine.switchTab('snote-qa')" id="nav-snote-qa" title="S-Note QA & Lỗ Hổng" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
+            <button type="button" onclick="AdminEngine.switchTab('snote-qa')" id="nav-snote-qa" title="S-Note QA & Lỗ Hổng" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
                 <span class="text-sm shrink-0">🛡️</span>
                 <span class="nav-label ml-2.5 truncate">S-Note QA</span>
                 <span class="nav-badge ml-auto bg-rose-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0" id="badge-snote-qa">0</span>
@@ -391,6 +390,11 @@
                 <span class="text-sm shrink-0">🎫</span>
                 <span class="nav-label ml-2.5 truncate">Quà &amp; Cửa Hàng</span>
                 <span class="nav-badge ml-auto bg-emerald-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0" id="badge-mall-rewards">0</span>
+            </button>
+            <button type="button" onclick="AdminAIOps.open()" id="nav-ai-ops" title="Đài Kiểm Soát AI Ops V5.1 & Benchmark" class="nav-btn relative w-full flex items-center text-left px-3 py-2.5 rounded-xl font-bold text-xs tracking-wide transition hover:bg-slate-800 text-slate-400 hover:text-white">
+                <span class="text-sm shrink-0">🤖</span>
+                <span class="nav-label ml-2.5 truncate">AI Ops V5.1</span>
+                <span class="nav-badge ml-auto bg-sky-500 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0" id="badge-ai-ops">...</span>
             </button>
         </nav>
 
@@ -5290,7 +5294,7 @@
                     }
                 }
 
-                // Tầng 2: Trọng tài hậu kiểm độc lập cho các câu bị gắn ERROR (chống ảo giác bắt oan đề đúng)
+                // Tầng 2 (V5.0): Hội đồng 2 AI khác họ hậu kiểm độc lập các câu bị gắn ERROR
                 const suspectErrs = qaResults.filter(function(r) { return r.status === 'ERROR' && payloadMap[r.num]; });
                 if (suspectErrs.length > 0 && suspectErrs.length <= 6) {
                     const refSys =
@@ -5303,26 +5307,70 @@
                         'VERDICT: OK (nếu givenAnswer thực ra ĐÚNG, giám khảo 1 bắt oan) hoặc WARN (đáp án đúng nhưng diễn đạt cần chỉnh) hoặc ERROR (chắc chắn 100% givenAnswer SAI)\n' +
                         '[/PHANBIEN]';
 
+                    const parsePhanBien = function(rawStr) {
+                        const clean = String(rawStr || '').replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '');
+                        const pbM = clean.match(/\[PHANBIEN\]([\s\S]*?)\[\/PHANBIEN\]/i);
+                        if (!pbM || !pbM[1]) return null;
+                        const vM = pbM[1].match(/VERDICT\s*:\s*(OK|WARN|ERROR)/i);
+                        const raM = pbM[1].match(/AI_ANS\s*:\s*([^\n\r]+)/i);
+                        const rnM = pbM[1].match(/NOTE\s*:\s*([\s\S]*?)(?=\n\s*VERDICT\s*:|$)/i);
+                        if (!vM) return null;
+                        return {
+                            verdict: vM[1].toUpperCase(),
+                            aiAns: raM ? raM[1].trim() : '',
+                            note: rnM ? rnM[1].trim() : ''
+                        };
+                    };
+
                     for (let ri = 0; ri < suspectErrs.length; ri++) {
                         const itemErr = suspectErrs[ri];
-                        if (btn) btn.innerHTML = '<span>⚖️</span> <span>Hậu kiểm câu ' + itemErr.num + ' (' + (ri + 1) + '/' + suspectErrs.length + ')...</span>';
+                        if (btn) btn.innerHTML = '<span>⚖️</span> <span>Hội đồng 2 AI hậu kiểm câu ' + itemErr.num + ' (' + (ri + 1) + '/' + suspectErrs.length + ')...</span>';
                         const refUser =
                             'Môn: ' + (exam.subject || '---') + ' | Khối: ' + (exam.grade || '---') + '\n' +
                             'DỮ LIỆU CÂU HỎI:\n' + JSON.stringify(payloadMap[itemErr.num], null, 2) + '\n\n' +
                             'Ý KIẾN NGHI NGỜ CỦA GIÁM KHẢO 1:\n- AI giải: ' + itemErr.aiAns + '\n- Lý do: ' + itemErr.note;
 
                         try {
-                            const refRaw = await SnoteAdminQA.callAdminAI(refUser, refSys, null, aiCallOpts);
-                            const refClean = String(refRaw || '').replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '');
-                            const pbM = refClean.match(/\[PHANBIEN\]([\s\S]*?)\[\/PHANBIEN\]/i);
-                            if (pbM && pbM[1]) {
-                                const vM = pbM[1].match(/VERDICT\s*:\s*(OK|WARN|ERROR)/i);
-                                const raM = pbM[1].match(/AI_ANS\s*:\s*([^\n\r]+)/i);
-                                const rnM = pbM[1].match(/NOTE\s*:\s*([\s\S]*?)(?=\n\s*VERDICT\s*:|$)/i);
-                                if (vM) {
-                                    itemErr.status = vM[1].toUpperCase();
-                                    if (raM && raM[1].trim()) itemErr.aiAns = raM[1].trim();
-                                    if (rnM && rnM[1].trim()) itemErr.note = rnM[1].trim();
+                            if (window.EduAI && typeof window.EduAI.call === 'function') {
+                                const cRes = await window.EduAI.call(refUser, refSys, {
+                                    temperature: 0.1,
+                                    council: true,
+                                    maxOutputTokens: 2400,
+                                    timeoutMs: 55000,
+                                    noCache: true
+                                });
+                                const cObj = (cRes && cRes.council) ? cRes.council : null;
+                                const p1 = parsePhanBien(cObj && cObj.primary ? cObj.primary.text : (cRes && cRes.text));
+                                const p2 = parsePhanBien(cObj && cObj.secondary ? cObj.secondary.text : '');
+                                const m1 = (cObj && cObj.primary && cObj.primary.model) ? cObj.primary.model : (cRes && cRes.model ? cRes.model : 'AI-1');
+                                const m2 = (cObj && cObj.secondary && cObj.secondary.model) ? cObj.secondary.model : '';
+
+                                if (p1 && p2) {
+                                    if (p1.verdict === p2.verdict) {
+                                        itemErr.status = p1.verdict;
+                                        if (p1.aiAns) itemErr.aiAns = p1.aiAns;
+                                        itemErr.note = '[Hội đồng 2 AI đồng thuận: ' + m1 + ' & ' + m2 + '] ' + (p1.note || p2.note);
+                                    } else {
+                                        // 2 họ mô hình trái chiều -> hạ về WARN và hiện rõ 2 ý kiến để GV tự chốt
+                                        itemErr.status = 'WARN';
+                                        itemErr.aiAns = (p1.aiAns || p1.verdict) + ' / ' + (p2.aiAns || p2.verdict);
+                                        itemErr.note = '[2 AI trái chiều — GV kiểm tra] • ' + m1 + ' (' + p1.verdict + '): ' + p1.note + ' | • ' + m2 + ' (' + p2.verdict + '): ' + p2.note;
+                                    }
+                                } else {
+                                    const singleP = p1 || p2;
+                                    if (singleP) {
+                                        itemErr.status = singleP.verdict;
+                                        if (singleP.aiAns) itemErr.aiAns = singleP.aiAns;
+                                        if (singleP.note) itemErr.note = singleP.note;
+                                    }
+                                }
+                            } else {
+                                const refRaw = await SnoteAdminQA.callAdminAI(refUser, refSys, null, aiCallOpts);
+                                const singleRef = parsePhanBien(refRaw);
+                                if (singleRef) {
+                                    itemErr.status = singleRef.verdict;
+                                    if (singleRef.aiAns) itemErr.aiAns = singleRef.aiAns;
+                                    if (singleRef.note) itemErr.note = singleRef.note;
                                 }
                             }
                         } catch (refErr) {}
@@ -5462,12 +5510,20 @@
                           'DỮ LIỆU CÂU HỎI GỐC:\n' + JSON.stringify(qPayload, null, 2);
 
                       try {
-                          const raw = await SnoteAdminQA.callAdminAI(userPrompt, sysPrompt, null, {
-                              temperature: 0.15,
-                              taskType: 'heavy_author',
-                              timeoutMs: 55000,
-                              maxOutputTokens: 8192
-                          });
+                          const raw = (window.EduAI && typeof window.EduAI.call === 'function')
+                              ? (await window.EduAI.call(userPrompt, sysPrompt, {
+                                    temperature: 0.15,
+                                    taskType: 'deep_reasoning',
+                                    timeoutMs: 55000,
+                                    maxOutputTokens: 8192,
+                                    noCache: true
+                                })).text
+                              : await SnoteAdminQA.callAdminAI(userPrompt, sysPrompt, null, {
+                                    temperature: 0.15,
+                                    taskType: 'deep_reasoning',
+                                    timeoutMs: 55000,
+                                    maxOutputTokens: 8192
+                                });
                           const mSua = String(raw || '').match(/\[SUA\]([\s\S]*?)\[\/SUA\]/i);
                           if (!mSua || !mSua[1]) {
                               failedNums.push(issue.num);
@@ -11298,7 +11354,7 @@
                     Object.keys(data).forEach(function(uid) {
                         var u = data[uid] || {};
                         var name = (u.profile && (u.profile.name || u.profile.fullName)) || u.name || u.email || uid.slice(0, 8);
-                        var cls = (u.profile && u.profile.className) || u.className || '';
+                        var cls = (u.profile && (u.profile.className || u.profile.class)) || u.className || u.class || '';
                         list.push({ uid: uid, name: name, cls: cls, email: u.email || '' });
                     });
                     list.sort(function(a, b) { return a.name.localeCompare(b.name); });
@@ -11343,19 +11399,41 @@
                 box.innerHTML = html || '<div class="p-3 text-center text-slate-400">Không tìm thấy tài khoản phù hợp.</div>';
             },
 
+            _onWriteError: function(err) {
+                var msg = (err && err.message) ? err.message : 'Không có quyền ghi Firebase';
+                if (typeof Utils !== 'undefined' && Utils.toast) {
+                    Utils.toast('❌ Lỗi lưu phân quyền S-Note: ' + msg, 'error');
+                }
+            },
+
             toggleGlobal: function() {
+                var self = this;
                 var next = (this.config.global === 'free') ? 'locked' : 'free';
-                firebase.database().ref('system_config/snote_access/global').set(next);
+                firebase.database().ref('system_config/snote_access/global').set(next).then(function() {
+                    if (typeof Utils !== 'undefined' && Utils.toast) {
+                        Utils.toast(next === 'free' ? '🔓 Đã mở Tự do toàn trường!' : '🔒 Đã bật khóa Lộ trình toàn trường!', 'success');
+                    }
+                }).catch(function(e) { self._onWriteError(e); });
             },
 
             toggleGrade: function(grade) {
+                var self = this;
                 var next = !this.config.grades[grade];
-                firebase.database().ref('system_config/snote_access/grades/' + grade).set(next ? true : null);
+                firebase.database().ref('system_config/snote_access/grades/' + grade).set(next ? true : null).then(function() {
+                    if (typeof Utils !== 'undefined' && Utils.toast) {
+                        Utils.toast((next ? '🔓 Đã mở Tự do ' : '🔒 Đã khóa Lộ trình ') + 'Khối ' + grade + '!', 'success');
+                    }
+                }).catch(function(e) { self._onWriteError(e); });
             },
 
             toggleUser: function(uid) {
+                var self = this;
                 var next = !this.config.users[uid];
-                firebase.database().ref('system_config/snote_access/users/' + uid).set(next ? true : null);
+                firebase.database().ref('system_config/snote_access/users/' + uid).set(next ? true : null).then(function() {
+                    if (typeof Utils !== 'undefined' && Utils.toast) {
+                        Utils.toast(next ? '🔓 Đã mở Tự do riêng cho tài khoản!' : '🔒 Đã đưa tài khoản về chế độ Theo khối!', 'success');
+                    }
+                }).catch(function(e) { self._onWriteError(e); });
             }
         };
         setTimeout(function() { AdminSnoteMode.init(); }, 1000);
@@ -13836,5 +13914,554 @@ var Student360Diagnostic = {
 // Khởi chạy ngay lập tức (không bọc trong window.load)
 Student360Diagnostic.init();
     </script>
+    <!-- MODAL ĐÀI KIỂM SOÁT AI OPS V5.1 & GOLDEN EVAL (iOS 12 SAFE) -->
+<div id="admin-aiops-modal" class="fixed top-0 right-0 bottom-0 left-0 z-50 hidden items-center justify-center bg-slate-900/70 p-3 sm:p-4">
+    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden" style="max-height: 85vh;">
+        <!-- Header -->
+        <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2 min-w-0">
+                <span class="text-lg">🤖</span>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-black tracking-wide truncate">Đài Kiểm Soát AI Ops — EduMaster AI OS</h3>
+                    <p class="text-[10px] text-slate-300 truncate" id="aiops-subtitle">Giám sát thời gian thực Vercel Edge SIN1 • Upstash Redis • Multi-Provider</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 shrink-0 ml-2">
+                <span id="aiops-status-pill" class="px-2.5 py-1 rounded-full text-[10px] font-black bg-slate-700 text-slate-200">ĐANG NẠP...</span>
+                <button type="button" onclick="AdminAIOps.refresh()" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition">🔄 Làm mới</button>
+                <button type="button" onclick="AdminAIOps.close()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-rose-600 text-white text-xs font-black transition">✕</button>
+            </div>
+        </div>
+
+        <!-- Body -->
+        <div class="p-4 overflow-y-auto flex-1 space-y-4 bg-slate-50" style="min-height: 0;">
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4" id="aiops-kpi-grid">
+                <div class="p-3 m-1 rounded-xl bg-white border border-slate-200 shadow-xs">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Gateway &amp; Lá chắn</div>
+                    <div class="text-base font-black text-slate-800 mt-1" id="aiops-ver">--</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5 truncate" id="aiops-rl">--</div>
+                </div>
+                <div class="p-3 m-1 rounded-xl bg-white border border-slate-200 shadow-xs">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Upstash Redis</div>
+                    <div class="text-base font-black text-slate-800 mt-1" id="aiops-redis">--</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5 truncate" id="aiops-region">Vùng: sin1</div>
+                </div>
+                <div class="p-3 m-1 rounded-xl bg-white border border-slate-200 shadow-xs">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Tiết kiệm Cache</div>
+                    <div class="text-base font-black text-emerald-600 mt-1" id="aiops-cache-pct">0%</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5 truncate" id="aiops-cache-detail">0 hit / 0 req</div>
+                </div>
+                <div class="p-3 m-1 rounded-xl bg-white border border-slate-200 shadow-xs">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Key lỗi &amp; Chặn Spam</div>
+                    <div class="text-base font-black text-slate-800 mt-1" id="aiops-alerts">0 lỗi</div>
+                    <div class="text-[10px] text-slate-500 mt-0.5 truncate" id="aiops-spam">Chặn 429: 0 • CD: 0</div>
+                </div>
+            </div>
+
+            <!-- Cảnh báo Bad Keys (ẩn nếu = 0) -->
+            <div id="aiops-badkeys-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs"></div>
+
+            <!-- Đa nhà cung cấp & Tốc độ EWMA -->
+            <div class="grid grid-cols-1 sm:grid-cols-2">
+                <div class="p-3 m-1 rounded-xl bg-white border border-slate-200">
+                    <div class="text-xs font-black text-slate-800 mb-2">🌐 Nguồn AI Đa Nhà Cung Cấp (Plug-and-Play)</div>
+                    <div id="aiops-providers-list" class="space-y-1.5 text-xs"></div>
+                </div>
+                <div class="p-3 m-1 rounded-xl bg-white border border-slate-200">
+                    <div class="text-xs font-black text-slate-800 mb-2">⚡ Tốc độ thực tế (EWMA ms) &amp; Cooldown</div>
+                    <div id="aiops-ewma-list" class="space-y-1.5 text-xs"></div>
+                </div>
+            </div>
+
+            <!-- 4 Làn định tuyến -->
+            <div class="p-3 mx-1 rounded-xl bg-white border border-slate-200">
+                <div class="text-xs font-black text-slate-800 mb-2">🧭 Bản Đồ 4 Làn Định Tuyến Hiện Hành</div>
+                <div id="aiops-lanes-list" class="space-y-1 text-[11px] font-mono text-slate-600"></div>
+            </div>
+
+            <!-- Golden Eval Benchmark 3 câu chuẩn -->
+            <div class="p-3 mx-1 rounded-xl bg-white border border-indigo-200">
+                <div class="flex flex-wrap items-center justify-between mb-2">
+                    <div>
+                        <div class="text-xs font-black text-indigo-900">🧪 Bộ Kiểm Định Tự Động 3 Câu Chuẩn (Golden Eval)</div>
+                        <div class="text-[10px] text-slate-500">Test trực tiếp xuyên qua V5.1 (tắt Cache): Đại số • Hình học đối xứng • Hội đồng 2 AI</div>
+                    </div>
+                    <button type="button" id="btn-aiops-bench" onclick="AdminAIOps.runBenchmark()" class="mt-1 sm:mt-0 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm transition">⚡ Chạy 3 Câu Benchmark</button>
+                </div>
+                <div id="aiops-bench-results" class="space-y-2 text-xs text-slate-500">
+                    <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-center">Bấm nút "Chạy 3 Câu Benchmark" để kiểm tra sức khỏe thực chiến của toàn hệ thống AI.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.AdminAIOps = {
+    isRunningBench: false,
+
+    _esc: function(s) {
+        if (typeof Utils !== 'undefined' && typeof Utils.escapeHTML === 'function') {
+            return Utils.escapeHTML(s === undefined || s === null ? '' : String(s));
+        }
+        return String(s === undefined || s === null ? '' : s).replace(/[&<>'"]/g, function(t) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t];
+        });
+    },
+
+    _getUrl: function() {
+        return (window.EduAI && window.EduAI.VERCEL_URL)
+            ? window.EduAI.VERCEL_URL
+            : 'https://edumaster-ai-sin1.vercel.app/api/ai';
+    },
+
+    init: function() {
+        this.refresh(true);
+    },
+
+    open: function() {
+        var m = document.getElementById('admin-aiops-modal');
+        if (!m) return;
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        this.refresh(false);
+    },
+
+    close: function() {
+        var m = document.getElementById('admin-aiops-modal');
+        if (!m) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+    },
+
+    refresh: function(silent) {
+        var self = this;
+        var pill = document.getElementById('aiops-status-pill');
+        var badge = document.getElementById('badge-ai-ops');
+        if (!silent && pill) {
+            pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500 text-white';
+            pill.innerText = 'ĐANG TẢI...';
+        }
+
+        var url = this._getUrl() + '?t=' + Date.now();
+        fetch(url, { method: 'GET' })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                self.renderHealth(data);
+            })
+            .catch(function(err) {
+                if (pill) {
+                    pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-600 text-white';
+                    pill.innerText = 'MẤT KẾT NỐI';
+                }
+                if (badge) {
+                    badge.className = 'nav-badge ml-auto bg-rose-600 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0';
+                    badge.innerText = 'OFF';
+                }
+                if (!silent && typeof Utils !== 'undefined' && Utils.toast) {
+                    Utils.toast('Không đọc được Telemetry từ Vercel Edge: ' + (err && err.message ? err.message : 'Lỗi mạng'), 'error');
+                }
+            });
+    },
+
+    renderHealth: function(d) {
+        if (!d || !d.ok) return;
+        var esc = this._esc;
+        var ph = d.poolHealth || {};
+        var st = d.stats || {};
+        var sec = d.security || {};
+        var badKeys = Array.isArray(ph.badKeys) ? ph.badKeys : [];
+        var cds = Array.isArray(ph.activeCooldowns) ? ph.activeCooldowns : [];
+
+        // Sidebar Badge & Header Pill
+        var badge = document.getElementById('badge-ai-ops');
+        var pill = document.getElementById('aiops-status-pill');
+        if (badKeys.length > 0) {
+            if (badge) {
+                badge.className = 'nav-badge ml-auto bg-rose-600 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0';
+                badge.innerText = '!' + badKeys.length;
+            }
+            if (pill) {
+                pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-600 text-white';
+                pill.innerText = 'CẢNH BÁO KEY (' + badKeys.length + ')';
+            }
+        } else {
+            if (badge) {
+                badge.className = 'nav-badge ml-auto bg-emerald-600 text-white text-[10px] px-2 py-0.5 rounded-full font-black shrink-0';
+                badge.innerText = d.version || 'V5';
+            }
+            if (pill) {
+                pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-600 text-white';
+                pill.innerText = 'ONLINE • ' + (d.version || 'V5');
+            }
+        }
+
+        // 4 KPI Cards
+        var verEl = document.getElementById('aiops-ver');
+        var rlEl = document.getElementById('aiops-rl');
+        if (verEl) verEl.innerText = (d.version || 'V5') + ' (' + (d.region || 'sin1') + ')';
+        if (rlEl) rlEl.innerText = sec.rateLimit ? ('Lá chắn: ' + sec.rateLimit) : 'Origin Guard: Bật';
+
+        var redEl = document.getElementById('aiops-redis');
+        if (redEl) {
+            if (d.redis === 'connected') {
+                redEl.className = 'text-base font-black text-emerald-600 mt-1';
+                redEl.innerText = '🟢 Connected';
+            } else {
+                redEl.className = 'text-base font-black text-amber-600 mt-1';
+                redEl.innerText = '🟠 ' + (d.redis || 'disabled');
+            }
+        }
+
+        var cPct = document.getElementById('aiops-cache-pct');
+        var cDet = document.getElementById('aiops-cache-detail');
+        var saved = (Number(st.cacheHits) || 0) + (Number(st.singleflightHits) || 0);
+        if (cPct) cPct.innerText = (Number(st.cacheHitRatePct) || 0) + '%';
+        if (cDet) cDet.innerText = saved + ' tiết kiệm / ' + (Number(st.requests) || 0) + ' lượt gọi';
+
+        var alEl = document.getElementById('aiops-alerts');
+        var spEl = document.getElementById('aiops-spam');
+        if (alEl) {
+            alEl.className = badKeys.length > 0 ? 'text-base font-black text-rose-600 mt-1' : 'text-base font-black text-emerald-600 mt-1';
+            alEl.innerText = badKeys.length > 0 ? ('🚨 ' + badKeys.length + ' Key lỗi') : '✅ 0 Key lỗi';
+        }
+        if (spEl) {
+            spEl.innerText = 'Chặn 429: ' + (Number(st.rateLimited) || 0) + ' • CD: ' + (Number(ph.activeCooldownCount) || 0);
+        }
+
+        // Bad Keys Alert Box
+        var bkBox = document.getElementById('aiops-badkeys-box');
+        if (bkBox) {
+            if (badKeys.length > 0) {
+                bkBox.classList.remove('hidden');
+                bkBox.innerHTML = '<b>🚨 Phát hiện API Key lỗi xác thực (401/403 — đã tự cách ly 30 phút):</b> ' +
+                    badKeys.map(function(b) { return '<span class="inline-block px-2 py-0.5 ml-1 rounded bg-white border border-rose-300 font-mono font-bold">' + esc(b.key) + ' (' + esc(b.reason) + ')</span>'; }).join('');
+            } else {
+                bkBox.classList.add('hidden');
+                bkBox.innerHTML = '';
+            }
+        }
+
+        // Providers List
+        var provBox = document.getElementById('aiops-providers-list');
+        if (provBox && d.providers) {
+            var pNames = [
+                { id: 'gemini', label: 'Google AI Studio (Gemini)' },
+                { id: 'mistral', label: 'Mistral AI' },
+                { id: 'groq', label: 'GroqCloud (GPT-OSS)' },
+                { id: 'cerebras', label: 'Cerebras Cloud' }
+            ];
+            var byP = st.byProvider || {};
+            provBox.innerHTML = pNames.map(function(p) {
+                var info = d.providers[p.id] || { enabled: false, keyCount: 0 };
+                var used = Number(byP[p.id]) || 0;
+                var statusBadge = info.enabled
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">🟢 ' + info.keyCount + ' key • ' + used + ' lượt</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-bold text-[10px]">⚪ Chưa gắn key</span>';
+                return '<div class="flex items-center justify-between py-1 border-b border-slate-100 last:border-0">' +
+                    '<span class="font-bold text-slate-700">' + esc(p.label) + '</span>' + statusBadge + '</div>';
+            }).join('');
+        }
+
+        // EWMA Latency & Cooldowns
+        var ewmaBox = document.getElementById('aiops-ewma-list');
+        if (ewmaBox) {
+            var ewma = ph.ewmaMs || {};
+            var eKeys = Object.keys(ewma);
+            var html = '';
+            if (eKeys.length === 0) {
+                html += '<div class="text-slate-400 italic">Chưa có lượt gọi mới trên isolate này (hãy chạy Benchmark để đo).</div>';
+            } else {
+                html += eKeys.map(function(k) {
+                    var ms = Number(ewma[k]) || 0;
+                    var clr = ms < 3500 ? 'text-emerald-600' : (ms < 8000 ? 'text-amber-600' : 'text-rose-600');
+                    return '<div class="flex items-center justify-between py-0.5"><span class="font-mono text-[11px] text-slate-700">' + esc(k) + '</span><span class="font-black ' + clr + '">' + ms + ' ms</span></div>';
+                }).join('');
+            }
+            if (cds.length > 0) {
+                html += '<div class="mt-2 pt-2 border-t border-slate-100 text-[10px] text-amber-700"><b>Đang Cooldown (' + cds.length + '):</b> ' +
+                    cds.slice(0, 5).map(function(c) { return esc(c.slot) + ' [' + esc(c.reason) + ' ' + c.remSec + 's]'; }).join(', ') + '</div>';
+            }
+            ewmaBox.innerHTML = html;
+        }
+
+        // 4 Lanes
+        var laneBox = document.getElementById('aiops-lanes-list');
+        if (laneBox && d.lanes) {
+            var lOrder = ['vision', 'priority', 'author', 'reflex'];
+            laneBox.innerHTML = lOrder.map(function(ln) {
+                var arr = d.lanes[ln] || [];
+                return '<div><span class="inline-block w-16 font-black uppercase text-indigo-700">' + esc(ln) + ':</span> ' + esc(arr.join(' → ')) + '</div>';
+            }).join('');
+        }
+    },
+
+    runBenchmark: async function() {
+        if (this.isRunningBench) return;
+        if (!window.EduAI || typeof window.EduAI.call !== 'function') {
+            if (typeof Utils !== 'undefined' && Utils.toast) Utils.toast('Chưa nạp assets/core-ai.js V5.0!', 'error');
+            return;
+        }
+        this.isRunningBench = true;
+        var btn = document.getElementById('btn-aiops-bench');
+        var box = document.getElementById('aiops-bench-results');
+        if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Đang chạy 3 bài test...'; }
+
+        var tests = [
+            {
+                name: '1. Toán Đại số (Làn Priority)',
+                prompt: 'Giải phương trình bậc hai 2x^2 - 7x + 3 = 0. Chỉ ghi ngắn gọn 2 nghiệm.',
+                opts: { temperature: 0.1, taskType: 'deep_reasoning', stream: false, noCache: true, clientRole: 'admin' },
+                check: function(res) {
+                    var t = String(res && res.text ? res.text : '');
+                    var has3 = /\b3\b/.test(t);
+                    var hasHalf = /(1\s*\/\s*2|0[.,]5|\\frac\{1\}\{2\})/.test(t);
+                    return { ok: has3 && hasHalf, note: has3 && hasHalf ? 'Đúng 2 nghiệm x = 3 và x = 1/2' : ('Lệch nghiệm: ' + t.slice(0, 80)) };
+                }
+            },
+            {
+                name: '2. Hình học [GEOM] đối xứng tâm',
+                prompt: 'Cho đoạn thẳng ME với M(2,4) và E(0,2). Tìm tọa độ điểm F đối xứng với M qua tâm E (tức E là trung điểm MF). Ghi rõ F(x, y).',
+                opts: { temperature: 0, taskType: 'fast_json', stream: false, noCache: true, clientRole: 'admin' },
+                check: function(res) {
+                    var t = String(res && res.text ? res.text : '');
+                    var ok = /-\s*2\s*[;,]\s*0/.test(t);
+                    return { ok: ok, note: ok ? 'Đúng chuẩn F(-2; 0), không đảo tâm đối xứng' : ('Kết quả: ' + t.slice(0, 80)) };
+                }
+            },
+            {
+                name: '3. Hội đồng 2 AI khác họ (Council)',
+                prompt: 'Chọn đáp án đúng: She ___ to school every day. A. go  B. goes  C. going  D. gone. Chỉ trả lời 1 chữ cái.',
+                opts: { temperature: 0.1, council: true, stream: false, noCache: true, clientRole: 'admin' },
+                check: function(res) {
+                    var c = res && res.council ? res.council : null;
+                    var isCross = Boolean(c && c.crossModel);
+                    var pModel = (c && c.primary) ? c.primary.model : (res && res.model ? res.model : '?');
+                    var sModel = (c && c.secondary) ? c.secondary.model : 'Không có';
+                    var okAns = /\bB\b/i.test(String(res && res.text ? res.text : ''));
+                    return {
+                        ok: okAns && Boolean(c && c.primary && c.secondary),
+                        note: (isCross ? 'Đối chứng chéo 2 họ (' : '2 bộ não (') + pModel + ' & ' + sModel + ') • Đáp án ' + (okAns ? 'B (Đúng)' : 'Sai')
+                    };
+                }
+            }
+        ];
+
+        var rowsHtml = [];
+        var self = this;
+        try {
+            for (var i = 0; i < tests.length; i++) {
+                var tc = tests[i];
+                if (box) {
+                    box.innerHTML = rowsHtml.join('') +
+                        '<div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold">⏳ Đang chạy: ' + self._esc(tc.name) + '...</div>';
+                }
+                var t0 = Date.now();
+                try {
+                    var res = await window.EduAI.call(tc.prompt, '', tc.opts);
+                    var ms = Date.now() - t0;
+                    var verdict = tc.check(res);
+                    rowsHtml.push(
+                        '<div class="p-2.5 rounded-lg border ' + (verdict.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900') + '">' +
+                            '<div class="flex flex-wrap items-center justify-between font-black">' +
+                                '<span>' + (verdict.ok ? '✅ ĐẠT' : '❌ LỖI') + ' — ' + self._esc(tc.name) + '</span>' +
+                                '<span class="font-mono text-[10px]">' + self._esc((res && res.model) || '-') + ' • ' + ms + 'ms</span>' +
+                            '</div>' +
+                            '<div class="text-[11px] mt-0.5">' + self._esc(verdict.note) + '</div>' +
+                        '</div>'
+                    );
+                } catch (err) {
+                    var msErr = Date.now() - t0;
+                    rowsHtml.push(
+                        '<div class="p-2.5 rounded-lg border bg-rose-50 border-rose-200 text-rose-900">' +
+                            '<div class="flex items-center justify-between font-black"><span>❌ LỖI — ' + self._esc(tc.name) + '</span><span class="font-mono text-[10px]">' + msErr + 'ms</span></div>' +
+                            '<div class="text-[11px] mt-0.5">' + self._esc(err && err.message ? err.message : 'Lỗi kết nối') + '</div>' +
+                        '</div>'
+                    );
+                }
+            }
+            if (box) box.innerHTML = rowsHtml.join('');
+            this.refresh(true);
+        } finally {
+            this.isRunningBench = false;
+            if (btn) { btn.disabled = false; btn.innerHTML = '⚡ Chạy 3 Câu Benchmark'; }
+        }
+    }
+};
+setTimeout(function() { if (window.AdminAIOps) window.AdminAIOps.init(); }, 1500);
+</script>
+<script>
+// ============================================================================
+// MISCONCEPTION RADAR ADMIN V5.1 (5/5 - BẢN ĐỒ 4 NHÓM LỖ HỔNG TƯ DUY - iOS 12 SAFE)
+// Đọc users/{uid}/weak_tags từ Gia sư AI và gắn trực tiếp lên ClassHeatmapAdmin
+// ============================================================================
+window.MisconceptionRadarAdmin = {
+    _cacheUsers: null,
+    _lastFetchAt: 0,
+    _isLoading: false,
+
+    META: {
+        CONG_THUC: { label: '📐 Hổng công thức / Quy tắc', bg: 'bg-rose-50', border: 'border-rose-200', text: 'text-rose-800', bar: 'bg-rose-500' },
+        TINH_TOAN: { label: '🧮 Nhầm dấu / Tính toán', bg: 'bg-amber-50', border: 'border-amber-200', text: 'text-amber-800', bar: 'bg-amber-500' },
+        DOC_DE:    { label: '👀 Đọc sót / Nhầm yêu cầu đề', bg: 'bg-sky-50', border: 'border-sky-200', text: 'text-sky-800', bar: 'bg-sky-500' },
+        BAN_CHAT:  { label: '🧩 Sai bản chất khái niệm', bg: 'bg-purple-50', border: 'border-purple-200', text: 'text-purple-800', bar: 'bg-purple-500' }
+    },
+
+    _esc: function(s) {
+        if (typeof Utils !== 'undefined' && typeof Utils.escapeHTML === 'function') {
+            return Utils.escapeHTML(s === undefined || s === null ? '' : String(s));
+        }
+        return String(s === undefined || s === null ? '' : s).replace(/[&<>'"]/g, function(t) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t];
+        });
+    },
+
+    ensureContainer: function() {
+        var grid = document.getElementById('class-heatmap-grid');
+        if (!grid || !grid.parentNode) return null;
+        var box = document.getElementById('misconception-radar-box');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'misconception-radar-box';
+            box.className = 'mb-4 p-3.5 rounded-2xl bg-white border border-indigo-100 shadow-xs';
+            grid.parentNode.insertBefore(box, grid);
+        }
+        return box;
+    },
+
+    loadAndRender: function(forceReload) {
+        var box = this.ensureContainer();
+        if (!box || typeof firebase === 'undefined' || !firebase.database) return;
+
+        var now = Date.now();
+        var self = this;
+        if (!forceReload && this._cacheUsers && (now - this._lastFetchAt < 30000)) {
+            this.renderBox(box, this._cacheUsers);
+            return;
+        }
+        if (this._isLoading) return;
+        this._isLoading = true;
+
+        firebase.database().ref('users').once('value').then(function(snap) {
+            self._cacheUsers = snap.val() || {};
+            self._lastFetchAt = Date.now();
+            self._isLoading = false;
+            self.renderBox(box, self._cacheUsers);
+        }).catch(function() {
+            self._isLoading = false;
+        });
+    },
+
+    renderBox: function(box, usersObj) {
+        var clsSel = document.getElementById('heatmap-class-filter');
+        var selectedClass = clsSel ? String(clsSel.value || 'ALL').trim() : 'ALL';
+        var esc = this._esc;
+
+        var buckets = {
+            CONG_THUC: { count: 0, students: {}, details: [] },
+            TINH_TOAN: { count: 0, students: {}, details: [] },
+            DOC_DE:    { count: 0, students: {}, details: [] },
+            BAN_CHAT:  { count: 0, students: {}, details: [] }
+        };
+        var totalHits = 0;
+
+        Object.keys(usersObj || {}).forEach(function(uid) {
+            var u = usersObj[uid] || {};
+            var wt = u.weak_tags;
+            if (!wt || typeof wt !== 'object') return;
+
+            var uName = (u.profile && (u.profile.name || u.profile.fullName)) || u.name || uid.slice(0, 8);
+            var uCls = String((u.profile && (u.profile.className || u.profile.class)) || u.className || u.class || '').trim();
+
+            Object.keys(wt).forEach(function(code) {
+                if (!buckets[code]) return;
+                var rec = wt[code] || {};
+                var recCls = String(rec.className || uCls || 'Chưa rõ lớp').trim();
+                if (selectedClass !== 'ALL' && recCls !== selectedClass) return;
+
+                var cnt = Number(rec.count) || 0;
+                if (cnt <= 0) return;
+
+                buckets[code].count += cnt;
+                totalHits += cnt;
+                var stLabel = (rec.studentName || uName) + (recCls && recCls !== 'Chưa rõ lớp' ? ' (' + recCls + ')' : '');
+                buckets[code].students[uid] = stLabel;
+                if (rec.lastDetail && buckets[code].details.indexOf(rec.lastDetail) === -1 && buckets[code].details.length < 3) {
+                    buckets[code].details.push(rec.lastDetail);
+                }
+            });
+        });
+
+        var headerHtml =
+            '<div class="flex flex-wrap items-center justify-between mb-2.5">' +
+                '<div>' +
+                    '<h4 class="text-xs font-black text-indigo-950 uppercase tracking-wide">🧠 Bản Đồ Lỗ Hổng Tư Duy Học Sinh (Chẩn đoán từ Gia sư AI)</h4>' +
+                    '<p class="text-[11px] text-slate-500">Phân loại tự động nguyên nhân gốc rễ khi học sinh hỏi bài &amp; giải sai (' + (selectedClass === 'ALL' ? 'Toàn trường' : 'Lớp ' + esc(selectedClass)) + ')</p>' +
+                '</div>' +
+                '<button type="button" onclick="MisconceptionRadarAdmin.loadAndRender(true)" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold transition">🔄 Đồng bộ mới</button>' +
+            '</div>';
+
+        if (totalHits === 0) {
+            box.innerHTML = headerHtml +
+                '<div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-[11px] text-slate-500 text-center">' +
+                    'Chưa ghi nhận lỗ hổng tư duy nào cho bộ lọc này. Khi học sinh trao đổi và giải sai với Gia sư AI, dữ liệu 4 nhóm lỗi sẽ tự động đổ về đây.' +
+                '</div>';
+            return;
+        }
+
+        var codes = ['CONG_THUC', 'TINH_TOAN', 'DOC_DE', 'BAN_CHAT'];
+        var cardsHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">';
+        for (var i = 0; i < codes.length; i++) {
+            var c = codes[i];
+            var b = buckets[c];
+            var m = this.META[c];
+            var pct = totalHits > 0 ? Math.round((b.count / totalHits) * 100) : 0;
+            var stList = Object.keys(b.students).map(function(k) { return b.students[k]; });
+            var stPreview = stList.length > 0 ? esc(stList.slice(0, 3).join(', ')) + (stList.length > 3 ? ' +' + (stList.length - 3) : '') : '—';
+            var detPreview = b.details.length > 0 ? esc(b.details.join(' • ')) : 'Chưa có ghi chú chi tiết';
+
+            cardsHtml +=
+                '<div class="p-2.5 m-1 rounded-xl border ' + m.bg + ' ' + m.border + '">' +
+                    '<div class="flex items-center justify-between">' +
+                        '<span class="text-[11px] font-black ' + m.text + '">' + m.label + '</span>' +
+                        '<span class="text-xs font-black ' + m.text + '">' + pct + '%</span>' +
+                    '</div>' +
+                    '<div class="w-full h-1.5 bg-white/80 rounded-full overflow-hidden my-1.5">' +
+                        '<div class="h-full ' + m.bar + '" style="width:' + pct + '%"></div>' +
+                    '</div>' +
+                    '<div class="text-[10px] font-bold text-slate-700">' + b.count + ' lượt • ' + stList.length + ' HS: <span class="font-normal">' + stPreview + '</span></div>' +
+                    '<div class="text-[10px] text-slate-500 italic mt-0.5 truncate" title="' + detPreview + '">VD: ' + detPreview + '</div>' +
+                '</div>';
+        }
+        cardsHtml += '</div>';
+        box.innerHTML = headerHtml + cardsHtml;
+    },
+
+    installHook: function() {
+        var self = this;
+        if (typeof ClassHeatmapAdmin !== 'undefined' && ClassHeatmapAdmin && !ClassHeatmapAdmin._radarHooked) {
+            ClassHeatmapAdmin._radarHooked = true;
+            var origRender = ClassHeatmapAdmin.render;
+            ClassHeatmapAdmin.render = function() {
+                var res = origRender.apply(this, arguments);
+                self.loadAndRender(false);
+                return res;
+            };
+        }
+        var clsSel = document.getElementById('heatmap-class-filter');
+        if (clsSel && !clsSel._radarBound) {
+            clsSel._radarBound = true;
+            clsSel.addEventListener('change', function() { self.loadAndRender(false); });
+        }
+    }
+};
+setTimeout(function() {
+    if (window.MisconceptionRadarAdmin) {
+        window.MisconceptionRadarAdmin.installHook();
+        window.MisconceptionRadarAdmin.loadAndRender(false);
+    }
+}, 1800);
+</script>
 </body>
 </html>
