@@ -1,5 +1,6 @@
 // ============================================================================
-// EDUMASTER 2026 - KHIÊN POLYFILL IOS 12 & CỔNG HYBRID AI V4.2 (ES5 SAFE)
+// EDUMASTER 2026 - KHIÊN POLYFILL IOS 12 & CỔNG HYBRID AI V5.0 (ES5 SAFE)
+// Tầng 0 (L1 IndexedDB Cache) + Hedged Racing + Gateway V5.0 Multi-Provider
 // Dùng chung cho: snote.html, admin.html, arena.html, roadmap.html, exam.html
 // ============================================================================
 
@@ -59,7 +60,119 @@
     }
 })();
 
+// ============================================================================
+// TẦNG 0: L1 DEVICE CACHE TRÊN INDEXEDDB (ES5 & SAFARI IOS 12 SAFE, TTL 7 NGÀY)
+// ============================================================================
+var _EduAICacheIDB = {
+    DB_NAME: 'edumaster_ai_cache_v5',
+    STORE_NAME: 'responses',
+    DEFAULT_TTL_MS: 7 * 24 * 60 * 60 * 1000,
+    MAX_ITEMS: 150,
+    _dbPromise: null,
+
+    _open: function() {
+        if (this._dbPromise) return this._dbPromise;
+        if (typeof window === 'undefined' || !window.indexedDB) {
+            return Promise.resolve(null);
+        }
+        var self = this;
+        this._dbPromise = new Promise(function(resolve) {
+            try {
+                var req = window.indexedDB.open(self.DB_NAME, 1);
+                req.onupgradeneeded = function(e) {
+                    try {
+                        var db = e.target.result;
+                        if (!db.objectStoreNames.contains(self.STORE_NAME)) {
+                            db.createObjectStore(self.STORE_NAME, { keyPath: 'k' });
+                        }
+                    } catch (ue) {}
+                };
+                req.onsuccess = function(e) { resolve(e.target.result); };
+                req.onerror = function() { resolve(null); };
+            } catch (err) {
+                resolve(null);
+            }
+        });
+        return this._dbPromise;
+    },
+
+    get: function(key) {
+        var self = this;
+        return this._open().then(function(db) {
+            if (!db) return null;
+            return new Promise(function(resolve) {
+                try {
+                    var tx = db.transaction(self.STORE_NAME, 'readonly');
+                    var store = tx.objectStore(self.STORE_NAME);
+                    var req = store.get(key);
+                    req.onsuccess = function() {
+                        var rec = req.result;
+                        if (!rec || !rec.text || (rec.exp && Date.now() > rec.exp)) {
+                            resolve(null);
+                            return;
+                        }
+                        resolve(rec);
+                    };
+                    req.onerror = function() { resolve(null); };
+                } catch (e) {
+                    resolve(null);
+                }
+            });
+        });
+    },
+
+    set: function(key, valObj, ttlMs) {
+        var self = this;
+        var life = (typeof ttlMs === 'number' && ttlMs > 0) ? ttlMs : this.DEFAULT_TTL_MS;
+        return this._open().then(function(db) {
+            if (!db) return;
+            try {
+                var tx = db.transaction(self.STORE_NAME, 'readwrite');
+                var store = tx.objectStore(self.STORE_NAME);
+                store.put({
+                    k: key,
+                    text: valObj.text,
+                    model: valObj.model || '',
+                    provider: valObj.provider || '',
+                    lane: valObj.lane || '',
+                    savedAt: Date.now(),
+                    exp: Date.now() + life
+                });
+                // Dọn nhẹ khi kho vượt quá MAX_ITEMS để bảo vệ dung lượng iPad cũ
+                var countReq = store.count();
+                countReq.onsuccess = function() {
+                    if (countReq.result > self.MAX_ITEMS) {
+                        var cursorReq = store.openCursor();
+                        var removed = 0;
+                        var limitRemove = 30;
+                        cursorReq.onsuccess = function(ev) {
+                            var cursor = ev.target.result;
+                            if (cursor && removed < limitRemove) {
+                                cursor.delete();
+                                removed++;
+                                cursor.continue();
+                            }
+                        };
+                    }
+                };
+            } catch (e) {}
+        });
+    },
+
+    clear: function() {
+        var self = this;
+        return this._open().then(function(db) {
+            if (!db) return;
+            try {
+                var tx = db.transaction(self.STORE_NAME, 'readwrite');
+                tx.objectStore(self.STORE_NAME).clear();
+            } catch (e) {}
+        });
+    }
+};
+
 window.EduAI = {
+    VERSION: "V5.0",
     VERCEL_URL: "https://edumaster-ai-sin1.vercel.app/api/ai",
     WORKER_URL: "https://snote-ai.ducmp89.workers.dev/",
     GAS_URL: "https://script.google.com/macros/s/AKfycbyvK8PMNiIEq3cVz9luMIVHM94mD_N3Byon1O1ZCQv4ucHTOXyoZHUMHWMCvPJV8FAa/exec",
@@ -70,6 +183,10 @@ window.EduAI = {
     TTL_MS: 30 * 60 * 1000,
     _warmedUp: false,
     _inFlightRequests: {},
+
+    clearDeviceCache: function() {
+        return _EduAICacheIDB.clear();
+    },
 
     // Lưu xuyên tab bằng localStorage, fallback về sessionStorage nếu trình duyệt chặn
     _readStore: function(key) {
@@ -94,7 +211,7 @@ window.EduAI = {
         } catch (e) {}
     },
 
-    // Băm FNV-1a 32-bit chuẩn ES5 để chống đụng độ dedupKey khi chung tiền tố dài
+    // Băm FNV-1a 32-bit chuẩn ES5 để chống đụng độ dedupKey / cacheKey khi chung tiền tố dài
     _hashStr: function(str) {
         var h = 2166136261;
         var s = String(str || '');
@@ -103,6 +220,10 @@ window.EduAI = {
             h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
         }
         return (h >>> 0).toString(36);
+    },
+
+    _isSuccessPayload: function(data) {
+        return Boolean(data && (data.status === "success" || data.ok === true) && data.text);
     },
 
     warmUpNodes: function() {
@@ -133,7 +254,7 @@ window.EduAI = {
 
     getOrderedNodes: function() {
         var all = [];
-        // Ưu tiên V4.3: Vercel Edge SIN1 -> Cloudflare Worker V4 -> GAS USA
+        // Ưu tiên V5.0: Vercel Edge SIN1 -> Cloudflare Worker V4 -> GAS USA
         if (this.VERCEL_URL) all.push({ id: "vercel", label: "Vercel Edge SIN1", url: this.VERCEL_URL, isGas: false });
         if (this.WORKER_URL) all.push({ id: "worker", label: "Cloudflare Worker", url: this.WORKER_URL, isGas: false });
         var gasUrl = this.GAS_URL || this.GAS_BACKUP_URL;
@@ -155,7 +276,7 @@ window.EduAI = {
         });
 
         // Cơ chế Half-Open: nếu cả Vercel và Worker đều đang cooldown (không phải 451),
-        // mở hé 1 trạm nhanh hết hạn sớm nhất để thăm dò trước khi phải rơi sang GAS 42s
+        // mở hé 1 trạm nhanh hết hạn sớm nhất để thăm dò trước khi phải rơi sang GAS
         var hasAliveFast = false;
         for (var ai = 0; ai < alive.length; ai++) {
             if (!alive[ai].isGas) { hasAliveFast = true; break; }
@@ -253,7 +374,7 @@ window.EduAI = {
         );
     },
 
-    // Gọi 1 trạm hỗ trợ cả Streaming SSE (V4.2) lẫn JSON trọn gói (GAS & Safari iOS 12)
+    // Gọi 1 trạm hỗ trợ cả Streaming SSE (V5.0/V4.2) lẫn JSON trọn gói (GAS & Safari iOS 12)
     fetchSingleNodeV4: function(node, bodyObj, timeoutMs, onChunk, onFirstToken, allowStream, onConnected) {
         var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
         var timer = null;
@@ -263,7 +384,8 @@ window.EduAI = {
         for (var k in bodyObj) {
             if (Object.prototype.hasOwnProperty.call(bodyObj, k)) payloadObj[k] = bodyObj[k];
         }
-        if (allowStream !== false && !node.isGas && typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined') {
+        // Chế độ council bắt buộc chạy JSON trọn gói để lấy đủ đối chứng 2 bộ não
+        if (allowStream !== false && !payloadObj.council && !node.isGas && typeof ReadableStream !== 'undefined' && typeof TextDecoder !== 'undefined') {
             payloadObj.stream = true;
         }
 
@@ -274,10 +396,10 @@ window.EduAI = {
             }, limit);
 
             var fetchOpts = {
-             method: "POST",
-             headers: { "Content-Type": "text/plain;charset=utf-8" },
-             body: JSON.stringify(payloadObj)
-         };
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payloadObj)
+            };
             if (controller) fetchOpts.signal = controller.signal;
 
             fetch(node.url, fetchOpts).then(function(res) {
@@ -293,6 +415,10 @@ window.EduAI = {
                     var decoder = new TextDecoder('utf-8');
                     var fullText = '';
                     var streamModel = '';
+                    var streamProvider = '';
+                    var streamLane = '';
+                    var streamCached = false;
+                    var streamLatencyMs = 0;
                     var streamTrace = null;
                     var firedFirstToken = false;
                     var buf = '';
@@ -306,6 +432,10 @@ window.EduAI = {
                         try {
                             var ev = JSON.parse(dataStr);
                             if (ev.model) streamModel = String(ev.model);
+                            if (ev.provider) streamProvider = String(ev.provider);
+                            if (ev.lane) streamLane = String(ev.lane);
+                            if (ev.cached) streamCached = true;
+                            if (ev.latencyMs) streamLatencyMs = Number(ev.latencyMs);
                             if (ev.trace) streamTrace = ev.trace;
                             if (ev.text) {
                                 if (!firedFirstToken) {
@@ -342,7 +472,18 @@ window.EduAI = {
                                 if (fullText) {
                                     resolve({
                                         httpStatus: 200,
-                                        data: { status: 'success', text: fullText, model: streamModel, truncated: isTrunc, trace: streamTrace }
+                                        data: {
+                                            status: 'success',
+                                            ok: true,
+                                            text: fullText,
+                                            model: streamModel,
+                                            provider: streamProvider,
+                                            lane: streamLane,
+                                            cached: streamCached,
+                                            latencyMs: streamLatencyMs,
+                                            truncated: isTrunc,
+                                            trace: streamTrace
+                                        }
                                     });
                                 } else {
                                     reject(new Error('Luồng SSE trống từ ' + node.label));
@@ -366,7 +507,7 @@ window.EduAI = {
                     return readLoop();
                 }
 
-                // Nhánh 2: JSON trọn gói (GAS USA & Safari iOS 12)
+                // Nhánh 2: JSON trọn gói (Vercel V5.0 Chunked Heartbeat, GAS USA & Safari iOS 12)
                 return res.text().then(function(rawText) {
                     clearTimeout(timer);
                     var parsed = {};
@@ -392,6 +533,12 @@ window.EduAI = {
         return String(rawText || '')
             .replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '')
             .trim();
+    },
+
+    // Wrapper tương thích cho các module gọi EduAI.ask(promptString, opts)
+    ask: function(promptString, opts) {
+        var o = opts || {};
+        return this.call(String(promptString || ''), o.systemInstruction || o.systemPrompt || '', o);
     },
 
     call: async function(prompt, systemInstruction, opts) {
@@ -429,15 +576,51 @@ window.EduAI = {
         if (options.preferredModel) {
             bodyObj.preferredModel = String(options.preferredModel);
         }
+        if (options.jsonMode === true) {
+            bodyObj.jsonMode = true;
+        }
+        if (options.council === true) {
+            bodyObj.council = true;
+        }
+        if (options.noCache === true) {
+            bodyObj.noCache = true;
+        }
         if (hasImages) {
             bodyObj.images = options.images;
         }
 
-        // Khóa chống bấm đúp theo hash toàn bộ nội dung + tham số (không đụng độ tiền tố dài)
+        // Khóa chống bấm đúp & khóa L1 IndexedDB Cache theo hash toàn bộ nội dung + tham số
         var dedupRaw = promptStr + '\x00' + sysStr + '\x00' + temperature + '\x00' +
             (hasExplicitMaxTokens ? options.maxOutputTokens : '') + '\x00' +
-            bodyObj.taskType + '\x00' + (bodyObj.preferredModel || '');
-        var dedupKey = (hasImages || options.noDedup) ? '' : (this._hashStr(dedupRaw) + '_' + dedupRaw.length + '|' + bodyObj.taskType);
+            bodyObj.taskType + '\x00' + (bodyObj.preferredModel || '') + '\x00' +
+            (bodyObj.jsonMode ? '1' : '0') + '\x00' + (bodyObj.council ? '1' : '0');
+        var hashKey = this._hashStr(dedupRaw) + '_' + dedupRaw.length + '|' + bodyObj.taskType;
+        var dedupKey = (hasImages || options.noDedup) ? '' : hashKey;
+
+        // TẦNG 0: Kiểm tra L1 Device Cache trên IndexedDB (0ms - 0 API Call)
+        var canUseDeviceCache = !hasImages && !options.noCache && !options.council && temperature <= 0.45 && promptStr.length >= 12;
+        if (canUseDeviceCache) {
+            try {
+                var cachedRec = await _EduAICacheIDB.get(hashKey);
+                if (cachedRec && cachedRec.text) {
+                    if (typeof options.onChunk === 'function') {
+                        try { options.onChunk(cachedRec.text); } catch (ccErr) {}
+                    }
+                    return {
+                        text: cachedRec.text,
+                        channel: 'L1 IndexedDB Cache',
+                        model: cachedRec.model || 'device-cache',
+                        provider: 'device-cache',
+                        lane: 'l1-cache',
+                        cached: true,
+                        truncated: false,
+                        latencyMs: 5,
+                        trace: ['HIT:L1_INDEXEDDB']
+                    };
+                }
+            } catch (idbErr) {}
+        }
+
         if (dedupKey && this._inFlightRequests[dedupKey]) {
             return this._inFlightRequests[dedupKey];
         }
@@ -457,7 +640,7 @@ window.EduAI = {
             var nodes = self.getOrderedNodes();
             var errNotes = [];
 
-            var allowStream = (options.stream !== false);
+            var allowStream = (options.stream !== false && !bodyObj.council);
             var fastNodes = [];
             var backupNodes = [];
             var fastIds = {};
@@ -470,6 +653,25 @@ window.EduAI = {
             }
             if (self.VERCEL_URL && !fastIds.vercel) errNotes.push("Vercel Edge SIN1: đang tạm nghỉ cooldown");
             if (self.WORKER_URL && !fastIds.worker) errNotes.push("Cloudflare Worker: đang tạm nghỉ cooldown");
+
+            function buildResultObj(node, data) {
+                var out = {
+                    text: data.text,
+                    channel: data.channel || node.label,
+                    model: data.model || "",
+                    provider: data.provider || "",
+                    lane: data.lane || "",
+                    cached: Boolean(data.cached),
+                    truncated: Boolean(data.truncated),
+                    latencyMs: data.latencyMs || 0,
+                    council: data.council || null,
+                    trace: data.trace || null
+                };
+                if (canUseDeviceCache && !out.truncated) {
+                    _EduAICacheIDB.set(hashKey, out, options.cacheTtlMs);
+                }
+                return out;
+            }
 
             // Đua song song có trễ (Hedged Racing) giữa Vercel Edge SIN1 & Cloudflare Worker
             if (fastNodes.length >= 2) {
@@ -518,7 +720,7 @@ window.EduAI = {
                                     onNodeFail(idx);
                                     return;
                                 }
-                                if (data && data.status === "success" && data.text) {
+                                if (self._isSuccessPayload(data)) {
                                     settled = true;
                                     if (hedgeTimer) clearTimeout(hedgeTimer);
                                     for (var j = 0; j < handles.length; j++) {
@@ -528,13 +730,7 @@ window.EduAI = {
                                         try { options.onChunk(data.text); } catch (e) {}
                                     }
                                     self.markNodeSuccess(node.id);
-                                    resolve({
-                                        text: data.text,
-                                        channel: node.label,
-                                        model: data.model || "",
-                                        truncated: Boolean(data.truncated),
-                                        trace: data.trace || null
-                                    });
+                                    resolve(buildResultObj(node, data));
                                     return;
                                 }
                                 self.markNodeDead(node.id, 25 * 1000, { reason: 'temp' });
@@ -594,15 +790,9 @@ window.EduAI = {
                         errNotes.push(fNode.label + ": Bị chặn vùng (451)");
                         continue;
                     }
-                    if (fData && fData.status === "success" && fData.text) {
+                    if (self._isSuccessPayload(fData)) {
                         self.markNodeSuccess(fNode.id);
-                        return {
-                            text: fData.text,
-                            channel: fNode.label,
-                            model: fData.model || "",
-                            truncated: Boolean(fData.truncated),
-                            trace: fData.trace || null
-                        };
+                        return buildResultObj(fNode, fData);
                     }
                     if (!fNode.isGas) self.markNodeDead(fNode.id, 25 * 1000, { reason: 'temp' });
                     errNotes.push(fNode.label + ": " + ((fData && fData.error) ? fData.error : ("HTTP " + fResp.httpStatus)));
