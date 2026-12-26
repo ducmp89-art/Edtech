@@ -44,7 +44,7 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
     <link rel="stylesheet" href="assets/ios12-fallback.css">
     <script src="assets/core-firebase.js?v=10.5"></script>
-    <script src="assets/core-ai.js?v=4.3"></script>
+    <script src="assets/core-ai.js?v=5.1"></script>
     
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1628,8 +1628,21 @@
         }
 
         function renderKaTeX(targetEl) {
+            var el = targetEl || document.body;
+            // Tự động vá lỗi KaTeX (\text{\bar} -> \text{ bar}) trên text node, không làm mất sự kiện DOM
+            if (el && document.createTreeWalker && window.NodeFilter) {
+                var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+                var node;
+                while ((node = walker.nextNode())) {
+                    if (node.nodeValue && node.nodeValue.indexOf('\\bar') !== -1) {
+                        node.nodeValue = node.nodeValue
+                          .replace(/\\text\{\s*\\bar\s*\}/g, '\\text{ bar}')
+                          .replace(/(\d\s*)\\bar(?![a-zA-Z{])/g, '$1\\text{ bar}');
+                    }
+                }
+            }
             if (typeof renderMathInElement === 'function') {
-                renderMathInElement(targetEl || document.body, {
+                renderMathInElement(el, {
                     delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}],
                     throwOnError: false,
                     strict: 'ignore'
@@ -1785,8 +1798,42 @@
                 }
             },
 
+            DECAY_DAYS: 21,
+
             getRecord: function(lessonId) {
                 return this.data[lessonId] || null;
+            },
+
+            isGreenDecayed: function(rec) {
+                if (!rec || rec.status !== 'green') return false;
+                var ts = Number(rec.updatedAt) || 0;
+                // Nếu dữ liệu rất cũ chưa có updatedAt thì chưa báo phai màu ngay để tránh gây ngợp
+                if (!ts) return false;
+                var ageDays = (Date.now() - ts) / (24 * 60 * 60 * 1000);
+                return ageDays >= this.DECAY_DAYS;
+            },
+
+            getDecayDaysCount: function(rec) {
+                if (!rec || !rec.updatedAt) return 0;
+                return Math.max(0, Math.floor((Date.now() - Number(rec.updatedAt)) / (24 * 60 * 60 * 1000)));
+            },
+
+            refreshDecayedGreen: function(lessonId) {
+                var id = lessonId || currentLessonId;
+                if (!id) return;
+                var rec = this.getRecord(id);
+                if (!rec || rec.status !== 'green') return;
+                var updated = Object.assign({}, rec, {
+                    updatedAt: Date.now(),
+                    lastRefreshedAt: Date.now()
+                });
+                this.persistRecord(id, updated);
+                this.renderForLesson(id);
+                this.flashSavedBadge();
+                applyFilter(true);
+                if (typeof showToast === 'function') {
+                    showToast('✨ Đã làm mới trí nhớ bài học! Đèn Xanh được gia hạn thêm 21 ngày.', 'success');
+                }
             },
 
             getStatusDotHTML: function(lessonId) {
@@ -1796,8 +1843,17 @@
                     var revTag = rec.mustReview ? '<span class="px-1 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-extrabold mr-1 shrink-0">Học lại</span>' : '';
                     return '<span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0 mr-1.5" title="Chưa nắm được"></span>' + revTag;
                 }
-                if (rec.status === 'yellow') return '<span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 mr-1.5" title="Hay sai / Tạm"></span>';
-                if (rec.status === 'green') return '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 mr-1.5" title="Đã nắm vững"></span>';
+                if (rec.status === 'yellow') {
+                    return '<span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0 mr-1.5" title="Hay sai / Tạm"></span>';
+                }
+                if (rec.status === 'green') {
+                    if (this.isGreenDecayed(rec)) {
+                        var days = this.getDecayDaysCount(rec);
+                        return '<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-amber-400 shrink-0 mr-1.5" title="Đèn Xanh đã qua ' + days + ' ngày chưa ôn lại"></span>' +
+                               '<span class="px-1 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold mr-1 shrink-0" title="Đã ' + days + ' ngày chưa ôn — Mở bài để làm mới trí nhớ">🕰️ Ôn lại</span>';
+                    }
+                    return '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0 mr-1.5" title="Đã nắm vững"></span>';
+                }
                 return '';
             },
 
@@ -2356,7 +2412,11 @@
                     dot4.innerText = st.s4 ? '✓' : '•';
                 }
 
-                if (st.s4) {
+                var curRecForDecay = SelfAssessmentEngine.getRecord(currentLessonId);
+                if (st.s4 && SelfAssessmentEngine.isGreenDecayed(curRecForDecay)) {
+                    var dCnt = SelfAssessmentEngine.getDecayDaysCount(curRecForDecay);
+                    box.innerHTML = '<button type="button" onclick="SelfAssessmentEngine.refreshDecayedGreen()" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-[11px] font-extrabold transition" title="Bấm sau khi đã đọc ôn lại lý thuyết hoặc làm đề 15p">🕰️ Đã ' + dCnt + ' ngày chưa ôn • Bấm làm mới 🟢</button>';
+                } else if (st.s4) {
                     box.innerHTML = '<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">✓ Đã vượt ải 🟢</span>';
                 } else if (activeTab === 'theory' && !st.s1) {
                     box.innerHTML = '<button type="button" onclick="SnoteMasteryGate.completeStage(\'s1\', false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-xs transition">✓ Sẵn sàng thi 15p →</button>';
@@ -2515,7 +2575,6 @@
                 var subjName = (meta && meta.subjName) ? meta.subjName : '';
                 var isStem = /(toán|vật\s*l[íý]|hóa|khtn|khoa\s*học\s*tự\s*nhiên)/i.test(subjName);
 
-                // Lột sạch dấu * và [GIAI], chỉ gửi đề + 4 phương án cho AI thứ 2 giải độc lập
                 var blindedText = items.map(function(it, idx) {
                     var optsLine = it.options.map(function(o) { return o.letter + '. ' + o.text; }).join('\n');
                     return 'Câu ' + (idx + 1) + ': ' + it.stem + '\n' + optsLine;
@@ -2526,43 +2585,70 @@
                     'Nhiệm vụ: Tự tính nháp cực ngắn (tối đa 1 dòng/câu) để giải ĐỘC LẬP từng câu, sau đó chốt DUY NHẤT 1 mảng JSON bọc trong cặp thẻ [ANS]...[/ANS] gồm đúng ' + items.length + ' phần tử là "A", "B", "C", "D" hoặc "ERR" (chỉ ghi "ERR" nếu đề sai hẳn/vô nghiệm).\n' +
                     'Ví dụ cuối cùng bắt buộc:\n[ANS]["B","A","C","D","A"][/ANS]';
 
+                function parseAnsArray(rawStr) {
+                    var raw = String(rawStr || '').trim();
+                    var ansTagMatch = raw.match(/\[ANS\]([\s\S]*?)\[\/ANS\]/i);
+                    var jsonZone = ansTagMatch ? ansTagMatch[1] : raw;
+                    var arrMatches = jsonZone.match(/\[(?:\s*"(?:A|B|C|D|ERR)"\s*,?)+\]/gi);
+                    if (!arrMatches || arrMatches.length === 0) return null;
+                    try {
+                        var arr = JSON.parse(arrMatches[arrMatches.length - 1]);
+                        return (Array.isArray(arr) && arr.length === items.length) ? arr : null;
+                    } catch (e) {
+                        return null;
+                    }
+                }
+
                 try {
                     var res = await SnoteAIEngine.callHybridGateway(
                         'Hãy giải độc lập ' + items.length + ' câu sau và chốt mảng đáp án trong [ANS]...[/ANS]:\n\n' + blindedText,
                         sysPrompt,
                         {
                             temperature: 0.1,
-                            taskType: isStem ? 'heavy_author' : 'fast_json',
+                            council: isStem,
+                            taskType: isStem ? 'deep_reasoning' : 'fast_json',
                             maxOutputTokens: isStem ? 2400 : 1200
                         }
                     );
-                    var raw = String((res && res.text) ? res.text : '').trim();
-                    var ansTagMatch = raw.match(/\[ANS\]([\s\S]*?)\[\/ANS\]/i);
-                    var jsonZone = ansTagMatch ? ansTagMatch[1] : raw;
-                    var arrMatches = jsonZone.match(/\[(?:\s*"(?:A|B|C|D|ERR)"\s*,?)+\]/gi);
-                    if (!arrMatches || arrMatches.length === 0) {
-                        return { kept: items, rejected: 0, crossChecked: false };
-                    }
-                    var parsed = JSON.parse(arrMatches[arrMatches.length - 1]);
-                    if (!Array.isArray(parsed) || parsed.length !== items.length) {
+
+                    var councilObj = (res && res.council) ? res.council : null;
+                    var arr1 = (councilObj && councilObj.primary && councilObj.primary.text)
+                        ? parseAnsArray(councilObj.primary.text)
+                        : parseAnsArray(res && res.text);
+                    var arr2 = (councilObj && councilObj.secondary && councilObj.secondary.text)
+                        ? parseAnsArray(councilObj.secondary.text)
+                        : null;
+
+                    if (!arr1 && !arr2) {
                         return { kept: items, rejected: 0, crossChecked: false };
                     }
 
                     var kept = [];
                     var rejected = 0;
                     for (var i = 0; i < items.length; i++) {
-                        var ai2 = String(parsed[i] || '').trim().toUpperCase();
-                        if (ai2 === items[i].claimed && /^[A-D]$/.test(ai2)) {
+                        var claimed = items[i].claimed;
+                        var v1 = arr1 ? String(arr1[i] || '').trim().toUpperCase() : '';
+                        var v2 = arr2 ? String(arr2[i] || '').trim().toUpperCase() : '';
+                        var ok1 = !arr1 || (v1 === claimed && /^[A-D]$/.test(v1));
+                        var ok2 = !arr2 || (v2 === claimed && /^[A-D]$/.test(v2));
+
+                        if (ok1 && ok2) {
                             kept.push(items[i]);
                         } else {
                             rejected++;
                         }
                     }
-                    // Khiên chống loại oan hàng loạt nếu AI2 lệch chỉ số hoặc giải sai đồng loạt
+
+                    // Khiên chống loại oan hàng loạt nếu AI lệch chỉ số
                     if (items.length >= 4 && kept.length < Math.ceil(items.length * 0.4)) {
                         return { kept: items, rejected: 0, crossChecked: false };
                     }
-                    return { kept: kept, rejected: rejected, crossChecked: true };
+                    return {
+                        kept: kept,
+                        rejected: rejected,
+                        crossChecked: true,
+                        crossModel: Boolean(arr1 && arr2 && councilObj && councilObj.crossModel)
+                    };
                 } catch (e) {
                     return { kept: items, rejected: 0, crossChecked: false };
                 }
@@ -2752,9 +2838,11 @@
                         '- Các bài trong chương: ' + lessonTitles + '\n' +
                         'Ma trận Phần 2: 4 câu Thông hiểu (Câu 11–14) + 4 câu Vận dụng (Câu 15–18) + 2 câu Vận dụng cao (Câu 19–20). Nháp kiểm chứng trong `[NHAP]...[/NHAP]` trước khi xuất 10 khối `[QUIZ]` + `[GIAI]`.' + blacklist45;
 
+                    var chapGenOpts = { temperature: 0.2, taskType: 'heavy_author', maxOutputTokens: 8192 };
+                    if (forceNew) chapGenOpts.noCache = true;
                     var results = await Promise.all([
-                        SnoteAIEngine.callHybridGateway(promptBatch1, sysPrompt, { temperature: 0.2 }),
-                        SnoteAIEngine.callHybridGateway(promptBatch2, sysPrompt, { temperature: 0.2 })
+                        SnoteAIEngine.callHybridGateway(promptBatch1, sysPrompt, chapGenOpts),
+                        SnoteAIEngine.callHybridGateway(promptBatch2, sysPrompt, chapGenOpts)
                     ]);
 
                     var rawCombined45 = (SnoteBlindVerifier.cleanBatchDraft(results[0] && results[0].text ? results[0].text : '') + '\n\n' + SnoteBlindVerifier.cleanBatchDraft(results[1] && results[1].text ? results[1].text : '')).trim();
@@ -2792,14 +2880,14 @@
                         try {
                             var topupRawText = '';
                             if (reqCnt45 <= 8) {
-                                var topup45Res = await SnoteAIEngine.callHybridGateway(makeTopupPrompt(reqCnt45, 'Đủ mức độ'), sysPrompt, { temperature: 0.25, maxOutputTokens: 8192 });
+                                var topup45Res = await SnoteAIEngine.callHybridGateway(makeTopupPrompt(reqCnt45, 'Đủ mức độ'), sysPrompt, { temperature: 0.25, maxOutputTokens: 8192, noCache: true });
                                 topupRawText = (topup45Res && topup45Res.text) ? topup45Res.text : '';
                             } else {
                                 var h1 = Math.ceil(reqCnt45 / 2);
                                 var h2 = reqCnt45 - h1;
                                 var tPair = await Promise.all([
-                                    SnoteAIEngine.callHybridGateway(makeTopupPrompt(h1, 'Phần bù 1'), sysPrompt, { temperature: 0.25, maxOutputTokens: 8192 }),
-                                    SnoteAIEngine.callHybridGateway(makeTopupPrompt(h2, 'Phần bù 2'), sysPrompt, { temperature: 0.25, maxOutputTokens: 8192 })
+                                    SnoteAIEngine.callHybridGateway(makeTopupPrompt(h1, 'Phần bù 1'), sysPrompt, { temperature: 0.25, maxOutputTokens: 8192, noCache: true }),
+                                    SnoteAIEngine.callHybridGateway(makeTopupPrompt(h2, 'Phần bù 2'), sysPrompt, { temperature: 0.25, maxOutputTokens: 8192, noCache: true })
                                 ]);
                                 topupRawText = ((tPair[0] && tPair[0].text) ? tPair[0].text : '') + '\n\n' + ((tPair[1] && tPair[1].text) ? tPair[1].text : '');
                             }
@@ -4358,6 +4446,9 @@
                 if (optObj.onStatus) callOpts.onStatus = optObj.onStatus;
                 if (optObj.noDedup) callOpts.noDedup = true;
                 if (optObj.stream === false) callOpts.stream = false;
+                if (optObj.council === true) callOpts.council = true;
+                if (optObj.jsonMode === true) callOpts.jsonMode = true;
+                if (optObj.noCache === true) callOpts.noCache = true;
                 if (hasImages) callOpts.images = optObj.images;
 
                 return window.EduAI.call(prompt, sys || '', callOpts);
@@ -4994,31 +5085,62 @@
                     var p1 = 'Biên soạn PHẦN 1 (5 CÂU ĐẦU: Câu 1 đến Câu 5) của ĐỀ KIỂM TRA 15 PHÚT (Mã đề #' + (vIdx + 1) + ') bài "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nMa trận Phần 1: 4 câu Nhận biết (Câu 1–4) + 1 câu Thông hiểu (Câu 5). Nháp gọn trong `[NHAP]...[/NHAP]` rồi xuất đủ 5 khối `[QUIZ]` + `[GIAI]`.' + blacklist15;
                     var p2 = 'Biên soạn PHẦN 2 (5 CÂU SAU: Câu 6 đến Câu 10) của ĐỀ KIỂM TRA 15 PHÚT (Mã đề #' + (vIdx + 1) + ') bài "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nMa trận Phần 2: 2 câu Thông hiểu (Câu 6–7) + 2 câu Vận dụng (Câu 8–9) + 1 câu Vận dụng cao (Câu 10). Nháp gọn trong `[NHAP]...[/NHAP]` rồi xuất đủ 5 khối `[QUIZ]` + `[GIAI]`.' + blacklist15;
 
+                    var genOpts = { temperature: 0.2, taskType: 'heavy_author', maxOutputTokens: 8192 };
+                    if (forceNew) genOpts.noCache = true;
+
                     var results = await Promise.all([
-                        this.callHybridGateway(p1, sysPrompt, { temperature: 0.2 }),
-                        this.callHybridGateway(p2, sysPrompt, { temperature: 0.2 })
+                        this.callHybridGateway(p1, sysPrompt, genOpts),
+                        this.callHybridGateway(p2, sysPrompt, genOpts)
                     ]);
 
-                    // Dọn sạch [NHAP] từng lô TRƯỚC khi ghép + Chạy AI Giải Mù Độc Lập loại ngay câu sai đáp án
                     var part1Clean = SnoteBlindVerifier.cleanBatchDraft(results[0] && results[0].text ? results[0].text : '');
                     var part2Clean = SnoteBlindVerifier.cleanBatchDraft(results[1] && results[1].text ? results[1].text : '');
                     var rawCombined15 = (part1Clean + '\n\n' + part2Clean).trim();
 
-                    showToast('🛡️ AI Độc lập đang giải mù đối chiếu 10 câu chống sai đáp án...', 'info');
+                    showToast('🛡️ Hội đồng AI đang giải mù đối chiếu 10 câu chống sai đáp án...', 'info');
                     var vMeta15 = { grade: grade, subjName: subjName };
                     var verified15 = await SnoteBlindVerifier.verifyBlocks(rawCombined15, vMeta15);
-                    var acceptedBlocks15 = verified15.verifiedBlocks.slice();
 
-                    // 2. Tự động bù câu + giải mù tối đa 2 lượt để đảm bảo đủ đúng 10/10 câu đồng thuận
+                    var dedupBlocks15 = function(blocksArr) {
+                        var seen = {};
+                        var out = [];
+                        for (var i = 0; i < blocksArr.length; i++) {
+                            var blk = blocksArr[i];
+                            var parsed = MockExamEngine.parseQuizzesFromText(blk);
+                            if (!parsed || parsed.length === 0) continue;
+                            var info = SnoteBlindVerifier.inspectSingleBlock(blk);
+                            var stemTxt = info ? info.stem : String(parsed[0].q || parsed[0].text || parsed[0].stem || parsed[0].question || '');
+                            var key = stemTxt.replace(/^Câu\s+\d+\s*(\([^)]+\))?\s*[:.]?\s*/i, '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 75);
+                            if (key && seen[key]) continue;
+                            if (key) seen[key] = true;
+                            out.push(blk);
+                        }
+                        return out;
+                    };
+
+                    var acceptedBlocks15 = dedupBlocks15(verified15.verifiedBlocks);
+
+                    // 2. Tự động bù câu + giải mù (tắt Cache V5.0 để không lặp lại câu vừa bị loại)
                     for (var topupTry = 0; topupTry < 2 && acceptedBlocks15.length < 10; topupTry++) {
                         var missingCnt = 10 - acceptedBlocks15.length;
+                        var reqCnt = (missingCnt <= 4) ? (missingCnt + 1) : missingCnt;
+                        var existingStems = SnoteExamPool.extractQuestionStems(acceptedBlocks15.join('\n\n'));
+                        var localAvoid = existingStems.length > 0
+                            ? ('\nKHÔNG trùng ý với các câu đã duyệt trong đề này:\n- ' + existingStems.slice(0, 12).join('\n- '))
+                            : '';
+
                         showToast('🔄 Đã loại câu chưa đạt, đang bổ sung & thẩm định ' + missingCnt + ' câu mới...', 'info');
-                        var pTopup = 'Biên soạn bổ sung ĐÚNG ' + missingCnt + ' CÂU TRẮC NGHIỆM 4 LỰA CHỌN sạch cho bài "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nBẮT BUỘC mỗi câu có đủ `[QUIZ]...[/QUIZ]`, 4 phương án `[A]`, `[B]`, `[C]`, `[D]` ngắn gọn khác nhau hoàn toàn, KHÔNG tự thoại sửa đề, gắn dấu `*` vào ĐÚNG 1 đáp án đúng dạng `[*B]`, kèm `[GIAI]...[/GIAI]`.' + blacklist15;
+                        var pTopup = 'Biên soạn bổ sung ĐÚNG ' + reqCnt + ' CÂU TRẮC NGHIỆM 4 LỰA CHỌN sạch (Lượt bù #' + (topupTry + 1) + ') cho bài "' + title + '" (' + chapter + ' - ' + subjName + ' Lớp ' + grade + ').\nBẮT BUỘC mỗi câu có đủ `[QUIZ]...[/QUIZ]`, 4 phương án `[A]`, `[B]`, `[C]`, `[D]` ngắn gọn khác nhau hoàn toàn, KHÔNG tự thoại sửa đề, gắn dấu `*` vào ĐÚNG 1 đáp án đúng dạng `[*B]`, kèm `[GIAI]...[/GIAI]`.' + blacklist15 + localAvoid;
                         try {
-                            var topupRes = await this.callHybridGateway(pTopup, sysPrompt, { temperature: 0.2 });
+                            var topupRes = await this.callHybridGateway(pTopup, sysPrompt, {
+                                temperature: 0.3,
+                                taskType: 'heavy_author',
+                                maxOutputTokens: 6144,
+                                noCache: true
+                            });
                             if (topupRes && topupRes.text) {
                                 var vTop15 = await SnoteBlindVerifier.verifyBlocks(topupRes.text, vMeta15);
-                                acceptedBlocks15 = acceptedBlocks15.concat(vTop15.verifiedBlocks);
+                                acceptedBlocks15 = dedupBlocks15(acceptedBlocks15.concat(vTop15.verifiedBlocks));
                             }
                         } catch (eTopup) { break; }
                     }
@@ -5027,7 +5149,7 @@
                     var combined = acceptedBlocks15.join('\n\n');
 
                     if (acceptedBlocks15.length >= 10) {
-                        this.saveCacheToFirebase(currentLessonId, targetSlot, combined, (results[0] && results[0].channel ? results[0].channel : 'AI') + ' • CrossCheck');
+                        this.saveCacheToFirebase(currentLessonId, targetSlot, combined, (results[0] && results[0].channel ? results[0].channel : 'AI') + ' • CrossCheck V5');
                     }
                     if (acceptedBlocks15.length === 0) {
                         showToast('AI chưa xuất đúng định dạng đề 15p, bạn bấm thử lại nhé!', 'error');
@@ -7572,10 +7694,10 @@
                 q._refereeBusy = true;
                 if (btn) {
                     btn.disabled = true;
-                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang kiểm tra...';
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Hội đồng 2 AI đang chấm...';
                 }
                 box.className = 'p-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-bold';
-                box.innerHTML = '<i class="fa-solid fa-scale-balanced mr-1.5"></i>Trọng tài AI đang tự giải độc lập từ đầu (không nhìn đáp án cũ)...';
+                box.innerHTML = '<i class="fa-solid fa-scale-balanced mr-1.5"></i>Hội đồng 2 AI độc lập (V5.0) đang tự giải song song từ đầu để đối chứng chéo...';
                 box.classList.remove('hidden');
 
                 var lesson = (currentLessonId && window.MASTER_DB_GLOBAL[currentLessonId]) ? window.MASTER_DB_GLOBAL[currentLessonId] : {};
@@ -7593,40 +7715,88 @@
                     '3. Công thức bọc chuẩn $...$. Bắt buộc trả về đúng cấu trúc thẻ sau:\n' +
                     '[TRONGTAI]\nDAPAN: A hoặc B hoặc C hoặc D hoặc LOI_DE\nGIAITHICH: (Giải ngắn gọn từng bước để học sinh kiểm chứng)\n[/TRONGTAI]';
 
-                try {
-                    var res = await SnoteAIEngine.callHybridGateway(
-                        'Hãy giải độc lập câu hỏi sau và chốt đáp án đúng duy nhất:\n\n' + q.q + '\n' + optsText,
-                        sysPrompt,
-                        { temperature: 0.1, taskType: 'heavy_author', maxOutputTokens: 2048 }
-                    );
-                    var raw = String((res && res.text) ? res.text : '');
+                function parseVerdict(rawStr) {
+                    var raw = String(rawStr || '');
                     var blkM = raw.match(/\[TRONGTAI\]([\s\S]*?)\[\/TRONGTAI\]/i);
                     var blk = blkM ? blkM[1] : raw;
                     var ansM = blk.match(/DAPAN\s*:\s*(LOI_DE|[A-D])\b/i);
                     var expM = blk.match(/GIAITHICH\s*:\s*([\s\S]*)$/i);
+                    return {
+                        ans: ansM ? ansM[1].toUpperCase() : '',
+                        exp: expM ? expM[1].trim() : blk.trim()
+                    };
+                }
 
-                    var refAns = ansM ? ansM[1].toUpperCase() : '';
-                    var refExp = expM ? expM[1].trim() : blk.trim();
+                try {
+                    var res = await SnoteAIEngine.callHybridGateway(
+                        'Hãy giải độc lập câu hỏi sau và chốt đáp án đúng duy nhất:\n\n' + q.q + '\n' + optsText,
+                        sysPrompt,
+                        { temperature: 0.1, council: true, maxOutputTokens: 2400, noCache: true }
+                    );
+
+                    var councilObj = (res && res.council) ? res.council : null;
+                    var v1 = (councilObj && councilObj.primary && councilObj.primary.text)
+                        ? parseVerdict(councilObj.primary.text)
+                        : parseVerdict(res && res.text);
+                    var v2 = (councilObj && councilObj.secondary && councilObj.secondary.text)
+                        ? parseVerdict(councilObj.secondary.text)
+                        : null;
+
+                    var m1Name = (councilObj && councilObj.primary && councilObj.primary.model) ? councilObj.primary.model : (res && res.model ? res.model : 'AI-1');
+                    var m2Name = (councilObj && councilObj.secondary && councilObj.secondary.model) ? councilObj.secondary.model : '';
+                    var councilBadge = m2Name
+                        ? ('Hội đồng 2 AI (' + escapeHTMLSafe(m1Name) + ' &amp; ' + escapeHTMLSafe(m2Name) + ')')
+                        : ('Trọng tài AI (' + escapeHTMLSafe(m1Name) + ')');
+
                     var curCorObj = q.options.find(function(o) { return o.isCorrect; });
                     var curCorLetter = curCorObj ? curCorObj.letter : '';
 
+                    var hasDual = Boolean(v1.ans && v2 && v2.ans);
+                    var refAns = v1.ans || (v2 ? v2.ans : '');
+                    var refExp = v1.ans ? v1.exp : (v2 ? v2.exp : '');
+
                     if (!refAns) {
                         box.className = 'p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs';
-                        box.innerHTML = '<b>⚠️ Trọng tài AI chưa chốt được đáp án rõ ràng.</b> Bạn hãy bấm nút "Hỏi Gia sư AI" để xem phân tích chi tiết.';
+                        box.innerHTML = '<b>⚠️ ' + councilBadge + ' chưa chốt được đáp án rõ ràng.</b> Bạn hãy bấm nút "Hỏi Gia sư AI" để xem phân tích chi tiết.';
+                        return;
+                    }
+
+                    // TRƯỜNG HỢP 2 AI CÓ Ý KIẾN TRÁI CHIỀU -> KHÔNG XÓA OAN CACHE, HIỂN THỊ CẢ 2 & BÁO GIÁO VIÊN
+                    if (hasDual && v1.ans !== v2.ans) {
+                        if (this.currentCacheRef && this.currentCacheRef.ownerId && this.currentCacheRef.slot && SNOTE_DB) {
+                            var user = getSnoteCurrentUser();
+                            SNOTE_DB.ref('snote_qa_reports').push({
+                                lessonId: this.currentCacheRef.ownerId,
+                                lessonTitle: (window.MASTER_DB_GLOBAL[this.currentCacheRef.ownerId] && window.MASTER_DB_GLOBAL[this.currentCacheRef.ownerId].title) ? window.MASTER_DB_GLOBAL[this.currentCacheRef.ownerId].title : this.currentCacheRef.ownerId,
+                                slot: this.currentCacheRef.slot,
+                                reason: '[Hội đồng 2 AI trái chiều] Cũ: ' + curCorLetter + ' | ' + m1Name + ': ' + v1.ans + ' | ' + m2Name + ': ' + v2.ans,
+                                reportedBy: user.name || 'Học sinh',
+                                uid: user.uid || 'guest',
+                                reportedAt: Date.now(),
+                                status: 'OPEN'
+                            }).catch(function() {});
+                        }
+                        box.className = 'p-3 rounded-xl border border-amber-300 bg-amber-50 text-slate-800 text-xs space-y-2';
+                        box.innerHTML =
+                            '<p class="font-extrabold text-amber-800">⚖️ ' + councilBadge + ' có ý kiến trái chiều (đã gửi Giáo viên duyệt, tạm giữ điểm hiện tại):</p>' +
+                            '<div class="p-2 rounded-lg bg-white border border-amber-200"><b>• ' + escapeHTMLSafe(m1Name) + ' chọn ' + v1.ans + ':</b><div class="markdown-body text-xs mt-1">' + renderMarkdownSafe(v1.exp) + '</div></div>' +
+                            '<div class="p-2 rounded-lg bg-white border border-amber-200"><b>• ' + escapeHTMLSafe(m2Name) + ' chọn ' + v2.ans + ':</b><div class="markdown-body text-xs mt-1">' + renderMarkdownSafe(v2.exp) + '</div></div>';
+                        renderKaTeX(box);
+                        if (btn) btn.innerHTML = '📝 Đã gửi GV duyệt';
                         return;
                     }
 
                     if (refAns === curCorLetter) {
                         box.className = 'p-3 rounded-xl border border-blue-200 bg-blue-50 text-slate-800 text-xs space-y-1.5';
                         box.innerHTML =
-                            '<p class="font-extrabold text-blue-800">⚖️ Trọng tài AI xác nhận đáp án chuẩn là ' + refAns + ' (Chính xác)</p>' +
+                            '<p class="font-extrabold text-blue-800">⚖️ ' + councilBadge + ' đồng thuận xác nhận đáp án chuẩn là ' + refAns + ' (Chính xác)</p>' +
                             '<div class="markdown-body text-xs">' + renderMarkdownSafe(refExp) + '</div>';
                         renderKaTeX(box);
                         if (btn) btn.innerHTML = '✅ Đã xác minh';
                         return;
                     }
 
-                    // PHÁT HIỆN ĐỀ / ĐÁP ÁN CŨ THỰC SỰ SAI -> TỰ CHỮA LÀNH 3 LỚP
+                    // ĐỒNG THUẬN PHÁT HIỆN ĐỀ / ĐÁP ÁN CŨ THỰC SỰ SAI -> TỰ CHỮA LÀNH 3 LỚP
                     var isFaultyQuestion = (refAns === 'LOI_DE');
                     if (isFaultyQuestion) {
                         q._forceFullCredit = true;
@@ -7634,21 +7804,18 @@
                         q.options.forEach(function(o) { o.isCorrect = (o.letter === refAns); });
                     }
 
-                    // 1. Tự cách ly/xóa bản Cache lỗi trên Firebase
                     if (this.currentCacheRef && this.currentCacheRef.ownerId && this.currentCacheRef.slot) {
                         SnoteAIEngine.quarantineCacheInFirebase(
                             this.currentCacheRef.ownerId,
                             this.currentCacheRef.slot,
-                            'Câu "' + String(q.q || '').slice(0, 60) + '" sai đáp án (Cũ: ' + curCorLetter + ' -> Trọng tài: ' + refAns + ')'
+                            '[' + (hasDual ? 'Hội đồng 2 AI đồng thuận' : 'Trọng tài AI') + '] Câu "' + String(q.q || '').slice(0, 60) + '" sai đáp án (Cũ: ' + curCorLetter + ' -> Chuẩn: ' + refAns + ')'
                         );
                     }
 
-                    // 2. Gỡ câu lỗi khỏi sổ SRS
                     if (typeof SnoteMasteryTracker !== 'undefined' && typeof SnoteMasteryTracker.removeMistakeFromSRS === 'function') {
                         SnoteMasteryTracker.removeMistakeFromSRS(q);
                     }
 
-                    // 3. Tính lại điểm công bằng & cập nhật giao diện ngay tại chỗ
                     var newCorrect = 0;
                     this.questions.forEach(function(item) {
                         if (item._forceFullCredit || (item.selectedIdx !== -1 && item.options[item.selectedIdx] && item.options[item.selectedIdx].isCorrect)) {
@@ -7661,12 +7828,11 @@
                     if (scEl) scEl.innerText = newScore.toFixed(1);
                     if (ccEl) ccEl.innerText = newCorrect;
 
-                    // Cập nhật lại màu đáp án câu này
                     var corLbl = document.getElementById('se-cor-lbl-' + qIdx);
                     if (corLbl) {
                         corLbl.innerHTML = isFaultyQuestion
                             ? '🚨 Đề câu này bị lỗi — Đã cộng điểm bù công bằng!'
-                            : ('✅ Đáp án Trọng tài cập nhật: ' + refAns + ' (Bản cũ ' + curCorLetter + ' sai)');
+                            : ('✅ Đáp án Hội đồng AI cập nhật: ' + refAns + ' (Bản cũ ' + curCorLetter + ' sai)');
                     }
                     q.options.forEach(function(opt, oIdx) {
                         var optDiv = document.getElementById('se-opt-' + qIdx + '-' + oIdx);
@@ -7685,7 +7851,6 @@
                         }
                     });
 
-                    // Nếu là Khu A chính thức, cập nhật lại đèn giao thông theo điểm mới
                     if (!this.isPracticeOnly) {
                         if (this.currentChapterContext && typeof SnoteChapterExam !== 'undefined') {
                             SnoteChapterExam.handleChapterExamResult(this.currentChapterContext, newScore, newCorrect, this.questions.length);
@@ -7696,17 +7861,17 @@
 
                     box.className = 'p-3 rounded-xl border border-rose-300 bg-rose-50 text-slate-800 text-xs space-y-1.5';
                     box.innerHTML =
-                        '<p class="font-extrabold text-rose-700">🚨 Trọng tài AI phát hiện đáp án cũ bị lỗi! Đã tự xóa mã đề lỗi khỏi kho & cập nhật điểm của bạn thành ' + newScore.toFixed(1) + '/10 (' + newCorrect + '/' + this.questions.length + ' câu).</p>' +
+                        '<p class="font-extrabold text-rose-700">🚨 ' + councilBadge + ' đồng thuận phát hiện đáp án cũ bị lỗi! Đã tự xóa mã đề lỗi khỏi kho &amp; cập nhật điểm của bạn thành ' + newScore.toFixed(1) + '/10 (' + newCorrect + '/' + this.questions.length + ' câu).</p>' +
                         '<div class="markdown-body text-xs">' + renderMarkdownSafe(refExp) + '</div>';
                     renderKaTeX(box);
                     if (btn) btn.innerHTML = '🛡️ Đã sửa & hoàn điểm';
-                    showToast('⚖️ Trọng tài AI đã xử lý lỗi, xóa mã đề hỏng & cập nhật điểm ' + newScore.toFixed(1) + '/10!', 'success');
+                    showToast('⚖️ Hội đồng 2 AI đã xử lý lỗi, xóa mã đề hỏng & cập nhật điểm ' + newScore.toFixed(1) + '/10!', 'success');
                 } catch (err) {
                     box.className = 'p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-bold';
                     box.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>' + escapeHTMLSafe((err && err.message) ? err.message : 'Không kết nối được Trọng tài AI lúc này.');
                 } finally {
                     q._refereeBusy = false;
-                    if (btn && btn.innerHTML.indexOf('Đang kiểm tra') !== -1) {
+                    if (btn && btn.innerHTML.indexOf('đang chấm') !== -1) {
                         btn.disabled = false;
                         btn.innerHTML = '⚖️ Nghi sai đáp án?';
                     }
@@ -14637,7 +14802,7 @@
 })();
 </script>
 <script src="assets/mindmap-render.js?v=1.0.0"></script>
-<script src="assets/ai-tutor.js?v=2.5.4"></script>
+<script src="assets/ai-tutor.js?v=5.1"></script>
 <script>
 /* === CẦU NỐI TỰ ĐỘNG S-NOTE <-> AI TUTOR V2 (KHÔNG ĐỤNG CODE CŨ) === */
 (function () {
