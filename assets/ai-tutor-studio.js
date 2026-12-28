@@ -1,25 +1,29 @@
 /* ============================================================================
- * EDUMASTER — AI TUTOR STUDIO V1.0 (LAZY-LOAD COMPANION FOR AI-TUTOR V3.0)
+ * EDUMASTER — AI TUTOR STUDIO V2.0 (LAZY-LOAD COMPANION FOR AI-TUTOR V3.2+)
  * File: assets/ai-tutor-studio.js
  * Tính năng:
  *  1. Living Whiteboard (Bảng trắng tự ghi bước chốt [BOARD_ADD] + Tiến độ)
  *  2. Canvas Scratchpad (Nháp tay cảm ứng iPad/Android -> Gửi AI soi nháp)
- *  3. Chế độ kép Header (🧭 Gợi mở / 🔍 Soi vở)
- *  4. Trí nhớ DNA lỗi sai đầu vào + Lưu nhanh vào Sổ lỗi SRS
- *  5. Thanh ký hiệu Toán/Hóa mini + Giọng nói Push-to-Talk (vi-VN)
+ *  3. Mindmap Hub (Tab 🗺️ Sơ đồ cột trái: ghim, chuyển đổi, phóng to, tự ôn + nút 🧠 Vẽ sơ đồ 1 chạm)
+ *  4. Chế độ kép Header (🧭 Gợi mở / 🔍 Soi vở) tương thích cả Mobile
+ *  5. Trí nhớ DNA lỗi sai đầu vào + Lưu nhanh vào Sổ lỗi SRS
+ *  6. Thanh ký hiệu Toán/Hóa mini + Giọng nói Push-to-Talk (vi-VN)
  * Tương thích: 100% ES5 / Safari iOS 12+, Android, PC
  * ============================================================================ */
 (function (window, document) {
   'use strict';
 
-  if (window.AiTutorStudio) return;
+  if (window.AiTutorStudio && window.AiTutorStudio.VERSION === '2.0') return;
 
   var AiTutorStudio = {
+    VERSION: '2.0',
     engine: null,
     initialized: false,
     boardSteps: [],
     milestones: [],
     unlockedMap: {},
+    mindmapList: [],
+    activeMindmapId: '',
     dnaList: [],
     dnaLoaded: false,
     padReady: false,
@@ -43,7 +47,7 @@
       this.loadStudentDNA();
       this.initialized = true;
       if (window.console && console.info) {
-        console.info('[AI-Tutor Studio] V1.0 đã kết nối với AiTutorEngine.');
+        console.info('[AI-Tutor Studio] V2.0 (Mindmap Hub) đã kết nối với AiTutorEngine.');
       }
     },
 
@@ -53,28 +57,36 @@
     },
 
     injectStyles: function () {
-      if (document.getElementById('ait-studio-style')) return;
+      var old = document.getElementById('ait-studio-style');
+      if (old && old.parentNode) old.parentNode.removeChild(old);
       var css = ''
         + '.aits-mode-wrap{display:inline-flex;background:rgba(15,23,42,0.22);border-radius:8px;padding:2px;margin-right:8px;}'
-        + '.aits-mode-btn{border:none;background:transparent;color:rgba(255,255,255,0.85);font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;}'
+        + '.aits-mode-btn{border:none;background:transparent;color:rgba(255,255,255,0.88);font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;}'
         + '.aits-mode-btn.active{background:#ffffff;color:#4338ca;box-shadow:0 1px 3px rgba(0,0,0,0.15);}'
         + '.aits-tabs{display:flex;border-bottom:1px solid #e2e8f0;margin-bottom:10px;}'
-        + '.aits-tab{flex:1;border:none;background:#f8fafc;color:#475569;font-size:12.5px;font-weight:700;padding:7px 8px;cursor:pointer;border-bottom:2px solid transparent;}'
+        + '.aits-tab{flex:1;border:none;background:#f8fafc;color:#475569;font-size:12px;font-weight:700;padding:7px 5px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;}'
         + '.aits-tab.active{background:#ffffff;color:#4f46e5;border-bottom-color:#4f46e5;}'
+        + '.aits-tab-badge{display:inline-block;background:#4f46e5;color:#fff;font-size:10px;font-weight:800;padding:0 5px;border-radius:999px;margin-left:3px;line-height:15px;}'
         + '#aits-board-box{display:none;margin-bottom:12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px;}'
         + '.aits-board-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}'
         + '.aits-prog-pill{background:#16a34a;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;}'
         + '.aits-board-item{background:#ffffff;border:1px solid #dcfce7;border-radius:8px;padding:6px 9px;margin-top:6px;font-size:13px;color:#0f172a;line-height:1.45;}'
-        + '#aits-pad-panel{display:none;flex-direction:column;}'
+        + '#aits-pad-panel,#aits-map-panel{display:none;flex-direction:column;}'
         + '.aits-pad-tools{display:flex;flex-wrap:wrap;align-items:center;margin-bottom:8px;}'
         + '.aits-pad-btn{border:1px solid #cbd5e1;background:#fff;color:#334155;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:6px;cursor:pointer;margin-right:5px;margin-bottom:5px;}'
         + '.aits-pad-btn.active{border-color:#4f46e5;background:#eef2ff;color:#4338ca;}'
+        + '.aits-map-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:8px;}'
+        + '.aits-map-sel{flex:1;min-width:130px;border:1px solid #cbd5e1;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;color:#0f172a;background:#ffffff;margin-right:6px;margin-bottom:4px;}'
+        + '.aits-map-sel option{color:#0f172a !important;background-color:#ffffff !important;}'
+        + '.aits-map-empty{text-align:center;padding:24px 14px;background:#f8fafc;border:1.5px dashed #cbd5e1;border-radius:12px;color:#475569;font-size:12.5px;line-height:1.5;}'
         + '#aits-canvas{width:100%;height:260px;background:#ffffff;border:1.5px dashed #94a3b8;border-radius:10px;display:block;touch-action:none;cursor:crosshair;}'
         + '.aits-sym-bar{display:flex;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 12px;background:#f8fafc;border-top:1px solid #e2e8f0;flex-shrink:0;}'
         + '.aits-sym-btn{flex:0 0 auto;border:1px solid #cbd5e1;background:#fff;color:#1e293b;font-size:13px;font-weight:700;min-width:30px;height:28px;border-radius:6px;cursor:pointer;margin-right:5px;padding:0 7px;}'
         + '.aits-sym-btn:active{background:#e0e7ff;}'
+        + '.aits-sym-mindmap{background:#eef2ff;border-color:#818cf8;color:#3730a3;font-size:11.5px;padding:0 9px;margin-right:8px;}'
+        + '.aits-sym-mindmap:hover{background:#e0e7ff;}'
         + '.aits-mic-listening{background:#ef4444 !important;color:#fff !important;}'
-        + '@media (max-width:640px){.aits-mode-wrap{display:none;}}';
+        + '@media (max-width:640px){.aits-mode-wrap{margin-right:4px;}.aits-mode-btn{font-size:10.5px;padding:3px 6px;}}';
       var st = document.createElement('style');
       st.id = 'ait-studio-style';
       st.type = 'text/css';
@@ -119,21 +131,21 @@
       }
     },
 
-    // 2. Bảng trắng sống + Tab Nháp tay ở cột trái
+    // 2. Bảng trắng sống + Tab Nháp tay + Tab Sơ đồ tư duy ở cột trái
     mountLeftStudioTabs: function () {
       var left = document.getElementById('ait-left-pane');
       if (!left || document.getElementById('aits-tabs')) return;
 
-      // Chèn thanh tab lên đầu cột trái
       var tabs = document.createElement('div');
       tabs.id = 'aits-tabs';
       tabs.className = 'aits-tabs';
       tabs.innerHTML = ''
-        + '<button type="button" id="aits-tab-info" class="aits-tab active">📌 Đề &amp; Bảng trắng</button>'
+        + '<button type="button" id="aits-tab-info" class="aits-tab active">📌 Đề &amp; Bảng</button>'
+        + '<button type="button" id="aits-tab-map" class="aits-tab">🗺️ Sơ đồ<span id="aits-map-badge" class="aits-tab-badge" style="display:none;">0</span></button>'
         + '<button type="button" id="aits-tab-pad" class="aits-tab">✏️ Nháp tay</button>';
       left.insertBefore(tabs, left.firstChild);
 
-      // Tạo khung Bảng trắng ngay dưới #ait-gtkl-box
+      // Khung Bảng trắng dưới #ait-gtkl-box
       var gtkl = document.getElementById('ait-gtkl-box');
       var board = document.createElement('div');
       board.id = 'aits-board-box';
@@ -152,7 +164,24 @@
         left.appendChild(board);
       }
 
-      // Tạo khung Nháp tay Canvas
+      // Khung Tab Sơ đồ tư duy (Mindmap Hub)
+      var mapPanel = document.createElement('div');
+      mapPanel.id = 'aits-map-panel';
+      mapPanel.innerHTML = ''
+        + '<div class="aits-map-bar">'
+        + '  <select id="aits-map-select" class="aits-map-sel" style="display:none;"></select>'
+        + '  <button type="button" id="aits-map-gen-btn" class="ait-btn ait-btn-primary" style="margin:0 0 4px 0;font-size:11.5px;padding:5px 10px;">🧠 Tạo sơ đồ bài này</button>'
+        + '</div>'
+        + '<div id="aits-map-host">'
+        + '  <div class="aits-map-empty">'
+        + '    <div style="font-size:26px;margin-bottom:6px;">🗺️</div>'
+        + '    <strong>Chưa có sơ đồ tư duy nào trong phiên này.</strong><br>'
+        + '    Bấm <b>🧠 Tạo sơ đồ bài này</b> ở trên (hoặc bấm <b>📌 Ghim</b> trên bất kỳ sơ đồ nào trong khung chat) để xem tổng quát song song khi làm bài!'
+        + '  </div>'
+        + '</div>';
+      left.appendChild(mapPanel);
+
+      // Khung Nháp tay Canvas
       var padPanel = document.createElement('div');
       padPanel.id = 'aits-pad-panel';
       padPanel.innerHTML = ''
@@ -172,25 +201,35 @@
 
       var self = this;
       document.getElementById('aits-tab-info').onclick = function () { self.selectLeftTab('info'); };
+      document.getElementById('aits-tab-map').onclick = function () { self.selectLeftTab('map'); };
       document.getElementById('aits-tab-pad').onclick = function () { self.selectLeftTab('pad'); };
       document.getElementById('aits-copy-board').onclick = function () { self.copyBoardText(this); };
+      document.getElementById('aits-map-gen-btn').onclick = function () { self.requestMindmapFromTutor(); };
+      document.getElementById('aits-map-select').onchange = function () {
+        if (this.value) self.renderPinnedMindmap(this.value);
+      };
       this.bindScratchpadEvents();
     },
 
     selectLeftTab: function (tab) {
+      var isInfo = (tab === 'info');
+      var isMap = (tab === 'map');
       var isPad = (tab === 'pad');
       var left = document.getElementById('ait-left-pane');
       var pad = document.getElementById('aits-pad-panel');
+      var mapP = document.getElementById('aits-map-panel');
       var t1 = document.getElementById('aits-tab-info');
-      var t2 = document.getElementById('aits-tab-pad');
-      if (t1) t1.className = 'aits-tab' + (isPad ? '' : ' active');
-      if (t2) t2.className = 'aits-tab' + (isPad ? ' active' : '');
+      var t2 = document.getElementById('aits-tab-map');
+      var t3 = document.getElementById('aits-tab-pad');
+      if (t1) t1.className = 'aits-tab' + (isInfo ? ' active' : '');
+      if (t2) t2.className = 'aits-tab' + (isMap ? ' active' : '');
+      if (t3) t3.className = 'aits-tab' + (isPad ? ' active' : '');
 
       if (left) {
         for (var i = 0; i < left.children.length; i++) {
           var ch = left.children[i];
-          if (ch.id === 'aits-tabs' || ch.id === 'aits-pad-panel') continue;
-          if (isPad) {
+          if (ch.id === 'aits-tabs' || ch.id === 'aits-pad-panel' || ch.id === 'aits-map-panel') continue;
+          if (!isInfo) {
             if (ch.getAttribute('data-aits-prev-disp') === null) {
               ch.setAttribute('data-aits-prev-disp', ch.style.display || '');
             }
@@ -204,8 +243,72 @@
           }
         }
       }
+      if (mapP) mapP.style.display = isMap ? 'flex' : 'none';
       if (pad) pad.style.display = isPad ? 'flex' : 'none';
       if (isPad) this.initCanvasSize();
+      if (isMap && this.activeMindmapId) {
+        this.renderPinnedMindmap(this.activeMindmapId);
+      }
+    },
+
+    // 2B. Mindmap Hub: Thu thập, Ghim & Yêu cầu tạo Sơ đồ tư duy 1 chạm
+    registerMindmap: function (instanceId, spec) {
+      if (!instanceId || !spec) return;
+      var exists = false;
+      for (var i = 0; i < this.mindmapList.length; i++) {
+        if (this.mindmapList[i].id === instanceId) { exists = true; break; }
+      }
+      if (!exists) {
+        this.mindmapList.push({ id: instanceId, title: spec.title || 'Sơ đồ tư duy' });
+      }
+      this.activeMindmapId = instanceId;
+      this.syncMindmapSelector();
+    },
+
+    syncMindmapSelector: function () {
+      var badge = document.getElementById('aits-map-badge');
+      var sel = document.getElementById('aits-map-select');
+      if (badge) {
+        badge.textContent = String(this.mindmapList.length);
+        badge.style.display = this.mindmapList.length > 0 ? 'inline-block' : 'none';
+      }
+      if (sel) {
+        if (this.mindmapList.length === 0) {
+          sel.style.display = 'none';
+          sel.innerHTML = '';
+        } else {
+          sel.style.display = 'block';
+          var optsHtml = '';
+          for (var i = this.mindmapList.length - 1; i >= 0; i--) {
+            var item = this.mindmapList[i];
+            var selected = (item.id === this.activeMindmapId) ? ' selected' : '';
+            optsHtml += '<option value="' + item.id + '"' + selected + '>#' + (i + 1) + ' ' + item.title.slice(0, 42) + '</option>';
+          }
+          sel.innerHTML = optsHtml;
+        }
+      }
+    },
+
+    pinMindmap: function (instanceId) {
+      if (!instanceId) return;
+      this.activeMindmapId = instanceId;
+      this.syncMindmapSelector();
+      this.selectLeftTab('map');
+    },
+
+    renderPinnedMindmap: function (instanceId) {
+      var host = document.getElementById('aits-map-host');
+      if (!host || !window.EduMindmap || typeof window.EduMindmap.renderExistingInto !== 'function') return;
+      this.activeMindmapId = instanceId;
+      window.EduMindmap.renderExistingInto(instanceId, host, { toolbar: true, isPinned: true });
+    },
+
+    requestMindmapFromTutor: function () {
+      if (!this.engine || this.engine.isBusy) return;
+      var prompt = 'Hãy vẽ một sơ đồ tư duy [MINDMAP] thật trực quan, ngắn gọn (có rõ mũi tên điều kiện và hộp Mẹo nhớ) để tóm tắt tổng quát lộ trình/kiến thức trọng tâm của bài đang học giúp em nhìn vào là hiểu ngay nhé!';
+      if (typeof this.engine.runTurn === 'function') {
+        this.engine.runTurn(prompt, false, false);
+      }
     },
 
     // 3. Xử lý Bảng trắng sống (Living Whiteboard)
@@ -213,13 +316,21 @@
       this.boardSteps = [];
       this.milestones = [];
       this.unlockedMap = {};
+      this.mindmapList = [];
+      this.activeMindmapId = '';
+      this.syncMindmapSelector();
       var box = document.getElementById('aits-board-box');
       var list = document.getElementById('aits-board-list');
       var pill = document.getElementById('aits-prog-pill');
+      var host = document.getElementById('aits-map-host');
       if (box) box.style.display = 'none';
       if (list) list.innerHTML = '';
       if (pill) { pill.style.display = 'none'; pill.textContent = ''; }
+      if (host) {
+        host.innerHTML = '<div class="aits-map-empty"><div style="font-size:26px;margin-bottom:6px;">🗺️</div><strong>Chưa có sơ đồ tư duy nào trong phiên này.</strong><br>Bấm <b>🧠 Tạo sơ đồ bài này</b> ở trên để xem tổng quát song song khi làm bài!</div>';
+      }
     },
+
     setMilestones: function (list) {
       this.milestones = Array.isArray(list) ? list : [];
       this.unlockedMap = {};
@@ -295,6 +406,7 @@
       box.style.display = 'block';
       if (progStr) this.onStepProgress(progStr);
     },
+
     getBoardSummaryForPrompt: function () {
       if (!this.boardSteps || !this.boardSteps.length) return '';
       return '[CÁC BƯỚC ĐÃ CHỐT TRÊN BẢNG TRẮNG — KHÔNG QUAY LẠI HỎI TỪ ĐẦU CÁC BƯỚC NÀY]:\n- ' + this.boardSteps.join('\n- ');
@@ -428,15 +540,26 @@
       }
     },
 
-    // 5. Thanh ký hiệu Toán/Hóa mini + Nút Voice Push-to-Talk
+    // 5. Thanh ký hiệu Toán/Hóa mini + Nút 🧠 Vẽ sơ đồ 1 chạm + Voice Push-to-Talk
     mountSymbolAndVoiceBar: function () {
       var inputBar = document.querySelector('#ait-overlay .ait-input-bar');
       if (!inputBar || document.getElementById('aits-sym-bar')) return;
 
-      var syms = ['²', '³', '√', '/', '→', '°', 'Δ', '≤', '≥', '≠', 'π', '×'];
+      var self = this;
       var bar = document.createElement('div');
       bar.id = 'aits-sym-bar';
       bar.className = 'aits-sym-bar';
+
+      // Nút 1 chạm tạo Sơ đồ tư duy
+      var mapQuickBtn = document.createElement('button');
+      mapQuickBtn.type = 'button';
+      mapQuickBtn.className = 'aits-sym-btn aits-sym-mindmap';
+      mapQuickBtn.title = 'Yêu cầu Gia sư AI vẽ sơ đồ tư duy tổng quát bài đang học';
+      mapQuickBtn.textContent = '🧠 Vẽ sơ đồ';
+      mapQuickBtn.onclick = function () { self.requestMindmapFromTutor(); };
+      bar.appendChild(mapQuickBtn);
+
+      var syms = ['²', '³', '√', '/', '→', '°', 'Δ', '≤', '≥', '≠', 'π', '×'];
       for (var i = 0; i < syms.length; i++) {
         var b = document.createElement('button');
         b.type = 'button';
@@ -449,7 +572,6 @@
       }
       inputBar.parentNode.insertBefore(bar, inputBar);
 
-      // Gắn nút Mic nếu trình duyệt hỗ trợ SpeechRecognition (tự ẩn trên iOS 12)
       var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SR) {
         var micBtn = document.createElement('button');
@@ -466,7 +588,6 @@
         } else {
           inputBar.insertBefore(micBtn, inputBar.firstChild);
         }
-        var self = this;
         micBtn.onclick = function () { self.toggleVoiceInput(SR, micBtn); };
       }
     },
