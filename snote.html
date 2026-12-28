@@ -10217,6 +10217,91 @@
                 }
                 return svg;
             },
+            normalizeFormulaLine: function(ct) {
+                var s = String(ct || '').trim().replace(/^`+|`+$/g, '').trim();
+                if (!s) return '';
+                // Nếu AI xuất lệnh LaTeX trần (thiếu $...$) ở dòng CT:, tự động bọc $...$
+                if (s.indexOf('$') === -1 && /\\(?:frac|neq|ne|cdot|times|leftrightarrow|Rightarrow|rightarrow|vdots|sqrt|text|le|ge|parallel|perp|triangle|sum|vec|widehat|overline|approx|pm)\b/.test(s)) {
+                    s = '$' + s + '$';
+                }
+                return this.cleanVietnameseLatex(s);
+            },
+
+            cleanVietnameseLatex: function(str) {
+                if (!str) return '';
+                return String(str).replace(/\$([^$\n]+?)\$/g, function(full, inner) {
+                    if (!/[À-ỹđĐ]/.test(inner)) return full;
+
+                    // Bảo vệ các khối \text{...} đã có sẵn để không bọc trùng
+                    var txStore = [];
+                    var work = inner.replace(/\\(?:text|mathrm|textbf|textit)\s*\{([^}]*)\}/g, function(_, content) {
+                        var id = txStore.length;
+                        txStore.push(content);
+                        return '@@TX' + id + '@@';
+                    });
+
+                    var hasComplexMath = /\\(?:frac|sqrt|sum|int|lim|vec|widehat|overline|underline|triangle|angle|cdot|times|vdots|le|ge|pm|infty|alpha|beta|gamma|Delta|pi|sin|cos|tan)\b|[_^{}]/.test(work);
+                    if (!hasComplexMath) {
+                        work = work.replace(/@@TX(\d+)@@/g, function(_, idx) { return txStore[Number(idx)] || ''; });
+                        return work
+                            .replace(/\\(?:ne|neq)\b/g, '≠')
+                            .replace(/\\(?:Rightarrow|implies)\b/g, '⇒')
+                            .replace(/\\(?:rightarrow|to)\b/g, '→')
+                            .replace(/\\(?:leftrightarrow|iff)\b/g, '↔')
+                            .replace(/\\parallel\b/g, '∥')
+                            .replace(/\\perp\b/g, '⊥')
+                            .replace(/\\approx\b/g, '≈')
+                            .replace(/~/g, ' ')
+                            .replace(/\s+/g, ' ')
+                            .trim();
+                    }
+
+                    work = work.replace(/(^|[^\\a-zA-Z@])([A-Za-zÀ-ỹđĐ]*[À-ỹđĐ][A-Za-zÀ-ỹđĐ\s]*)/g, function(m, pre, vn) {
+                        var trail = /\s+$/.test(vn) ? ' ' : '';
+                        return pre + '\\text{' + vn.trim() + '}' + trail;
+                    });
+                    work = work.replace(/@@TX(\d+)@@/g, function(_, idx) {
+                        return '\\text{' + (txStore[Number(idx)] || '') + '}';
+                    });
+                    return '$' + work + '$';
+                });
+            },
+
+            zoomSvg: function(wrapEl) {
+                if (!wrapEl) return;
+                var svg = wrapEl.querySelector('svg');
+                if (!svg) return;
+                var id = 'mm-svg-zoom-overlay';
+                var old = document.getElementById(id);
+                if (old && old.parentNode) old.parentNode.removeChild(old);
+
+                var ov = document.createElement('div');
+                ov.id = id;
+                ov.className = 'fixed top-0 right-0 bottom-0 left-0 bg-slate-900/80 flex items-center justify-center p-4';
+                ov.style.zIndex = '10090';
+                ov.innerHTML =
+                    '<div class="bg-white rounded-2xl p-4 w-full max-w-2xl shadow-2xl border-2 border-indigo-200 flex flex-col" style="max-height:85vh;">' +
+                        '<div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-200">' +
+                            '<span class="text-xs font-black text-indigo-900 uppercase">🔍 Phóng to hình minh họa</span>' +
+                            '<button type="button" id="mm-svg-zoom-close" class="px-3 py-1 rounded-lg bg-rose-500 text-white text-xs font-extrabold">✕ Đóng</button>' +
+                        '</div>' +
+                        '<div id="mm-svg-zoom-host" class="overflow-auto flex-1 flex items-center justify-center p-2" style="min-height:0;"></div>' +
+                    '</div>';
+                document.body.appendChild(ov);
+                var host = document.getElementById('mm-svg-zoom-host');
+                var clone = svg.cloneNode(true);
+                clone.style.width = '100%';
+                clone.style.maxHeight = '65vh';
+                clone.style.height = 'auto';
+                host.appendChild(clone);
+
+                var closeFn = function() {
+                    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+                };
+                ov.onclick = function(e) { if (e.target === ov) closeFn(); };
+                var cBtn = document.getElementById('mm-svg-zoom-close');
+                if (cBtn) cBtn.onclick = closeFn;
+            },
 
             loadMindmap: async function(forceRegen) {
                 var body = document.getElementById('mm-stage-body');
@@ -10283,10 +10368,11 @@
                         'Bạn là Chuyên gia thiết kế Tài liệu Sketchnote / Infographic ôn thi cao cấp chuẩn SGK Kết nối tri thức (GDPT 2018 - 2026–2027).\n' +
                         '1. ' + bgdSpec + '\n' +
                         '1b. CHÍNH XÁC SƠ ĐỒ PHẢ HỆ SVG: Mọi mũi tên trong SVG phải đúng 100% quan hệ bao hàm (VD: Hình bình hành rẽ 2 nhánh song song ra Hình chữ nhật và Hình thoi, rồi cả 2 cùng chụm về Hình vuông — CẤM nối nối tiếp Hình chữ nhật sang Hình thoi).\n' +
-                        '2. NỘI DUNG CHI TIẾT & ĐẦY ĐỦ: Mỗi ô phải đủ chiều sâu để học sinh in ra học thuộc & thi đạt 9–10 điểm (gồm 4–5 ý `Y:` rõ ràng: Định nghĩa/Bản chất, Tính chất đầy đủ, Dấu hiệu nhận biết đầy đủ, Ví dụ áp dụng). Công thức chuẩn LaTeX (`$...$`), KHÔNG viết lời chào.\n' +
+                        '2. NỘI DUNG CHI TIẾT & ĐẦY ĐỦ: Mỗi ô phải đủ chiều sâu để học sinh in ra học thuộc & thi đạt 9–10 điểm (gồm 4–5 ý `Y:` rõ ràng: Định nghĩa/Bản chất, Tính chất đầy đủ, Dấu hiệu nhận biết đầy đủ, Ví dụ áp dụng). TUYỆT ĐỐI CẤM đặt từ tiếng Việt có dấu vào trong `$...$` (VD: CẤM `$Cười \\ne Cợt$` hay `$Thalès \\ne Hệ quả$`, hãy viết chữ thường dùng ký hiệu `≠`, `→`, `↔`; chỉ dùng `$...$` cho biểu thức Toán/Lý/Hóa thuần túy). Mọi định lí mở rộng (như Menelaus/Ceva) phải ghi chính xác tuyệt đối vị trí điểm thuộc đường thẳng chứa cạnh. KHÔNG viết lời chào.\n' +
                         '3. ĐỒ HỌA VECTOR CAO CẤP:\n' +
                         '   - ' + svgBannerRule + '\n' +
                         '   - ' + svgCardRule + '\n' +
+                        '   - Mọi thẻ `<text>` trong SVG chỉ viết nhãn ngắn 2–5 từ, ĐÚNG CHÍNH TẢ tiếng Việt 100%, không nhồi nguyên câu dài.\n' +
                         '4. BẮT BUỘC xuất đúng cấu trúc thẻ sau (KHÔNG dùng JSON, viết mỗi `<svg>...</svg>` trên 1 dòng gọn):\n' +
                         '[TRUNG_TAM]Tên chủ đề[/TRUNG_TAM]\n' +
                         '[CHOT_BAN_CHAT]1 câu chốt bản chất bao quát nhất (dùng $...$ nếu có công thức)[/CHOT_BAN_CHAT]\n' +
@@ -10295,7 +10381,7 @@
                         'TIEUDE: Tên ô\n' +
                         'MAU: blue (chọn: blue, emerald, amber, rose, indigo, purple)\n' +
                         'CAP: cot_loi (hoặc mo_rong)\n' +
-                        'CT: $công thức đinh quan trọng nhất$ (có thể 1–2 dòng CT:)\n' +
+                        'CT: ' + (isStem ? '$công thức đinh quan trọng nhất$ (BẮT BUỘC bọc cặp dấu $...$ quanh mọi lệnh LaTeX, KHÔNG bọc dấu backtick `; chữ tiếng Việt ghi chú đặt NGOÀI dấu $)' : 'câu chốt/công thức tư duy ngắn gọn bằng chữ thường + ký hiệu =, ≠, → (KHÔNG dùng $...$ hay dấu backtick `)') + '\n' +
                         'SVG: <svg viewBox="0 0 240 95" xmlns="http://www.w3.org/2000/svg">...</svg>\n' +
                         'Y: **Mục 1:** nội dung chi tiết, đầy đủ chuẩn SGK kèm $...$\n' +
                         'Y: **Mục 2:** ...\n' +
@@ -10327,7 +10413,11 @@
                             '- Ô 6 (`CAP: mo_rong`, MAU: purple): Kiến thức Mở rộng nâng cao (8.5–10đ) & Checklist Ghi nhớ nhanh.';
                     }
 
-                    var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, { temperature: 0.25, maxOutputTokens: 10000 });
+                    var res = await SnoteAIEngine.callHybridGateway(
+                        userPrompt,
+                        sysPrompt,
+                        { taskType: 'heavy_author', temperature: 0.2, maxOutputTokens: 10000 }
+                    );
                     var parsed = this.parseMindmap(res.text, targetTitle);
 
                     if (parsed.branches.length < minBranches) {
@@ -10335,7 +10425,7 @@
                         var retryRes = await SnoteAIEngine.callHybridGateway(
                             userPrompt + '\n\nLƯU Ý KHẨN: Bắt buộc xuất ĐỦ ' + (isChap ? '9' : '6') + ' khối [NHANH]...[/NHANH], không dừng sớm!',
                             sysPrompt,
-                            { temperature: 0.2, maxOutputTokens: 10000 }
+                            { taskType: 'heavy_author', temperature: 0.15, maxOutputTokens: 10000 }
                         );
                         var parsedRetry = this.parseMindmap(retryRes.text, targetTitle);
                         if (parsedRetry.branches.length > parsed.branches.length) {
@@ -10362,6 +10452,12 @@
                 } finally {
                     this.isLoading = false;
                 }
+                var res = await SnoteAIEngine.callHybridGateway(userPrompt, sysPrompt, { temperature: 0.25, maxOutputTokens: 10000 });
+                var retryRes = await SnoteAIEngine.callHybridGateway(
+                            userPrompt + '\n\nLƯU Ý KHẨN: Bắt buộc xuất ĐỦ ' + (isChap ? '9' : '6') + ' khối [NHANH]...[/NHANH], không dừng sớm!',
+                            sysPrompt,
+                            { temperature: 0.2, maxOutputTokens: 10000 }
+                        );
             },
 
             parseMindmap: function(rawText, fallbackTitle) {
@@ -10510,7 +10606,7 @@
                         '<span class="text-[10px] font-bold text-slate-500 mb-1">' + escapeHTMLSafe(sourceLabel) + '</span>' +
                     '</div>';
 
-                var takeawayParsed = mm.coreTakeaway ? renderMarkdownSafe(mm.coreTakeaway).replace(/^<p>|<\/p>$/g, '') : '';
+                var takeawayParsed = mm.coreTakeaway ? renderMarkdownSafe(self.cleanVietnameseLatex(mm.coreTakeaway)).replace(/^<p>|<\/p>$/g, '') : '';
 
                 var bannerHtml =
                     '<div class="mb-3 pb-3 border-b-2 border-dashed border-amber-300/80 text-center">' +
@@ -10526,22 +10622,22 @@
                     var cKey = colorStyles[br.color] ? br.color : fallbackOrder[idx % fallbackOrder.length];
                     var st = colorStyles[cKey];
                     var badgeHtml = br.isExtended
-                        ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-purple-600 text-white text-[9px] font-black uppercase shrink-0">Mở rộng</span>'
+                        ? '<span class="ml-1.5 px-1.5 py-0.5 rounded-md bg-purple-600 text-white text-[9px] font-black uppercase shrink-0">⭐ 8.5–10đ</span>'
                         : '';
 
                     var formulasHtml = (br.formulas && br.formulas.length > 0)
                         ? br.formulas.map(function(ct) {
-                            var pCt = renderMarkdownSafe(ct).replace(/^<p>|<\/p>$/g, '');
+                            var pCt = renderMarkdownSafe(self.normalizeFormulaLine(ct)).replace(/^<p>|<\/p>$/g, '');
                             return '<div class="mm-formula-box mb-2.5 px-3 py-2 rounded-xl border-2 border-dashed font-extrabold text-center shadow-2xs ' + st.ct + '">' + pCt + '</div>';
                         }).join('')
                         : '';
 
                     var cardSvgHtml = br.svgHtml
-                        ? '<div class="mm-svg-wrap mb-2.5 p-2.5 bg-white rounded-xl border border-slate-200/90 flex items-center justify-center">' + br.svgHtml + '</div>'
+                        ? '<div onclick="event.stopPropagation();SnoteMindmapEngine.zoomSvg(this)" title="Bấm để phóng to hình minh họa" class="mm-svg-wrap mb-2.5 p-2.5 bg-white rounded-xl border border-slate-200/90 flex items-center justify-center cursor-zoom-in">' + br.svgHtml + '</div>'
                         : '';
 
                     var itemsHtml = br.items.map(function(it) {
-                        var parsedIt = renderMarkdownSafe(it).replace(/^<p>|<\/p>$/g, '');
+                        var parsedIt = renderMarkdownSafe(self.cleanVietnameseLatex(it)).replace(/^<p>|<\/p>$/g, '');
                         return '<li class="flex items-start space-x-2 py-0.5">' +
                             '<span class="w-2 h-2 rounded-full ' + st.dot + ' mt-1.5 shrink-0"></span>' +
                             '<div class="flex-1 markdown-body mm-item-text">' + parsedIt + '</div>' +
@@ -10549,7 +10645,7 @@
                     }).join('');
 
                     var tipHtml = br.tipNote
-                        ? '<div class="mm-tip-box mt-2.5 px-3 py-2 rounded-xl text-xs font-semibold leading-relaxed"><span class="font-black uppercase text-[11px] tracking-wide">💡 Mẹo chốt:</span> ' + renderMarkdownSafe(br.tipNote).replace(/^<p>|<\/p>$/g, '') + '</div>'
+                        ? '<div class="mm-tip-box mt-2.5 px-3 py-2 rounded-xl text-xs font-semibold leading-relaxed"><span class="font-black uppercase text-[11px] tracking-wide">💡 Mẹo chốt:</span> ' + renderMarkdownSafe(self.cleanVietnameseLatex(br.tipNote)).replace(/^<p>|<\/p>$/g, '') + '</div>'
                         : '';
 
                     return '<div class="mm-node-card rounded-2xl border-2 border-dashed ' + st.card + ' p-3.5 bg-white/95 shadow-2xs flex flex-col">' +
@@ -10582,8 +10678,23 @@
                     '</div>';
 
                 body.innerHTML = sketchnoteCss + toolbarHtml + sheetHtml;
-                renderKaTeX(body);
-                this.fitSvgTextToBoxes(body);
+                if (typeof window.renderMathInElement === 'function') {
+    try {
+        window.renderMathInElement(body, {
+            delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '$', right: '$', display: false }
+            ],
+            strict: false,
+            throwOnError: false
+        });
+    } catch (ek) {
+        renderKaTeX(body);
+    }
+} else {
+    renderKaTeX(body);
+}
+this.fitSvgTextToBoxes(body);
             },
 
             ensureHtml2Canvas: function() {
@@ -10640,10 +10751,28 @@
                         document.body.removeChild(a);
                         showToast('✅ Đã tải ảnh PNG: ' + fileName, 'success');
                     } else {
-                        var w = window.open();
-                        if (w) {
-                            w.document.write('<img src="' + dataUrl + '" style="max-width:100%;height:auto;" alt="Sketchnote PNG"/>');
-                        }
+                        var ovId = 'mm-png-preview-modal';
+                        var oldOv = document.getElementById(ovId);
+                        if (oldOv && oldOv.parentNode) oldOv.parentNode.removeChild(oldOv);
+                        var ov = document.createElement('div');
+                        ov.id = ovId;
+                        ov.className = 'fixed top-0 right-0 bottom-0 left-0 bg-slate-900/85 flex items-center justify-center p-3';
+                        ov.style.zIndex = '10095';
+                        ov.innerHTML =
+                            '<div class="bg-white rounded-2xl p-3 w-full max-w-3xl flex flex-col" style="max-height:85vh;">' +
+                                '<div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-200">' +
+                                    '<span class="text-xs font-extrabold text-slate-800">📸 Nhấn giữ vào ảnh để Lưu vào Ảnh (iPhone/iPad)</span>' +
+                                    '<button type="button" id="mm-png-close-btn" class="px-3 py-1 rounded-lg bg-rose-500 text-white text-xs font-extrabold">✕ Đóng</button>' +
+                                '</div>' +
+                                '<div class="overflow-auto flex-1 text-center" style="min-height:0;">' +
+                                    '<img src="' + dataUrl + '" style="display:block;max-width:100%;height:auto;margin:0 auto;" alt="Sketchnote PNG"/>' +
+                                '</div>' +
+                            '</div>';
+                        document.body.appendChild(ov);
+                        var closePng = function() { if (ov && ov.parentNode) ov.parentNode.removeChild(ov); };
+                        ov.onclick = function(e) { if (e.target === ov) closePng(); };
+                        var closePngBtn = document.getElementById('mm-png-close-btn');
+                        if (closePngBtn) closePngBtn.onclick = closePng;
                     }
                 } catch (err) {
                     showToast('Lỗi xuất ảnh PNG: ' + (err && err.message ? err.message : 'Hãy thử lại hoặc dùng nút In PDF'), 'error');
@@ -14802,7 +14931,7 @@
 })();
 </script>
 <script src="assets/mindmap-render.js?v=1.0.0"></script>
-<script src="assets/ai-tutor.js?v=5.1"></script>
+<script src="assets/ai-tutor.js?v=5.4"></script>
 <script>
 /* === CẦU NỐI TỰ ĐỘNG S-NOTE <-> AI TUTOR V2 (KHÔNG ĐỤNG CODE CŨ) === */
 (function () {
