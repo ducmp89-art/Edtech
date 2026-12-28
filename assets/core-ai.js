@@ -423,20 +423,28 @@ window.EduAI = {
                     var firedFirstToken = false;
                     var buf = '';
                     var isTrunc = false;
+                    var streamFinishReason = '';
+                    var receivedDone = false;
 
                     function handleSseLine(rawLine) {
                         var line = String(rawLine || '').trim();
                         if (line.indexOf('data:') !== 0) return '';
                         var dataStr = line.slice(5).trim();
-                        if (!dataStr || dataStr === '[DONE]') return '';
+                        if (!dataStr) return '';
+                        if (dataStr === '[DONE]') {
+                            receivedDone = true;
+                            return '';
+                        }
                         try {
                             var ev = JSON.parse(dataStr);
+                            if (ev.done === true) receivedDone = true;
                             if (ev.model) streamModel = String(ev.model);
                             if (ev.provider) streamProvider = String(ev.provider);
                             if (ev.lane) streamLane = String(ev.lane);
                             if (ev.cached) streamCached = true;
                             if (ev.latencyMs) streamLatencyMs = Number(ev.latencyMs);
                             if (ev.trace) streamTrace = ev.trace;
+                            if (ev.finishReason) streamFinishReason = String(ev.finishReason);
                             if (ev.text) {
                                 if (!firedFirstToken) {
                                     firedFirstToken = true;
@@ -449,7 +457,9 @@ window.EduAI = {
                                     try { onChunk(fullText); } catch (cbErr) {}
                                 }
                             }
-                            if (ev.truncated) isTrunc = true;
+                            if (ev.truncated || /^(length|max_tokens|recitation|safety|content_filter|other|timeout)$/i.test(streamFinishReason)) {
+                                isTrunc = true;
+                            }
                             if (ev.error) return String(ev.error);
                         } catch (e) {}
                         return '';
@@ -469,6 +479,10 @@ window.EduAI = {
                                     }
                                 }
                                 clearTimeout(timer);
+                                if (!receivedDone) {
+                                    isTrunc = true;
+                                    if (!streamFinishReason) streamFinishReason = 'SSE_PREMATURE_EOF';
+                                }
                                 if (fullText) {
                                     resolve({
                                         httpStatus: 200,
@@ -482,6 +496,7 @@ window.EduAI = {
                                             cached: streamCached,
                                             latencyMs: streamLatencyMs,
                                             truncated: isTrunc,
+                                            finishReason: streamFinishReason,
                                             trace: streamTrace
                                         }
                                     });
@@ -573,8 +588,11 @@ window.EduAI = {
         if (hasExplicitMaxTokens) {
             bodyObj.maxOutputTokens = options.maxOutputTokens;
         }
+        if (options.preferredProvider) {
+            bodyObj.preferredProvider = String(options.preferredProvider).trim().toLowerCase();
+        }
         if (options.preferredModel) {
-            bodyObj.preferredModel = String(options.preferredModel);
+            bodyObj.preferredModel = String(options.preferredModel).trim();
         }
         if (options.jsonMode === true) {
             bodyObj.jsonMode = true;
@@ -592,13 +610,16 @@ window.EduAI = {
         // Khóa chống bấm đúp & khóa L1 IndexedDB Cache theo hash toàn bộ nội dung + tham số
         var dedupRaw = promptStr + '\x00' + sysStr + '\x00' + temperature + '\x00' +
             (hasExplicitMaxTokens ? options.maxOutputTokens : '') + '\x00' +
-            bodyObj.taskType + '\x00' + (bodyObj.preferredModel || '') + '\x00' +
+            bodyObj.taskType + '\x00' + (bodyObj.preferredProvider || '') + '\x00' +
+            (bodyObj.preferredModel || '') + '\x00' +
             (bodyObj.jsonMode ? '1' : '0') + '\x00' + (bodyObj.council ? '1' : '0');
         var hashKey = this._hashStr(dedupRaw) + '_' + dedupRaw.length + '|' + bodyObj.taskType;
         var dedupKey = (hasImages || options.noDedup) ? '' : hashKey;
 
         // TẦNG 0: Kiểm tra L1 Device Cache trên IndexedDB (0ms - 0 API Call)
-        var canUseDeviceCache = !hasImages && !options.noCache && !options.council && temperature <= 0.45 && promptStr.length >= 12;
+        var canUseDeviceCache = !hasImages && !options.noCache && !options.council &&
+            !bodyObj.preferredProvider && !bodyObj.preferredModel &&
+            temperature <= 0.45 && promptStr.length >= 12;
         if (canUseDeviceCache) {
             try {
                 var cachedRec = await _EduAICacheIDB.get(hashKey);
@@ -663,11 +684,20 @@ window.EduAI = {
                     lane: data.lane || "",
                     cached: Boolean(data.cached),
                     truncated: Boolean(data.truncated),
+                    finishReason: data.finishReason || "",
                     latencyMs: data.latencyMs || 0,
                     council: data.council || null,
                     trace: data.trace || null
                 };
-                if (canUseDeviceCache && !out.truncated) {
+                var isTrustedForDeviceCache = (
+                    bodyObj.taskType === 'reflex' ||
+                    out.lane === 'reflex' ||
+                    !out.provider ||
+                    out.provider === 'gemini' ||
+                    out.provider === 'cache' ||
+                    (out.provider === 'cloudflare' && out.model === '@cf/google/gemma-4-26b-a4b-it')
+                );
+                if (canUseDeviceCache && !out.truncated && isTrustedForDeviceCache) {
                     _EduAICacheIDB.set(hashKey, out, options.cacheTtlMs);
                 }
                 return out;
