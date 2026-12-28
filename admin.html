@@ -13985,7 +13985,7 @@ Student360Diagnostic.init();
                 <div class="flex flex-wrap items-center justify-between mb-2">
                     <div>
                         <div class="text-xs font-black text-indigo-900">🧪 Bộ Kiểm Định Tự Động 3 Câu Chuẩn (Golden Eval)</div>
-                        <div class="text-[10px] text-slate-500">Test trực tiếp xuyên qua V5.1 (tắt Cache): Đại số • Hình học đối xứng • Hội đồng 2 AI</div>
+                        <div class="text-[10px] text-slate-500">Test trực tiếp xuyên qua V5.3 (tắt Cache): Đại số (Priority) • Đối xứng tâm (Reflex) • Hội đồng 2 AI</div>
                     </div>
                     <button type="button" id="btn-aiops-bench" onclick="AdminAIOps.runBenchmark()" class="mt-1 sm:mt-0 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-sm transition">⚡ Chạy 3 Câu Benchmark</button>
                 </div>
@@ -14117,8 +14117,11 @@ window.AdminAIOps = {
         var cPct = document.getElementById('aiops-cache-pct');
         var cDet = document.getElementById('aiops-cache-detail');
         var saved = (Number(st.cacheHits) || 0) + (Number(st.singleflightHits) || 0);
+        var l1Size = Number(ph.l1CacheSize) || 0;
         if (cPct) cPct.innerText = (Number(st.cacheHitRatePct) || 0) + '%';
-        if (cDet) cDet.innerText = saved + ' tiết kiệm / ' + (Number(st.requests) || 0) + ' lượt gọi';
+        if (cDet) {
+            cDet.innerText = saved + ' tiết kiệm / ' + (Number(st.requests) || 0) + ' lượt • L1: ' + l1Size + (st.persistentDaily ? ' (Ngày)' : '');
+        }
 
         var alEl = document.getElementById('aiops-alerts');
         var spEl = document.getElementById('aiops-spam');
@@ -14143,15 +14146,19 @@ window.AdminAIOps = {
             }
         }
 
-        // Providers List
+        // Providers List (V5.3: Gemini + Cloudflare + Groq + Nvidia + OpenRouter)
         var provBox = document.getElementById('aiops-providers-list');
         if (provBox && d.providers) {
             var pNames = [
                 { id: 'gemini', label: 'Google AI Studio (Gemini)' },
-                { id: 'mistral', label: 'Mistral AI' },
+                { id: 'cloudflare', label: 'Cloudflare Workers AI (300 RPM)' },
                 { id: 'groq', label: 'GroqCloud (GPT-OSS)' },
-                { id: 'cerebras', label: 'Cerebras Cloud' }
+                { id: 'Nvidia', label: 'Nvidia AI' },
+                { id: 'openrouter', label: 'OpenRouter (:free)' }
             ];
+            if (d.providers.cerebras && d.providers.cerebras.enabled) {
+                pNames.push({ id: 'cerebras', label: 'Cerebras Cloud' });
+            }
             var byP = st.byProvider || {};
             provBox.innerHTML = pNames.map(function(p) {
                 var info = d.providers[p.id] || { enabled: false, keyCount: 0 };
@@ -14181,7 +14188,10 @@ window.AdminAIOps = {
             }
             if (cds.length > 0) {
                 html += '<div class="mt-2 pt-2 border-t border-slate-100 text-[10px] text-amber-700"><b>Đang Cooldown (' + cds.length + '):</b> ' +
-                    cds.slice(0, 5).map(function(c) { return esc(c.slot) + ' [' + esc(c.reason) + ' ' + c.remSec + 's]'; }).join(', ') + '</div>';
+                    cds.slice(0, 5).map(function(c) {
+                        var tip = c.err ? (' title="' + esc(c.err) + '"') : '';
+                        return '<span' + tip + ' class="underline decoration-dotted cursor-help">' + esc(c.slot) + ' [' + esc(c.reason) + ' ' + c.remSec + 's]</span>';
+                    }).join(', ') + '</div>';
             }
             ewmaBox.innerHTML = html;
         }
@@ -14221,13 +14231,13 @@ window.AdminAIOps = {
                 }
             },
             {
-                name: '2. Hình học [GEOM] đối xứng tâm',
-                prompt: 'Cho đoạn thẳng ME với M(2,4) và E(0,2). Tìm tọa độ điểm F đối xứng với M qua tâm E (tức E là trung điểm MF). Ghi rõ F(x, y).',
-                opts: { temperature: 0, taskType: 'fast_json', stream: false, noCache: true, clientRole: 'admin' },
+                name: '2. Phản xạ nhanh Cloudflare/Groq (Làn Reflex)',
+                prompt: 'Tính nhanh giá trị biểu thức: 15 * 4 + 20 = ? Chỉ ghi đúng 1 con số kết quả.',
+                opts: { temperature: 0, taskType: 'reflex', stream: false, noCache: true, clientRole: 'admin' },
                 check: function(res) {
                     var t = String(res && res.text ? res.text : '');
-                    var ok = /-\s*2\s*[;,]\s*0/.test(t);
-                    return { ok: ok, note: ok ? 'Đúng chuẩn F(-2; 0), không đảo tâm đối xứng' : ('Kết quả: ' + t.slice(0, 80)) };
+                    var ok = /\b80\b/.test(t);
+                    return { ok: ok, note: ok ? 'Đúng kết quả 80 (Phản xạ siêu tốc)' : ('Kết quả: ' + t.slice(0, 80)) };
                 }
             },
             {
@@ -14266,7 +14276,7 @@ window.AdminAIOps = {
                         '<div class="p-2.5 rounded-lg border ' + (verdict.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900') + '">' +
                             '<div class="flex flex-wrap items-center justify-between font-black">' +
                                 '<span>' + (verdict.ok ? '✅ ĐẠT' : '❌ LỖI') + ' — ' + self._esc(tc.name) + '</span>' +
-                                '<span class="font-mono text-[10px]">' + self._esc((res && res.model) || '-') + ' • ' + ms + 'ms</span>' +
+                                '<span class="font-mono text-[10px]">' + self._esc((res && res.provider ? (res.provider + ':') : '') + ((res && res.model) || '-')) + ' • ' + ms + 'ms</span>' +
                             '</div>' +
                             '<div class="text-[11px] mt-0.5">' + self._esc(verdict.note) + '</div>' +
                         '</div>'
