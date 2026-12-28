@@ -67,6 +67,7 @@
         + '.ait-standard-body p { margin: 4px 0; }'
         + '.ait-standard-body ul, .ait-standard-body ol { margin: 4px 0; padding-left: 20px; }'
         + '.ait-session-divider { text-align: center; margin: 16px 0 12px; font-size: 12px; font-weight: 700; color: #6366f1; letter-spacing: 0.2px; }'
+        + '#ait-overlay u { text-decoration: underline; text-underline-offset: 2px; font-weight: 700; }'
         + '@media (max-width: 860px) { .ait-body { flex-direction: column; } .ait-col-left { width: 100%; max-height: 36vh; border-right: none; border-bottom: 1px solid #e2e8f0; } .ait-col-right { width: 100%; flex: 1; } }';
       var style = document.createElement('style');
       style.id = 'ai-tutor-v2-style';
@@ -168,38 +169,54 @@
       var subj = String((this.currentContext && this.currentContext.subject) || 'Toán học').toLowerCase();
       var gradeRaw = String((this.currentContext && this.currentContext.grade) || '8').toUpperCase();
       var gradeNum = parseInt(gradeRaw, 10);
+      var isPrimary = (!isNaN(gradeNum) && gradeNum >= 1 && gradeNum <= 5);
       var isTHPT = (!isNaN(gradeNum) && gradeNum >= 10);
 
-      var pacing = isTHPT
-        ? 'Cấp THPT (Lớp ' + gradeNum + '): Dẫn dắt súc tích, tập trung vào ý tưởng cốt lõi và bẫy thi TNTHPT 2025+, bỏ qua các phép tính số học quá sơ đẳng.'
-        : 'Cấp THCS / Nền tảng (Lớp ' + gradeRaw + '): Giọng gần gũi, chia bước vừa phải, nhấn mạnh bản chất và cách trình bày sạch đẹp.';
+      var pacing = isPrimary
+        ? 'Cấp Tiểu học (Lớp ' + gradeNum + '): Giọng cực kỳ ấm áp, khen ngợi nhẹ nhàng, câu ngắn gọn, trực quan gần gũi với trẻ nhỏ. TUYỆT ĐỐI KHÔNG dùng kiến thức THCS (không đặt ẩn x, y lập phương trình đại số, không dùng số âm, không dùng ký hiệu suy ra ⇒ hay tương đương ⇔; phép nhân viết ×, phép chia viết :).'
+        : (isTHPT
+            ? 'Cấp THPT (Lớp ' + gradeNum + '): Dẫn dắt súc tích, tập trung vào ý tưởng cốt lõi và bẫy thi TNTHPT 2025+, bỏ qua các phép tính số học quá sơ đẳng.'
+            : 'Cấp THCS / Nền tảng (Lớp ' + gradeRaw + '): Giọng gần gũi, chia bước vừa phải, nhấn mạnh bản chất và cách trình bày sạch đẹp.');
 
       if (/anh|english/.test(subj)) {
         return {
           group: 'ENGLISH',
+          isPrimary: isPrimary,
           pacing: pacing,
           closingLabel: '📋 Đáp án & Công thức ghi nhớ',
           closingRule: 'Xuất "📋 Đáp án & Công thức ghi nhớ" gồm đáp án chuẩn, cấu trúc ngữ pháp/từ vựng cốt lõi và dịch nghĩa ngắn gọn.',
-          solverRules: '- Kiểm tra chặt chẽ thì, sự hòa hợp chủ vị, loại từ, giới từ, cấu trúc câu và ngữ cảnh.\n- Giải thích ngắn gọn tại sao chọn đáp án đó và loại các bẫy sai.'
+          solverRules: (isPrimary
+            ? '- Bám sát từ vựng và mẫu câu giao tiếp cơ bản cấp Tiểu học (Global Success 1-5), không dùng mệnh đề phức của THCS/THPT.\n'
+            : '- Kiểm tra chặt chẽ thì, sự hòa hợp chủ vị, loại từ, giới từ, cấu trúc câu và ngữ cảnh.\n')
+            + '- Giải thích ngắn gọn tại sao chọn đáp án đó và loại các bẫy sai.'
         };
       }
-      if (/văn|sử|địa|gdcd|ktpl|pháp luật/.test(subj)) {
+      if (/văn|tiếng việt|sử|địa|gdcd|ktpl|pháp luật|đạo đức|tự nhiên và xã hội|tn&xh|tnxh/.test(subj) && !/khoa học tự nhiên|khtn/.test(subj)) {
         return {
           group: 'SOCIAL',
+          isPrimary: isPrimary,
           pacing: pacing,
-          closingLabel: '📋 Dàn ý / Luận điểm chuẩn',
-          closingRule: 'Xuất "📋 Dàn ý / Luận điểm chuẩn" dạng gạch đầu dòng súc tích theo Rubric (KHÔNG viết văn mẫu dài để học sinh chép).',
-          solverRules: '- Đảm bảo chính xác mốc thời gian, sự kiện, số liệu, khái niệm và căn cứ pháp lý chuẩn SGK Kết nối tri thức.\n- Lập dàn ý/luận điểm mạch lạc, bám sát yêu cầu lệnh hỏi.'
+          closingLabel: isPrimary ? '📋 Đáp án & Gợi ý trình bày' : '📋 Dàn ý / Luận điểm chuẩn',
+          closingRule: isPrimary
+            ? 'Xuất "📋 Đáp án & Gợi ý trình bày" ngắn gọn, từ ngữ trong sáng vừa sức học sinh Tiểu học.'
+            : 'Xuất "📋 Dàn ý / Luận điểm chuẩn" dạng gạch đầu dòng súc tích theo Rubric (KHÔNG viết văn mẫu dài để học sinh chép).',
+          solverRules: '- Đảm bảo chính xác mốc thời gian, sự kiện, số liệu, khái niệm và kiến thức chuẩn SGK Kết nối tri thức đúng khối lớp.\n'
+            + (isPrimary ? '- Với Tiếng Việt Tiểu học: kiểm tra đúng chính tả, từ loại (từ chỉ sự vật/hoạt động/đặc điểm hoặc danh/động/tính từ theo đúng lớp), câu kể/hỏi/cảm/khiến.' : '- Lập dàn ý/luận điểm mạch lạc, bám sát yêu cầu lệnh hỏi.')
         };
       }
       return {
         group: 'NATURAL',
+        isPrimary: isPrimary,
         pacing: pacing,
         closingLabel: '📋 Mẫu trình bày chuẩn',
-        closingRule: 'Xuất "📋 Mẫu trình bày chuẩn" có ĐỦ mọi bước tính toán/chứng minh trung gian.',
-        solverRules: '- QUY TẮC SỐNG CÒN KHI TÌM ĐIỀU KIỆN / CHỨNG MINH: Tuyệt đối KHÔNG dùng tính chất ĐÃ CÓ SẴN của đối tượng làm điều kiện cần thêm mới (Ví dụ kinh điển: Hình thoi ĐÃ CÓ SẴN hai đường chéo vuông góc, nên để hình thoi là hình vuông PHẢI cần 1 góc vuông — tức 2 cạnh kề vuông góc — hoặc 2 đường chéo bằng nhau; tuyệt đối không viết "hình thoi cần 2 đường chéo vuông góc để thành hình vuông").\n'
-          + '- Kiểm tra chặt chẽ ĐKXĐ, dấu tương đương, đơn vị SI, hệ số cân bằng phương trình.\n'
-          + '- Loại bỏ mọi bước chứng minh thừa không sử dụng đến ở bước sau.'
+        closingRule: isPrimary
+          ? 'Xuất "📋 Mẫu trình bày chuẩn" đúng chuẩn vở Toán Tiểu học: từng bước gồm Câu lời giải -> Phép tính (dùng dấu ×, :) -> Đáp số.'
+          : 'Xuất "📋 Mẫu trình bày chuẩn" có ĐỦ mọi bước tính toán/chứng minh trung gian.',
+        solverRules: (isPrimary
+          ? '- QUY TẮC BẮT BUỘC TOÁN TIỂU HỌC (LỚP 1-5): TUYỆT ĐỐI KHÔNG đặt ẩn x, y lập phương trình đại số và KHÔNG dùng số âm. Giải bài toán có lời văn bằng phương pháp số học (rút về đơn vị, tỉ số, sơ đồ đoạn thẳng tổng-hiệu / tổng-tỉ / hiệu-tỉ). Viết rõ từng Câu lời giải, Phép tính (dùng × và :) kèm đơn vị trong ngoặc và dòng Đáp số.\n'
+          : '- QUY TẮC SỐNG CÒN KHI TÌM ĐIỀU KIỆN / CHỨNG MINH: Tuyệt đối KHÔNG dùng tính chất ĐÃ CÓ SẴN của đối tượng làm điều kiện cần thêm mới (Ví dụ kinh điển: Hình thoi ĐÃ CÓ SẴN hai đường chéo vuông góc, nên để hình thoi là hình vuông PHẢI cần 1 góc vuông — tức 2 cạnh kề vuông góc — hoặc 2 đường chéo bằng nhau; tuyệt đối không viết "hình thoi cần 2 đường chéo vuông góc để thành hình vuông").\n'
+            + '- Kiểm tra chặt chẽ ĐKXĐ, dấu tương đương, đơn vị SI, hệ số cân bằng phương trình.\n')
+          + '- Loại bỏ mọi bước trung gian thừa không sử dụng đến ở bước sau.'
       };
     },
 
@@ -250,11 +267,79 @@
     // ========================================================================
     // 4. CHẾ ĐỘ 2: GIA SƯ 1-1 CHUYÊN SÂU 2 CỘT
     // ========================================================================
+    syncDefaultUserGrade: function () {
+      if (!this.currentContext) {
+        this.currentContext = { subject: 'Toán học', grade: '8', lessonTitle: '' };
+      }
+      if (/S-Note|EduMaster|Hệ Thống|Admin Pro|Live Arena|\|/i.test(String(this.currentContext.lessonTitle || ''))) {
+        this.currentContext.lessonTitle = '';
+      }
+      if (this._userGradeSynced) return;
+      this._userGradeSynced = true;
+      try {
+        var rawU = window.localStorage ? localStorage.getItem('eduMasterLastUser') : '';
+        if (rawU) {
+          var u = JSON.parse(rawU);
+          var gStr = String((u && (u.grade || u.class || u.className)) || '');
+          var gm = gStr.match(/^(1[0-2]|[1-9])(?![0-9])/) || gStr.match(/(?:khối|lớp)?\s*(1[0-2]|[1-9])(?![0-9])/i);
+          if (gm && gm[1]) {
+            this.currentContext.grade = gm[1];
+            if (parseInt(gm[1], 10) <= 5 && this.currentContext.subject === 'Ngữ văn') {
+              this.currentContext.subject = 'Tiếng Việt';
+            }
+          }
+        }
+      } catch (e) {}
+    },
+
+    ensureCatalogLoaded: function (cb) {
+      var done = typeof cb === 'function' ? cb : function () {};
+      if (window.SNOTE_CATALOG && typeof window.SNOTE_CATALOG === 'object') {
+        done();
+        return;
+      }
+      if (this._catalogFailed) {
+        done();
+        return;
+      }
+      this._catalogCallbacks = this._catalogCallbacks || [];
+      this._catalogCallbacks.push(done);
+      if (this._catalogLoading) return;
+      this._catalogLoading = true;
+      var self = this;
+      var settled = false;
+      var finish = function (failed) {
+        if (settled) return;
+        settled = true;
+        self._catalogLoading = false;
+        if (failed) self._catalogFailed = true;
+        var list = (self._catalogCallbacks || []).slice();
+        self._catalogCallbacks = [];
+        for (var i = 0; i < list.length; i++) {
+          try { list[i](); } catch (e) {}
+        }
+      };
+      var timer = setTimeout(function () { finish(false); }, 600);
+      var sc = document.createElement('script');
+      sc.src = 'data/snote_catalog.js';
+      sc.async = true;
+      sc.onload = function () { clearTimeout(timer); finish(false); };
+      sc.onerror = function () { clearTimeout(timer); finish(true); };
+      document.head.appendChild(sc);
+    },
+
     openDeepTutor: function (opts) {
       this.init();
       this.mode = 'deep';
       opts = opts || {};
-      if (opts.context) this.currentContext = opts.context;
+      this.syncDefaultUserGrade();
+      if (opts.context) {
+        this.currentContext = opts.context;
+        if (/S-Note|EduMaster|Hệ Thống|Admin Pro|Live Arena|\|/i.test(String(this.currentContext.lessonTitle || ''))) {
+          this.currentContext.lessonTitle = '';
+        }
+      }
+      this.ensureCatalogLoaded();
 
       var overlay = document.getElementById('ait-overlay');
       overlay.className = 'ait-open';
@@ -398,8 +483,23 @@
         }
       }
 
-      if (this.isProblemDone && this.isLikelyNewProblem(text)) {
-        this.startFreshProblemSoft();
+      var hasActiveHomework = Boolean(this.currentPlan || this.currentImage);
+      var isExamGen = this.isExamGenRequest(text);
+      var switchedSubject = false;
+      if (hasActiveHomework && !isExamGen && text.length >= 12 && !/^(em nghĩ|theo em|vì |do |nên |đáp án|kết quả|bước tiếp|giải thích|xem lời giải|trọn bộ)/i.test(text)) {
+        var prevSubj = (this.currentContext && this.currentContext.subject) ? this.currentContext.subject : '';
+        var probeSwitch = this.autoSwitchContextFromText(text);
+        if (probeSwitch && probeSwitch.detectedSubjects && probeSwitch.detectedSubjects.length > 0 && prevSubj && probeSwitch.detectedSubjects[0] !== prevSubj) {
+          switchedSubject = true;
+        }
+      }
+
+      if (hasActiveHomework && (isExamGen || switchedSubject)) {
+        this.startFreshProblemSoft(isExamGen ? 'advisor' : 'homework');
+      } else if (this.isProblemDone && this.isLikelyNewProblem(text)) {
+        this.startFreshProblemSoft('homework');
+      } else if (this.isProblemDone && this.detectUserIntent(text, false, true) === 'advisor' && !/bài\s*\d|còn bài|bài nữa|bài tiếp|giải tiếp|bài khác|câu tiếp|tương tự|đổi số|giải thích kỹ|trọn bộ|lời giải/i.test(text)) {
+        this.startFreshProblemSoft('advisor');
       } else if (this.isProblemDone && this.currentImage && /bài\s*\d|còn bài|bài nữa|bài tiếp|giải tiếp|bài khác|câu tiếp/i.test(text)) {
         this.nextProblemInImage(text);
         return;
@@ -434,7 +534,17 @@
       return false;
     },
 
-    startFreshProblemSoft: function () {
+    isExamGenRequest: function (rawText) {
+      var t = String(rawText || '').trim().toLowerCase();
+      if (!t || t.length > 260) return false;
+      var cleanT = t.replace(/(?:chủ|vấn|tiêu|chuyên|đầu|bồ)\s+đề/g, ' ');
+      var examNoun = '(?:^|\\s)đề\\s*(?:thi|kiểm\\s*tra|minh\\s*họa|ôn|cương|khảo\\s*sát|(?:giữa|cuối|học)\\s*k[ìỳ]|(?:15|45|60|90)\\s*phút|thi\\s*thử|môn\\s+\\S+|(?:toán|văn|ngữ\\s*văn|tiếng\\s*việt|tiếng\\s*anh|anh|khtn|vật\\s*l[ýí]|l[ýí]|h[oó]a|sinh|sử|địa|tin|ktpl|gdcd)(?=$|[\\s,.;:!?()\\d])|(?:nữa|khác|mới|kèm)(?=$|[\\s,.;:!?()]))|ma\\s*trận\\s*đề';
+      var hasVerbExam = new RegExp('(?:tạo|soạn|ra|cho|xin|lập|viết|thiết\\s*kế|sinh|thêm|gửi)[\\s\\S]{0,40}(?:' + examNoun + ')', 'i').test(cleanT);
+      var startsWithExam = new RegExp('^(?:cho\\s*(?:em|mình|tôi)\\s*)?(?:thêm\\s*)?(?:\\d+\\s*)?(?:' + examNoun + ')', 'i').test(cleanT);
+      return hasVerbExam || startsWithExam;
+    },
+
+    startFreshProblemSoft: function (targetMode) {
       this.currentPlan = '';
       this.currentProblemSummary = '';
       this.milestones = [];
@@ -445,19 +555,28 @@
       this.history = [];
       this.isProblemDone = false;
       this.consecutiveNextClicks = 0;
+      if (targetMode === 'advisor') {
+        this.chatIntent = 'advisor';
+      }
       var imgBox = document.getElementById('ait-img-box');
       var gtkl = document.getElementById('ait-gtkl-box');
       var vis = document.getElementById('ait-visual-slot');
       var feed = document.getElementById('ait-chat-feed');
       if (imgBox) { imgBox.style.display = 'none'; imgBox.innerHTML = ''; }
-      if (gtkl) { gtkl.innerHTML = '⏳ Đang phân tích đề bài mới...'; }
+      if (gtkl) {
+        gtkl.innerHTML = (targetMode === 'advisor')
+          ? '💬 Đang ở chế độ Cố vấn & Tạo đề ôn tập. Em có thể gửi ảnh hoặc nhập bài tập bất kỳ lúc nào.'
+          : '⏳ Đang phân tích đề bài mới...';
+      }
       if (vis) { vis.innerHTML = ''; }
       var sub = document.getElementById('ait-sub-title');
       if (sub) { sub.textContent = 'Đa môn • Tự thích ứng theo đề bài vừa gửi'; }
       if (feed) {
         var sep = document.createElement('div');
         sep.className = 'ait-session-divider';
-        sep.innerHTML = '━━ ✨ Bắt đầu phiên bài mới ━━';
+        sep.innerHTML = (targetMode === 'advisor')
+          ? '━━ ✨ Chuyển sang chế độ Cố vấn & Tạo đề mới ━━'
+          : '━━ ✨ Bắt đầu phiên bài mới ━━';
         feed.appendChild(sep);
         feed.scrollTop = feed.scrollHeight;
       }
@@ -625,6 +744,14 @@
       var t = String(userText || '').trim();
       var lower = t.toLowerCase();
 
+      // Yêu cầu tạo đề thi / đề kiểm tra / đề cương luôn đi qua Cố vấn (đủ chuẩn CV 7991 & CV 3175)
+      if (this.isExamGenRequest(t)) return 'advisor';
+
+      // Đang ở chế độ Cố vấn (chưa vào bài tập Socratic) và hỏi đáp án/giải chi tiết cho đề vừa tạo
+      if (this.chatIntent === 'advisor' && !this.currentPlan && /^(?:giải\s*chi\s*tiết|lời\s*giải\s*chi\s*tiết|cho\s*em\s*(?:xem\s*)?(?:đáp\s*án|lời\s*giải|hướng\s*dẫn\s*chấm)|đáp\s*án|hướng\s*dẫn\s*chấm|chấm\s*điểm)/i.test(lower)) {
+        return 'advisor';
+      }
+
       // Dấu hiệu rõ ràng của 1 bài tập / đề thi cần giải theo lộ trình Socratic
       var isHomework =
         /(?:^|\s)(?:bài|câu|ví dụ|đề)\s*\d+/i.test(t) ||
@@ -647,114 +774,308 @@
     // Tự động chuyển môn/lớp ngay trong khung chat nếu học sinh nhắc đến môn hoặc lớp khác
     autoSwitchContextFromText: function (text) {
       var lower = String(text || '').toLowerCase();
-      if (!lower) return;
+      if (!lower) return { changed: false, detectedSubjects: [], grade: String((this.currentContext && this.currentContext.grade) || '') };
 
-      var subjRules = [
-        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:toán\s*học|toán)\b/i, name: 'Toán học' },
-        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:ngữ\s*văn|môn\s*văn|viết\s*văn|làm\s*văn)\b/i, name: 'Ngữ văn' },
-        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:tiếng\s*anh|môn\s*anh|anh\s*văn)\b/i, name: 'Tiếng Anh' },
-        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:vật\s*l[ýí]|môn\s*l[ýí])\b/i, name: 'Vật lí' },
-        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:hóa\s*học|môn\s*hóa)\b/i, name: 'Hóa học' },
-        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:sinh\s*học|môn\s*sinh)\b/i, name: 'Sinh học' },
-        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:khoa\s*học\s*tự\s*nhiên|khtn)\b/i, name: 'KHTN' },
-        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:lịch\s*sử|môn\s*sử)\b/i, name: 'Lịch sử' },
-        { re: /(?:môn\s+|học\s+|ôn\s+|thi\s+|bài\s+tập\s+)?(?:địa\s*l[ýí]|môn\s*địa)\b/i, name: 'Địa lí' }
-      ];
-
-      if (!this.currentContext) this.currentContext = { subject: 'Toán học', grade: '8', lessonTitle: '' };
+      this.syncDefaultUserGrade();
       var changed = false;
 
-      for (var i = 0; i < subjRules.length; i++) {
-        if (subjRules[i].re.test(lower)) {
-          if (this.currentContext.subject !== subjRules[i].name) {
-            this.currentContext.subject = subjRules[i].name;
-            this.currentContext.lessonTitle = ''; // Xóa tên bài của môn cũ để không bị lệch
-            changed = true;
-          }
-          break;
-        }
+      // 1. Bắt khối lớp từ Lớp 1 đến Lớp 12 trước để định danh đúng "Tiếng Việt" (Cấp 1) vs "Ngữ văn" (Cấp 2-3)
+      var gradeMatch = lower.match(/(?:lớp|khối)\s*(1[0-2]|[1-9])(?=$|[\s,.;:!?()'"-])/);
+      if (!gradeMatch) {
+        var lowerForGrade = lower.replace(/(?:tính|bài)\s+toán/g, '          ');
+        var fullSubj = '(?:^|[\\s,.;:!?()\'"-])(?:khoa\\s*học\\s*tự\\s*nhiên|tự\\s*nhiên\\s*(?:và|&)\\s*xã\\s*hội|tn&xh|tnxh|khtn|khoa\\s*học|lịch\\s*sử\\s*(?:và|&)\\s*địa\\s*l[ýí]|lịch\\s*sử|địa\\s*l[ýí]|tiếng\\s*việt|ngữ\\s*văn|tiếng\\s*anh|anh\\s*văn|toán\\s*học|toán|vật\\s*l[ýí]|h[oó]a\\s*học|sinh\\s*học|tin\\s*học|kinh\\s*tế\\s*(?:và|&)?\\s*pháp\\s*luật|gdkt&pl|ktpl|giáo\\s*dục\\s*công\\s*dân|gdcd|đạo\\s*đức)';
+        var shortPrefix = '(?:^|(?:^|[\\s,.;:!?()\'"-])(?:môn|đề(?:\\s*thi|\\s*kiểm\\s*tra|\\s*ôn(?:\\s*tập)?)?|thi|ôn(?:\\s*tập)?|học|giải|kiểm\\s*tra|bài\\s*tập|sgk|sách|viết|làm)\\s+)';
+        var shortSubj = shortPrefix + '(?:văn|anh|l[ýí]|h[oó]a|sinh|sử|địa|tin)';
+        var gradeTail = '\\s*(1[0-2]|[1-9])(?![\\d]|[.,/]\\d|\\s*(?:tiết|phút|giờ|tuần|tháng|tờ|trang|lần|cm|mm|dm|km|kg|%)(?=$|[\\s,.;:!?()\'"-]))(?=$|[\\s,.;:!?()\'"-])';
+        gradeMatch = lowerForGrade.match(new RegExp('(?:' + fullSubj + '|' + shortSubj + ')' + gradeTail, 'i'));
       }
-
-      // Bắt thêm khối lớp nếu học sinh nhắc rõ (ví dụ: "lớp 9", "lớp 12")
-      var gradeMatch = lower.match(/lớp\s*(6|7|8|9|10|11|12)\b/);
       if (gradeMatch && gradeMatch[1] && String(this.currentContext.grade) !== gradeMatch[1]) {
         this.currentContext.grade = gradeMatch[1];
         this.currentContext.lessonTitle = '';
         changed = true;
+      } else if (/tốt\s*nghiệp\s*thpt|tnthpt/i.test(lower) && String(this.currentContext.grade) !== '12') {
+        this.currentContext.grade = '12';
+        this.currentContext.lessonTitle = '';
+        changed = true;
+      } else if (/(?:thi|ôn)\s*vào\s*(?:lớp\s*)?10|tuyển\s*sinh\s*(?:vào\s*)?lớp\s*10/i.test(lower) && String(this.currentContext.grade) !== '9') {
+        this.currentContext.grade = '9';
+        this.currentContext.lessonTitle = '';
+        changed = true;
+      }
+
+      var gNum = parseInt(String(this.currentContext.grade || '8'), 10);
+      var isPrim = (!isNaN(gNum) && gNum >= 1 && gNum <= 5);
+      var litLabel = isPrim ? 'Tiếng Việt' : 'Ngữ văn';
+
+      var endBound = '(?=$|[\\s,.;:!?()\'\\"-])';
+      var subjRules = [
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:toán\\s*học|toán)' + endBound, 'i'), name: 'Toán học', isMath: true },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:ngữ\\s*văn|tiếng\\s*việt|(?:môn|đề|thi|ôn|viết|làm)\\s+văn)' + endBound, 'i'), name: litLabel },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:tiếng\\s*anh|anh\\s*văn|(?:môn|đề|thi|ôn)\\s+anh)' + endBound, 'i'), name: 'Tiếng Anh' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:khoa\\s*học\\s*tự\\s*nhiên|khtn)' + endBound, 'i'), name: 'KHTN' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:tự\\s*nhiên\\s*(?:và|&)\\s*xã\\s*hội|tn&xh|tnxh)' + endBound, 'i'), name: 'Tự nhiên và Xã hội' },
+        { re: new RegExp('(?:môn\\s+|ôn\\s+|thi\\s+|đề\\s+)khoa\\s*học' + endBound, 'i'), name: isPrim ? 'Khoa học' : 'KHTN' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:vật\\s*l[ýí]|(?:môn|đề|thi|ôn)\\s+l[ýí])' + endBound, 'i'), name: 'Vật lí' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:hóa\\s*học|(?:môn|đề|thi|ôn)\\s+hóa)' + endBound, 'i'), name: 'Hóa học' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:sinh\\s*học|(?:môn|đề|thi|ôn)\\s+sinh)' + endBound, 'i'), name: 'Sinh học' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+)?lịch\\s*sử\\s*(?:và|&)\\s*địa\\s*l[ýí]' + endBound, 'i'), name: 'Lịch sử và Địa lí' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:lịch\\s*sử|(?:môn|đề|thi|ôn)\\s+sử)' + endBound, 'i'), name: 'Lịch sử' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:địa\\s*l[ýí]|(?:môn|đề|thi|ôn)\\s+địa)' + endBound, 'i'), name: 'Địa lí' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:tin\\s*học|(?:môn|đề|thi|ôn)\\s+tin)' + endBound, 'i'), name: 'Tin học' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:kinh\\s*tế\\s*(?:và|&)?\\s*pháp\\s*luật|gdkt&pl|ktpl)' + endBound, 'i'), name: 'KTPL' },
+        { re: new RegExp('(?:môn\\s+|học\\s+|ôn\\s+|thi\\s+|đề\\s+|bài\\s+tập\\s+)?(?:gdcd|giáo\\s*dục\\s*công\\s*dân|đạo\\s*đức)' + endBound, 'i'), name: isPrim ? 'Đạo đức' : (gNum >= 10 ? 'KTPL' : 'GDCD') }
+      ];
+
+      var scanText = lower.replace(/tính\s+toán/g, '          ');
+      var nonMathHits = [];
+      var mathHit = null;
+
+      for (var i = 0; i < subjRules.length; i++) {
+        var m = subjRules[i].re.exec(scanText);
+        if (!m) continue;
+        if (subjRules[i].isMath) {
+          var noBaiToan = scanText.replace(/bài\s+toán/g, '        ');
+          var strongMath = subjRules[i].re.exec(noBaiToan);
+          mathHit = {
+            name: subjRules[i].name,
+            index: strongMath ? strongMath.index : m.index,
+            weakOnly: !strongMath
+          };
+        } else {
+          nonMathHits.push({ name: subjRules[i].name, index: m.index });
+        }
+      }
+
+      var detectedHits = nonMathHits.slice();
+      if (mathHit && (!mathHit.weakOnly || nonMathHits.length === 0)) {
+        detectedHits.push({ name: mathHit.name, index: mathHit.index });
+      }
+      detectedHits.sort(function (a, b) { return a.index - b.index; });
+
+      var detectedSubjects = [];
+      for (var d = 0; d < detectedHits.length; d++) {
+        if (detectedSubjects.indexOf(detectedHits[d].name) === -1) {
+          detectedSubjects.push(detectedHits[d].name);
+        }
+      }
+
+      var pickedSubj = detectedSubjects.length > 0 ? detectedSubjects[0] : null;
+      if (pickedSubj && this.currentContext.subject !== pickedSubj) {
+        this.currentContext.subject = pickedSubj;
+        this.currentContext.lessonTitle = '';
+        changed = true;
+      } else if (changed && (this.currentContext.subject === 'Ngữ văn' || this.currentContext.subject === 'Tiếng Việt') && this.currentContext.subject !== litLabel) {
+        this.currentContext.subject = litLabel;
       }
 
       if (changed && window.console && console.info) {
         console.info('[AI-Tutor] 🔄 Tự động chuyển ngữ cảnh sang:', this.currentContext.subject, 'Lớp', this.currentContext.grade);
       }
+
+      return {
+        changed: changed,
+        detectedSubjects: detectedSubjects,
+        grade: String(this.currentContext.grade || '')
+      };
     },
 
-    // Bộ làm sạch tên bài & Neo chương trình thật từ S-Note (Đa môn - Đa lớp)
-    getCurriculumAnchor: function () {
+    getCurriculumAnchor: function (scopeHint) {
+      this.syncDefaultUserGrade();
       var ctx = this.currentContext || {};
+      var hintStr = String(scopeHint || '').toLowerCase();
+      var wantHk1 = /(?:giữa|cuối|học)\s*k[ìỳ]\s*(?:1|i\b)(?!i)|\b(?:hk|gk|ck)\s*1\b|tập\s*1\b/i.test(hintStr);
+      var wantHk2 = /(?:giữa|cuối|học)\s*k[ìỳ]\s*(?:2|ii\b)|\b(?:hk|gk|ck)\s*2\b|tập\s*2\b/i.test(hintStr);
+      var reqSem = (wantHk1 && !wantHk2) ? 1 : ((wantHk2 && !wantHk1) ? 2 : 0);
       var grade = String(ctx.grade || '').replace(/[^\d]/g, '');
       var subj = String(ctx.subject || '').trim();
       var rawTitle = String(ctx.lessonTitle || '').trim();
-
-      // 1. Chặn rác document.title (S-Note Pro, EduMaster, dấu |)
       var isWebTitle = /S-Note|EduMaster|Hệ Thống|Admin Pro|Live Arena|\|/i.test(rawTitle);
       var cleanLesson = isWebTitle ? '' : rawTitle;
 
-      // 2. Bảng ánh xạ mã môn chuẩn S-Note (đa môn)
       var subjNorm = subj.toLowerCase();
-      var codeMap = {
-        'toán': 'math', 'math': 'math',
-        'ngữ văn': 'lit', 'văn': 'lit', 'lit': 'lit',
-        'tiếng anh': 'eng', 'anh': 'eng', 'eng': 'eng',
-        'vật lý': 'phy', 'vật lí': 'phy', 'lý': 'phy', 'phy': 'phy',
-        'hóa học': 'chem', 'hóa': 'chem', 'chem': 'chem',
-        'sinh học': 'bio', 'sinh': 'bio', 'bio': 'bio',
-        'khoa học tự nhiên': 'khtn', 'khtn': 'khtn', 'sci': 'khtn',
-        'lịch sử': 'his', 'sử': 'his', 'his': 'his',
-        'địa lý': 'geo', 'địa lí': 'geo', 'địa': 'geo', 'geo': 'geo',
-        'gdcd': 'civ', 'giáo dục công dân': 'civ', 'ktpl': 'civ'
-      };
+      var codeRules = [
+        { k: 'khoa học tự nhiên', c: 'khtn', cats: ['SCI'] },
+        { k: 'khtn', c: 'khtn', cats: ['SCI'] },
+        { k: 'tự nhiên và xã hội', c: 'khtn', cats: ['TNXH', 'SCI'] },
+        { k: 'tn&xh', c: 'khtn', cats: ['TNXH', 'SCI'] },
+        { k: 'khoa học', c: 'khtn', cats: ['SCI', 'SCIENCE'] },
+        { k: 'tiếng việt', c: 'lit', cats: ['VIET', 'LIT'] },
+        { k: 'ngữ văn', c: 'lit', cats: ['LIT', 'VIET'] },
+        { k: 'văn', c: 'lit', cats: ['LIT', 'VIET'] },
+        { k: 'tiếng anh', c: 'eng', cats: ['ENG'] },
+        { k: 'anh', c: 'eng', cats: ['ENG'] },
+        { k: 'toán', c: 'math', cats: ['MATH'] },
+        { k: 'vật lí', c: 'phy', cats: ['PHY', 'SCI'] },
+        { k: 'vật lý', c: 'phy', cats: ['PHY', 'SCI'] },
+        { k: 'lí', c: 'phy', cats: ['PHY', 'SCI'] },
+        { k: 'lý', c: 'phy', cats: ['PHY', 'SCI'] },
+        { k: 'hóa', c: 'chem', cats: ['CHEM', 'SCI'] },
+        { k: 'sinh', c: 'bio', cats: ['BIO', 'SCI'] },
+        { k: 'lịch sử và địa', c: 'his', cats: ['HIST_GEO', 'HIST', 'GEO'] },
+        { k: 'sử', c: 'his', cats: ['HIST', 'HIST_GEO'] },
+        { k: 'địa', c: 'geo', cats: ['GEO', 'HIST_GEO'] },
+        { k: 'tin', c: 'it', cats: ['IT'] },
+        { k: 'kinh tế', c: 'civ', cats: ['ECO', 'CIV'] },
+        { k: 'ktpl', c: 'civ', cats: ['ECO', 'CIV'] },
+        { k: 'gdcd', c: 'civ', cats: ['CIV', 'ECO', 'ETHICS'] },
+        { k: 'công dân', c: 'civ', cats: ['CIV', 'ECO', 'ETHICS'] },
+        { k: 'đạo đức', c: 'civ', cats: ['ETHICS', 'CIV'] }
+      ];
       var mappedCode = '';
-      var mapKeys = Object.keys(codeMap);
-      for (var m = 0; m < mapKeys.length; m++) {
-        if (subjNorm.indexOf(mapKeys[m]) !== -1) {
-          mappedCode = codeMap[mapKeys[m]];
+      var candidateCats = [];
+      for (var m = 0; m < codeRules.length; m++) {
+        if (subjNorm.indexOf(codeRules[m].k) !== -1) {
+          mappedCode = codeRules[m].c;
+          candidateCats = codeRules[m].cats;
           break;
         }
       }
 
       var anchorLines = [];
       var db = window.MASTER_DB_GLOBAL;
+      var isItemMatch = function (item) {
+        if (!item) return false;
+        var itemGrade = String(item.grade || '').replace(/[^\d]/g, '');
+        var itemCode = String(item.subject || '').toLowerCase();
+        var itemName = String(item.subjectName || '').toLowerCase();
+        var gradeOk = !grade || !itemGrade || (itemGrade === grade);
+        var subjOk = !subjNorm
+          || (itemName && (itemName.indexOf(subjNorm) !== -1 || subjNorm.indexOf(itemName) !== -1))
+          || (mappedCode && itemCode === mappedCode)
+          || (itemCode && (itemCode === subjNorm || subjNorm.indexOf(itemCode) !== -1));
+        return gradeOk && subjOk;
+      };
 
       if (db && typeof db === 'object') {
-        // 3. Nếu đang mở 1 bài học thật trên S-Note -> neo trực tiếp vào bài đó
         var curId = window.currentLessonId || '';
-        if (curId && db[curId]) {
+        if (curId && db[curId] && isItemMatch(db[curId])) {
           var curObj = db[curId];
           cleanLesson = curObj.title || cleanLesson;
           anchorLines.push('- Bài học đang mở: "' + cleanLesson + '"' + (curObj.chapter ? (' (Chương/Chủ đề: ' + curObj.chapter + ')') : ''));
         }
+      }
 
-        // 4. Quét danh sách tối đa 12 bài học thật cùng Khối + Môn trong MASTER_DB_GLOBAL
+      // Bộ đọc Mục lục đa hình 5 tầng cho SNOTE_CATALOG (Lớp 1 -> Lớp 12)
+      var detectSemTag = function (txt, obj) {
+        if (obj && (obj.hk === 1 || obj.sem === 1 || obj.hk === '1' || obj.sem === '1')) return 1;
+        if (obj && (obj.hk === 2 || obj.sem === 2 || obj.hk === '2' || obj.sem === '2')) return 2;
+        var s = String(txt || '');
+        var has1 = /\bHK\s*1\b|học\s*k[ìỳ]\s*(?:1|I\b)(?!I)|tập\s*1\b|tuần\s*(?:1|01)\s*[-–→to]+\s*18\b/i.test(s);
+        var has2 = /\bHK\s*2\b|học\s*k[ìỳ]\s*(?:2|II\b)|tập\s*2\b|tuần\s*19\s*[-–→to]+\s*35\b/i.test(s);
+        if (has1 && !has2) return 1;
+        if (has2 && !has1) return 2;
+        return 0;
+      };
+
+      var cat = window.SNOTE_CATALOG;
+      var gradeBucket = (cat && grade && cat[grade]) ? cat[grade] : null;
+      var pickedCatKeys = [];
+      if (gradeBucket) {
+        for (var cIdx = 0; cIdx < candidateCats.length; cIdx++) {
+          var ck = candidateCats[cIdx];
+          if (Array.isArray(gradeBucket[ck])) {
+            pickedCatKeys.push(ck);
+            if (!(subjNorm.indexOf('lịch sử và địa') !== -1 && (ck === 'HIST' || ck === 'GEO'))) break;
+          }
+        }
+      }
+
+      if (pickedCatKeys.length > 0) {
+        var groups = [];
+        for (var pk = 0; pk < pickedCatKeys.length; pk++) {
+          groups = groups.concat(gradeBucket[pickedCatKeys[pk]] || []);
+        }
+        var hk1Parts = [];
+        var hk2Parts = [];
+        var neutralParts = [];
+
+        // Tầng 2: Mục lục gộp 1 chapter chứa nhiều lessons (như Ngữ văn 11, Ngữ văn 12)
+        if (groups.length === 1 && groups[0] && Array.isArray(groups[0].lessons) && groups[0].lessons.length >= 4) {
+          var rawLessons = groups[0].lessons;
+          for (var rl = 0; rl < rawLessons.length; rl++) {
+            var lTxt = String(rawLessons[rl] || '').replace(/⭐\s*/g, '').trim();
+            if (!lTxt) continue;
+            var lSem = detectSemTag(lTxt, null);
+            if (lSem === 1) hk1Parts.push(lTxt);
+            else if (lSem === 2) hk2Parts.push(lTxt);
+            else neutralParts.push(lTxt);
+          }
+          if (hk1Parts.length === 0 && hk2Parts.length === 0 && neutralParts.length >= 4) {
+            var lMid = Math.ceil(neutralParts.length / 2);
+            hk1Parts = neutralParts.slice(0, lMid);
+            hk2Parts = neutralParts.slice(lMid);
+            neutralParts = [];
+          }
+        } else {
+          // Tầng 0 & Tầng 1: Quét theo từng nhóm Chương/Chủ đề/Học kỳ
+          for (var g = 0; g < groups.length; g++) {
+            var grp = groups[g];
+            if (!grp || !grp.chapter) continue;
+            var chapStr = String(grp.chapter).replace(/⭐\s*/g, '').replace(/\s*\(Trọng điểm\)/gi, '').trim();
+            var lessonNames = [];
+            if (Array.isArray(grp.lessons)) {
+              for (var l = 0; l < grp.lessons.length; l++) {
+                var fullL = String(grp.lessons[l] || '').replace(/⭐\s*/g, '').trim();
+                if (fullL && lessonNames.indexOf(fullL) === -1) lessonNames.push(fullL);
+              }
+            }
+            var entryTxt = chapStr + (lessonNames.length ? (' [' + lessonNames.join('; ') + ']') : '');
+            var gSem = detectSemTag(chapStr, grp);
+            if (gSem === 1) hk1Parts.push(entryTxt);
+            else if (gSem === 2) hk2Parts.push(entryTxt);
+            else neutralParts.push({ chap: chapStr, text: entryTxt });
+          }
+        }
+
+        if (hk1Parts.length > 0 && reqSem !== 2) {
+          anchorLines.push('- PHẠM VI HỌC KÌ 1 (SGK KNTT): ' + hk1Parts.join(' || '));
+        }
+        if (hk2Parts.length > 0 && reqSem !== 1) {
+          anchorLines.push('- PHẠM VI HỌC KÌ 2 (SGK KNTT' + (reqSem === 2 ? '' : ' - KHÔNG ĐƯA VÀO ĐỀ HK1') + '): ' + hk2Parts.join(' || '));
+        }
+
+        if (neutralParts.length > 0 && typeof neutralParts[0] === 'object') {
+          // Tầng 3: Nhận diện cấu trúc chia theo Phân môn song song (KHTN 7, 9; GDKT&PL 10-12) -> KHÔNG cắt đôi cơ học
+          var parallelRe = /^(?:phần\s*\d*\s*[:.-]?\s*)?(?:vật\s*l[ýí]|hóa\s*học|sinh\s*học|giáo\s*dục\s*kinh\s*tế|giáo\s*dục\s*pháp\s*luật|lịch\s*sử|địa\s*l[ýí])(?:\s+\d+)?(?:\s*[:.-]|$)/i;
+          var isParallelSubdomain = neutralParts.length >= 2;
+          for (var np = 0; np < neutralParts.length; np++) {
+            if (!parallelRe.test(neutralParts[np].chap)) {
+              isParallelSubdomain = false;
+              break;
+            }
+          }
+          var flatNeutral = [];
+          for (var fn = 0; fn < neutralParts.length; fn++) flatNeutral.push(neutralParts[fn].text);
+
+          if (isParallelSubdomain || flatNeutral.length < 2) {
+            var semNote = reqSem === 1
+              ? 'SGK KNTT - ĐANG RA ĐỀ HK1: chỉ lấy nửa đầu kiến thức mỗi phân môn'
+              : (reqSem === 2
+                  ? 'SGK KNTT - ĐANG RA ĐỀ HK2: ưu tiên nửa sau kiến thức mỗi phân môn'
+                  : 'SGK KNTT - nếu ra đề HK1 chỉ lấy các bài nửa đầu mỗi phân môn');
+            anchorLines.push('- MỤC LỤC THEO PHÂN MÔN / CHỦ ĐỀ (' + semNote + '): ' + flatNeutral.join(' || '));
+          } else {
+            // Tầng 4: Mảng Chương/Chủ đề/Chuyên đề tuần tự (>= 2 mục) -> lọc đúng Tập 1 (HK1) hoặc Tập 2 (HK2)
+            var midIdx = Math.ceil(flatNeutral.length / 2);
+            if (reqSem !== 2) {
+              anchorLines.push('- NỬA ĐẦU NĂM / TẬP 1 - HỌC KÌ 1 (SGK KNTT): ' + flatNeutral.slice(0, midIdx).join(' || '));
+            }
+            if (reqSem !== 1) {
+              anchorLines.push('- NỬA CUỐI NĂM / TẬP 2 - HỌC KÌ 2 (SGK KNTT' + (reqSem === 2 ? '' : ' - KHÔNG ĐƯA VÀO ĐỀ HK1') + '): ' + flatNeutral.slice(midIdx).join(' || '));
+            }
+          }
+        } else if (neutralParts.length > 0) {
+          anchorLines.push('- MỤC LỤC SGK KNTT: ' + neutralParts.join(' || '));
+        }
+      } else if (db && typeof db === 'object') {
+        // Fallback cuối từ MASTER_DB_GLOBAL nếu trang chưa có SNOTE_CATALOG
         var matchedTitles = [];
         var keys = Object.keys(db);
         for (var i = 0; i < keys.length; i++) {
           var item = db[keys[i]];
-          if (!item || !item.title) continue;
-          var itemGrade = String(item.grade || '').replace(/[^\d]/g, '');
-          var itemCode = String(item.subject || '').toLowerCase();
-          var itemName = String(item.subjectName || '').toLowerCase();
-
-          var gradeOk = !grade || !itemGrade || (itemGrade === grade);
-          var subjOk = !subjNorm
-            || (itemName && (itemName.indexOf(subjNorm) !== -1 || subjNorm.indexOf(itemName) !== -1))
-            || (mappedCode && itemCode === mappedCode)
-            || (itemCode && (itemCode === subjNorm || subjNorm.indexOf(itemCode) !== -1));
-
-          if (gradeOk && subjOk) {
-            if (matchedTitles.indexOf(item.title) === -1) {
-              matchedTitles.push(item.title);
-              if (matchedTitles.length >= 12) break;
-            }
+          if (item && item.title && isItemMatch(item) && matchedTitles.indexOf(item.title) === -1) {
+            matchedTitles.push(item.title);
+            if (matchedTitles.length >= 12) break;
           }
         }
         if (matchedTitles.length > 0) {
@@ -766,39 +1087,230 @@
         grade: grade,
         subject: subj || 'học tập',
         lessonTitle: cleanLesson,
-        anchorText: anchorLines.length > 0 ? ('\n[NEO CHƯƠNG TRÌNH THỰC TẾ — CHỈ CHỌN BÀI TRONG DANH SÁCH NÀY KHI LẤY VÍ DỤ]:\n' + anchorLines.join('\n')) : ''
+        anchorText: anchorLines.length > 0 ? ('\n=== DỮ LIỆU SGK THAM CHIẾU NỘI BỘ (TUYỆT ĐỐI KHÔNG IN DÒNG NÀY RA CÂU TRẢ LỜI) ===\n' + anchorLines.join('\n') + '\n=== HẾT DỮ LIỆU THAM CHIẾU ===') : ''
       };
     },
 
-    buildAdvisorSystemPrompt: function () {
-      var info = this.getCurriculumAnchor();
-      var gradeStr = info.grade ? ('lớp ' + info.grade) : 'THCS/THPT';
-      return 'Bạn là Gia sư & Cố vấn Tri thức AI của hệ thống EduMaster (học sinh ' + gradeStr + ', ngữ cảnh môn ' + info.subject + ').'
-        + info.anchorText + '\n'
-        + 'QUY TẮC BẮT BUỘC:\n'
-        + '1. Trả lời TRỰC TIẾP, tự nhiên, ấm áp như người thầy/cố vấn. KHÔNG hỏi vặn ngược lại, KHÔNG bắt học sinh bấm "Bước tiếp theo".\n'
-        + '2. Chỉ nhắc đến môn ' + info.subject + ' khi câu hỏi thực sự liên quan. Nếu học sinh tâm sự, hỏi đời sống hay tuyển sinh chung thì trả lời đúng trọng tâm, KHÔNG gượng ép kéo về môn học.\n'
-        + '3. Khi lấy ví dụ minh họa hoặc ra bài tập: BẮT BUỘC bám sát đúng khối ' + gradeStr + ' và ưu tiên chọn bài trong mục [NEO CHƯƠNG TRÌNH THỰC TẾ] (nếu có). TUYỆT ĐỐI không lấy nhầm bài của SGK cũ hoặc lệch cấp học. Khi phân tích tác phẩm văn học, chỉ nêu ý chính và hình ảnh tiêu biểu, KHÔNG tự trích dẫn nguyên văn câu thơ dài nếu không có sẵn văn bản gốc trong đề.\n'
-        + '4. Với thông tin thời sự/lịch thi/chốt môn thi năm nay: trả lời theo thông lệ gần đây và nhắc nhẹ học sinh đối chiếu thông báo chính thức của Sở GD&ĐT.\n'
-        + '5. Ngôn ngữ & định dạng: Viết 100% tiếng Việt chuẩn (chỉ dùng tiếng Anh/ngoại ngữ khi đúng môn ngoại ngữ), TUYỆT ĐỐI KHÔNG lẫn ký tự tiếng Trung/Nhật/Hàn (CJK). Dùng tiêu đề in đậm **1. Tiêu đề**, **2. Tiêu đề** cho các mục lớn.';
-        + '6. Cấu trúc đề kiểm tra định kỳ (chuẩn Công văn 7991/BGDĐT-GDTrH): Với các môn Toán, KHTN, Lý, Hóa, Sinh, Sử, Địa, GDCD, Tiếng Anh... khung chuẩn là 70% Trắc nghiệm (3,0đ Nhiều lựa chọn; 2,0đ Đúng/Sai dạng chùm 4 ý; 2,0đ Trả lời ngắn — môn không dùng Trả lời ngắn thì dồn sang Đúng/Sai) + 30% Tự luận, theo tỉ lệ 40% Biết - 30% Hiểu - 30% Vận dụng. Riêng môn Ngữ văn là môn đặc thù thi Tự luận (theo CV 3175): gồm 2 phần lớn là Đọc hiểu ngữ liệu ngoài SGK (4,0đ) và Viết (6,0đ: đoạn văn 2,0đ + bài văn 4,0đ). Tổng điểm luôn khớp đúng 10,0 điểm.';
+    // Lọc lịch sử theo khóa kép Khối + Môn để chống rò rỉ ngữ cảnh chéo môn/chéo lớp
+    getScopedHistory: function (limit) {
+      var ctx = this.currentContext || {};
+      var curKey = String(ctx.grade || '').replace(/[^\d]/g, '') + '|' + String(ctx.subject || '').trim().toLowerCase();
+      var scoped = [];
+      var maxItems = limit || 8;
+      if (!this.history || !this.history.length) return scoped;
+      for (var i = 0; i < this.history.length; i++) {
+        var h = this.history[i];
+        if (!h) continue;
+        if (h.scopeKey && h.scopeKey === curKey) {
+          scoped.push(h);
+        }
+      }
+      return scoped.length > maxItems ? scoped.slice(-maxItems) : scoped;
     },
 
-    runAdvisorTurn: function (promptText, displayText) {
+   buildAdvisorSystemPrompt: function (modeOpts) {
+      var opts = (modeOpts && typeof modeOpts === 'object') ? modeOpts : {};
+      var reqHint = String(opts.userQuery || '');
+      var info = this.getCurriculumAnchor(reqHint);
+      var gNum = parseInt(String(info.grade || ''), 10);
+      var isPrimary = (!isNaN(gNum) && gNum >= 1 && gNum <= 5);
+      var gradeStr = info.grade ? ('lớp ' + info.grade) : 'phổ thông';
+
+      var subjLow = String(info.subject || '').toLowerCase();
+      var isLit = /ngữ\s*văn|tiếng\s*việt|(?:^|\s)văn(?:$|\s)/.test(subjLow);
+      var isEng = /tiếng\s*anh|english|(?:^|\s)anh(?:$|\s)/.test(subjLow);
+      var isNatural = !isLit && !isEng && /toán|vật\s*l|hóa|sinh|khtn|khoa\s*học|tin\s*học/.test(subjLow);
+
+      var reqLow = reqHint.toLowerCase();
+      var isGradTHPT = (gNum === 12 && /tốt\s*nghiệp|tnthpt|đề\s*minh\s*họa\s*thpt/i.test(reqLow));
+      var isEntrance10 = (gNum === 9 && /(?:thi|ôn)\s*vào\s*(?:lớp\s*)?10|tuyển\s*sinh\s*(?:vào\s*)?lớp\s*10/i.test(reqLow));
+
+      // 1. Chỉ bơm đúng 1 khung khảo thí khớp Cấp học + Môn học (chống loãng ngữ cảnh)
+      var examSpec = '';
+      if (isPrimary) {
+        if (isLit) {
+          examSpec = 'Khung Tiểu học (Thông tư 27, 35-40p, 10,0đ): Phần A. Đọc (Đọc hiểu văn bản ngắn ngoài SGK 80-160 chữ + Luyện từ và câu đúng ' + gradeStr + ': 5,0-6,0đ) và Phần B. Viết (đoạn/bài ngắn đúng kiểu bài ' + gradeStr + ': 4,0-5,0đ).';
+        } else if (isEng) {
+          examSpec = 'Khung Tiếng Anh Tiểu học (Thông tư 27, 35-40p, 10,0đ): Tự đủ trên văn bản (Phonetics/Vocab, Grammar, Reading ngắn, Writing câu cơ bản), không ra Listening mồ côi.';
+        } else {
+          examSpec = 'Khung Tiểu học (Thông tư 27, 35-40p, 10,0đ, 3 mức Nhận biết 40% - Kết nối 40% - Vận dụng 20%): 4,0-5,0đ Trắc nghiệm + 5,0-6,0đ Tự luận. Với Toán: CẤM đặt ẩn x, y / số âm; dùng dấu ×, :; bài lời văn ghi đủ Câu lời giải -> Phép tính -> Đáp số.';
+        }
+      } else if (isGradTHPT) {
+        if (isLit) {
+          examSpec = 'Khung TNTHPT 2025+ (QĐ 764, 120p Tự luận, 10,0đ): Phần I. Đọc hiểu (4,0đ, ngữ liệu NGOÀI SGK) + Phần II. Viết (6,0đ: Đoạn văn 200 chữ 2,0đ + Bài văn 600 chữ 4,0đ).';
+        } else if (isEng) {
+          examSpec = 'Khung TNTHPT 2025+ (QĐ 764, 50p — 100% TRẮC NGHIỆM, 10,0đ): 40 câu NLC (điền cụm quảng cáo/tờ rơi, sắp xếp hội thoại/đoạn văn, đọc hiểu), đánh số liên tục 1..40.';
+        } else if (isNatural) {
+          examSpec = 'Khung TNTHPT 2025+ (QĐ 764 — 100% TRẮC NGHIỆM, KHÔNG Tự luận): Toán 90p (12 NLC + 4 Đúng/Sai + 6 Trả lời ngắn); Lý/Hóa/Sinh 50p (18 NLC + 4 Đúng/Sai + 6 Trả lời ngắn); Tin học 50p (24 NLC + 4 Đúng/Sai).';
+        } else {
+          examSpec = 'Khung TNTHPT 2025+ (QĐ 764, 50p — 100% TRẮC NGHIỆM, KHÔNG Tự luận): 24 câu Nhiều lựa chọn + 4 câu Đúng/Sai có tư liệu.';
+        }
+      } else if (isEntrance10) {
+        if (isLit) {
+          examSpec = 'Khung Tuyển sinh vào 10 (CV 3175, 120p Tự luận, 10,0đ): Phần I. Đọc hiểu (4,0đ, ngữ liệu NGOÀI SGK) + Phần II. Viết (6,0đ: Đoạn văn 2,0đ + Bài văn 4,0đ).';
+        } else if (isEng) {
+          examSpec = 'Khung Tuyển sinh vào 10 Tiếng Anh (60p, 10,0đ): Đề tự đủ trên văn bản (Phonetics & Language - Reading - Writing), đánh số liên tục 1..N.';
+        } else {
+          examSpec = 'Khung Tuyển sinh vào 10 (90-120p, 10,0đ): Trọng tâm Toán Lớp 9 (Tự luận hoặc TN + TL theo yêu cầu), tổng khớp đúng 10,0đ.';
+        }
+      } else {
+        if (isLit) {
+          examSpec = 'Khung Định kỳ Ngữ văn (CV 3175, 90p, 100% Tự luận, 10,0đ) gồm ĐÚNG 2 PHẦN: Phần I. Đọc hiểu (4,0đ — ngữ liệu NGOÀI SGK dài 160-260 chữ đúng 100% thể loại có trong DỮ LIỆU SGK THAM CHIẾU NỘI BỘ, tích hợp câu Tiếng Việt gắn trực tiếp từ có thật trong đoạn trích, KHÔNG tách mục Tiếng Việt riêng) và Phần II. Viết (6,0đ: Câu 1 Đoạn văn 2,0đ + Câu 2 Bài văn 4,0đ đúng kiểu bài của học kì đó).';
+        } else if (isEng) {
+          examSpec = 'Khung Định kỳ Tiếng Anh (45-60p, 10,0đ): Tự đủ 100% trên văn bản (Phonetics 1,0đ + Vocabulary & Grammar 3,0đ + Reading 3,0đ + Writing 3,0đ; mỗi câu cùng phần đồng điểm, tổng khớp đúng 10,0đ). KHÔNG ra Listening nếu học sinh không yêu cầu rõ (nếu có yêu cầu thì PHẢI in kèm đủ Tapescript). Đánh số câu liên tục 1..N.';
+        } else if (isNatural) {
+          examSpec = 'Khung Định kỳ chuẩn CV 7991 (60-90p, 10,0đ; 40% Biết - 30% Hiểu - 30% Vận dụng): PHẦN I. TRẮC NGHIỆM 7,0đ gồm A. Nhiều lựa chọn (3,0đ: 12 câu × 0,25đ), B. Đúng/Sai chùm 4 ý (2,0đ: 2 câu × 1,0đ), C. Trả lời ngắn (2,0đ: 4 câu × 0,5đ); PHẦN II. TỰ LUẬN 3,0đ. (Nếu đề 15p/45p thì rút gọn số câu nhưng giữ chuẩn tỷ lệ và tổng đúng 10,0đ).';
+        } else {
+          examSpec = 'Khung Định kỳ chuẩn CV 7991 (45-60p, 10,0đ): 70% Trắc nghiệm (3,0đ Nhiều lựa chọn + 4,0đ Đúng/Sai có tư liệu hoặc 2,0đ Đ/S + 2,0đ Trả lời ngắn) + 30% Tự luận (3,0đ). Tổng đúng 10,0đ.';
+        }
+      }
+
+      // 2. Pre-Flight Checklist gọn đúng theo nhóm môn cho Pha 1 / Pha 2 / Continue
+      var phaseRule = '';
+      if (opts.phase === 'exam_only') {
+        var subjQa = '';
+        if (isLit) {
+          subjQa = '   - Khóa Thể loại & Tiếng Việt: Chỉ chọn thể loại CÓ THẬT trong DỮ LIỆU SGK THAM CHIẾU NỘI BỘ (cấm ghi chú hay viết sang thể loại ngoài danh mục, cấm lấy tác phẩm SGK cũ 2006). Chốt trước từ/đơn vị Tiếng Việt cần hỏi rồi cài nguyên văn vào ngữ liệu trước khi đặt câu hỏi (cấm hỏi kiểu "(nếu có) hoặc...").';
+        } else if (isEng) {
+          subjQa = '   - Kiểm chứng Tiếng Anh: Đánh số câu liên tục từ 1 đến hết và BẮT BUỘC mở đầu mỗi câu trên một dòng riêng bằng số in đậm (**1.**, **2.**, ..., **34.** — TUYỆT ĐỐI KHÔNG dùng danh sách số trần "1. " đầu dòng để tránh Markdown nhảy lại số 1 sau mỗi Part). Với câu Phonetics PHẢI nháp IPA cả 4 phương án để CHỈ DUY NHẤT 1 từ phát âm khác; BẮT BUỘC bọc thẻ <u>...</u> cho MỌI vị trí gạch chân (cả âm tiết Phonetics như A. h<u>u</u>sk lẫn cụm từ trong câu hỏi phần gạch chân như "live <u>in stilt houses</u>"). Cấm trùng lặp đáp án A/B/C/D, cấm sai chính tả, cấm in ghi chú "(Note: ...)". Kiểm tra phép nhân (số câu × điểm/câu) của từng phần cộng lại ĐÚNG 10,0 điểm.';
+        } else if (isNatural) {
+          subjQa = '   - Kiểm chứng Toán/KHTN: Tự giải nháp trọn vẹn từng câu trắc nghiệm và BẮT BUỘC giải nháp xong bài Hình học/Tự luận trong [NHAP] để chứng chắc 100% giả thiết đúng logic và chứng minh được (TUYỆT ĐỐI không bịa giả thiết mâu thuẫn). Khớp chính xác số lượng câu với dòng hướng dẫn, tổng điểm từng phần cộng đúng 10,0đ. Cấm viết "Quan sát hình vẽ bên / Biểu đồ dưới đây" khi không có hình kèm (phải mô tả đủ bằng lời hoặc bảng số liệu Markdown).';
+        } else {
+          subjQa = '   - Kiểm chứng KHXH: Chốt chính xác niên đại, sự kiện, số liệu; cấm nhắc "dựa vào Atlat trang... / lược đồ bên" khi không có hình/bảng kèm theo; tổng điểm khớp đúng 10,0đ.';
+        }
+
+        phaseRule = '\n5. PHA 1 — BƯỚC NHÁP BẮT BUỘC TRONG [NHAP]...[/NHAP] & CHỈ XUẤT ĐỀ THI:\n'
+          + '   - Mở thẻ ẩn [NHAP]...[/NHAP] ở đầu để tự kiểm định toàn bộ đề trước khi xuất bản sạch:\n'
+          + subjQa + '\n'
+          + '   - Trình bày đề thoáng sạch: mỗi câu hỏi xuống dòng riêng, mở đầu bằng nhãn in đậm (**Câu 1.** / **Bài 1.** hoặc **1.** với Ngoại ngữ — CẤM viết danh sách số trần "1. " ở đầu dòng gây nhảy số và CẤM dồn nhiều câu liền nhau trên 1 đoạn).\n'
+          + '   - CHỈ xuất trọn vẹn 100% ĐỀ THI (không xuất đáp án/lời giải kể cả khi HS gõ "kèm lời giải"). Cuối đề chỉ mời ngắn 1 câu để HS tự làm; TUYỆT ĐỐI KHÔNG tự gõ dòng chữ giả nút "[Xem đáp án & hướng dẫn chấm chi tiết]".';
+      } else if (opts.phase === 'exam_solution') {
+        phaseRule = '\n5. PHA 2 — GIẢI ĐỀ & HƯỚNG DẪN CHẤM CHUẨN KHẢO THÍ:\n'
+          + '   - Mở thẻ ẩn [NHAP]...[/NHAP] súc tích ở đầu để tự giải kiểm chứng độc lập các phép tính, dấu hiệu/giả thiết, IPA, từ ngữ trích dẫn và tổng điểm 10,0đ (KHÔNG chép lại đề bài trong [NHAP]). Đóng [/NHAP] rồi mới xuất bài chữa sạch, dứt khoát (CẤM lộ câu tự đính chính ra màn hình).\n'
+          + '   - Giọng điệu mở đầu: Nói trực tiếp với học sinh như thầy đang chữa bài để em tự đối chiếu và chấm điểm (TUYỆT ĐỐI KHÔNG viết giọng soạn giáo án kiểu "cùng em xây dựng hệ thống đáp án").\n'
+          + '   - Quy cách mật độ Barem: (a) Các câu trắc nghiệm nhiều lựa chọn/Đúng-Sai/nhận biết trình bày gọn theo bảng đáp án + giải thích cốt lõi ngắn gọn 1 dòng/câu (hoặc theo nhóm); (b) Các câu Tự luận, chứng minh Hình học, viết lại câu/bài văn phải trình bày ĐẦY ĐỦ từng bước logic kèm biểu điểm (TUYỆT ĐỐI KHÔNG viết lấp liếm kiểu "chứng minh tương tự / thông qua các tam giác bằng nhau").';
+      } else if (opts.phase === 'continue') {
+        phaseRule = '\n5. CHẾ ĐỘ VIẾT TIẾP: Nối tiếp liền mạch ngay từ đoạn đang dở (khép công thức LaTeX/định dạng nếu bị cắt), KHÔNG chào lại và KHÔNG lặp phần đã viết.';
+      }
+
+      return 'Bạn là Gia sư & Cố vấn Khảo thí EduMaster (học sinh ' + gradeStr + ', môn ' + info.subject + ').'
+        + info.anchorText + '\n'
+        + 'QUY TẮC BẮT BUỘC:\n'
+        + '1. Trả lời trực tiếp, ấm áp phù hợp ' + gradeStr + '; xưng hô nhất quán "thầy – em" (CẤM đổi sang "tớ – cậu" hay "mình – bạn"). Không hỏi vặn ngược lại. Nháp kiểm chứng đặt trong [NHAP]...[/NHAP] ở đầu.\n'
+        + '2. Chỉ bám môn ' + info.subject + ' khi liên quan; tâm sự/đời sống thì trả lời tự nhiên. Khi ra bài tập/ví dụ phải bám chặt DỮ LIỆU SGK THAM CHIẾU NỘI BỘ (không in lại dòng tiêu đề tham chiếu), không vượt cấp học và không dùng tác phẩm SGK cũ 2006.\n'
+        + '3. Định dạng: 100% tiếng Việt chuẩn (chỉ dùng ngoại ngữ khi đúng môn ngoại ngữ), cấm lẫn ký tự CJK; công thức Toán/Lý/Hóa bọc $...$ hoặc $$...$$; chỉ trích dẫn nguyên văn thơ/tư liệu cổ khi chắc chắn 100%.\n'
+        + '4. ' + examSpec
+        + phaseRule;
+    },
+
+    runAdvisorTurn: function (promptText, displayText, advExtraOpts) {
+      var self = this;
+      if (!window.SNOTE_CATALOG && !this._catalogFailed && !(advExtraOpts && advExtraOpts._catReady)) {
+        this.isBusy = true;
+        this.toggleInput(false);
+        this.ensureCatalogLoaded(function () {
+          self.isBusy = false;
+          var nextOpts = {};
+          if (advExtraOpts && typeof advExtraOpts === 'object') {
+            var ks = Object.keys(advExtraOpts);
+            for (var ki = 0; ki < ks.length; ki++) nextOpts[ks[ki]] = advExtraOpts[ks[ki]];
+          }
+          nextOpts._catReady = true;
+          self.runAdvisorTurn(promptText, displayText, nextOpts);
+        });
+        return;
+      }
+
       this.isBusy = true;
       this.toggleInput(false);
       this.chatIntent = 'advisor';
 
       var shownMsg = String(displayText || promptText || '').trim();
       var actualPrompt = String(promptText || '').trim();
-      this.autoSwitchContextFromText(shownMsg);
+      var switchRes = this.autoSwitchContextFromText(shownMsg) || { detectedSubjects: [], grade: '' };
+      var advOpts = (advExtraOpts && typeof advExtraOpts === 'object') ? advExtraOpts : {};
 
       this.appendMessage('user', shownMsg);
-      var loadingEl = this.appendMessage('ai', '<span style="color:#64748b;">✨ Gia sư đang soạn câu trả lời...</span>');
+
+      // Cổng khóa cứng Từng Môn 1: Khi xin đề/bài tập cho >= 2 môn -> hiện nút chọn 1 chạm
+      var isMultiExamReq = /(?:tạo|soạn|ra|cho|xin|viết|làm)[\s\S]{0,45}(?:đề\s*thi|đề\s*kiểm\s*tra|đề\s*minh\s*họa|đề\s*ôn|bài\s*tập|đề(?=$|[\s,.;:!?]))|(?:^|\s)\d+\s*đề(?=$|[\s,.;:!?])/i.test(shownMsg);
+      if (switchRes.detectedSubjects && switchRes.detectedSubjects.length >= 2 && isMultiExamReq) {
+        var selfGate = this;
+        var gradeClean = String((this.currentContext && this.currentContext.grade) || switchRes.grade || '').replace(/[^\d]/g, '');
+        var gradeTag = gradeClean ? (' Lớp ' + gradeClean) : '';
+        var scopeMatch = shownMsg.match(/(giữa\s*(?:học\s*)?k[ìỳ]\s*[12]|cuối\s*(?:học\s*)?k[ìỳ]\s*[12]|học\s*k[ìỳ]\s*[12]|15\s*phút|35\s*phút|45\s*phút|60\s*phút|90\s*phút|vào\s*10|tốt\s*nghiệp\s*thpt)/i);
+        var scopeTxt = scopeMatch ? (' ' + scopeMatch[1]) : '';
+
+        var gateEl = this.appendMessage(
+          'ai',
+          'Để mỗi đề bám sát <b>SGK Kết nối tri thức</b> và đủ chuẩn cấu trúc (không bị viết tắt hay lẫn kiến thức giữa các môn), thầy sẽ biên soạn <b>từng môn một</b>. Em chọn môn muốn tạo đề trước nhé:'
+        );
+
+        var gateBar = document.createElement('div');
+        gateBar.style.cssText = 'display:flex;flex-wrap:wrap;margin-top:10px;';
+        for (var sIdx = 0; sIdx < switchRes.detectedSubjects.length; sIdx++) {
+          (function (sName) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.innerText = '📝 Tạo đề ' + sName + gradeTag;
+            btn.style.cssText = 'margin:4px 8px 4px 0;padding:7px 12px;border-radius:999px;border:1px solid #3b82f6;background:#eff6ff;color:#1d4ed8;font-size:12px;font-weight:700;cursor:pointer;';
+            btn.onclick = function () {
+              if (selfGate.isBusy) return;
+              if (!selfGate.currentContext) selfGate.currentContext = { subject: sName, grade: gradeClean || '8', lessonTitle: '' };
+              selfGate.currentContext.subject = sName;
+              selfGate.currentContext.lessonTitle = '';
+              var btnDisplay = '📝 Tạo cho em 1 đề kiểm tra' + scopeTxt + ' môn ' + sName + gradeTag;
+              var btnPrompt = 'Hãy biên soạn trọn vẹn, đầy đủ 100% (đủ câu hỏi, đủ ngữ liệu, không viết tắt) 1 đề kiểm tra' + scopeTxt + ' chuẩn cấu trúc cho môn ' + sName + gradeTag + ', bám sát DỮ LIỆU SGK THAM CHIẾU NỘI BỘ.';
+              selfGate.runAdvisorTurn(btnPrompt, btnDisplay, { _catReady: true });
+            };
+            gateBar.appendChild(btn);
+          })(switchRes.detectedSubjects[sIdx]);
+        }
+        gateEl.appendChild(gateBar);
+
+        this.isBusy = false;
+        this.toggleInput(true);
+        return;
+      }
+
+      var isContinueTurn = (advOpts.phase === 'continue');
+      var isSolutionReq = (advOpts.phase === 'exam_solution') || (!this.isExamGenRequest(shownMsg) && /^(?:giải\s*(?:thật\s*)?chi\s*tiết|lời\s*giải\s*chi\s*tiết|cho\s*em\s*(?:xem\s*)?(?:đáp\s*án|lời\s*giải|hướng\s*dẫn\s*chấm)|xem\s*đáp\s*án|đáp\s*án|hướng\s*dẫn\s*chấm)/i.test(shownMsg));
+      var isExamOnlyTurn = !isContinueTurn && !isSolutionReq && this.isExamGenRequest(shownMsg);
+      var phaseName = isContinueTurn ? 'continue' : (isExamOnlyTurn ? 'exam_only' : (isSolutionReq ? 'exam_solution' : 'general'));
+
+      if (isExamOnlyTurn) {
+        actualPrompt = actualPrompt.replace(/(?:có\s*|kèm\s*(?:theo\s*)?|và\s*)(?:lời\s*giải|đáp\s*án|hướng\s*dẫn\s*chấm)(?:\s*chi\s*tiết)?/gi, '').trim()
+          + '\n(Lưu ý hệ thống: Lượt này CHỈ xuất trọn vẹn 100% ĐỀ THI đúng phạm vi học kì/cấp học, KHÔNG xuất đáp án/lời giải.)';
+      }
+
+      var loadingEl = this.appendMessage(
+        'ai',
+        isExamOnlyTurn
+          ? '<span style="color:#64748b;">📝 Gia sư đang biên soạn & kiểm chứng đề thi chuẩn cấu trúc cấp học (có thể mất 15–35 giây với đề dài)...</span>'
+          : (isSolutionReq
+              ? '<span style="color:#64748b;">🛡️ Gia sư đang kiểm chứng sâu & lập đáp án chuẩn (có thể mất 15–40 giây với đề dài)...</span>'
+              : '<span style="color:#64748b;">✨ Gia sư đang soạn câu trả lời...</span>')
+      );
 
       var payloadPrompt = '';
-      if (this.history.length > 0) {
-        var recent = this.history.slice(-8);
+      var recent = this.getScopedHistory(8);
+      if (phaseName === 'exam_solution' && recent.length > 0) {
+        // Cô lập ngữ cảnh Pha 2: chỉ nạp đúng đề thi gần nhất (ghép đủ mảnh nếu Pha 1 từng bấm Viết tiếp)
+        var examChunks = [];
+        for (var ei = recent.length - 1; ei >= 0; ei--) {
+          if (recent[ei].role === 'ai') {
+            examChunks.unshift(recent[ei].text);
+            var prevTurn = (ei > 0) ? recent[ei - 1] : null;
+            if (prevTurn && prevTurn.role === 'user' && /^⏩\s*Viết tiếp/i.test(String(prevTurn.text || '').trim())) {
+              continue;
+            }
+            break;
+          }
+        }
+        if (examChunks.length > 0) {
+          payloadPrompt += '### ĐỀ THI CẦN LẬP ĐÁP ÁN & HƯỚNG DẪN CHẤM\n' + examChunks.join('\n\n') + '\n\n';
+        }
+      } else if (recent.length > 0) {
         payloadPrompt += '### LỊCH SỬ TRÒ CHUYỆN GẦN NHẤT\n';
         for (var i = 0; i < recent.length; i++) {
           payloadPrompt += (recent[i].role === 'user' ? 'Học sinh: ' : 'Cố vấn: ') + recent[i].text + '\n';
@@ -807,21 +1319,99 @@
       }
       payloadPrompt += '### YÊU CẦU HIỆN TẠI CỦA HỌC SINH:\n' + actualPrompt;
 
-      var sysPrompt = this.buildAdvisorSystemPrompt();
-      var self = this;
+      var sysPrompt = this.buildAdvisorSystemPrompt({ phase: phaseName, userQuery: shownMsg + ' ' + actualPrompt });
+      var callTemp = (isExamOnlyTurn || isSolutionReq) ? 0.22 : 0.3;
 
-      if (window.console && console.info) {
-        console.info('[AI-Tutor] 💬 Chế độ Cố vấn tự nhiên (ADVISOR) | task=heavy_author');
+      var isStructuredExamPhase = (phaseName === 'exam_only' || phaseName === 'exam_solution' || phaseName === 'continue');
+      var advTaskType = (phaseName === 'exam_only' || phaseName === 'exam_solution') ? 'deep_reasoning' : 'heavy_author';
+      var callOpts = {
+        maxOutputTokens: 6144,
+        stream: !isStructuredExamPhase
+      };
+      if (isStructuredExamPhase) {
+        callOpts.timeoutMs = 90000;
+      }
+      if (phaseName === 'exam_only' || phaseName === 'continue') {
+        callOpts.noCache = true;
       }
 
-      this.callAI(sysPrompt, payloadPrompt, [], 0.3, 'heavy_author')
+      if (window.console && console.info) {
+        console.info(
+          '[AI-Tutor] 💬 Chế độ ADVISOR | phase=' + phaseName +
+          ' | task=' + advTaskType +
+          ' | stream=' + callOpts.stream +
+          ' | timeout=' + (callOpts.timeoutMs || 'default') +
+          ' | payloadLen=' + payloadPrompt.length +
+          ' | grade=' + ((this.currentContext && this.currentContext.grade) || '?') +
+          ' | subj=' + ((this.currentContext && this.currentContext.subject) || '?')
+        );
+      }
+
+      this.callAI(sysPrompt, payloadPrompt, [], callTemp, advTaskType, callOpts)
         .then(function (res) {
-          var replyText = String((res && res.text) || 'Thầy/cô chưa nhận được phản hồi, em thử hỏi lại nhé!').trim();
+          var rawReply = String((res && res.text) || 'Thầy/cô chưa nhận được phản hồi, em thử hỏi lại nhé!');
+          var replyText = self.stripHiddenDraftTags(rawReply);
+          if (isExamOnlyTurn || advOpts.fromExamOnly) {
+            replyText = replyText.replace(/(?:^|\n)\s*(?:📝\s*)?\[?\s*Xem\s+đáp\s+án\s*(?:&|và)?\s*hướng\s+dẫn\s+chấm[^\n]*\]?\s*$/i, '').trim();
+          }
+          var incompleteReason = self.detectIncompleteReply(replyText, phaseName);
+          var isTrunc = Boolean((res && res.truncated) || incompleteReason);
+
+          if (window.console && console.info) {
+            var advModelTag = ((res && res.provider) ? (res.provider + ':') : '') + ((res && res.model) || 'auto');
+            console.info(
+              '[AI-Tutor] ✓ ADVISOR xong | phase=' + phaseName +
+              ' | Model: ' + advModelTag +
+              ' | finishReason=' + ((res && res.finishReason) || 'none') +
+              ' | truncated=' + Boolean(res && res.truncated) +
+              (incompleteReason ? (' | guard=' + incompleteReason) : '') +
+              ' | len=' + replyText.length
+            );
+          }
+
           loadingEl.innerHTML = self.renderMarkdownSafe(replyText);
 
-          // Nút gợi ý biến hóa theo ngữ cảnh lớp/môn (tách displayText sạch khỏi promptText)
+          if (isTrunc) {
+            var truncBox = document.createElement('div');
+            truncBox.style.cssText = 'margin-top:10px;padding:8px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:12px;';
+            truncBox.innerHTML = '⚠️ Nội dung đang bị dừng giữa chừng nên chưa trọn vẹn. Em bấm nút bên dưới để thầy viết tiếp phần còn lại nhé:';
+            var contBtn = document.createElement('button');
+            contBtn.type = 'button';
+            contBtn.innerText = '⏩ Viết tiếp phần còn lại';
+            contBtn.style.cssText = 'display:inline-block;margin-top:6px;padding:6px 12px;border-radius:999px;border:1px solid #d97706;background:#f59e0b;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;';
+            contBtn.onclick = function () {
+              if (self.isBusy) return;
+              var tailSnippet = replyText.slice(-260);
+              var contPrompt = 'Hãy viết tiếp ngay từ đoạn đang dở sau đây (khép công thức LaTeX hoặc dấu định dạng nếu bị cắt ngang, hoàn thiện đầy đủ tất cả các phần còn thiếu của đề/lời giải, không lặp lại phần trên):\n"""\n' + tailSnippet + '\n"""';
+              self.runAdvisorTurn(contPrompt, '⏩ Viết tiếp phần còn lại giúp em', {
+                phase: 'continue',
+                _catReady: true,
+                fromExamOnly: Boolean(isExamOnlyTurn || advOpts.fromExamOnly)
+              });
+            };
+            truncBox.appendChild(document.createElement('br'));
+            truncBox.appendChild(contBtn);
+            loadingEl.appendChild(truncBox);
+          }
+
+          if ((isExamOnlyTurn || advOpts.fromExamOnly) && !isTrunc) {
+            var solBar = document.createElement('div');
+            solBar.style.cssText = 'display:flex;flex-wrap:wrap;margin-top:10px;';
+            var solBtn = document.createElement('button');
+            solBtn.type = 'button';
+            solBtn.innerText = '📝 Xem đáp án & hướng dẫn chấm chi tiết';
+            solBtn.style.cssText = 'margin:4px 8px 4px 0;padding:8px 14px;border-radius:999px;border:1px solid #2563eb;background:#2563eb;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(37,99,235,0.2);';
+            solBtn.onclick = function () {
+              if (self.isBusy) return;
+              var solPrompt = 'Hãy lập Đáp án và Hướng dẫn chấm thật chi tiết, đầy đủ 100% từng câu (có biểu điểm rõ ràng) cho trọn bộ đề thi vừa xuất ở trên.';
+              self.runAdvisorTurn(solPrompt, '📝 Cho em xem đáp án & hướng dẫn chấm chi tiết của đề trên', { phase: 'exam_solution', _catReady: true });
+            };
+            solBar.appendChild(solBtn);
+            loadingEl.appendChild(solBar);
+          }
+
           var isSmallTalk = /^(chào|hi|hello|alo|nói chuyện|tâm sự|buồn|mệt|cảm ơn|ok|vâng|dạ)/i.test(shownMsg);
-          if (!isSmallTalk && replyText.length >= 380) {
+          if (!isSmallTalk && !isExamOnlyTurn && !isTrunc && replyText.length >= 380) {
             var info = self.getCurriculumAnchor();
             var gradeTxt = info.grade ? ('Lớp ' + info.grade) : 'khối học hiện tại';
             var subjTxt = info.subject;
@@ -840,7 +1430,7 @@
                     label: '🔄 Ví dụ dạng khác (' + gradeTxt + ')',
                     display: '🔄 Cho em xem thêm 1 ví dụ dạng bài khác của ' + gradeTxt,
                     mode: 'advisor',
-                    prompt: 'Hãy cho em 1 ví dụ thực tế khác bám sát đúng 1 dạng bài và 1 bài học thật trong [NEO CHƯƠNG TRÌNH THỰC TẾ] của ' + subjTxt + ' ' + gradeTxt + '. Ghi rõ tên dạng bài ở đầu.'
+                    prompt: 'Hãy cho em 1 ví dụ thực tế khác bám sát đúng 1 dạng bài và 1 bài học thật trong DỮ LIỆU SGK THAM CHIẾU NỘI BỘ của ' + subjTxt + ' ' + gradeTxt + '. Ghi rõ tên dạng bài ở đầu.'
                   }
                 ]
               : [
@@ -848,7 +1438,7 @@
                     label: '📌 Ví dụ chuẩn ' + gradeTxt,
                     display: '📌 Cho em 1 ví dụ cụ thể chuẩn ' + subjTxt + ' ' + gradeTxt,
                     mode: 'advisor',
-                    prompt: 'Hãy cho em 1 ví dụ cụ thể bám sát đúng 1 bài học thật trong [NEO CHƯƠNG TRÌNH THỰC TẾ] của ' + subjTxt + ' ' + gradeTxt + lessonHint + '. Ghi rõ tên dạng bài và minh họa từng bước.'
+                    prompt: 'Hãy cho em 1 ví dụ cụ thể bám sát đúng 1 bài học thật trong DỮ LIỆU SGK THAM CHIẾU NỘI BỘ của ' + subjTxt + ' ' + gradeTxt + lessonHint + '. Ghi rõ tên dạng bài và minh họa từng bước.'
                   },
                   {
                     label: '🎯 Thử sức 1 bài',
@@ -864,6 +1454,27 @@
                   }
                 ];
 
+            if (phaseName === 'exam_solution') {
+              quickChips = [
+                {
+                  label: '🔍 Giải thích câu chưa hiểu',
+                  mode: 'prefill',
+                  prefill: 'Thầy giải thích kỹ hơn giúp em Câu '
+                },
+                {
+                  label: '📊 Chấm bài làm của em',
+                  mode: 'prefill',
+                  prefill: 'Thầy chấm điểm và nhận xét giúp em bài làm của đề trên (em gửi đáp án/bài viết bên dưới): '
+                },
+                {
+                  label: '📝 Luyện thêm 1 đề tương tự',
+                  display: '📝 Tạo giúp em thêm 1 đề ' + subjTxt + ' ' + gradeTxt + ' tương tự (khác đề vừa làm)',
+                  mode: 'advisor_exam',
+                  prompt: 'Hãy biên soạn thêm 1 đề kiểm tra mới môn ' + subjTxt + ' ' + gradeTxt + ' cùng phạm vi học kì và cấu trúc chuẩn nhưng ĐỔI HOÀN TOÀN ngữ liệu, số liệu và câu hỏi (không trùng lặp đề vừa làm).'
+                }
+              ];
+            }
+
             var bar = document.createElement('div');
             bar.style.cssText = 'display:flex;flex-wrap:wrap;margin-top:8px;';
             for (var c = 0; c < quickChips.length; c++) {
@@ -874,11 +1485,22 @@
                 btn.style.cssText = 'margin:4px 6px 0 0;padding:5px 10px;border-radius:999px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:11px;font-weight:700;cursor:pointer;';
                 btn.onclick = function () {
                   if (self.isBusy) return;
+                  if (chip.mode === 'prefill') {
+                    var inp = document.getElementById('ait-input') || document.querySelector('#ait-overlay textarea, #ait-overlay input[type="text"]');
+                    if (inp) {
+                      inp.value = chip.prefill || '';
+                      inp.focus();
+                      try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (selErr) {}
+                    }
+                    return;
+                  }
                   if (chip.mode === 'homework') {
                     self.chatIntent = 'homework';
                     self.runTurn(chip.prompt, true, false, 'USER_ANSWER');
+                  } else if (chip.mode === 'advisor_exam') {
+                    self.runAdvisorTurn(chip.prompt, chip.display, { phase: 'exam_only', _catReady: true });
                   } else {
-                    self.runAdvisorTurn(chip.prompt, chip.display);
+                    self.runAdvisorTurn(chip.prompt, chip.display, { _catReady: true });
                   }
                 };
                 bar.appendChild(btn);
@@ -892,8 +1514,10 @@
             window.EduMindmap.mountAll(loadingEl);
           }
 
-          self.history.push({ role: 'user', text: shownMsg });
-          self.history.push({ role: 'ai', text: replyText });
+          var curCtx = self.currentContext || {};
+          var scopeKey = String(curCtx.grade || '').replace(/[^\d]/g, '') + '|' + String(curCtx.subject || '').trim().toLowerCase();
+          self.history.push({ role: 'user', text: shownMsg, subject: curCtx.subject || '', grade: curCtx.grade || '', scopeKey: scopeKey });
+          self.history.push({ role: 'ai', text: replyText, subject: curCtx.subject || '', grade: curCtx.grade || '', scopeKey: scopeKey });
           self.isBusy = false;
           self.toggleInput(true);
         })
@@ -909,7 +1533,8 @@
 
       // Tự động rẽ nhánh sang Chế độ Cố vấn tự nhiên nếu không phải bài tập/soi vở
       var hasImgForRoute = Boolean(needPlan && this.currentImage);
-      var isHomeworkAction = (actionType === 'NEXT_STEP' || actionType === 'WANT_FULL' || actionType === 'ASK_EXPLAIN');
+      var hasActiveHomework = Boolean(this.currentPlan || this.currentImage);
+      var isHomeworkAction = hasActiveHomework && (actionType === 'CLICK_NEXT' || actionType === 'NEXT_STEP' || actionType === 'WANT_FULL' || actionType === 'ASK_EXPLAIN');
       if (!isHomeworkAction && this.tutorStyle !== 'check_draft') {
         var detectedIntent = this.detectUserIntent(userText, hasImgForRoute, needPlan);
         if (detectedIntent === 'advisor') {
@@ -979,7 +1604,8 @@
           if (triggerCheckIn) parsed.uiState = 'CHECK_IN';
 
           if (window.console && console.info) {
-            console.info('[AI-Tutor] ✓ Lượt mở lời xong | Model: ' + (res.model || 'auto') + ' | uiState=' + parsed.uiState + ' | GT_KL=' + parsed.gtkl.length + ' ký tự');
+            var modelTag = (res.provider ? (res.provider + ':') : '') + (res.model || 'auto');
+            console.info('[AI-Tutor] ✓ Lượt mở lời xong | Model: ' + modelTag + (res.truncated ? ' [TRUNCATED]' : '') + ' | uiState=' + parsed.uiState + ' | GT_KL=' + parsed.gtkl.length + ' ký tự');
           }
 
           if (parsed.gtkl) {
@@ -1630,76 +2256,127 @@
         : '';
       var prompt = 'Hãy mô tả hình vẽ chính xác cho đề bài sau:\n' + problemText + planNote;
 
-      this.callAI(sys, prompt, [], 0, 'heavy_author', { stream: false, maxOutputTokens: 2400 })
-        .then(function (res) {
-          var raw = (res && res.text) ? String(res.text) : '';
-          var safeSvg = '';
-          var mode = 'SVG';
+      function sanitizeJsonNewlines(str) {
+        var out = '';
+        var inS = false;
+        var esc = false;
+        for (var i = 0; i < str.length; i++) {
+          var c = str.charAt(i);
+          if (inS) {
+            if (esc) { out += c; esc = false; }
+            else if (c === '\\') { out += c; esc = true; }
+            else if (c === '"') { out += c; inS = false; }
+            else if (c === '\n') { out += '\\n'; }
+            else if (c === '\r') { /* bỏ CR */ }
+            else if (c === '\t') { out += ' '; }
+            else { out += c; }
+          } else {
+            if (c === '"') inS = true;
+            out += c;
+          }
+        }
+        return out;
+      }
 
-          var gm = raw.match(/\[GEOM\]([\s\S]*?)\[\/GEOM\]/i) || raw.match(/\[GEOM\]([\s\S]*)$/i);
-          if (gm) {
-            var jsonRaw = gm[1].replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
-            var startBrace = jsonRaw.indexOf('{');
-            var candidate = '';
-            if (startBrace !== -1) {
-              var depth = 0, inStr = false, escaped = false;
-              for (var ci = startBrace; ci < jsonRaw.length; ci++) {
-                var ch = jsonRaw.charAt(ci);
-                if (inStr) {
-                  if (escaped) { escaped = false; }
-                  else if (ch === '\\') { escaped = true; }
-                  else if (ch === '"') { inStr = false; }
-                } else {
-                  if (ch === '"') { inStr = true; }
-                  else if (ch === '{') { depth++; }
-                  else if (ch === '}') {
-                    depth--;
-                    if (depth === 0) {
-                      candidate = jsonRaw.slice(startBrace, ci + 1);
-                      break;
-                    }
+      function parseGeomOrSvg(res) {
+        var raw = (res && res.text) ? String(res.text) : '';
+        var withoutNh = raw.replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '').trim();
+        var safeSvg = '';
+        var mode = 'SVG';
+
+        var gm = withoutNh.match(/\[GEOM\]([\s\S]*?)\[\/GEOM\]/i) || withoutNh.match(/\[GEOM\]([\s\S]*)$/i);
+        if (gm) {
+          var jsonRaw = gm[1].replace(/```(?:json)?/gi, '').replace(/```/g, '').trim();
+          var startBrace = jsonRaw.indexOf('{');
+          var candidate = '';
+          if (startBrace !== -1) {
+            var depth = 0, inStr = false, escaped = false;
+            for (var ci = startBrace; ci < jsonRaw.length; ci++) {
+              var ch = jsonRaw.charAt(ci);
+              if (inStr) {
+                if (escaped) { escaped = false; }
+                else if (ch === '\\') { escaped = true; }
+                else if (ch === '"') { inStr = false; }
+              } else {
+                if (ch === '"') { inStr = true; }
+                else if (ch === '{') { depth++; }
+                else if (ch === '}') {
+                  depth--;
+                  if (depth === 0) {
+                    candidate = jsonRaw.slice(startBrace, ci + 1);
+                    break;
                   }
                 }
               }
             }
-            if (!candidate) candidate = jsonRaw;
+          }
+          if (!candidate) candidate = jsonRaw;
+          try {
+            var spec = null;
             try {
-              var spec = null;
-              try {
-                spec = JSON.parse(candidate);
-              } catch (e1) {
-                var fixedJson = candidate
-                  .replace(/,\s*([}\]])/g, '$1')
-                  .replace(/[\u201C\u201D]/g, '"');
-                spec = JSON.parse(fixedJson);
-              }
-              safeSvg = self.buildGeomSvg(spec);
-              if (safeSvg) mode = 'GEOM-JSON';
-            } catch (e) {
-              if (window.console) console.warn('[AI-Tutor] JSON [GEOM] lỗi cú pháp:', e.message);
+              spec = JSON.parse(candidate);
+            } catch (e1) {
+              var fixedJson = sanitizeJsonNewlines(candidate)
+                .replace(/,\s*([}\]])/g, '$1')
+                .replace(/[\u201C\u201D]/g, '"');
+              spec = JSON.parse(fixedJson);
+            }
+            safeSvg = self.buildGeomSvg(spec);
+            if (safeSvg) mode = 'GEOM-JSON';
+          } catch (e) {
+            if (window.console) {
+              console.warn(
+                '[AI-Tutor] JSON [GEOM] lỗi cú pháp:', e.message,
+                '| finishReason:', (res && res.finishReason) || '?',
+                '| truncated:', Boolean(res && res.truncated),
+                '| len:', raw.length
+              );
             }
           }
+        }
 
-          if (!safeSvg) {
-            var clean = raw.replace(/\[NHAP\][\s\S]*?\[\/NHAP\]/gi, '').replace(/\[GEOM\][\s\S]*?\[\/GEOM\]/gi, '');
-            var m = clean.match(/<svg[\s\S]*?<\/svg>/i);
-            if (m) {
-              safeSvg = m[0]
-                .replace(/<script[\s\S]*?<\/script>/gi, '')
-                .replace(/\son[a-z]+\s*=\s*["'][^"']*["']/gi, '');
+        if (!safeSvg) {
+          var clean = withoutNh.replace(/\[GEOM\][\s\S]*?\[\/GEOM\]/gi, '');
+          var m = clean.match(/<svg[\s\S]*?<\/svg>/i);
+          if (m) {
+            safeSvg = m[0]
+              .replace(/<script[\s\S]*?<\/script>/gi, '')
+              .replace(/\son[a-z]+\s*=\s*["'][^"']*["']/gi, '');
+          }
+        }
+        return { safeSvg: safeSvg, mode: mode };
+      }
+
+      function runAttempt(attempt) {
+        var opts = { stream: false, maxOutputTokens: 4096 };
+        if (attempt > 1) opts.noCache = true;
+        return self.callAI(sys, prompt, [], attempt > 1 ? 0.2 : 0, 'heavy_author', opts)
+          .then(function (res) {
+            var parsed = parseGeomOrSvg(res);
+            if (!parsed.safeSvg && attempt < 2) {
+              if (window.console) console.log('[AI-Tutor] 🔁 Tự động dựng lại hình lần 2...');
+              stage.innerHTML = '<div style="color:#64748b;font-size:12.5px;padding:16px;">⏳ Đang tinh chỉnh lại tọa độ hình vẽ...</div>';
+              return runAttempt(attempt + 1);
             }
-          }
+            if (window.console) {
+              console.log(
+                '[AI-Tutor] 📐 Vẽ hình xong | Chế độ:', parsed.mode,
+                '| Model:', (res && res.model) || '(trống)',
+                '| Trạm:', (res && res.channel) || '(trống)'
+              );
+            }
+            if (!parsed.safeSvg) {
+              stage.innerHTML = '<div style="color:#dc2626;font-size:12.5px;">⚠️ Chưa dựng được hình, em bấm Vẽ lại nhé.</div>';
+              return;
+            }
+            stage.innerHTML = parsed.safeSvg
+              + '<div style="margin-top:6px;text-align:right;">'
+              + '  <button type="button" class="ait-btn ait-btn-gray" style="margin:0;padding:4px 8px;font-size:11.5px;" onclick="document.getElementById(\'ait-svg-stage\').style.display=\'none\';">✕ Ẩn hình</button>'
+              + '</div>';
+          });
+      }
 
-          if (window.console) console.log('[AI-Tutor] 📐 Vẽ hình xong | Chế độ:', mode, '| Model:', (res && res.model) || '(trống)', '| Trạm:', (res && res.channel) || '(trống)');
-          if (!safeSvg) {
-            stage.innerHTML = '<div style="color:#dc2626;font-size:12.5px;">⚠️ Chưa dựng được hình, em bấm Vẽ lại nhé.</div>';
-            return;
-          }
-          stage.innerHTML = safeSvg
-            + '<div style="margin-top:6px;text-align:right;">'
-            + '  <button type="button" class="ait-btn ait-btn-gray" style="margin:0;padding:4px 8px;font-size:11.5px;" onclick="document.getElementById(\'ait-svg-stage\').style.display=\'none\';">✕ Ẩn hình</button>'
-            + '</div>';
-        })
+      runAttempt(1)
         .catch(function (err) {
           var msg = (err && err.message) ? String(err.message) : 'Không rõ nguyên nhân';
           if (window.console) console.error('[AI-Tutor] ❌ Lỗi vẽ hình:', msg);
@@ -1825,6 +2502,8 @@
         if (typeof extraOpts.stream === 'boolean') opts.stream = extraOpts.stream;
         if (typeof extraOpts.maxOutputTokens === 'number') opts.maxOutputTokens = extraOpts.maxOutputTokens;
         if (extraOpts.preferredModel) opts.preferredModel = extraOpts.preferredModel;
+        if (extraOpts.preferredProvider) opts.preferredProvider = extraOpts.preferredProvider;
+        if (typeof extraOpts.noCache === 'boolean') opts.noCache = extraOpts.noCache;
         if (typeof extraOpts.timeoutMs === 'number') opts.timeoutMs = extraOpts.timeoutMs;
       }
 
@@ -1835,32 +2514,42 @@
         finalSys += this._misconceptionHint;
       }
 
+      function normalizeGatewayResult(res) {
+        if (res && typeof res === 'object') {
+          var isTrunc = Boolean(res.truncated) || /^(length|max_tokens)$/i.test(String(res.finishReason || ''));
+          if (isTrunc && window.console && console.warn) {
+            console.warn(
+              '[AI-Tutor] ⚠️ Phản hồi bị chạm trần token (truncated) | Provider:',
+              res.provider || '?', '| Model:', res.model || '?', '| finishReason:', res.finishReason || '?'
+            );
+          }
+          return {
+            text: self.stripAndCaptureWeakTag(res.text || res.reply || res.content || ''),
+            provider: String(res.provider || ''),
+            model: String(res.model || ''),
+            channel: String(res.channel || ''),
+            finishReason: String(res.finishReason || ''),
+            truncated: isTrunc
+          };
+        }
+        return {
+          text: self.stripAndCaptureWeakTag(res || ''),
+          provider: '',
+          model: '',
+          channel: '',
+          finishReason: '',
+          truncated: false
+        };
+      }
+
       // Ưu tiên gọi thẳng window.EduAI.call trong core-ai.js để bảo toàn taskType & model metadata
       if (window.EduAI && typeof window.EduAI.call === 'function') {
-        return window.EduAI.call(userPrompt, finalSys, opts).then(function (res) {
-          if (res && typeof res === 'object') {
-            return {
-              text: self.stripAndCaptureWeakTag(res.text || ''),
-              model: String(res.model || ''),
-              channel: String(res.channel || '')
-            };
-          }
-          return { text: self.stripAndCaptureWeakTag(res || ''), model: '', channel: '' };
-        });
+        return window.EduAI.call(userPrompt, finalSys, opts).then(normalizeGatewayResult);
       }
 
       // Fallback tương thích nếu mở ở trang chỉ có SnoteAIEngine
       if (window.SnoteAIEngine && typeof window.SnoteAIEngine.callHybridGateway === 'function') {
-        return window.SnoteAIEngine.callHybridGateway(userPrompt, finalSys, opts).then(function (res) {
-          if (res && typeof res === 'object') {
-            return {
-              text: self.stripAndCaptureWeakTag(res.text || res.reply || res.content || ''),
-              model: String(res.model || ''),
-              channel: String(res.channel || '')
-            };
-          }
-          return { text: self.stripAndCaptureWeakTag(res || ''), model: '', channel: '' };
-        });
+        return window.SnoteAIEngine.callHybridGateway(userPrompt, finalSys, opts).then(normalizeGatewayResult);
       }
 
       return Promise.reject(new Error('Chưa nạp core-ai.js (EduAI.call)'));
@@ -1892,8 +2581,72 @@
       });
     },
 
+    stripHiddenDraftTags: function (raw) {
+      var s = String(raw || '');
+      s = s.replace(/[\[<]\s*NHAP\s*[\]>][\s\S]*?[\[<]\s*\/\s*NHAP\s*[\]>]/gi, '');
+      s = s.replace(/[\[<]\s*NHAP\s*[\]>][\s\S]*$/gi, '');
+      return s.trim();
+    },
+
+    detectIncompleteReply: function (rawText, phase) {
+      var t = String(rawText || '').trim();
+      if (!t) return 'EMPTY';
+
+      // 1. Kiểm tra công thức LaTeX chưa đóng ($ / $$ / ngoặc { bị đứt cuối chuỗi)
+      var noCode = t.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ');
+      var dispMatches = noCode.replace(/\\\$/g, '  ').match(/\$\$/g);
+      if (dispMatches && dispMatches.length % 2 === 1) return 'UNCLOSED_DISPLAY_MATH';
+
+      var noDisp = noCode.replace(/\$\$[\s\S]*?\$\$/g, ' ').replace(/\\\$/g, '  ');
+      var inlMatches = noDisp.match(/\$/g);
+      if (inlMatches && inlMatches.length % 2 === 1) return 'UNCLOSED_INLINE_MATH';
+
+      var tail60 = t.slice(-60);
+      if (/\\(?:frac|sqrt|begin|text|mathbf|mathrm)\s*\{/i.test(tail60)) {
+        var openB = (tail60.match(/\{/g) || []).length;
+        var closeB = (tail60.match(/\}/g) || []).length;
+        if (openB > closeB) return 'UNCLOSED_LATEX_BRACE';
+      }
+
+      // 2. Kiểm tra dòng cuối chưa đóng in đậm/in nghiêng hoặc bị cắt ngang giữa câu
+      var lines = t.split('\n');
+      var lastLine = '';
+      for (var li = lines.length - 1; li >= 0; li--) {
+        if (lines[li].trim()) {
+          lastLine = lines[li].trim();
+          break;
+        }
+      }
+      if (lastLine) {
+        var noMathLine = lastLine.replace(/\$[^$]*\$/g, '').replace(/\\\*/g, '');
+        var boldCnt = (noMathLine.match(/\*\*/g) || []).length;
+        if (boldCnt % 2 === 1) return 'UNCLOSED_BOLD';
+
+        var noBulletLine = noMathLine.replace(/\*\*/g, '').replace(/^\s*\*\s+/, '');
+        var italCnt = (noBulletLine.match(/\*/g) || []).length;
+        if (italCnt % 2 === 1) return 'UNCLOSED_ITALIC';
+
+        if (t.length >= 160 && /[,;:]\s*$/.test(lastLine) && lastLine.length >= 30) {
+          return 'DANGLING_PUNCTUATION';
+        }
+        if (lastLine.length >= 85 && /[a-zA-ZÀ-ỹ0-9\-–]$/.test(lastLine)) {
+          return 'CUT_MID_SENTENCE';
+        }
+      }
+
+      // 3. Kiểm tra riêng cho Pha 1 xuất Đề thi: không được thiếu hệ thống câu hỏi/bài tập
+      if (phase === 'exam_only') {
+        if (t.length < 320) return 'EXAM_TOO_SHORT';
+        var qMatches = t.match(/(?:^|\n)\s*(?:\*\*|\*)?\s*(?:Câu|Bài|Question|Task|Exercise|\d+[.)])\s*\d*/gi);
+        var qCount = qMatches ? qMatches.length : 0;
+        if (qCount < 2) return 'EXAM_MISSING_QUESTIONS';
+      }
+
+      return '';
+    },
+
     renderMarkdownSafe: function (md) {
-      var str = this.stripAndCaptureWeakTag(md || '');
+      var str = this.stripHiddenDraftTags(this.stripAndCaptureWeakTag(md || ''));
       var mathStore = [];
       var boxStore = [];
       var self = this;
@@ -1929,27 +2682,42 @@
         str = window.EduMindmap.extractBlocks(str, mindmapStore);
       }
 
-      str = str.replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$/g, function (m) {
-        if (m.indexOf('$$') !== 0) {
-          var inner = m.slice(1, -1).trim();
-          // Chặn \xrightarrow{tiếng Việt dài} làm tràn khung chat & sinh cảnh báo KaTeX
-          var xMatch = inner.match(/^\\(?:xrightarrow|stackrel)\s*(?:\[[^\]]*\])?\s*\{([\s\S]+)\}$/);
-          if (xMatch && /[À-ỹđĐ]/.test(xMatch[1])) {
-            var cleanCond = xMatch[1]
-              .replace(/\\(?:text|mathrm|textbf|textit)\s*\{([^}]*)\}/g, '$1')
-              .replace(/[{}]/g, '')
-              .replace(/\s+/g, ' ')
-              .trim();
-            return ' <span class="emm-inline-arrow">→ ' + cleanCond.replace(/[&<>]/g, '') + ' →</span> ';
+      str = str.replace(
+        /```[\s\S]*?```|`[^`\n]+`|\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\[([\s\S]+?)\\\]|\\\(([^\n]+?)\\\)/g,
+        function (m, dispInner, inlInner) {
+          if (m.charAt(0) === '`') {
+            return m;
           }
-          if (/[À-ỹđĐ]/.test(inner) && !/[\\^_=+*/<>0-9{}()]/.test(inner)) {
-            return '*' + inner + '*';
+          if (typeof dispInner === 'string') {
+            var cleanDisp = dispInner.trim();
+            if (!cleanDisp) return m;
+            m = '$$' + cleanDisp + '$$';
+          } else if (typeof inlInner === 'string') {
+            var cleanInl = inlInner.trim();
+            if (!cleanInl) return m;
+            m = '$' + cleanInl + '$';
           }
+          if (m.indexOf('$$') !== 0) {
+            var inner = m.slice(1, -1).trim();
+            // Chặn \xrightarrow{tiếng Việt dài} làm tràn khung chat & sinh cảnh báo KaTeX
+            var xMatch = inner.match(/^\\(?:xrightarrow|stackrel)\s*(?:\[[^\]]*\])?\s*\{([\s\S]+)\}$/);
+            if (xMatch && /[À-ỹđĐ]/.test(xMatch[1])) {
+              var cleanCond = xMatch[1]
+                .replace(/\\(?:text|mathrm|textbf|textit)\s*\{([^}]*)\}/g, '$1')
+                .replace(/[{}]/g, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+              return ' <span class="emm-inline-arrow">→ ' + cleanCond.replace(/[&<>]/g, '') + ' →</span> ';
+            }
+            if (/[À-ỹđĐ]/.test(inner) && !/[\\^_=+*/<>0-9{}()]/.test(inner)) {
+              return '*' + inner + '*';
+            }
+          }
+          var idx = mathStore.length;
+          mathStore.push(self.fixVietnameseInLatex(m));
+          return '@@MATH_' + idx + '@@';
         }
-        var idx = mathStore.length;
-        mathStore.push(self.fixVietnameseInLatex(m));
-        return '@@MATH_' + idx + '@@';
-      });
+      );
 
       var hasExplicitTag = /[\[<]\s*MAU_CHUAN\s*[\]>]/i.test(str);
       if (hasExplicitTag) {
@@ -1994,7 +2762,9 @@
             window.renderMathInElement(el, {
               delimiters: [
                 { left: '$$', right: '$$', display: true },
-                { left: '$', right: '$', display: false }
+                { left: '$', right: '$', display: false },
+                { left: '\\[', right: '\\]', display: true },
+                { left: '\\(', right: '\\)', display: false }
               ],
               strict: false,
               throwOnError: false
