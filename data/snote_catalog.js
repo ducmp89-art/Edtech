@@ -1695,3 +1695,964 @@ window.getSnoteKeyTopicInfo = function(grade, subj, title) {
         }
     });
 })();
+// ============================================================================
+// PHẦN 5: MỤC LỤC CHI TIẾT CẤP TIỂU HỌC (KHỐI 1-5) - CHUẨN SGK KẾT NỐI TRI THỨC
+// 3 Môn chính: Toán (MATH), Tiếng Việt (LIT), Tiếng Anh Global Success (ENG)
+// ============================================================================
+(function() {
+    var PRIMARY_CATALOG = {
+        // ====================================================================
+        // KHỐI 1 (CHUẨN HÓA CHI TIẾT SGK KẾT NỐI TRI THỨC & GLOBAL SUCCESS 1)
+        // ====================================================================
+        "1": {
+            "MATH": [
+                {
+                    chapter: "Chủ đề 1 (HK1): Các số từ 0 đến 10",
+                    lessons: [
+                        "Bài 1: Các số 0, 1, 2, 3, 4, 5 (Đếm, đọc, viết số 0-5; số 0 chỉ không có vật nào; chưa dùng tia số)",
+                        "Bài 2: Các số 6, 7, 8, 9, 10 (Đếm, đọc, viết số 6-10; lập dãy số xuôi 0-10 và ngược 10-0)",
+                        "Bài 3: Nhiều hơn, ít hơn, bằng nhau (Ghép đôi 1-1 hai nhóm đồ vật để so sánh số lượng trực quan)",
+                        "Bài 4: So sánh số - Dấu >, <, = (So sánh hai số trong phạm vi 10; sắp xếp thứ tự từ bé đến lớn và ngược lại)",
+                        "Bài 5: Mấy và mấy (Cấu tạo số, tách - gộp số lượng đồ vật trong phạm vi 10, chưa viết dấu +, -)",
+                        "Bài 6: Luyện tập chung Chủ đề 1 (Đếm, so sánh và tách - gộp các số từ 0 đến 10)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 2 (HK1): Làm quen với một số hình phẳng",
+                    lessons: [
+                        "Bài 7: Hình vuông, hình tròn, hình tam giác, hình chữ nhật (Nhận dạng bằng trực quan và đồ vật thực tế, chưa học cạnh/góc)",
+                        "Bài 8: Thực hành lắp ghép, xếp hình phẳng (Ghép các hình phẳng cơ bản thành hình mới và đếm hình)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 3 (HK1): Phép cộng, phép trừ trong phạm vi 10",
+                    lessons: [
+                        "Bài 9: Phép cộng trong phạm vi 10 - Làm quen dấu + (Ý nghĩa gộp lại, thêm vào; cộng trong phạm vi 6 và 10)",
+                        "Bài 10: Số 0 trong phép cộng (Một số cộng với 0 hoặc 0 cộng với một số đều bằng chính số đó)",
+                        "Bài 11: Bảng cộng trong phạm vi 10 (Thuộc và tính nhẩm các phép cộng có kết quả không quá 10)",
+                        "Bài 12: Phép trừ trong phạm vi 10 - Làm quen dấu - (Ý nghĩa bớt đi, tách ra trong phạm vi 10)",
+                        "Bài 13: Số 0 trong phép trừ (Một số trừ đi 0 bằng chính nó; một số trừ đi chính nó bằng 0)",
+                        "Bài 14: Bảng trừ trong phạm vi 10 (Thuộc và tính nhẩm các phép trừ trong phạm vi 10)",
+                        "Bài 15: Tính giá trị dãy phép cộng, trừ có hai dấu phép tính (Thực hiện lần lượt từ trái sang phải trong phạm vi 10)",
+                        "Bài 16: Luyện tập chung phép cộng, phép trừ trong phạm vi 10 (Chọn phép tính đúng với tình huống tranh vẽ)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 4 (HK1): Làm quen với một số hình khối",
+                    lessons: [
+                        "Bài 17: Khối lập phương và khối hộp chữ nhật (Nhận diện qua hộp quà, xúc xắc, viên gạch; phân biệt với hình phẳng)",
+                        "Bài 18: Thực hành lắp ghép, xếp hình khối & Đếm khối lập phương"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 5 (HK1): Ôn tập Học kì I",
+                    lessons: [
+                        "Bài 19: Vị trí, định hướng trong không gian (Trên - dưới, trước - sau, trái - phải, ở giữa)",
+                        "Bài 20: Ôn tập các số và phép cộng, phép trừ trong phạm vi 10",
+                        "Bài 21: Ôn tập hình phẳng và hình khối Học kì I"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 6 (HK2): Các số đến 100",
+                    lessons: [
+                        "Bài 22: Số có hai chữ số - Từ 11 đến 20 (Đếm theo bó 1 chục que tính và các que rời; đọc viết 11-20)",
+                        "Bài 23: Các số tròn chục 10, 20, 30, ..., 90 và số 100 (10 chục bằng 100)",
+                        "Bài 24: Các số có hai chữ số từ 21 đến 99 (Cách đọc chuẩn: mốt, tư, lăm; cấu tạo gồm mấy chục và mấy đơn vị)",
+                        "Bài 25: So sánh các số có hai chữ số (So sánh số chục trước, nếu số chục bằng nhau mới so sánh số đơn vị)",
+                        "Bài 26: Bảng các số từ 1 đến 100 (Quy luật hơn kém 1 đơn vị theo hàng ngang, hơn kém 10 theo cột dọc)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 7 (HK2): Độ dài và đo độ dài",
+                    lessons: [
+                        "Bài 27: Dài hơn, ngắn hơn, cao hơn, thấp hơn (So sánh trực tiếp độ dài hai vật)",
+                        "Bài 28: Đo độ dài bằng gang tay, sải tay, bước chân (Đơn vị đo tự quy ước)",
+                        "Bài 29: Đơn vị đo độ dài Xăng-ti-mét - cm (Cách đặt vạch số 0 của thước thẳng để đo và đọc số đo cm)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 8 (HK2): Phép cộng, phép trừ không nhớ trong phạm vi 100",
+                    lessons: [
+                        "Bài 30: Phép cộng số có hai chữ số với số có một chữ số - Không nhớ (Đặt tính thẳng cột đơn vị, cộng từ phải sang trái)",
+                        "Bài 31: Phép cộng số có hai chữ số với số có hai chữ số - Không nhớ (Cộng đơn vị với đơn vị, chục với chục; cộng số đo cm)",
+                        "Bài 32: Phép trừ số có hai chữ số cho số có một chữ số - Không nhớ (Đặt tính thẳng cột đơn vị, hạ chữ số hàng chục)",
+                        "Bài 33: Phép trừ số có hai chữ số cho số có hai chữ số - Không nhớ (Trừ đơn vị cho đơn vị, chục cho chục; trừ các số tròn chục)",
+                        "Bài 34: Luyện tập chung cộng, trừ không nhớ trong phạm vi 100 (Giải bài toán thực tế viết 1 phép tính và câu trả lời)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 9 (HK2): Thời gian, giờ và lịch",
+                    lessons: [
+                        "Bài 35: Các ngày trong tuần lễ (7 ngày từ Thứ Hai đến Chủ Nhật; hôm qua, hôm nay, ngày mai)",
+                        "Bài 36: Thực hành xem lịch tờ hàng ngày (Đọc thứ, ngày, tháng trên tờ lịch)",
+                        "Bài 37: Xem giờ đúng trên đồng hồ (Kim dài chỉ đúng số 12, kim ngắn chỉ số nào thì đúng giờ đó)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 10 (HK2): Ôn tập cuối năm Toán 1",
+                    lessons: [
+                        "Bài 38: Ôn tập các số trong phạm vi 100 (Đọc, viết, phân tích chục - đơn vị, so sánh số)",
+                        "Bài 39: Ôn tập phép cộng, phép trừ không nhớ trong phạm vi 100",
+                        "Bài 40: Ôn tập hình học, đo độ dài (cm) và xem giờ đúng, xem lịch"
+                    ]
+                }
+            ],
+            "LIT": [
+                {
+                    chapter: "Học kỳ I - Phần 1: Nét cơ bản, Nguyên âm & Phụ âm đơn",
+                    lessons: [
+                        "Bài 1: Nét cơ bản và 6 thanh điệu (Nét thẳng, ngang, xiên, móc, cong, khuyết; thanh ngang, huyền, sắc, hỏi, ngã, nặng)",
+                        "Bài 2: Các nguyên âm a, b, c và e, ê (Đánh vần tiếng ba, bà, bá, bả, bã, bạ, ca, cá, be, bé, bế; chưa hỏi phụ âm khác)",
+                        "Bài 3: Các nguyên âm o, ô, ơ và phụ âm d, đ (Đánh vần bo, bó, cô, cờ, do, đỏ, đỗ, bờ)",
+                        "Bài 4: Các nguyên âm i, k, h, l và quy tắc chính tả c / k (Chữ k bắt buộc đi trước e, ê, i; chữ c đi trước a, o, ô, ơ)",
+                        "Bài 5: Các nguyên âm u, ư và phụ âm ch, kh (Đánh vần cá thu, thứ tự, chú khỉ, chữ kh và ch)",
+                        "Bài 6: Phụ âm m, n, g, gh và quy tắc chính tả g / gh (Chữ gh bắt buộc đi trước e, ê, i; chữ g đi trước a, o, ô, ơ, u, ư)",
+                        "Bài 7: Phụ âm nh, ng, ngh và quy tắc chính tả ng / ngh (Chữ ngh bắt buộc đi trước e, ê, i; chữ ng đi với nguyên âm còn lại)",
+                        "Bài 8: Phụ âm ph, qu, gi, r, s, t, th, tr, v, x và chữ y dài (Phân biệt gi với d, s với x, tr với ch; chữ qu luôn có u đi kèm)",
+                        "Bài 9: Hai nguyên âm ă, â - Hoàn thiện đủ 11 nguyên âm đơn (a, ă, â, e, ê, i, o, ô, ơ, u, ư; lưu ý ă, â luôn cần âm cuối đi sau)"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ I - Phần 2: Các vần có âm cuối n, t, m, p",
+                    lessons: [
+                        "Bài 10: Vần an, ăn, ân & on, ôn, ơn (Đánh vần và đọc từ: bàn bạn, khăn rằn, ân cần, con non, cồn cát, cơn mưa)",
+                        "Bài 11: Vần en, ên, in, un & at, ăt, ât (Đánh vần và đọc từ: đèn pin, mũi tên, bún chả, ca hát, bắt tay, thật thà)",
+                        "Bài 12: Vần ot, ôt, ơt & et, êt, it, ut, ưt (Đánh vần và đọc từ: chim hót, cột cờ, thớt gỗ, vẹt, tết, mít, bút, mứt)",
+                        "Bài 13: Vần am, ăm, âm & om, ôm, ơm (Đánh vần và đọc từ: quả cam, tăm tre, nấm rơm, đom đóm, chôm chôm, rơm vàng)",
+                        "Bài 14: Vần em, êm, im, um & ap, ăp, âp (Đánh vần và đọc từ: que kem, nệm êm, chim sẻ, chum nước, xe đạp, cặp da, tập viết)",
+                        "Bài 15: Vần op, ôp, ơp & ep, êp, ip, up (Đánh vần và đọc từ: họp tổ, hộp sữa, lớp học, dép đẹp, bếp lửa, búp sen)"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ I - Phần 3: Các vần có âm cuối c, ch, ng, nh",
+                    lessons: [
+                        "Bài 16: Vần ac, ăc, âc & oc, ôc, uc, ưc (Đánh vần và đọc từ: bác sĩ, mắc áo, gấc đỏ, con sóc, gốc cây, hoa cúc, mực đen)",
+                        "Bài 17: Vần ach, êch, ich (Đánh vần và đọc từ: quyển sách, con ếch, tờ lịch, sạch sẽ)",
+                        "Bài 18: Vần ang, ăng, âng & ong, ông, ung, ưng (Đánh vần và đọc từ: bảng đen, măng tre, vâng lời, chong chóng, bông hồng, quả sung, bánh chưng)",
+                        "Bài 19: Vần anh, ênh, inh (Đánh vần và đọc từ: bánh chưng, bập bênh, bình minh, xinh xắn)"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ I - Phần 4: Vần có nguyên âm đôi & Vần có âm đệm o, u",
+                    lessons: [
+                        "Bài 20: Vần có âm cuối i, y - ai, ay, ây & oi, ôi, ơi, ui, ưi (Phân biệt ai/ay/ây: ngày mai, máy bay, đám mây, cái còi, thổi xôi, bơi lội, túi vải)",
+                        "Bài 21: Vần có âm cuối o, u - ao, eo & au, âu, êu, iu, ưu (Phân biệt au/âu: ngôi sao, con mèo, rau cải, con trâu, cái lều, quả lựu)",
+                        "Bài 22: Nguyên âm đôi ia, iê - iên, iêt, iêm, iêp, iêng, iêu/yêu (Quy tắc ia khi không có âm cuối, iê/yê khi có âm cuối: lá tía tô, biển cả, chim yến)",
+                        "Bài 23: Nguyên âm đôi ua, uô - uôn, uôt, uôm, uôc, uông, uôi (Quy tắc ua / uô: quả cà chua, chuồn chuồn, chuột nhắt, quả chuối, muống biển)",
+                        "Bài 24: Nguyên âm đôi ưa, ươ - ươn, ươt, ươm, ươp, ương, ươi, ươu (Quy tắc ưa / ươ: cơn mưa, vườn bưởi, mướp hương, con hươu)",
+                        "Bài 25: Các vần có âm đệm o, u - oa, oe, oai, oay, oan, oăt, uê, uy, uân, uât, uyên, uyêt (hoa hồng, chim chích chòe, xoài, hoa huệ, mùa xuân, thuyền buồm)",
+                        "Bài 26: Ôn tập tổng hợp Học vần Học kì I (Đọc trơn đoạn văn ngắn 40-50 chữ và tập chép chính tả)"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II - Phần 5: Tập đọc, Chính tả & Đặt câu theo 8 Chủ điểm",
+                    lessons: [
+                        "Chủ điểm 1 - Đọc hiểu: Tôi và các bạn (Đọc trơn bài thơ/văn ngắn về tình bạn; tìm tiếng cùng vần và trả lời câu hỏi Ai? Làm gì?)",
+                        "Chủ điểm 1 - Chính tả & Câu: Ôn quy tắc c/k, g/gh, ng/ngh & Viết câu giới thiệu tên, sở thích của em",
+                        "Chủ điểm 2 - Đọc hiểu: Mái ấm gia đình (Đọc bài về ông bà, cha mẹ, anh chị em; hiểu từ ngữ chỉ tình cảm gia đình)",
+                        "Chủ điểm 2 - Chính tả & Câu: Phân biệt dấu hỏi / dấu ngã, vần an/ang, en/eng & Hoàn thành câu kể về người thân",
+                        "Chủ điểm 3 - Đọc hiểu: Mái trường mến yêu (Đọc bài về thầy cô, lớp học, đồ dùng học tập; tìm chi tiết trong bài đọc)",
+                        "Chủ điểm 3 - Chính tả & Câu: Phân biệt ch/tr, ac/at & Quy tắc viết hoa chữ cái đầu câu và đặt dấu chấm cuối câu",
+                        "Chủ điểm 4 - Đọc hiểu: Điều em cần biết (Đọc văn bản kĩ năng an toàn giao thông, giữ vệ sinh, lễ phép chào hỏi)",
+                        "Chủ điểm 4 - Chính tả & Câu: Phân biệt s/x, ươn/ương & Nói và viết lời cảm ơn, lời xin lỗi đúng tình huống",
+                        "Chủ điểm 5 - Đọc hiểu: Những bài học thú vị (Đọc truyện ngụ ngôn/đồng thoại ngắn về loài vật và rút ra lời khuyên)",
+                        "Chủ điểm 5 - Chính tả & Câu: Phân biệt r/d/gi, iên/iêng & Sắp xếp các từ ngữ cho sẵn thành câu có nghĩa",
+                        "Chủ điểm 6 - Đọc hiểu: Thiên nhiên kì thú (Đọc bài về cây cối, con vật, mưa nắng, cầu vồng; tìm từ chỉ màu sắc, hình dáng)",
+                        "Chủ điểm 6 - Chính tả & Câu: Phân biệt l/n, uôn/uông & Viết 1-2 câu miêu tả con vật hoặc cây hoa theo tranh",
+                        "Chủ điểm 7 - Đọc hiểu: Thế giới trong mắt em (Đọc thơ/truyện giàu trí tưởng tượng của thiếu nhi)",
+                        "Chủ điểm 8 - Đọc hiểu & Ôn tập cuối năm: Đất nước và con người Việt Nam (Bác Hồ, Thủ đô Hà Nội, quê hương & Tổng ôn Tiếng Việt 1)"
+                    ]
+                }
+            ],
+            "ENG": [
+                {
+                    chapter: "Global Success 1 - Học kỳ I (Units 1 - 8 & Reviews 1 - 2)",
+                    lessons: [
+                        "Unit 1: In the school playground (Letter B/b - âm /b/; Vocab: Bill, ball, bike, book; Pattern: Hi, I'm Bill. / Bye, Bill.)",
+                        "Unit 2: In the dining room (Letter C/c - âm /k/; Vocab: cake, car, cat, cup; Pattern: I have a car.)",
+                        "Unit 3: At the street market (Letter A/a - âm /æ/; Vocab: apple, bag, can, hat; Pattern: This is my bag.)",
+                        "Unit 4: In the bedroom (Letter D/d - âm /d/; Vocab: desk, dog, door, duck; Pattern: This is a dog.)",
+                        "Review 1 (Units 1 - 4): Ôn tập âm /b/, /k/, /æ/, /d/, 16 từ vựng và mẫu câu chào hỏi, giới thiệu đồ vật",
+                        "Unit 5: At the fish and chip shop (Letter I/i - âm /ɪ/; Vocab: chicken, chips, fish, milk; Pattern: I like milk.)",
+                        "Unit 6: In the classroom (Letter E/e - âm /e/; Vocab: bell, pen, pencil, red; Pattern: It's a red pen.)",
+                        "Unit 7: In the garden (Letter G/g - âm /g/; Vocab: garden, gate, girl, goat; Pattern: There's a garden.)",
+                        "Unit 8: In the park (Letter H/h - âm /h/; Vocab: hair, hand, head, horse; Pattern: Touch your hair.)",
+                        "Review 2 (Units 5 - 8): Ôn tập âm /ɪ/, /e/, /g/, /h/, từ vựng đồ ăn, lớp học, cơ thể và câu mệnh lệnh Touch your..."
+                    ]
+                },
+                {
+                    chapter: "Global Success 1 - Học kỳ II (Units 9 - 16 & Reviews 3 - 4)",
+                    lessons: [
+                        "Unit 9: In the shop (Letter O/o - âm /ɒ/; Vocab: clocks, locks, mops, pots; Pattern: How many clocks? - Two.)",
+                        "Unit 10: At the zoo (Letter M/m - âm /m/; Vocab: mango, monkey, mother, mouse; Pattern: That's a monkey.)",
+                        "Unit 11: At the bus stop (Letter U/u - âm /ʌ/; Vocab: bus, run, sun, truck; Pattern: He's running. / She's running.)",
+                        "Unit 12: At the lake (Letter L/l - âm /l/; Vocab: Lucy, lake, leaf, lemons; Pattern: Look at the lemons.)",
+                        "Review 3 (Units 9 - 12): Ôn tập âm /ɒ/, /m/, /ʌ/, /l/, số đếm How many...? và chỉ trỏ That's a... / Look at...",
+                        "Unit 13: In the school canteen (Letter N/n - âm /n/; Vocab: Nick, bananas, noodles, nuts; Pattern: He's having noodles. / She's having nuts.)",
+                        "Unit 14: In the toy shop (Letter T/t - âm /t/; Vocab: teddy bear, tiger, top, turtle; Pattern: I can see a tiger.)",
+                        "Unit 15: At the football match (Letter F/f - âm /f/; Vocab: face, father, foot, football; Pattern: Point to your hand.)",
+                        "Unit 16: At home (Letter W/w - âm /w/; Vocab: Wendy, wash, water, window; Pattern: How many windows can you see? - Six.)",
+                        "Review 4 (Units 13 - 16): Tổng ôn cuối năm Tiếng Anh Lớp 1 Global Success (Âm /n/, /t/, /f/, /w/ và toàn bộ mẫu câu Lớp 1)"
+                    ]
+                }
+            ]
+        },
+
+        // ====================================================================
+        // KHỐI 2 (CHUẨN HÓA CHI TIẾT SGK KẾT NỐI TRI THỨC & GLOBAL SUCCESS 2)
+        // ====================================================================
+        "2": {
+            "MATH": [
+                {
+                    chapter: "Chủ đề 1 (HK1): Ôn tập và bổ sung",
+                    lessons: [
+                        "Bài 1: Ôn tập các số đến 100 (Đọc, viết, phân tích chục - đơn vị và so sánh các số có hai chữ số)",
+                        "Bài 2: Tia số - Số liền trước, số liền sau (Làm quen tia số; tìm số liền trước kém 1 đơn vị, số liền sau hơn 1 đơn vị)",
+                        "Bài 3: Các thành phần của phép cộng (Nhận biết Số hạng, Tổng; tính tổng khi biết hai số hạng)",
+                        "Bài 4: Các thành phần của phép trừ (Nhận biết Số bị trừ, Số trừ, Hiệu; tính hiệu khi biết số bị trừ và số trừ)",
+                        "Bài 5: Hơn, kém nhau bao nhiêu (So sánh hai nhóm đồ vật để tìm phần hơn hoặc phần kém bằng phép trừ)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 2 (HK1): Phép cộng, phép trừ trong phạm vi 20",
+                    lessons: [
+                        "Bài 6: Phép cộng (qua 10) trong phạm vi 20 (Tách số để làm tròn 10 rồi cộng tiếp, ví dụ 9 + 5 = 9 + 1 + 4)",
+                        "Bài 7: Bảng cộng (qua 10) trong phạm vi 20 (Thuộc và tính nhẩm nhanh bảng cộng 9, 8, 7, 6, 5, 4, 3, 2 cộng với một số)",
+                        "Bài 8: Bài toán về thêm, bớt một số đơn vị (Giải bài toán có lời văn 1 bước tính: thêm -> cộng, bớt -> trừ)",
+                        "Bài 9: Phép trừ (qua 10) trong phạm vi 20 (Tách số để trừ về 10 rồi trừ tiếp, ví dụ 13 - 5 = 13 - 3 - 2)",
+                        "Bài 10: Bảng trừ (qua 10) trong phạm vi 20 (Thuộc và tính nhẩm nhanh các phép trừ 11, 12, ..., 18 trừ đi một số)",
+                        "Bài 11: Bài toán về nhiều hơn, ít hơn một số đơn vị (Giải bài toán có lời văn tìm số lớn hơn hoặc số bé hơn)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 3 (HK1): Làm quen với khối lượng, dung tích",
+                    lessons: [
+                        "Bài 12: Ki-lô-gam - kg (Đơn vị đo khối lượng; đọc số đo trên cân đĩa, cân đồng hồ; cộng trừ số đo kg)",
+                        "Bài 13: Lít - l (Đơn vị đo dung tích chứa chất lỏng; so sánh ca 1 l và cộng trừ số đo lít)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 4 (HK1): Phép cộng, phép trừ (có nhớ) trong phạm vi 100",
+                    lessons: [
+                        "Bài 14: Phép cộng (có nhớ) số có hai chữ số với số có một chữ số (Đặt tính thẳng cột, nhớ 1 sang hàng chục)",
+                        "Bài 15: Phép cộng (có nhớ) số có hai chữ số với số có hai chữ số (Cộng đơn vị trước, nhớ 1 sang hàng chục)",
+                        "Bài 16: Phép trừ (có nhớ) số có hai chữ số cho số có một chữ số (Mượn 1 chục, trừ xong nhớ trả 1 ở hàng chục)",
+                        "Bài 17: Phép trừ (có nhớ) số có hai chữ số cho số có hai chữ số (Đặt tính thẳng cột và giải toán thực tế)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 5 (HK1): Hình phẳng, Ngày - Giờ & Ôn tập Học kì I",
+                    lessons: [
+                        "Bài 18: Điểm, đoạn thẳng, đường thẳng, đường cong, ba điểm thẳng hàng (Dùng thước thẳng kiểm tra 3 điểm thẳng hàng)",
+                        "Bài 19: Đường gấp khúc và Hình tứ giác (Nhận diện hình tứ giác có 4 cạnh; tính độ dài đường gấp khúc bằng tổng các đoạn thẳng)",
+                        "Bài 20: Ngày - giờ, Giờ - phút (1 ngày có 24 giờ; xem đồng hồ khi kim phút chỉ số 3 là 15 phút, chỉ số 6 là 30 phút)",
+                        "Bài 21: Ngày - tháng và Thực hành xem lịch tháng (Biết số ngày trong từng tháng 30, 31 hoặc 28/29 ngày)",
+                        "Bài 22: Ôn tập Học kì I Toán 2 (Tổng ôn cộng trừ có nhớ phạm vi 100, hình phẳng, kg, l và xem giờ)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 6 (HK2): Phép nhân và phép chia",
+                    lessons: [
+                        "Bài 23: Phép nhân - Dấu × (Ý nghĩa phép nhân là tổng các số hạng bằng nhau; chưa học bảng nhân 3, 4, 6-9)",
+                        "Bài 24: Thừa số, tích (Nhận biết tên gọi thành phần của phép nhân)",
+                        "Bài 25: Bảng nhân 2 và Bảng nhân 5 (Thuộc lòng bảng nhân 2 và bảng nhân 5, vận dụng tính nhẩm và giải toán)",
+                        "Bài 26: Phép chia - Dấu : (Ý nghĩa chia đều thành các phần bằng nhau; lập phép chia từ phép nhân tương ứng)",
+                        "Bài 27: Số bị chia, số chia, thương (Nhận biết tên gọi thành phần của phép chia)",
+                        "Bài 28: Bảng chia 2 và Bảng chia 5 (Thuộc lòng bảng chia 2 và bảng chia 5, vận dụng giải toán 1 bước tính)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 7 (HK2): Hình khối & Các số trong phạm vi 1000",
+                    lessons: [
+                        "Bài 29: Khối trụ và Khối cầu (Nhận diện qua lon sữa, quả bóng; phân biệt với khối lập phương, khối hộp chữ nhật)",
+                        "Bài 30: Đơn vị, chục, trăm, nghìn - Các số tròn trăm, tròn chục (10 chục = 1 trăm, 10 trăm = 1 nghìn)",
+                        "Bài 31: Các số có ba chữ số (Đọc, viết và phân tích số gồm trăm, chục, đơn vị; cách đọc linh, mốt, tư, lăm)",
+                        "Bài 32: So sánh các số có ba chữ số (So sánh lần lượt từ hàng trăm -> hàng chục -> hàng đơn vị)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 8 (HK2): Độ dài & Tiền Việt Nam",
+                    lessons: [
+                        "Bài 33: Đề-xi-mét (dm), Mét (m), Ki-lô-mét (km) (Quan hệ 1 dm = 10 cm, 1 m = 10 dm = 100 cm, 1 km = 1000 m)",
+                        "Bài 34: Làm quen với Tiền Việt Nam (Nhận biết tờ tiền 100đ, 200đ, 500đ, 1000đ và thực hành mua bán đơn giản)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 9 (HK2): Phép cộng, phép trừ trong phạm vi 1000",
+                    lessons: [
+                        "Bài 35: Phép cộng, phép trừ (không nhớ) trong phạm vi 1000 (Đặt tính thẳng cột trăm - chục - đơn vị)",
+                        "Bài 36: Phép cộng, phép trừ (có nhớ) trong phạm vi 1000 (Cộng trừ có nhớ 1 lần ở hàng đơn vị hoặc hàng chục)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 10 (HK2): Thống kê, Xác suất & Ôn tập cuối năm",
+                    lessons: [
+                        "Bài 37: Thu thập, phân loại, kiểm đếm & Biểu đồ tranh (Đọc và so sánh số liệu từ biểu đồ tranh trực quan)",
+                        "Bài 38: Chắc chắn, có thể, không thể & Ôn tập cuối năm Toán 2 (Mô tả khả năng xảy ra của sự kiện và tổng ôn cả năm)"
+                    ]
+                }
+            ],
+            "LIT": [
+                {
+                    chapter: "Học kỳ I - Chủ điểm 1 & 2: Em lớn lên từng ngày & Đi học vui sao",
+                    lessons: [
+                        "Chủ điểm 1 - Đọc hiểu & Mở rộng vốn từ: Em lớn lên từng ngày (Đọc bài về sự trưởng thành, thời gian biểu; từ chỉ sự vật)",
+                        "Chủ điểm 1 - Luyện từ & Câu: Từ chỉ sự vật và Từ chỉ hoạt động; quy tắc viết hoa tên riêng người",
+                        "Chủ điểm 1 - Viết đoạn văn: Viết 3-4 câu giới thiệu về bản thân hoặc lập thời gian biểu hàng ngày",
+                        "Chủ điểm 2 - Đọc hiểu & Chính tả: Đi học vui sao (Đọc bài về trường lớp, bạn bè; phân biệt chính tả c/k, g/gh, ng/ngh)",
+                        "Chủ điểm 2 - Luyện từ & Câu: Từ chỉ đặc điểm; câu giới thiệu (Ai là gì?), câu nêu hoạt động (Ai làm gì?); dấu chấm và dấu chấm hỏi",
+                        "Chủ điểm 2 - Viết đoạn văn: Viết 3-4 câu kể về một buổi học hoặc một việc em làm ở trường"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ I - Chủ điểm 3 & 4: Niềm vui tuổi thơ & Mái ấm gia đình",
+                    lessons: [
+                        "Chủ điểm 3 - Đọc hiểu & Chính tả: Niềm vui tuổi thơ (Đọc bài về đồ chơi, trò chơi dân gian; phân biệt s/x, ch/tr)",
+                        "Chủ điểm 3 - Luyện từ & Câu: Câu nêu đặc điểm (Ai/Cái gì thế nào?); mở rộng vốn từ về đồ chơi, trò chơi",
+                        "Chủ điểm 3 - Viết đoạn văn: Viết 3-5 câu kể về một hoạt động vui chơi hoặc tả một món đồ chơi em thích",
+                        "Chủ điểm 4 - Đọc hiểu & Chính tả: Mái ấm gia đình (Đọc bài về tình cảm ông bà, cha mẹ; phân biệt l/n, r/d/gi)",
+                        "Chủ điểm 4 - Luyện từ & Câu: Công dụng của dấu phẩy (ngăn cách các bộ phận cùng chức vụ) và dấu chấm than",
+                        "Chủ điểm 4 - Viết đoạn văn: Viết 4-5 câu tả một đồ vật quen thuộc trong nhà",
+                        "Ôn tập Học kì I Tiếng Việt 2 (Tổng ôn từ chỉ sự vật/hoạt động/đặc điểm, 3 kiểu câu và dấu câu)"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II - Chủ điểm 5 & 6: Vẻ đẹp quanh em & Hành tinh xanh của em",
+                    lessons: [
+                        "Chủ điểm 5 - Đọc hiểu & Mở rộng vốn từ: Vẻ đẹp quanh em (Đọc bài về 4 mùa xuân - hạ - thu - đông, thiên nhiên tươi đẹp)",
+                        "Chủ điểm 5 - Luyện từ & Câu: Từ ngữ chỉ màu sắc, hình dáng, âm thanh; đặt câu hỏi Ở đâu? Khi nào?",
+                        "Chủ điểm 5 - Viết đoạn văn: Viết 4-5 câu tả một cảnh đẹp thiên nhiên hoặc một mùa em yêu thích",
+                        "Chủ điểm 6 - Đọc hiểu & Chính tả: Hành tinh xanh của em (Đọc bài về cây xanh, loài vật, bảo vệ môi trường; phân biệt dấu hỏi/ngã)",
+                        "Chủ điểm 6 - Luyện từ & Câu: Phân biệt câu kể, câu hỏi, câu cảm và đặt câu với từ chỉ hoạt động bảo vệ môi trường",
+                        "Chủ điểm 6 - Viết đoạn văn: Viết 4-5 câu kể về một việc làm góp phần bảo vệ môi trường hoặc tả một con vật"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II - Chủ điểm 7 & 8: Giao tiếp và kết nối & Con người Việt Nam",
+                    lessons: [
+                        "Chủ điểm 7 - Đọc hiểu & Giao tiếp: Giao tiếp và kết nối (Nói và đáp lời cảm ơn, xin lỗi, chúc mừng, khen ngợi lịch sự)",
+                        "Chủ điểm 7 - Luyện từ & Câu: Từ ngữ chỉ phương tiện giao thông, liên lạc; luyện dùng dấu phẩy, dấu chấm, dấu chấm hỏi",
+                        "Chủ điểm 7 - Viết ứng dụng: Viết một tin nhắn ngắn hoặc một tấm bưu thiếp chúc mừng người thân",
+                        "Chủ điểm 8 - Đọc hiểu & Mở rộng vốn từ: Con người Việt Nam (Đọc bài về Bác Hồ, các dân tộc anh em, nghề nghiệp quanh em)",
+                        "Chủ điểm 8 - Luyện từ & Câu: Mở rộng vốn từ về đất nước, nghề nghiệp; đặt và trả lời câu hỏi Vì sao? Để làm gì?",
+                        "Chủ điểm 8 - Viết đoạn văn: Viết 4-5 câu kể về một người lao động em quý mến hoặc về quê hương em",
+                        "Ôn tập cuối năm Tiếng Việt 2 (Tổng ôn Đọc hiểu, Chính tả, Luyện từ & Câu và Viết đoạn văn ngắn)"
+                    ]
+                }
+            ],
+            "ENG": [
+                {
+                    chapter: "Global Success 2 - Học kỳ I (Units 1 - 8 & Reviews 1 - 2)",
+                    lessons: [
+                        "Unit 1: At my birthday party (Letter P/p - âm /p/; Vocab: pasta, pizza, popcorn; Pattern: The pasta is yummy.)",
+                        "Unit 2: In the backyard (Letter K/k - âm /k/; Vocab: bike, kite, kitten; Pattern: Is he/she flying a kite? - Yes, he/she is. / No, he/she isn't.)",
+                        "Unit 3: At the seaside (Letter S/s - âm /s/; Vocab: sail, sand, sea; Pattern: Let's look at the sea!)",
+                        "Unit 4: In the countryside (Letter R/r - âm /r/; Vocab: rainbow, river, road; Pattern: What can you see? - I can see a rainbow.)",
+                        "Review 1 (Units 1 - 4): Ôn tập âm /p/, /k/, /s/, /r/, 12 từ vựng và mẫu câu nhận xét đồ ăn, hỏi hoạt động, tả cảnh",
+                        "Unit 5: In the classroom (Letter Q/q - âm /kw/; Vocab: question, quiz, square; Pattern: He's/She's colouring a square.)",
+                        "Unit 6: On the farm (Letter X/x - âm /ks/; Vocab: box, fox, ox; Pattern: Is there a fox? - Yes, there is. / No, there isn't.)",
+                        "Unit 7: In the kitchen (Letter J/j - âm /dʒ/; Vocab: jam, jelly, juice; Pattern: Pass me the jam, please. - Here you are.)",
+                        "Unit 8: In the village (Letter V/v - âm /v/; Vocab: van, village, volleyball; Pattern: Can you draw a van? - Yes, I can. / No, I can't.)",
+                        "Review 2 (Units 5 - 8): Ôn tập âm /kw/, /ks/, /dʒ/, /v/, cấu trúc Is there...?, Pass me... và Can you...?"
+                    ]
+                },
+                {
+                    chapter: "Global Success 2 - Học kỳ II (Units 9 - 16 & Reviews 3 - 4)",
+                    lessons: [
+                        "Unit 9: In the grocery store (Letter Y/y - âm /j/; Vocab: yams, yogurt, yo-yos; Pattern: What do you want? - I want some yams.)",
+                        "Unit 10: At the zoo (Letter Z/z - âm /z/; Vocab: zebra, zebu, zoo; Pattern: Do you like the zoo? - Yes, I do. / No, I don't.)",
+                        "Unit 11: In the playground (Sound /aɪ/; Vocab: driving, riding, sliding; Pattern: They're driving cars.)",
+                        "Unit 12: At the café (Sound /eɪ/; Vocab: cake, grapes, table; Pattern: The cake is on the table.)",
+                        "Review 3 (Units 9 - 12): Ôn tập âm /j/, /z/, /aɪ/, /eɪ/, mẫu câu What do you want?, Do you like...? và They're...",
+                        "Unit 13: In the maths class (Letter N/n - Numbers 11-15; Vocab: eleven, twelve, thirteen, fourteen, fifteen; Pattern: What number is it? - It's eleven.)",
+                        "Unit 14: At home (Sound /ə/ - Numbers 16-20; Vocab: brother, sister, grandmother, sixteen to twenty; Pattern: How old is your brother? - He's sixteen.)",
+                        "Unit 15: In the clothes shop (Sound /ʃ/; Vocab: shirts, shoes, shorts; Pattern: Where are the shirts? - They're over there.)",
+                        "Unit 16: At the campsite (Sound /t/; Vocab: blanket, teapot, tent; Pattern: Is the blanket near the tent? - Yes, it is. / No, it isn't.)",
+                        "Review 4 (Units 13 - 16): Tổng ôn cuối năm Tiếng Anh Lớp 2 Global Success (Số đếm 11-20, hỏi tuổi, hỏi vị trí Where are...? và Is... near...?)"
+                    ]
+                }
+            ]
+        },
+
+        // ====================================================================
+        // KHỐI 3 (CHUẨN HÓA CHI TIẾT SGK KẾT NỐI TRI THỨC & GLOBAL SUCCESS 3)
+        // ====================================================================
+        "3": {
+            "MATH": [
+                {
+                    chapter: "Chủ đề 1 (HK1): Ôn tập và bổ sung",
+                    lessons: [
+                        "Bài 1: Ôn tập các số đến 1000 & Phép cộng, phép trừ trong phạm vi 1000",
+                        "Bài 2: Tìm thành phần trong phép cộng, phép trừ (Tìm số hạng chưa biết, số bị trừ, số trừ bằng dấu ?; cấm đặt ẩn x)",
+                        "Bài 3: Ôn tập bảng nhân 2, 5 và bảng chia 2, 5",
+                        "Bài 4: Bảng nhân 3, bảng chia 3 & Bảng nhân 4, bảng chia 4",
+                        "Bài 5: Bảng nhân 6, bảng chia 6 & Bảng nhân 7, bảng chia 7",
+                        "Bài 6: Bảng nhân 8, bảng chia 8 & Bảng nhân 9, bảng chia 9",
+                        "Bài 7: Tìm thành phần trong phép nhân, phép chia (Tìm thừa số, số bị chia, số chia bằng dấu ?)",
+                        "Bài 8: Một phần mấy (Nhận biết 1/2, 1/3, ..., 1/9 bằng hình ảnh chia đều phần bằng nhau; chưa học rút gọn phân số)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 2 (HK1): Hình phẳng và hình khối",
+                    lessons: [
+                        "Bài 9: Điểm ở giữa, trung điểm của đoạn thẳng (Phân biệt điểm ở giữa với trung điểm chia đôi đoạn thẳng thành hai phần bằng nhau)",
+                        "Bài 10: Hình tròn - Tâm, bán kính, đường kính (Đường kính gấp 2 lần bán kính; biết dùng compa vẽ hình tròn)",
+                        "Bài 11: Góc vuông, góc không vuông (Dùng ê-ke kiểm tra góc vuông, góc không vuông)",
+                        "Bài 12: Hình tam giác, hình tứ giác, hình chữ nhật, hình vuông (Đặc điểm 4 góc vuông và độ dài các cạnh của hình chữ nhật, hình vuông)",
+                        "Bài 13: Khối lập phương, khối hộp chữ nhật (Đếm đủ 8 đỉnh, 6 mặt, 12 cạnh)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 3 (HK1): Phép nhân, phép chia trong phạm vi 100",
+                    lessons: [
+                        "Bài 14: Nhân số có hai chữ số với số có một chữ số (Đặt tính thẳng cột, nhân từ phải sang trái, có nhớ và không nhớ)",
+                        "Bài 15: Phép chia hết và phép chia có dư (Khóa quy tắc bắt buộc: trong phép chia có dư, số dư luôn bé hơn số chia)",
+                        "Bài 16: Chia số có hai chữ số cho số có một chữ số (Đặt tính chia từ trái sang phải)",
+                        "Bài 17: Gấp một số lên một số lần (Lấy số đó nhân với số lần)",
+                        "Bài 18: Giảm một số đi một số lần (Lấy số đó chia cho số lần)",
+                        "Bài 19: So sánh số lớn gấp mấy lần số bé (Lấy số lớn chia cho số bé)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 4 (HK1): Một số đơn vị đo độ dài, khối lượng, dung tích, nhiệt độ",
+                    lessons: [
+                        "Bài 20: Mi-li-mét - mm (Quan hệ 1 cm = 10 mm, 1 m = 1000 mm; đo và đổi đơn vị độ dài)",
+                        "Bài 21: Gam - g (Quan hệ 1 kg = 1000 g; đọc số đo trên cân và tính toán với đơn vị gam)",
+                        "Bài 22: Mi-li-lít - ml (Quan hệ 1 l = 1000 ml; đọc vạch chia trên bình đong)",
+                        "Bài 23: Nhiệt độ - Đơn vị đo nhiệt độ °C (Đọc nhiệt kế đo nhiệt độ không khí, nhiệt độ cơ thể)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 5 (HK1): Nhân chia trong phạm vi 1000, Biểu thức số & Ôn tập HK1",
+                    lessons: [
+                        "Bài 24: Nhân số có ba chữ số với số có một chữ số (Đặt tính thẳng cột, nhân lần lượt đơn vị -> chục -> trăm)",
+                        "Bài 25: Chia số có ba chữ số cho số có một chữ số (Chia hết và chia có dư, trường hợp chữ số 0 ở thương)",
+                        "Bài 26: Tính giá trị của biểu thức số (Quy tắc: trong ngoặc trước, nhân chia trước, cộng trừ sau, từ trái sang phải)",
+                        "Bài 27: Giải bài toán có đến hai bước tính (Trình bày lời giải rõ ràng từng bước, kèm sơ đồ đoạn thẳng trực quan)",
+                        "Bài 28: Ôn tập Học kì I Toán 3 (Tổng ôn bảng nhân chia, nhân chia phạm vi 1000, biểu thức số và hình học)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 6 (HK2): Các số đến 10 000 & Chữ số La Mã",
+                    lessons: [
+                        "Bài 29: Các số có bốn chữ số (Đọc, viết, phân tích nghìn - trăm - chục - đơn vị và so sánh số đến 10 000)",
+                        "Bài 30: Làm tròn số đến hàng chục, hàng trăm (Quy tắc chữ số 0-4 làm tròn xuống, 5-9 làm tròn lên)",
+                        "Bài 31: Làm quen với chữ số La Mã (Đọc và viết các số La Mã từ I đến XX: I, V, X)",
+                        "Bài 32: Phép cộng, phép trừ trong phạm vi 10 000 (Đặt tính thẳng cột và giải toán thực tế)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 7 (HK2): Chu vi, diện tích một số hình phẳng",
+                    lessons: [
+                        "Bài 33: Chu vi hình tam giác, hình tứ giác (Tổng độ dài các cạnh cùng đơn vị đo)",
+                        "Bài 34: Chu vi hình chữ nhật, chu vi hình vuông (HCN = (dài + rộng) × 2; HV = cạnh × 4)",
+                        "Bài 35: Diện tích một hình & Đơn vị Xăng-ti-mét vuông - cm² (Đếm ô vuông 1 cm² để so sánh diện tích)",
+                        "Bài 36: Diện tích hình chữ nhật, diện tích hình vuông (HCN = dài × rộng; HV = cạnh × cạnh, cùng đơn vị đo)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 8 (HK2): Các số đến 100 000 & Bốn phép tính",
+                    lessons: [
+                        "Bài 37: Các số có năm chữ số & So sánh, làm tròn số đến hàng nghìn, hàng chục nghìn",
+                        "Bài 38: Phép cộng, phép trừ trong phạm vi 100 000 & Phép nhân, phép chia số có năm chữ số với số có một chữ số"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 9 & 10 (HK2): Thời gian, Tiền Việt Nam, Thống kê & Ôn tập cuối năm",
+                    lessons: [
+                        "Bài 39: Xem đồng hồ chính xác đến từng phút, Tháng - năm & Tiền Việt Nam (Tờ tiền đến 100 000 đồng)",
+                        "Bài 40: Bảng số liệu thống kê, Khả năng xảy ra của một sự kiện & Ôn tập cuối năm Toán 3"
+                    ]
+                }
+            ],
+            "LIT": [
+                {
+                    chapter: "Học kỳ I - Chủ điểm 1 & 2: Trải nghiệm và khám phá & Cổng trường rộng mở",
+                    lessons: [
+                        "Chủ điểm 1 - Đọc hiểu & Mở rộng vốn từ: Trải nghiệm và khám phá (Đọc bài về mùa hè, thiên nhiên, hoạt động trải nghiệm)",
+                        "Chủ điểm 1 - Luyện từ & Câu: Ôn tập từ chỉ sự vật, hoạt động, đặc điểm; luyện tập sử dụng dấu chấm, dấu phẩy",
+                        "Chủ điểm 1 - Viết đoạn văn: Viết đoạn văn (5-7 câu) kể lại một kỉ niệm hoặc một hoạt động trải nghiệm mùa hè",
+                        "Chủ điểm 2 - Đọc hiểu & Chính tả: Cổng trường rộng mở (Đọc bài về ngày khai trường, thư viện; phân biệt s/x, ch/tr, l/n)",
+                        "Chủ điểm 2 - Luyện từ & Câu: Phân biệt 4 kiểu câu (Câu kể, câu hỏi, câu khiến, câu cảm) & Công dụng của dấu hai chấm",
+                        "Chủ điểm 2 - Viết đoạn văn: Viết đoạn văn (5-7 câu) kể về một tiết học hoặc một hoạt động thú vị ở trường"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ I - Chủ điểm 3 & 4: Mái nhà yêu thương & Cộng đồng gắn bó",
+                    lessons: [
+                        "Chủ điểm 3 - Đọc hiểu & Mở rộng vốn từ: Mái nhà yêu thương (Đọc bài về tình cảm gia đình, anh em; từ ngữ chỉ người thân)",
+                        "Chủ điểm 3 - Luyện từ & Câu: Biện pháp tu từ So sánh (Nhận biết sự vật so sánh, từ so sánh: như, là, tựa, giống như)",
+                        "Chủ điểm 3 - Viết đoạn văn: Viết đoạn văn (5-7 câu) nêu tình cảm, cảm xúc đối với một người thân trong gia đình",
+                        "Chủ điểm 4 - Đọc hiểu & Chính tả: Cộng đồng gắn bó (Đọc bài về tình làng nghĩa xóm, lễ hội; phân biệt r/d/gi, dấu hỏi/ngã)",
+                        "Chủ điểm 4 - Luyện từ & Câu: Công dụng của dấu ngoặc kép (đánh dấu lời nói trực tiếp của nhân vật) & Ôn biện pháp so sánh",
+                        "Chủ điểm 4 - Viết đoạn văn: Viết đoạn văn tả một đồ vật quen thuộc hoặc kể lại một câu chuyện ngắn đã đọc",
+                        "Ôn tập Học kì I Tiếng Việt 3 (Tổng ôn 4 kiểu câu, dấu hai chấm/ngoặc kép, biện pháp so sánh và viết đoạn văn)"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II - Chủ điểm 5 & 6: Những sắc màu thiên nhiên & Bài học từ cuộc sống",
+                    lessons: [
+                        "Chủ điểm 5 - Đọc hiểu & Mở rộng vốn từ: Những sắc màu thiên nhiên (Đọc bài về cảnh đẹp bốn mùa, loài vật, cây cối)",
+                        "Chủ điểm 5 - Luyện từ & Câu: Từ có nghĩa giống nhau và Từ có nghĩa trái ngược nhau; đặt câu miêu tả thiên nhiên",
+                        "Chủ điểm 5 - Viết đoạn văn: Viết đoạn văn (6-8 câu) tả một cảnh đẹp thiên nhiên hoặc tả một con vật em yêu thích",
+                        "Chủ điểm 6 - Đọc hiểu & Chính tả: Bài học từ cuộc sống (Đọc truyện ngụ ngôn, truyện ngắn rút ra bài học trung thực, đoàn kết)",
+                        "Chủ điểm 6 - Luyện từ & Câu: Công dụng của dấu gạch ngang (đặt trước lời đối thoại, liệt kê) & Luyện dùng dấu phẩy",
+                        "Chủ điểm 6 - Viết đoạn văn: Viết đoạn văn nêu lí do em thích hoặc không thích một nhân vật trong câu chuyện đã đọc"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II - Chủ điểm 7 & 8: Đất nước ngàn năm & Trái Đất của chúng mình",
+                    lessons: [
+                        "Chủ điểm 7 - Đọc hiểu & Mở rộng vốn từ: Đất nước ngàn năm (Đọc bài về lịch sử, danh lam thắng cảnh, truyền thống dân tộc)",
+                        "Chủ điểm 7 - Luyện từ & Câu: Mở rộng vốn từ về quê hương, đất nước; quy tắc viết hoa tên địa lí Việt Nam",
+                        "Chủ điểm 7 - Viết ứng dụng: Viết một bức thư ngắn gửi bạn bè hoặc người thân kể về quê hương em",
+                        "Chủ điểm 8 - Đọc hiểu & Mở rộng vốn từ: Trái Đất của chúng mình (Đọc bài về môi trường, đại dương, bảo vệ hành tinh xanh)",
+                        "Chủ điểm 8 - Luyện từ & Câu: Ôn tập câu kể, câu khiến, câu cảm và biện pháp so sánh trong đoạn văn miêu tả",
+                        "Chủ điểm 8 - Viết đoạn văn: Viết đoạn văn ngắn nêu tình cảm, cảm xúc về một cảnh đẹp đất nước hoặc việc bảo vệ Trái Đất",
+                        "Ôn tập cuối năm Tiếng Việt 3 (Tổng ôn Đọc hiểu, Chính tả, Luyện từ & Câu và Viết đoạn văn)"
+                    ]
+                }
+            ],
+            "ENG": [
+                {
+                    chapter: "Global Success 3 - Giữa Học kỳ I (Units 1 - 5 & Review 1)",
+                    lessons: [
+                        "Unit 1: Hello (Vocab: hello, hi, bye, goodbye, fine, thank you; Pattern: Hello, I'm Ben. / How are you? - Fine, thank you.)",
+                        "Unit 2: Our names (Vocab: name, one to ten; Pattern: What's your name? - My name's Mary. / How old are you? - I'm eight years old.)",
+                        "Unit 3: Our friends (Vocab: this, that, Mr, Ms, teacher, friend; Pattern: This is Ben. / Is that Bill? - Yes, it is. / No, it isn't.)",
+                        "Unit 4: Our bodies (Vocab: ear, eye, face, hand, hair, mouth, nose; Pattern: What's this? - It's a nose. / Touch your hair! / Open your mouth!)",
+                        "Unit 5: My hobbies (Vocab: cooking, dancing, drawing, painting, running, singing, swimming, walking; Pattern: What's your hobby? - It's singing. / I like cooking.)",
+                        "Review 1 (Units 1 - 5): Ôn tập chào hỏi, tên, tuổi, giới thiệu bạn bè, bộ phận cơ thể và sở thích"
+                    ]
+                },
+                {
+                    chapter: "Global Success 3 - Cuối Học kỳ I (Units 6 - 10 & Review 2)",
+                    lessons: [
+                        "Unit 6: Our school (Vocab: art room, classroom, computer room, gym, library, music room, playground, school; Pattern: Is this our school? / Let's go to the library.)",
+                        "Unit 7: Classroom instructions (Vocab: open, close, stand up, sit down, come in, go out, speak; Pattern: Open your book, please! / May I come in? - Yes, you can. / No, you can't.)",
+                        "Unit 8: My school things (Vocab: book, eraser, notebook, pen, pencil, pencil case, ruler, school bag; Pattern: I have a pen. / Do you have a ruler? - Yes, I do. / No, I don't.)",
+                        "Unit 9: Colours (Vocab: black, blue, brown, green, orange, red, white, yellow; Pattern: What colour is it? - It's blue. / What colour are they? - They're green.)",
+                        "Unit 10: Break time activities (Vocab: badminton, basketball, chat, chess, football, table tennis, volleyball, word puzzles; Pattern: I play chess at break time. / What do you do at break time?)",
+                        "Review 2 (Units 6 - 10): Ôn tập phòng học, hiệu lệnh lớp học, đồ dùng học tập, màu sắc và hoạt động giờ ra chơi"
+                    ]
+                },
+                {
+                    chapter: "Global Success 3 - Giữa Học kỳ II (Units 11 - 15 & Review 3)",
+                    lessons: [
+                        "Unit 11: My family (Vocab: brother, father, mother, sister, numbers 11-20; Pattern: Who's this/that? - It's my sister. / How old is he/she? - He's/She's twelve years old.)",
+                        "Unit 12: Jobs (Vocab: cook, doctor, driver, farmer, nurse, singer, teacher, worker; Pattern: What's his/her job? - He's/She's a doctor. / Is he/she a nurse?)",
+                        "Unit 13: My house (Vocab: bathroom, bedroom, dining room, kitchen, living room, lamp, table, chair; Pattern: Where's the living room? - It's here/there. / Where are the lamps? - They're on the table.)",
+                        "Unit 14: My bedroom (Vocab: bed, desk, door, window, big, small, new, old; Pattern: There's a bed in the room. / There are two chairs. / The desk is big.)",
+                        "Unit 15: At the dining table (Vocab: beans, bread, chicken, eggs, fish, juice, meat, milk, rice, water; Pattern: Would you like some beans? - Yes, please. / No, thanks. / What would you like to eat/drink?)",
+                        "Review 3 (Units 11 - 15): Ôn tập gia đình, nghề nghiệp, các phòng trong nhà, đồ vật phòng ngủ và mời đồ ăn thức uống"
+                    ]
+                },
+                {
+                    chapter: "Global Success 3 - Cuối Học kỳ II (Units 16 - 20 & Review 4)",
+                    lessons: [
+                        "Unit 16: My pets (Vocab: bird, cat, dog, goldfish, parrot, rabbit, some, many; Pattern: Do you have any cats? - Yes, I do. / How many parrots do you have? - I have two.)",
+                        "Unit 17: Our toys (Vocab: bus, car, doll, kite, plane, ship, teddy bear, train, truck; Pattern: He/She has a car. / They have three planes.)",
+                        "Unit 18: Playing and doing (Vocab: dancing, drawing a picture, listening to music, playing basketball, reading, singing, watching TV, writing; Pattern: I'm writing. / What are you doing? - I'm reading.)",
+                        "Unit 19: Outdoor activities (Vocab: cycling, flying a kite, painting, playing badminton, running, skating, skipping, walking; Pattern: He's/She's cycling. / What's he/she doing?)",
+                        "Unit 20: At the zoo (Vocab: elephant, horse, monkey, peacock, tiger, climbing, counting, dancing, swinging; Pattern: What can you see? - I can see a tiger. / What's the monkey doing? - It's swinging.)",
+                        "Review 4 (Units 16 - 20): Tổng ôn cuối năm Tiếng Anh Lớp 3 Global Success (Thú cưng, đồ chơi, thì Hiện tại tiếp diễn đang làm gì và Sở thú)"
+                    ]
+                }
+            ]
+        },
+
+        // ====================================================================
+        // KHỐI 4 (CHUẨN HÓA CHI TIẾT SGK KẾT NỐI TRI THỨC & GLOBAL SUCCESS 4)
+        // ====================================================================
+        "4": {
+            "MATH": [
+                {
+                    chapter: "Chủ đề 1 (HK1): Ôn tập và bổ sung",
+                    lessons: [
+                        "Bài 1: Ôn tập các số đến 100 000 & Ôn tập các phép tính trong phạm vi 100 000",
+                        "Bài 2: Số chẵn, số lẻ (Nhận biết số chẵn tận cùng 0, 2, 4, 6, 8 và số lẻ tận cùng 1, 3, 5, 7, 9)",
+                        "Bài 3: Biểu thức chứa chữ (Tính giá trị biểu thức chứa một chữ, hai chữ, ba chữ khi thay số; cấm giải phương trình ẩn x)",
+                        "Bài 4: Giải bài toán có ba bước tính (Phân tích đề, vẽ sơ đồ tóm tắt và trình bày lời giải rõ ràng 3 bước)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 2 (HK1): Góc và đơn vị đo góc",
+                    lessons: [
+                        "Bài 5: Đo góc - Đơn vị đo góc là độ (°) (Cách đặt thước đo góc trùng đỉnh và một cạnh để đọc số đo góc)",
+                        "Bài 6: Góc nhọn, góc tù, góc bẹt (So sánh với góc vuông 90°: góc nhọn < 90°, góc tù > 90°, góc bẹt = 180°)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 3 (HK1): Số có nhiều chữ số",
+                    lessons: [
+                        "Bài 7: Các số có sáu chữ số - Hàng và lớp (Lớp đơn vị gồm trăm, chục, đơn vị; Lớp nghìn gồm trăm nghìn, chục nghìn, nghìn)",
+                        "Bài 8: Triệu và lớp triệu (Đọc, viết và phân tích số đến hàng trăm triệu, lớp triệu)",
+                        "Bài 9: So sánh các số có nhiều chữ số & Làm tròn số đến hàng trăm nghìn",
+                        "Bài 10: Dãy số tự nhiên (Tính chất dãy số tự nhiên bắt đầu từ 0, hai số liên tiếp hơn kém nhau 1 đơn vị)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 4 (HK1): Một số đơn vị đo đại lượng",
+                    lessons: [
+                        "Bài 11: Yến, tạ, tấn (Quan hệ: 1 yến = 10 kg, 1 tạ = 100 kg, 1 tấn = 1000 kg; đổi và tính toán số đo khối lượng)",
+                        "Bài 12: Giây, thế kỉ (1 phút = 60 giây, 1 thế kỉ = 100 năm; xác định một năm thuộc thế kỉ nào)",
+                        "Bài 13: Đề-xi-mét vuông (dm²), Mét vuông (m²), Mi-li-mét vuông (mm²) (Quan hệ hơn kém 100 lần giữa hai đơn vị đo diện tích liền kề)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 5 (HK1): Phép cộng và phép trừ",
+                    lessons: [
+                        "Bài 14: Phép cộng, phép trừ các số có nhiều chữ số (Đặt tính thẳng hàng, thẳng cột)",
+                        "Bài 15: Tính chất giao hoán và tính chất kết hợp của phép cộng (Vận dụng tính bằng cách thuận tiện nhất)",
+                        "Bài 16: Tìm hai số khi biết tổng và hiệu của hai số đó (Công thức: Số lớn = (Tổng + Hiệu) : 2; Số bé = (Tổng - Hiệu) : 2; vẽ sơ đồ đoạn thẳng)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 6 (HK1): Đường thẳng vuông góc, song song & Ôn tập HK1",
+                    lessons: [
+                        "Bài 17: Hai đường thẳng vuông góc & Hai đường thẳng song song (Nhận biết và vẽ bằng ê-ke, thước thẳng)",
+                        "Bài 18: Hình bình hành (Có hai cặp cạnh đối diện song song và bằng nhau)",
+                        "Bài 19: Hình thoi (Có hai cặp cạnh đối diện song song và bốn cạnh bằng nhau)",
+                        "Bài 20: Ôn tập Học kì I Toán 4 (Tổng ôn số có nhiều chữ số, đơn vị đo, Tổng - Hiệu và hình học)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 7 (HK2): Phép nhân và phép chia",
+                    lessons: [
+                        "Bài 21: Tính chất giao hoán, tính chất kết hợp của phép nhân & Nhân, chia nhẩm với 10, 100, 1000",
+                        "Bài 22: Tính chất phân phối của phép nhân đối với phép cộng (a × (b + c) = a × b + a × c; tính thuận tiện)",
+                        "Bài 23: Nhân với số có một chữ số & Nhân với số có hai chữ số (Đặt tính tích riêng thứ hai lùi sang trái một cột)",
+                        "Bài 24: Chia cho số có một chữ số & Chia cho số có hai chữ số (Ước lượng thương, phép chia hết và chia có dư)",
+                        "Bài 25: Thương có chữ số 0 & Luyện tập chung phép nhân, phép chia"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 8 (HK2): Trung bình cộng, Rút về đơn vị & Thống kê, xác suất",
+                    lessons: [
+                        "Bài 26: Tìm số trung bình cộng (Tính tổng các số rồi chia cho số các số hạng)",
+                        "Bài 27: Bài toán liên quan đến rút về đơn vị (Bước 1 tìm giá trị 1 phần bằng phép chia; bước 2 tìm giá trị nhiều phần)",
+                        "Bài 28: Dãy số liệu thống kê và Biểu đồ cột (Đọc, so sánh và xử lí số liệu trên biểu đồ cột)",
+                        "Bài 29: Số lần xuất hiện của một sự kiện (Kiểm đếm và ghi nhận kết quả thí nghiệm đơn giản)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 9 (HK2): Phân số",
+                    lessons: [
+                        "Bài 30: Khái niệm phân số (Tử số ở trên, mẫu số khác 0 ở dưới gạch ngang; đọc viết phân số)",
+                        "Bài 31: Phân số và phép chia số tự nhiên (Thương của phép chia số tự nhiên cho số tự nhiên khác 0 viết thành phân số)",
+                        "Bài 32: Tính chất cơ bản của phân số (Nhân hoặc chia cả tử và mẫu với cùng một số tự nhiên khác 0)",
+                        "Bài 33: Rút gọn phân số (Chia cả tử và mẫu cho cùng một số tự nhiên lớn hơn 1 để được phân số tối giản)",
+                        "Bài 34: Quy đồng mẫu số các phân số (Trường hợp mẫu số này chia hết cho mẫu số kia và quy đồng chung)",
+                        "Bài 35: So sánh phân số (So sánh cùng mẫu số, khác mẫu số và so sánh phân số với 1)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 10 (HK2): Các phép tính với phân số & Ôn tập cuối năm",
+                    lessons: [
+                        "Bài 36: Phép cộng phân số (Cộng hai phân số cùng mẫu số và khác mẫu số)",
+                        "Bài 37: Phép trừ phân số (Trừ hai phân số cùng mẫu số và khác mẫu số)",
+                        "Bài 38: Phép nhân phân số & Tìm phân số của một số (Lấy số đó nhân với phân số)",
+                        "Bài 39: Phép chia phân số (Lấy phân số thứ nhất nhân với phân số thứ hai đảo ngược)",
+                        "Bài 40: Ôn tập cuối năm Toán 4 (Tổng ôn phân số, 4 phép tính, Tổng - Hiệu, Trung bình cộng và Rút về đơn vị)"
+                    ]
+                }
+            ],
+            "LIT": [
+                {
+                    chapter: "Học kỳ I - Chủ điểm 1 & 2: Mỗi người một vẻ & Trải nghiệm và khám phá",
+                    lessons: [
+                        "Chủ điểm 1 - Đọc hiểu & Mở rộng vốn từ: Mỗi người một vẻ (Đọc bài về nét riêng, sự tự tin và tình bạn)",
+                        "Chủ điểm 1 - Luyện từ & Câu: Danh từ, Danh từ chung và Danh từ riêng (Quy tắc viết hoa danh từ riêng)",
+                        "Chủ điểm 1 - Viết bài văn: Viết bài văn kể lại một câu chuyện đã đọc, đã nghe (Đủ 3 phần Mở bài - Thân bài - Kết bài)",
+                        "Chủ điểm 2 - Đọc hiểu & Mở rộng vốn từ: Trải nghiệm và khám phá (Đọc bài về du lịch, thiên nhiên, khoa học)",
+                        "Chủ điểm 2 - Luyện từ & Câu: Động từ & Quy tắc viết hoa tên cơ quan, tổ chức",
+                        "Chủ điểm 2 - Viết ứng dụng: Viết báo cáo thảo luận nhóm theo đúng mẫu hành chính đơn giản"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ I - Chủ điểm 3 & 4: Niềm vui sáng tạo & Chắp cánh ước mơ",
+                    lessons: [
+                        "Chủ điểm 3 - Đọc hiểu & Mở rộng vốn từ: Niềm vui sáng tạo (Đọc bài về các nhà phát minh, trí tưởng tượng tuổi thơ)",
+                        "Chủ điểm 3 - Luyện từ & Câu: Tính từ & Biện pháp tu từ Nhân hóa (Gọi vật như người, tả vật có hoạt động/tính cách như người)",
+                        "Chủ điểm 3 - Viết bài văn: Viết bài văn thuật lại một sự việc em đã tham gia hoặc chứng kiến",
+                        "Chủ điểm 4 - Đọc hiểu & Mở rộng vốn từ: Chắp cánh ước mơ (Đọc bài về ước mơ đẹp và nghị lực vượt khó)",
+                        "Chủ điểm 4 - Luyện từ & Câu: Luyện tập sử dụng từ điển để tra nghĩa từ & Ôn tập Danh từ, Động từ, Tính từ",
+                        "Chủ điểm 4 - Viết đoạn văn: Viết đoạn văn nêu tình cảm, cảm xúc về một nhân vật trong văn học hoặc ngoài đời thực",
+                        "Ôn tập Học kì I Tiếng Việt 4 (Tổng ôn Danh từ, Động từ, Tính từ, Nhân hóa và cấu trúc bài văn kể chuyện/thuật việc)"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II - Chủ điểm 5 & 6: Sống để yêu thương & Uống nước nhớ nguồn",
+                    lessons: [
+                        "Chủ điểm 5 - Đọc hiểu & Mở rộng vốn từ: Sống để yêu thương (Đọc bài về lòng nhân ái, sự sẻ chia trong cuộc sống)",
+                        "Chủ điểm 5 - Luyện từ & Câu: Câu - Hai thành phần chính Chủ ngữ và Vị ngữ (Xác định Chủ ngữ trả lời Ai/Cái gì? và Vị ngữ)",
+                        "Chủ điểm 5 - Viết bài văn: Lập dàn ý và Viết bài văn miêu tả cây cối (Tả bao quát -> tả chi tiết từng bộ phận hoặc theo thời kì)",
+                        "Chủ điểm 6 - Đọc hiểu & Mở rộng vốn từ: Uống nước nhớ nguồn (Đọc bài về truyền thống lịch sử, lòng biết ơn tổ tiên)",
+                        "Chủ điểm 6 - Luyện từ & Câu: Thành phần phụ Trạng ngữ (Trạng ngữ chỉ thời gian, nơi chốn, nguyên nhân, mục đích, phương tiện) & Dấu gạch ngang",
+                        "Chủ điểm 6 - Viết đoạn văn: Viết đoạn văn nêu tình cảm, cảm xúc về một câu chuyện lịch sử hoặc anh hùng dân tộc"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II - Chủ điểm 7 & 8: Quê hương trong tôi & Vì một thế giới bình yên",
+                    lessons: [
+                        "Chủ điểm 7 - Đọc hiểu & Mở rộng vốn từ: Quê hương trong tôi (Đọc bài về vẻ đẹp làng quê, ẩm thực, lễ hội ba miền)",
+                        "Chủ điểm 7 - Luyện từ & Câu: Công dụng của dấu ngoặc đơn (giải thích, chú thích) và dấu ngoặc kép",
+                        "Chủ điểm 7 - Viết bài văn: Lập dàn ý và Viết bài văn miêu tả một con vật em yêu thích",
+                        "Chủ điểm 8 - Đọc hiểu & Mở rộng vốn từ: Vì một thế giới bình yên (Đọc bài về hòa bình, hữu nghị, bảo vệ thiên nhiên)",
+                        "Chủ điểm 8 - Luyện từ & Câu: Luyện tập về Chủ ngữ, Vị ngữ, Trạng ngữ và dấu câu trong đoạn văn",
+                        "Chủ điểm 8 - Viết bài văn & Ứng dụng: Viết đoạn văn nêu ý kiến về một hiện tượng và Viết thư thăm hỏi",
+                        "Ôn tập cuối năm Tiếng Việt 4 (Tổng ôn Từ loại, Câu - Chủ ngữ - Vị ngữ - Trạng ngữ và Văn miêu tả)"
+                    ]
+                }
+            ],
+            "ENG": [
+                {
+                    chapter: "Global Success 4 - Giữa Học kỳ I (Units 1 - 5 & Review 1)",
+                    lessons: [
+                        "Unit 1: My friends (Vocab: America, Australia, Britain, Japan, Malaysia, Singapore, Thailand, Viet Nam; Pattern: Where are you from? - I'm from Viet Nam. / Where's he/she from?)",
+                        "Unit 2: Time and daily routines (Vocab: get up, have breakfast, go to school, go to bed, o'clock, fifteen, thirty, forty-five; Pattern: What time is it? - It's six thirty. / What time do you get up?)",
+                        "Unit 3: My week (Vocab: Monday to Sunday, study at school, do housework, listen to music, stay at home; Pattern: What day is it today? - It's Monday. / What do you do on Mondays?)",
+                        "Unit 4: My birthday party (Vocab: January to May, chips, grapes, jam, juice, lemonade, water; Pattern: When's your birthday? - It's in May. / What do you want to eat/drink?)",
+                        "Unit 5: Things we can do (Vocab: ride a bike, ride a horse, play the piano, play the guitar, roller skate, cook, draw, swim; Pattern: Can you ride a bike? - Yes, I can. / Can he/she swim?)",
+                        "Review 1 (Units 1 - 5): Ôn tập quốc gia, giờ giấc sinh hoạt, các thứ trong tuần, sinh nhật và khả năng Can/Can't"
+                    ]
+                },
+                {
+                    chapter: "Global Success 4 - Cuối Học kỳ I (Units 6 - 10 & Review 2)",
+                    lessons: [
+                        "Unit 6: Our school facilities (Vocab: mountains, village, city, town, building, computer room, garden, playground; Pattern: Where's your school? - It's in the village. / How many playgrounds are there?)",
+                        "Unit 7: Our timetables (Vocab: Art, English, History and Geography, IT, Maths, Music, Science, Vietnamese; Pattern: What subjects do you have today? / When do you have Music?)",
+                        "Unit 8: My favourite subjects (Vocab: favourite, painter, English teacher, Maths teacher; Pattern: What's your favourite subject? - It's Art. / Why do you like Art? - Because I want to be a painter.)",
+                        "Unit 9: Our sports day (Vocab: June to December, sports day; Pattern: Is your sports day in May? - Yes, it is. / When's your sports day? - It's in November.)",
+                        "Unit 10: Our summer holidays (Vocab: beach, campsite, countryside, London, Sydney, Tokyo, Bangkok; Pattern: Were you at the beach last weekend? - Yes, I was. / Where were you last summer?)",
+                        "Review 2 (Units 6 - 10): Ôn tập trường học, môn học, thời khóa biểu, ngày hội thể thao và quá khứ đơn với was/were"
+                    ]
+                },
+                {
+                    chapter: "Global Success 4 - Giữa Học kỳ II (Units 11 - 15 & Review 3)",
+                    lessons: [
+                        "Unit 11: My home (Vocab: street, road, big, busy, noisy, quiet; Pattern: Where do you live? - I live in Quang Trung Street. / What's the street like? - It's busy.)",
+                        "Unit 12: Jobs (Vocab: actor, farmer, nurse, office worker, policeman, factory, farm, hospital, nursing home; Pattern: What does he/she do? / Where does he/she work?)",
+                        "Unit 13: Appearance (Vocab: big, short, slim, tall, long hair, round face, big eyes; Pattern: What does he/she look like? - He's tall. / She has long hair.)",
+                        "Unit 14: Daily activities (Vocab: in the morning/afternoon/evening, at noon, wash the clothes, clean the floor, help with the cooking, wash the dishes; Pattern: When do you watch TV? / What do you do in the morning?)",
+                        "Unit 15: My family's weekends (Vocab: cinema, shopping centre, sports centre, swimming pool, cook meals, do yoga, play tennis, watch films; Pattern: Where does he/she go on Saturdays? / What does he/she do on Sundays?)",
+                        "Review 3 (Units 11 - 15): Ôn tập địa chỉ nhà, nghề nghiệp & nơi làm việc, tả ngoại hình và hoạt động thường ngày/cuối tuần"
+                    ]
+                },
+                {
+                    chapter: "Global Success 4 - Cuối Học kỳ II (Units 16 - 20 & Review 4)",
+                    lessons: [
+                        "Unit 16: Weather (Vocab: cloudy, rainy, sunny, windy, bakery, bookshop, food stall, water park; Pattern: What was the weather like last weekend? - It was sunny. / Do you want to go to the bookshop?)",
+                        "Unit 17: In the city (Vocab: go straight, stop, turn left, turn right, turn round, get to; Pattern: What does it say? - It says 'stop'. / How can I get to the bookshop?)",
+                        "Unit 18: At the shopping centre (Vocab: behind, between, near, opposite, gift shop, skirt, T-shirt, thousand dong; Pattern: Where's the bookshop? - It's opposite the bakery. / How much is the T-shirt?)",
+                        "Unit 19: The animal world (Vocab: crocodiles, giraffes, hippos, lions, dance beautifully, roar loudly, run quickly, sing merrily; Pattern: What are these animals? - They're giraffes. / Why do you like lions?)",
+                        "Unit 20: At summer camp (Vocab: building a campfire, dancing around the campfire, playing card games, playing tug of war, putting up a tent, taking a photo, telling a story; Pattern: What's he/she doing? / What are they doing?)",
+                        "Review 4 (Units 16 - 20): Tổng ôn cuối năm Tiếng Anh Lớp 4 Global Success (Thời tiết, chỉ đường, hỏi giá tiền How much, động vật và trại hè)"
+                    ]
+                }
+            ]
+        },
+
+        // ====================================================================
+        // KHỐI 5 (CHUẨN HÓA CHUYÊN SÂU CUỐI CẤP - SGK KNTT & GLOBAL SUCCESS 5)
+        // ====================================================================
+        "5": {
+            "MATH": [
+                {
+                    chapter: "Chủ đề 1 (HK1): Ôn tập và bổ sung (Phân số, Hỗn số)",
+                    lessons: [
+                        "Bài 1: Ôn tập số tự nhiên & Các phép tính với số tự nhiên",
+                        "Bài 2: Ôn tập các phép tính với phân số (Cộng, trừ, nhân, chia và rút gọn phân số)",
+                        "Bài 3: Phân số thập phân (Phân số có mẫu số là 10, 100, 1000, ...; chuyển phân số thành phân số thập phân)",
+                        "Bài 4: Hỗn số (Cấu tạo gồm phần nguyên và phần phân số bé hơn 1; cách chuyển hỗn số thành phân số)",
+                        "Bài 5: Ôn tập và bổ sung bài toán liên quan đến rút về đơn vị & Tìm hai số khi biết tổng/hiệu và tỉ số"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 2 (HK1): Số thập phân",
+                    lessons: [
+                        "Bài 6: Khái niệm số thập phân (Đọc, viết số thập phân từ phân số thập phân; phần nguyên và phần thập phân)",
+                        "Bài 7: Hàng của số thập phân - Đọc, viết số thập phân (Hàng phần mười, phần trăm, phần nghìn)",
+                        "Bài 8: Số thập phân bằng nhau (Viết thêm hoặc bỏ chữ số 0 ở tận cùng bên phải phần thập phân)",
+                        "Bài 9: So sánh các số thập phân (So sánh phần nguyên trước, nếu bằng nhau so sánh lần lượt từ hàng phần mười)",
+                        "Bài 10: Làm tròn số thập phân (Làm tròn đến số tự nhiên gần nhất, hàng phần mười, hàng phần trăm)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 3 (HK1): Một số đơn vị đo diện tích",
+                    lessons: [
+                        "Bài 11: Ki-lô-mét vuông (km²) và Héc-ta (ha) (Quan hệ: 1 ha = 10 000 m², 1 km² = 100 ha = 1 000 000 m²)",
+                        "Bài 12: Viết các số đo độ dài, khối lượng, diện tích dưới dạng số thập phân"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 4 (HK1): Các phép tính với số thập phân",
+                    lessons: [
+                        "Bài 13: Phép cộng số thập phân (Đặt tính thẳng dấu phẩy; vận dụng tính chất giao hoán, kết hợp tính thuận tiện)",
+                        "Bài 14: Phép trừ số thập phân (Đặt tính thẳng dấu phẩy, viết thêm chữ số 0 ở phần thập phân nếu cần)",
+                        "Bài 15: Phép nhân số thập phân với số tự nhiên & Nhân nhẩm với 10, 100, 1000 (Chuyển dấu phẩy sang phải 1, 2, 3 chữ số)",
+                        "Bài 16: Phép nhân số thập phân với số thập phân & Nhân nhẩm với 0,1; 0,01; 0,001 (Chuyển dấu phẩy sang trái)",
+                        "Bài 17: Phép chia số thập phân cho số tự nhiên & Chia nhẩm cho 10, 100, 1000",
+                        "Bài 18: Phép chia số tự nhiên cho số tự nhiên mà thương là số thập phân & Chia số tự nhiên cho số thập phân",
+                        "Bài 19: Phép chia số thập phân cho số thập phân & Chia nhẩm cho 0,1; 0,01; 0,001",
+                        "Bài 20: Tính giá trị biểu thức thập phân & Giải toán thực tế có lời văn (Cấm đặt ẩn x giải phương trình THCS)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 5 (HK1): Một số hình phẳng - Chu vi và Diện tích & Ôn tập HK1",
+                    lessons: [
+                        "Bài 21: Hình tam giác - Diện tích hình tam giác (Nhận biết đáy và đường cao; công thức S = (a × h) : 2 cùng đơn vị đo)",
+                        "Bài 22: Hình thang - Diện tích hình thang (Đáy lớn, đáy bé, chiều cao; công thức S = ((a + b) × h) : 2)",
+                        "Bài 23: Đường tròn, Hình tròn - Chu vi hình tròn (C = d × 3,14 hoặc C = r × 2 × 3,14)",
+                        "Bài 24: Diện tích hình tròn (S = r × r × 3,14; tính diện tích hình ghép cơ bản)",
+                        "Bài 25: Ôn tập Học kì I Toán 5 (Tổng ôn số thập phân, 4 phép tính, đơn vị ha/km² và diện tích tam giác, hình thang, hình tròn)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 6 (HK2): Tỉ số, Tỉ lệ bản đồ & Tỉ số phần trăm",
+                    lessons: [
+                        "Bài 26: Tỉ số & Tỉ số của số lần lặp lại một sự kiện so với tổng số lần thực hiện",
+                        "Bài 27: Tìm hai số khi biết tổng và tỉ số của hai số đó (Vẽ sơ đồ đoạn thẳng, tìm tổng số phần bằng nhau)",
+                        "Bài 28: Tìm hai số khi biết hiệu và tỉ số của hai số đó (Vẽ sơ đồ đoạn thẳng, tìm hiệu số phần bằng nhau)",
+                        "Bài 29: Tỉ lệ bản đồ và Ứng dụng (Tìm độ dài thật từ độ dài thu nhỏ trên bản đồ và ngược lại)",
+                        "Bài 30: Tỉ số phần trăm (Đọc, viết %; đổi phân số/số thập phân thành tỉ số phần trăm)",
+                        "Bài 31: Giải toán về tỉ số phần trăm - Dạng 1 & Dạng 2 (Tìm tỉ số phần trăm của hai số; tìm giá trị phần trăm của một số)",
+                        "Bài 32: Giải toán về tỉ số phần trăm - Dạng 3 & Ứng dụng thực tế (Tìm một số khi biết giá trị phần trăm của nó; bài toán giảm giá, lãi suất đơn giản)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 7 (HK2): Hình hộp chữ nhật, Hình lập phương, Hình trụ & Thể tích",
+                    lessons: [
+                        "Bài 33: Hình hộp chữ nhật, Hình lập phương, Hình trụ & Hình khai triển",
+                        "Bài 34: Diện tích xung quanh và diện tích toàn phần của hình hộp chữ nhật (Sxq = (a + b) × 2 × c; Stp = Sxq + 2 × a × b)",
+                        "Bài 35: Diện tích xung quanh và diện tích toàn phần của hình lập phương (Sxq = a × a × 4; Stp = a × a × 6)",
+                        "Bài 36: Thể tích của một hình & Đơn vị Xăng-ti-mét khối (cm³), Đề-xi-mét khối (dm³), Mét khối (m³) (1 dm³ = 1000 cm³ = 1 lít; 1 m³ = 1000 dm³)",
+                        "Bài 37: Thể tích hình hộp chữ nhật (V = a × b × c) và Thể tích hình lập phương (V = a × a × a)"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 8 (HK2): Số đo thời gian & Toán chuyển động đều",
+                    lessons: [
+                        "Bài 38: Cộng và trừ số đo thời gian (Đổi đơn vị khi phút >= 60 hoặc giây >= 60; mượn 1 đơn vị lớn khi trừ)",
+                        "Bài 39: Nhân và chia số đo thời gian với một số tự nhiên",
+                        "Bài 40: Vận tốc của một chuyển động đều (Công thức v = s : t; đơn vị km/giờ, m/giây, m/phút)",
+                        "Bài 41: Quãng đường (s = v × t) và Thời gian (t = s : v) trong chuyển động đều",
+                        "Bài 42: Bài toán hai vật chuyển động đều (Ngược chiều gặp nhau: t = s : (v1 + v2); Cùng chiều đuổi kịp: t = s : (v1 - v2))"
+                    ]
+                },
+                {
+                    chapter: "Chủ đề 9 (HK2): Thống kê & Ôn tập cuối cấp Tiểu học",
+                    lessons: [
+                        "Bài 43: Biểu đồ hình quạt tròn (Đọc, phân tích và tính số liệu từ tỉ số phần trăm trên biểu đồ hình quạt tròn)",
+                        "Bài 44: Tổng ôn cuối cấp Tiểu học Toán 5 (Số thập phân, Tỉ số phần trăm, Hình học không gian và Chuyển động đều)"
+                    ]
+                }
+            ],
+            "LIT": [
+                {
+                    chapter: "Học kỳ I - Chủ điểm 1 & 2: Thế giới tuổi thơ & Thiên nhiên kì thú",
+                    lessons: [
+                        "Chủ điểm 1 - Đọc hiểu & Mở rộng vốn từ: Thế giới tuổi thơ (Đọc bài về kỉ niệm tuổi thơ, bạn bè, ước mơ)",
+                        "Chủ điểm 1 - Luyện từ & Câu: Từ đồng nghĩa (Từ đồng nghĩa hoàn toàn và không hoàn toàn; chọn từ đồng nghĩa phù hợp ngữ cảnh)",
+                        "Chủ điểm 1 - Viết bài văn: Viết bài văn kể chuyện sáng tạo (Đóng vai nhân vật kể lại hoặc viết tiếp kết thúc câu chuyện)",
+                        "Chủ điểm 2 - Đọc hiểu & Mở rộng vốn từ: Thiên nhiên kì thú (Đọc bài về kì quan thiên nhiên, động thực vật)",
+                        "Chủ điểm 2 - Luyện từ & Câu: Từ đa nghĩa (Phân biệt nghĩa gốc và nghĩa chuyển của từ đa nghĩa) & Luyện dùng từ điển",
+                        "Chủ điểm 2 - Viết ứng dụng: Viết báo cáo công việc (Đúng bố cục: Quốc hiệu, tiêu ngữ, tên báo cáo, người nhận, nội dung, người viết)"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ I - Chủ điểm 3 & 4: Trên con đường học tập & Nghệ thuật muôn màu",
+                    lessons: [
+                        "Chủ điểm 3 - Đọc hiểu & Mở rộng vốn từ: Trên con đường học tập (Đọc bài về tinh thần hiếu học, thầy cô, sách vở)",
+                        "Chủ điểm 3 - Luyện từ & Câu: Đại từ và Đại từ xưng hô (Đại từ thay thế, đại từ nghi vấn; chọn đại từ xưng hô lịch sự)",
+                        "Chủ điểm 3 - Viết bài văn: Lập dàn ý và Viết bài văn tả phong cảnh (Trình tự không gian hoặc thời gian, lồng ghép cảm xúc)",
+                        "Chủ điểm 4 - Đọc hiểu & Mở rộng vốn từ: Nghệ thuật muôn màu (Đọc bài về âm nhạc, hội họa, điêu khắc, sân khấu)",
+                        "Chủ điểm 4 - Luyện từ & Câu: Kết từ (và, nhưng, vì... nên..., tuy... nhưng..., nếu... thì...) & Công dụng của dấu gạch ngang",
+                        "Chủ điểm 4 - Viết đoạn văn: Viết đoạn văn giới thiệu một nhân vật trong cuốn sách hoặc bộ phim hoạt hình em yêu thích",
+                        "Ôn tập Học kì I Tiếng Việt 5 (Tổng ôn Từ đồng nghĩa, Từ đa nghĩa, Đại từ, Kết từ và Văn tả phong cảnh)"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II - Chủ điểm 5 & 6: Vẻ đẹp cuộc sống & Hương sắc trăm miền",
+                    lessons: [
+                        "Chủ điểm 5 - Đọc hiểu & Mở rộng vốn từ: Vẻ đẹp cuộc sống (Đọc bài về lòng nhân ái, nghị lực sống, vẻ đẹp lao động)",
+                        "Chủ điểm 5 - Luyện từ & Câu: Câu đơn và Câu ghép (Nhận biết câu ghép có từ 2 cụm C-V không bao chứa nhau)",
+                        "Chủ điểm 5 - Luyện từ & Câu: Cách nối các vế câu ghép (Nối trực tiếp bằng dấu phẩy/chấm phẩy hoặc nối bằng kết từ/cặp kết từ)",
+                        "Chủ điểm 5 - Viết bài văn: Lập dàn ý và Viết bài văn tả người (Tả ngoại hình tiêu biểu kết hợp tả tính tình, hoạt động)",
+                        "Chủ điểm 6 - Đọc hiểu & Mở rộng vốn từ: Hương sắc trăm miền (Đọc bài về văn hóa, phong tục, danh lam thắng cảnh ba miền)",
+                        "Chủ điểm 6 - Luyện từ & Câu: Liên kết câu trong đoạn văn (Bằng cách lặp từ ngữ, thay thế từ ngữ và dùng từ ngữ nối)",
+                        "Chủ điểm 6 - Viết đoạn văn: Viết đoạn văn thể hiện tình cảm, cảm xúc về một cảnh đẹp hoặc nét văn hóa quê hương"
+                    ]
+                },
+                {
+                    chapter: "Học kỳ II - Chủ điểm 7 & 8: Tiếp bước cha ông & Thế giới của chúng ta",
+                    lessons: [
+                        "Chủ điểm 7 - Đọc hiểu & Mở rộng vốn từ: Tiếp bước cha ông (Đọc bài về truyền thống yêu nước, lịch sử dựng nước và giữ nước)",
+                        "Chủ điểm 7 - Luyện từ & Câu: Biện pháp tu từ Điệp từ, Điệp ngữ (Nhận biết và nêu tác dụng nhấn mạnh, tạo nhịp điệu)",
+                        "Chủ điểm 7 - Viết đoạn văn: Viết đoạn văn thể hiện tình cảm, cảm xúc về một sự việc hoặc một câu chuyện lịch sử",
+                        "Chủ điểm 8 - Đọc hiểu & Mở rộng vốn từ: Thế giới của chúng ta (Đọc bài về hòa bình, khoa học công nghệ, bảo vệ Trái Đất)",
+                        "Chủ điểm 8 - Luyện từ & Câu: Luyện tập tổng hợp về Câu ghép, Liên kết câu, Quy tắc viết hoa và Dấu câu",
+                        "Chủ điểm 8 - Viết ứng dụng: Viết chương trình hoạt động (Mục đích, thời gian, địa điểm, phân công chuẩn bị, chương trình cụ thể)",
+                        "Ôn tập cuối cấp Tiểu học Tiếng Việt 5 (Tổng ôn Đọc hiểu, Từ loại, Câu ghép, Liên kết câu, Điệp từ và Văn tả người/tả cảnh)"
+                    ]
+                }
+            ],
+            "ENG": [
+                {
+                    chapter: "Global Success 5 - Giữa Học kỳ I (Units 1 - 5 & Review 1)",
+                    lessons: [
+                        "Unit 1: All about me! (Vocab: city, countryside, dolphin, pink, sandwich, table tennis; Pattern: Can you tell me about yourself? / What's your favourite colour/sport/food?)",
+                        "Unit 2: Our homes (Vocab: building, flat, house, tower, address; Pattern: Do you live in this house/flat? / What's your address? - It's 65 Le Loi Street.)",
+                        "Unit 3: My foreign friends (Vocab: American, Australian, Japanese, Malaysian, active, clever, friendly, helpful; Pattern: What nationality is he/she? / What's he/she like?)",
+                        "Unit 4: Our free-time activities (Vocab: go for a walk, play the violin, surf the Internet, water the flowers, always, usually, often, sometimes; Pattern: What do you like doing in your free time? / What do you do at the weekend?)",
+                        "Unit 5: My future job (Vocab: firefighter, gardener, reporter, writer, grow flowers, report the news, teach children, write stories; Pattern: What would you like to be in the future? - I'd like to be a writer. / Why would you like to be a...?)",
+                        "Review 1 (Units 1 - 5): Ôn tập giới thiệu bản thân, địa chỉ, quốc tịch & tính cách, hoạt động rảnh rỗi và nghề nghiệp tương lai"
+                    ]
+                },
+                {
+                    chapter: "Global Success 5 - Cuối Học kỳ I (Units 6 - 10 & Review 2)",
+                    lessons: [
+                        "Unit 6: Our school rooms (Vocab: ground floor, first/second/third floor, go along, go downstairs, go past, go upstairs; Pattern: Where's the art room? - It's on the second floor. / Could you tell me the way to the computer room?)",
+                        "Unit 7: Our favourite school activities (Vocab: do projects, play games, read books, solve maths problems, fun, good for group work, interesting, useful; Pattern: What school activity does he/she like? / Why does he/she like solving maths problems?)",
+                        "Unit 8: In our classroom (Vocab: above, beside, in front of, under, crayon, glue stick, pencil sharpener, set square; Pattern: Where are the crayons? - They're beside the notebooks. / Whose pen is this? - It's Trang's.)",
+                        "Unit 9: Our outdoor activities (Vocab: aquarium, campsite, funfair, theatre, dance around the campfire, listen to music, play chess, watch the fish; Pattern: Were you at the theatre yesterday? / What did you do yesterday? - We danced around the campfire.)",
+                        "Unit 10: Our school trip (Vocab: Ba Na Hills, Bai Dinh Pagoda, Hoan Kiem Lake, Suoi Tien Theme Park, plant trees, play games, visit the old buildings, walk around the lake; Pattern: Did they go to Ba Na Hills? / What did they do there?)",
+                        "Review 2 (Units 6 - 10): Ôn tập chỉ đường trong trường, sở hữu cách Whose, giới từ vị trí và thì Quá khứ đơn (Past Simple)"
+                    ]
+                },
+                {
+                    chapter: "Global Success 5 - Giữa Học kỳ II (Units 11 - 15 & Review 3)",
+                    lessons: [
+                        "Unit 11: Family time (Vocab: buy souvenirs, collect seashells, eat seafood, see some interesting places, swim, take a boat trip, walk on the beach; Pattern: Did you swim? - Yes, I did. / What did your family do in Ha Long Bay?)",
+                        "Unit 12: Our Tet holiday (Vocab: buy roses, decorate the house, do the shopping, make banh chung, fireworks show, flower festival, New Year party; Pattern: Will you make banh chung for Tet? - Yes, I will. / Where will you go at Tet?)",
+                        "Unit 13: Our special days (Vocab: Children's Day, Mid-Autumn Festival, Sports Day, Teachers' Day, apple juice, burgers, milk tea, pizza; Pattern: What will you do on Children's Day? / What food/drinks will you have at the party?)",
+                        "Unit 14: Staying healthy (Vocab: do morning exercise, do yoga, drink fresh juice, eat healthy food, play badminton, once/twice/three times a week; Pattern: How does he/she stay healthy? / How often does he/she do yoga?)",
+                        "Unit 15: Our health (Vocab: headache, sore throat, stomach ache, toothache, go to the dentist, have a rest, take some medicine, drink warm water; Pattern: What's the matter? - I have a toothache. / You should go to the dentist.)",
+                        "Review 3 (Units 11 - 15): Ôn tập Quá khứ đơn, Tương lai đơn (will), trạng từ tần suất (How often) và lời khuyên sức khỏe (should)"
+                    ]
+                },
+                {
+                    chapter: "Global Success 5 - Cuối Học kỳ II (Units 16 - 20 & Review 4)",
+                    lessons: [
+                        "Unit 16: Seasons and the weather (Vocab: spring, summer, autumn, winter, cold, cool, hot, warm, blouse, jeans, jumper, trousers; Pattern: How's the weather in Ha Noi in summer? - It's hot. / What do you usually wear in winter?)",
+                        "Unit 17: Stories for children (Vocab: ant, crow, dwarf, fox, grasshopper, hare, Snow White, tortoise, cook well, run fast, sing beautifully, work hard; Pattern: Who are the main characters in the story? / How did the tortoise run? - It ran slowly.)",
+                        "Unit 18: Means of transport (Vocab: Dragon Bridge, Ha Noi Opera House, Ho Chi Minh City Museum, Ngo Mon Square, by bicycle, by bus, by taxi, on foot; Pattern: Where do you want to visit? / How can I get to Dragon Bridge? - You can get there by bus.)",
+                        "Unit 19: Places of interest (Vocab: Ban Gioc Waterfall, Hoi An Old Town, Huong River, Phu Quoc Island, beautiful, exciting, fantastic, peaceful, kilometres; Pattern: What do you think of Hoi An Old Town? / How far is it from Ha Noi to Hoa Binh?)",
+                        "Unit 20: Our summer holidays (Vocab: Dam Sen Aquarium, Huong River, Phong Nha Cave, Phu Quoc Island, go camping, join a music club, practise swimming, visit an eco-farm; Pattern: Where are you going to visit this summer? / What are you going to do this summer?)",
+                        "Review 4 (Units 16 - 20): Tổng ôn cuối cấp Tiếng Anh Lớp 5 Global Success (Thời tiết, trạng từ chỉ thể cách, phương tiện, hỏi khoảng cách How far và Tương lai gần be going to)"
+                    ]
+                }
+            ]
+        }
+    };
+
+    window.SNOTE_CATALOG = window.SNOTE_CATALOG || {};
+    Object.keys(PRIMARY_CATALOG).forEach(function(g) {
+        if (!window.SNOTE_CATALOG[g]) window.SNOTE_CATALOG[g] = {};
+        Object.keys(PRIMARY_CATALOG[g]).forEach(function(subj) {
+            if (!window.SNOTE_CATALOG[g][subj]) {
+                window.SNOTE_CATALOG[g][subj] = PRIMARY_CATALOG[g][subj];
+            }
+        });
+    });
+})();
