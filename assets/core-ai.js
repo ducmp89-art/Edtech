@@ -297,8 +297,12 @@ window.EduAI = {
         }
         if (alive.length === 0) alive = all;
 
-        // Ghim ưu tiên trạm nhanh vừa thành công (Vercel hoặc Worker); GAS luôn là phao cuối
-        if (prefId && prefId !== "gas") {
+        // Luôn giữ Vercel Edge SIN1 ở vị trí số 1 khi còn khỏe (tránh Worker ghim đè mất 11 key + Redis 30 phút)
+        var hasAliveVercel = false;
+        for (var vi = 0; vi < alive.length; vi++) {
+            if (alive[vi].id === "vercel") { hasAliveVercel = true; break; }
+        }
+        if (prefId && prefId !== "gas" && (!hasAliveVercel || prefId === "vercel")) {
             alive.sort(function(a, b) {
                 if (a.id === prefId) return -1;
                 if (b.id === prefId) return 1;
@@ -310,7 +314,7 @@ window.EduAI = {
 
     markNodeSuccess: function(nodeId) {
         try {
-            if (nodeId !== "gas") {
+            if (nodeId === "vercel") {
                 this._writeStore(this.KEY_PREF, JSON.stringify({ id: nodeId, exp: Date.now() + this.TTL_MS }));
             }
             var deadMap = JSON.parse(this._readStore(this.KEY_DEAD) || "{}") || {};
@@ -376,9 +380,16 @@ window.EduAI = {
 
     // Gọi 1 trạm hỗ trợ cả Streaming SSE (V5.0/V4.2) lẫn JSON trọn gói (GAS & Safari iOS 12)
     fetchSingleNodeV4: function(node, bodyObj, timeoutMs, onChunk, onFirstToken, allowStream, onConnected) {
-        var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
         var timer = null;
+        var idleTimer = null;
+        var hardTimer = null;
         var limit = timeoutMs || this.TIMEOUT_MS;
+        var clearAllTimers = function() {
+            if (timer) { clearTimeout(timer); timer = null; }
+            if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+            if (hardTimer) { clearTimeout(hardTimer); hardTimer = null; }
+        };
 
         var payloadObj = {};
         for (var k in bodyObj) {
@@ -391,6 +402,7 @@ window.EduAI = {
 
         var fetchPromise = new Promise(function(resolve, reject) {
             timer = setTimeout(function() {
+                clearAllTimers();
                 if (controller) { try { controller.abort(); } catch (e) {} }
                 reject(new Error('Quá thời gian chờ trạm ' + node.label + ' (' + Math.round(limit / 1000) + 's)'));
             }, limit);
@@ -409,8 +421,26 @@ window.EduAI = {
                     try { onConnected(); } catch (connErr) {}
                 }
 
-                // Nhánh 1: Streaming SSE (Vercel Edge SIN1 & Cloudflare Worker)
+                // Nhánh 1: Streaming SSE (Vercel Edge SIN1 & Cloudflare Worker) dùng Idle Timeout + Trần cứng
                 if (httpStatus === 200 && ctype.indexOf('text/event-stream') !== -1 && res.body && res.body.getReader) {
+                    if (timer) { clearTimeout(timer); timer = null; }
+                    var sseIdleMs = 40000;
+                    var sseHardMs = Math.max(limit, 150000);
+                    var resetSseIdle = function() {
+                        if (idleTimer) clearTimeout(idleTimer);
+                        idleTimer = setTimeout(function() {
+                            clearAllTimers();
+                            if (controller) { try { controller.abort(); } catch (e) {} }
+                            reject(new Error('Luồng SSE ngưng phản hồi từ ' + node.label + ' (' + Math.round(sseIdleMs / 1000) + 's)'));
+                        }, sseIdleMs);
+                    };
+                    hardTimer = setTimeout(function() {
+                        clearAllTimers();
+                        if (controller) { try { controller.abort(); } catch (e) {} }
+                        reject(new Error('Quá tổng thời gian phiên SSE ' + node.label + ' (' + Math.round(sseHardMs / 1000) + 's)'));
+                    }, sseHardMs);
+                    resetSseIdle();
+
                     var reader = res.body.getReader();
                     var decoder = new TextDecoder('utf-8');
                     var fullText = '';
@@ -460,7 +490,14 @@ window.EduAI = {
                             if (ev.truncated || /^(length|max_tokens|recitation|safety|content_filter|other|timeout)$/i.test(streamFinishReason)) {
                                 isTrunc = true;
                             }
-                            if (ev.error) return String(ev.error);
+                            if (ev.error) {
+                                if (fullText && (ev.done === true || isTrunc)) {
+                                    isTrunc = true;
+                                    receivedDone = true;
+                                    return '';
+                                }
+                                return String(ev.error);
+                            }
                         } catch (e) {}
                         return '';
                     }
@@ -473,12 +510,12 @@ window.EduAI = {
                                     var tailErr = handleSseLine(buf);
                                     buf = '';
                                     if (tailErr) {
-                                        clearTimeout(timer);
+                                        clearAllTimers();
                                         reject(new Error(tailErr));
                                         return;
                                     }
                                 }
-                                clearTimeout(timer);
+                                clearAllTimers();
                                 if (!receivedDone) {
                                     isTrunc = true;
                                     if (!streamFinishReason) streamFinishReason = 'SSE_PREMATURE_EOF';
@@ -505,13 +542,14 @@ window.EduAI = {
                                 }
                                 return;
                             }
+                            resetSseIdle();
                             buf += decoder.decode(chunk.value, { stream: true });
                             var lines = buf.split('\n');
                             buf = lines.pop() || '';
                             for (var i = 0; i < lines.length; i++) {
                                 var sseErr = handleSseLine(lines[i]);
                                 if (sseErr) {
-                                    clearTimeout(timer);
+                                    clearAllTimers();
                                     reject(new Error(sseErr));
                                     return;
                                 }
@@ -524,13 +562,13 @@ window.EduAI = {
 
                 // Nhánh 2: JSON trọn gói (Vercel V5.0 Chunked Heartbeat, GAS USA & Safari iOS 12)
                 return res.text().then(function(rawText) {
-                    clearTimeout(timer);
+                    clearAllTimers();
                     var parsed = {};
                     try { parsed = JSON.parse(rawText); } catch (e) { parsed = { status: 'error', error: rawText.slice(0, 120) }; }
                     resolve({ httpStatus: httpStatus, data: parsed });
                 });
             }).catch(function(err) {
-                clearTimeout(timer);
+                clearAllTimers();
                 reject(err);
             });
         });
@@ -538,7 +576,7 @@ window.EduAI = {
         return {
             promise: fetchPromise,
             abort: function() {
-                if (timer) clearTimeout(timer);
+                clearAllTimers();
                 if (controller) { try { controller.abort(); } catch (e) {} }
             }
         };
@@ -689,14 +727,25 @@ window.EduAI = {
                     council: data.council || null,
                     trace: data.trace || null
                 };
-                var isTrustedForDeviceCache = (
-                    bodyObj.taskType === 'reflex' ||
-                    out.lane === 'reflex' ||
-                    !out.provider ||
-                    out.provider === 'gemini' ||
-                    out.provider === 'cache' ||
-                    (out.provider === 'cloudflare' && out.model === '@cf/google/gemma-4-26b-a4b-it')
+                var isPriorityTask = (
+                    bodyObj.taskType === 'deep_reasoning' ||
+                    out.lane === 'priority' ||
+                    out.lane === 'council'
                 );
+                var isTopReasoningModel = (
+                    out.provider === 'gemini' &&
+                    (out.model === 'gemini-3-flash-preview' || out.model === 'gemini-helium')
+                );
+                var isTrustedForDeviceCache = isPriorityTask
+                    ? (out.provider === 'cache' || isTopReasoningModel)
+                    : (
+                        bodyObj.taskType === 'reflex' ||
+                        out.lane === 'reflex' ||
+                        !out.provider ||
+                        out.provider === 'gemini' ||
+                        out.provider === 'cache' ||
+                        (out.provider === 'cloudflare' && out.model === '@cf/google/gemma-4-26b-a4b-it')
+                    );
                 if (canUseDeviceCache && !out.truncated && isTrustedForDeviceCache) {
                     _EduAICacheIDB.set(hashKey, out, options.cacheTtlMs);
                 }
