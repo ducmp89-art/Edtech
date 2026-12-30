@@ -8,7 +8,7 @@
   'use strict';
 
   var AiTutorEngine = {
-    version: '3.2.0',
+    version: '3.3.3',
     isInitialized: false,
     mode: 'deep', // 'quick' | 'deep'
     tutorStyle: 'socratic', // 'socratic' (Gợi mở) | 'check_draft' (Soi vở)
