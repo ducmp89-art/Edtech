@@ -871,6 +871,9 @@
             </div>
         </section>
 
+        <!-- NHẮC ĐĂNG NHẬP KHI DÙNG TÀI KHOẢN KHÁCH -->
+        <div id="kids-guest-banner" class="hidden mb-4"></div>
+
         <!-- THẺ HỌC TIẾP BÀI VỪA MỞ -->
         <div id="kids-resume-bar" class="hidden mb-4"></div>
 
@@ -2271,6 +2274,19 @@
                 var el = document.getElementById('kids-user-greeting');
                 if (el) {
                     el.innerText = 'Chào ' + this.user.name + (this.user.className ? (' (' + this.user.className + ')') : '') + '!';
+                }
+                var gBar = document.getElementById('kids-guest-banner');
+                if (gBar) {
+                    if (!this.user.uid || this.user.uid === 'guest_kids') {
+                        gBar.className = 'mb-4 kids-card p-3.5 bg-gradient-to-r from-sky-50 to-indigo-50 border-sky-300 flex flex-wrap items-center justify-between';
+                        gBar.innerHTML =
+                            '<div class="text-xs sm:text-sm font-extrabold text-sky-900 mb-1.5 mr-2">' +
+                                '🔑 Đăng nhập tài khoản để đồng bộ <strong>Ví Vàng</strong> &amp; <strong>Sổ Báo Bài</strong> sang máy ba mẹ!' +
+                            '</div>' +
+                            '<a href="index.html?next=kids.html" class="kids-btn bg-sky-500 hover:bg-sky-600 text-white px-4 py-2 text-xs shrink-0">Đăng nhập ngay →</a>';
+                    } else {
+                        gBar.className = 'hidden mb-4';
+                    }
                 }
             },
 
