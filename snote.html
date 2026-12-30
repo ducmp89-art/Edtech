@@ -1653,6 +1653,11 @@
         // --- 3. CẤU HÌNH ĐA KHỐI – ĐA MÔN THÔNG MINH ---
         var SNOTE_CURRICULUM_CONFIG = {
             grades: [
+                { id: '1',    label: 'Lớp 1',               level: 'TH'   },
+                { id: '2',    label: 'Lớp 2',               level: 'TH'   },
+                { id: '3',    label: 'Lớp 3',               level: 'TH'   },
+                { id: '4',    label: 'Lớp 4',               level: 'TH'   },
+                { id: '5',    label: 'Lớp 5',               level: 'TH'   },
                 { id: '6',    label: 'Lớp 6',               level: 'THCS' },
                 { id: '7',    label: 'Lớp 7',               level: 'THCS' },
                 { id: '8',    label: 'Lớp 8',               level: 'THCS' },
@@ -1663,9 +1668,9 @@
                 { id: 'BASE', label: 'Lấy gốc / Tham khảo', level: 'BASE' }
             ],
             subjects: {
-                MATH: { name: 'Toán học',           folder: 'toan', varPrefix: 'TOAN', levels: ['THCS', 'THPT', 'BASE'], maxChapter: 10 },
-                LIT:  { name: 'Ngữ văn',            folder: 'van',  varPrefix: 'VAN',  levels: ['THCS', 'THPT', 'BASE'], maxChapter: 10 },
-                ENG:  { name: 'Tiếng Anh',          folder: 'anh',  varPrefix: 'ANH',  levels: ['THCS', 'THPT', 'BASE'], maxChapter: 12 },
+                MATH: { name: 'Toán học',           folder: 'toan', varPrefix: 'TOAN', levels: ['TH', 'THCS', 'THPT', 'BASE'], maxChapter: 10 },
+                LIT:  { name: 'Ngữ văn',            folder: 'van',  varPrefix: 'VAN',  levels: ['TH', 'THCS', 'THPT', 'BASE'], maxChapter: 10, levelNames: { TH: 'Tiếng Việt' } },
+                ENG:  { name: 'Tiếng Anh',          folder: 'anh',  varPrefix: 'ANH',  levels: ['TH', 'THCS', 'THPT', 'BASE'], maxChapter: 12 },
                 SCI:  { name: 'Khoa học tự nhiên',  folder: 'khtn', varPrefix: 'KHTN', levels: ['THCS'],         maxChapter: 10 },
                 PHY:  { name: 'Vật lí',             folder: 'ly',   varPrefix: 'LY',   levels: ['THCS', 'THPT'], maxChapter: 9  },
                 CHEM: { name: 'Hóa học',            folder: 'hoa',  varPrefix: 'HOA',  levels: ['THPT'],         maxChapter: 9  },
@@ -1693,7 +1698,18 @@
                     return SNOTE_CURRICULUM_CONFIG.grades[i];
                 }
             }
-            return { id: String(gradeId), label: 'Lớp ' + gradeId, level: (parseInt(gradeId, 10) >= 10 ? 'THPT' : 'THCS') };
+            var gNum = parseInt(gradeId, 10);
+            var fallbackLevel = gNum >= 10 ? 'THPT' : (gNum >= 6 ? 'THCS' : 'TH');
+            return { id: String(gradeId), label: 'Lớp ' + gradeId, level: fallbackLevel };
+        }
+        function getSubjectDisplayName(gradeId, subjCode) {
+            var subj = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
+            if (!subj) return 'Môn học';
+            var meta = getGradeMeta(gradeId);
+            if (subj.levelNames && subj.levelNames[meta.level]) {
+                return subj.levelNames[meta.level];
+            }
+            return subj.name;
         }
 
         function getSubjectsForGrade(gradeId) {
@@ -1738,8 +1754,12 @@
             var prevCode = preferredCode || subjSel.value || 'MATH';
             var available = getSubjectsForGrade(gradeId);
 
+            var gradeMeta = getGradeMeta(gradeId);
             subjSel.innerHTML = available.map(function(item) {
-                return '<option value="' + item.code + '">' + item.cfg.name + '</option>';
+                var displayName = (item.cfg.levelNames && item.cfg.levelNames[gradeMeta.level])
+                    ? item.cfg.levelNames[gradeMeta.level]
+                    : item.cfg.name;
+                return '<option value="' + item.code + '">' + displayName + '</option>';
             }).join('');
 
             var hasPrev = available.some(function(item) { return item.code === prevCode; });
@@ -4545,8 +4565,8 @@
                 var data = window.MASTER_DB_GLOBAL[currentLessonId] || {};
                 var grade = data.grade || document.getElementById('filter-grade').value;
                 var subjCode = data.subject || document.getElementById('filter-subject').value;
-                var subjMeta = SNOTE_CURRICULUM_CONFIG.subjects[subjCode];
-                var subjName = data.subjectName || (subjMeta ? subjMeta.name : 'Môn học');
+                var isPrimary = (getGradeMeta(grade).level === 'TH');
+                var subjName = getSubjectDisplayName(grade, subjCode);
                 var chapter = data.chapter || '';
                 var title = data.title || 'Bài học';
                 var bgdSpec = this.getSubjectBGDStandards(subjCode, grade);
@@ -4626,9 +4646,17 @@
                     ? 'SGK Tiếng Anh Global Success (NXB Giáo dục Việt Nam - Bộ thống nhất toàn quốc 2026–2027)'
                     : 'SGK Kết nối tri thức với cuộc sống (NXB Giáo dục Việt Nam - Bộ thống nhất toàn quốc theo QĐ 3588/QĐ-BGDĐT từ năm học 2026–2027)';
 
+                var primaryPedagogyRule = isPrimary ? (
+                    '- KHÓA TRẦN SƯ PHẠM TIỂU HỌC (THÔNG TƯ 27 — BẮT BUỘC): Giọng văn gần gũi, câu ngắn, chia bước nhỏ để học sinh Tiểu học và phụ huynh ngồi kèm đều dễ hiểu. ' +
+                    'Với Toán Tiểu học: TUYỆT ĐỐI CẤM đặt ẩn x giải phương trình kiểu THCS, CẤM số âm, CẤM dấu nhân chấm (·) — bắt buộc dùng dấu nhân (×), dấu chia (:), mô hình tách/gộp, sơ đồ đoạn thẳng, tìm thành phần chưa biết (?) hoặc rút về đơn vị. ' +
+                    'Với Tiếng Việt Tiểu học: bám đúng mạch Đọc hiểu – Chính tả – Luyện từ và câu – Viết đoạn/bài văn (tả, kể); CẤM dùng thuật ngữ Nghị luận văn học/xã hội của THCS. ' +
+                    'Phân hóa câu hỏi đúng 3 mức độ Thông tư 27 (Mức 1: Nhận biết – Mức 2: Kết nối, sắp xếp – Mức 3: Vận dụng), KHÔNG vượt cấp.\n'
+                ) : '';
+
                 var strictSharedCore =
                     '- Bám sát tuyệt đối phân phối chương trình "' + textbookName + '" (' + subjName + ' Lớp ' + grade + ').\n' +
                     '- ' + bgdSpec + '\n' +
+                    primaryPedagogyRule +
                     (anchorRule ? ('- ' + anchorRule + '\n') : '') +
                     '- ĐKXĐ & Ngôn ngữ: Chỉ đặt ĐKXĐ khi có ẩn ở mẫu, dưới dấu căn hoặc điều kiện thực tế (đa thức thường TUYỆT ĐỐI không ghi thừa "ĐKXĐ: $x \\in \\mathbb{R}$"). Viết 100% tiếng Việt chuẩn thuật ngữ SGK, không chào xã giao, không dính ký tự lạ.\n' +
                     '- Định dạng sạch: Công thức Toán/Lí/Hóa bọc chuẩn `$...$` hoặc `$$...$$` (không lồng `$`, không dùng `\\text{...}` cho cả câu dài, sơ đồ dùng `→`). TUYỆT ĐỐI không chèn thẻ HTML (`<br>`, `<div>`, `<span>`) vào bảng Markdown; tách ý gọn trong ô bảng bằng dấu chấm phẩy (`;`).\n' +
@@ -6807,7 +6835,8 @@
                     : (needChapReview
                         ? 'px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-[9px] font-extrabold shadow-xs transition shrink-0'
                         : 'px-2 py-0.5 rounded-md bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 text-[9px] font-extrabold transition shrink-0');
-                var reviewBtnLabel = !chapElig.ok ? '🔒 Thi 45p' : (needChapReview ? '🔥 Thi lại 45p' : (isChapPassed ? '✅ Đã qua 45p' : '🏆 Thi 45p'));var reviewBtnLabel = needChapReview ? '🔥 Thi lại 45p' : (isChapPassed ? '✅ Đã qua 45p' : '🏆 Thi 45p');
+                var chapExamMin = (getGradeMeta(gradeFilter).level === 'TH') ? '35p' : '45p';
+                var reviewBtnLabel = needChapReview ? ('🔥 Thi lại ' + chapExamMin) : (isChapPassed ? ('✅ Đã qua ' + chapExamMin) : ('🏆 Thi ' + chapExamMin));
 
                 html +=
                     '<div class="' + chapBoxCls + '">' +
