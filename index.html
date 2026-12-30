@@ -294,6 +294,11 @@
                     <span class="hidden sm:inline">Cài App</span>
                 </button>
 
+                <button type="button" onclick="Portal.quickEnter('kids.html')" class="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-emerald-500/30 text-emerald-400 hover:text-white text-xs font-bold transition" title="S-Note Kids dành cho Tiểu học (Lớp 1–5)">
+                    <span>🚀</span>
+                    <span class="hidden sm:inline">Kids</span>
+                </button>
+
                 <button onclick="Portal.showAdminModal()" class="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-blue-500/30 text-slate-200 hover:text-white text-xs font-bold transition">
                     <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
@@ -537,7 +542,7 @@
                 <div id="hub-left-col" class="w-full md:w-7/12 order-2 md:order-1 md:pr-4 lg:pr-6">
                 <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-[11px] font-extrabold uppercase tracking-wider mb-3">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                    <span>Hệ sinh thái khảo thí đám mây • Khối 6 – 12</span>
+                    <span>Hệ sinh thái khảo thí đám mây • Khối 1 – 12</span>
                 </div>
 
                 <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black leading-tight tracking-tight mb-3">
@@ -951,8 +956,34 @@
                 setTimeout(function() { window.location.href = targetPage; }, 280);
             },
 
+            isPrimaryGrade: function(u) {
+                if (!u) return false;
+                var g = parseInt(String(u.grade || '').replace(/\D/g, ''), 10);
+                if (isNaN(g) && u.class) {
+                    var m = String(u.class).trim().match(/^(\d{1,2})/);
+                    if (m) g = parseInt(m[1], 10);
+                }
+                return (!isNaN(g) && g >= 1 && g <= 5);
+            },
+
+            getNextParam: function() {
+                try {
+                    var q = String(window.location.search || '');
+                    var m = q.match(/[?&]next=([^&]+)/);
+                    if (!m || !m[1]) return '';
+                    var val = decodeURIComponent(m[1]).trim();
+                    var allowed = { 'kids.html': 1, 'snote.html': 1, 'arena.html': 1, 'exam.html': 1, 'roadmap.html': 1, 'mall.html': 1 };
+                    return allowed[val] ? val : '';
+                } catch (e) { return ''; }
+            },
+
             handleBentoClick: function(targetPage) {
                 if (this.hasSavedUser) {
+                    var lastU = StorageUtil.get('eduMasterLastUser');
+                    if (targetPage === 'snote.html' && this.isPrimaryGrade(lastU)) {
+                        this.quickEnter('kids.html');
+                        return;
+                    }
                     this.quickEnter(targetPage);
                 } else {
                     Utils.toast('Vui lòng đăng nhập để mở phân hệ này!', 'info');
@@ -1137,11 +1168,14 @@
                         if (tagEl) { tagEl.innerText = items.length + ' việc ưu tiên'; tagEl.className = 'text-[11px] font-bold text-amber-400'; }
                     }
 
-                    // Cập nhật Nút hành động chính theo thứ tự ưu tiên: GV giao -> SRS -> S-Note đỏ -> Live Arena
+                    // Cập nhật Nút hành động chính theo thứ tự ưu tiên: Tiểu học (Kids) -> GV giao -> SRS -> S-Note đỏ -> Live Arena
                     var ctaBtn = document.getElementById('btn-primary-cta');
                     var ctaTxt = document.getElementById('btn-primary-cta-text');
                     if (ctaBtn && ctaTxt) {
-                        if (state.remedial.length > 0) {
+                        if (self.isPrimaryGrade(lastUser)) {
+                            ctaTxt.innerText = '🚀 Vào S-Note Kids (Tiểu học)';
+                            ctaBtn.onclick = function() { self.quickEnter('kids.html'); };
+                        } else if (state.remedial.length > 0) {
                             var targetRem = state.remedial[0].roomId ? ('arena.html?room=' + encodeURIComponent(state.remedial[0].roomId)) : 'roadmap.html';
                             ctaTxt.innerText = 'Làm Bài Giáo Viên Giao Ngay';
                             ctaBtn.onclick = function() { self.quickEnter(targetRem); };
@@ -1931,7 +1965,7 @@
                 var match = String(clsVal || '').trim().match(/^(\d{1,2})/);
                 if (match && match[1]) {
                     var g = parseInt(match[1], 10);
-                    if (g >= 6 && g <= 12) {
+                    if (g >= 1 && g <= 12) {
                         gradeInput.value = String(g);
                     }
                 }
@@ -2386,6 +2420,14 @@
                 if (typeof Portal.initProfileEnhancements === 'function') {
                     Portal.initProfileEnhancements();
                 }
+
+                // Tự điều hướng nếu có ?next=... hoặc học sinh Tiểu học (Lớp 1–5)
+                var nextTarget = Portal.getNextParam();
+                if (nextTarget) {
+                    Portal.quickEnter(nextTarget);
+                } else if (Portal.isPrimaryGrade({ grade: (cloudProfile && cloudProfile.grade) ? cloudProfile.grade : '', class: cls })) {
+                    Portal.quickEnter('kids.html');
+                }
             }
         };
 
@@ -2448,6 +2490,7 @@
                 (annLine ? '<div style="margin-bottom:5px;padding:4px 6px;border-radius:8px;background:rgba(245,158,11,0.16);border:1px solid rgba(251,191,36,0.45);color:#fef08a;font-size:10px;">' + esc(annLine) + '</div>' : '') +
                 '<div style="margin-bottom:7px;color:#e2e8f0;">' + esc(taskLine) + '</div>' +
                 '<div style="display:flex;flex-wrap:wrap;justify-content:center;margin-bottom:6px;">' +
+                    '<a href="kids.html" style="padding:3px 7px;border-radius:8px;background:#0284c7;color:#fff;font-size:9.5px;font-weight:900;text-decoration:none;margin:2px;">🚀 Kids</a>' +
                     '<a href="snote.html" style="padding:3px 7px;border-radius:8px;background:#4f46e5;color:#fff;font-size:9.5px;font-weight:900;text-decoration:none;margin:2px;">📚 S-Note</a>' +
                     '<a href="arena.html" style="padding:3px 7px;border-radius:8px;background:#059669;color:#fff;font-size:9.5px;font-weight:900;text-decoration:none;margin:2px;">🏛️ Arena</a>' +
                     '<a href="exam.html" style="padding:3px 7px;border-radius:8px;background:#d97706;color:#fff;font-size:9.5px;font-weight:900;text-decoration:none;margin:2px;">🎮 PvP &amp; SRS</a>' +
