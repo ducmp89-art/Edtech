@@ -2220,6 +2220,9 @@
             parentGatePendingAction: null,
             hwAnswersUnlocked: false,
             studySessionStats: { right: 0, wrong: 0 },
+            _presenceRef: null,
+            _presenceTimer: null,
+            _presenceBound: false,
 
             init: function() {
                 KidsVoiceEngine.initVoices();
@@ -2246,6 +2249,7 @@
                 }
 
                 this.syncCoinsRealtime();
+                this.initPresence();
                 this.renderLobby();
             },
 
@@ -2584,6 +2588,7 @@
 
                 this.switchTab('theory');
                 this.loadTheory(false);
+                this.updatePresence();
                 window.scrollTo(0, 0);
             },
 
@@ -2592,6 +2597,8 @@
                 this.stopVoiceRec();
                 document.getElementById('kids-lesson-view').className = 'hidden';
                 document.getElementById('kids-lobby-view').className = 'max-w-5xl mx-auto px-4 py-6';
+                this.currentLesson = null;
+                this.updatePresence();
                 this.renderLobby();
             },
 
@@ -2599,6 +2606,7 @@
                 this.activeTab = tab;
                 this.stopAudio();
                 this.stopVoiceRec();
+                this.updatePresence();
                 var tabs = ['theory', 'quiz', 'homework', 'tutor'];
                 for (var i = 0; i < tabs.length; i++) {
                     var t = tabs[i];
@@ -5028,6 +5036,85 @@
                     try { db.ref('users/' + this.user.uid + '/kids_logs').remove(); } catch (e) {}
                 }
                 this.renderParentDashboard();
+            },
+
+            initPresence: function() {
+                var self = this;
+                var db = this.getDb();
+                if (!db || !this.user || !this.user.uid || this.user.uid === 'guest_kids') return;
+
+                if (this._presenceTimer) {
+                    clearInterval(this._presenceTimer);
+                    this._presenceTimer = null;
+                }
+                if (this._presenceRef) {
+                    try { this._presenceRef.onDisconnect().cancel(); } catch (e) {}
+                }
+
+                this._presenceRef = db.ref('online_users/' + this.user.uid);
+                this.updatePresence();
+                try {
+                    db.ref('.info/connected').on('value', function(snap) {
+                        if (snap && snap.val() === true && self._presenceRef) {
+                            try { self._presenceRef.onDisconnect().remove(); } catch (e) {}
+                            self.updatePresence();
+                        }
+                    });
+                } catch (e) {}
+                setTimeout(function() {
+                    if (!self._presenceRef) {
+                        var d2 = self.getDb();
+                        if (d2) self._presenceRef = d2.ref('online_users/' + self.user.uid);
+                    }
+                    self.updatePresence();
+                }, 800);
+
+                this._presenceTimer = setInterval(function() {
+                    if (typeof document !== 'undefined' && document.hidden) return;
+                    self.updatePresence();
+                }, 60000);
+
+                if (!this._presenceBound) {
+                    this._presenceBound = true;
+                    window.addEventListener('pagehide', function() { self.cleanupPresence(); });
+                    window.addEventListener('beforeunload', function() { self.cleanupPresence(); });
+                    document.addEventListener('visibilitychange', function() {
+                        if (!document.hidden) self.updatePresence();
+                    });
+                }
+            },
+
+            updatePresence: function() {
+                if (!this._presenceRef || !this.user || !this.user.uid || this.user.uid === 'guest_kids') return;
+                var tabNames = { theory: 'Học bài', quiz: 'Luyện 5 câu', homework: 'Về nhà', tutor: 'Hỏi Thầy AI' };
+                var act = 'Sảnh S-Note Kids (Lớp ' + this.grade + ')';
+                if (this.currentLesson && this.currentLesson.title) {
+                    var pCut = String(this.currentLesson.title).indexOf(' (');
+                    var shortTitle = pCut > 0 ? this.currentLesson.title.slice(0, pCut) : this.currentLesson.title;
+                    act = (tabNames[this.activeTab] || 'Học bài') + ' • ' + this.currentLesson.subjName + ' — ' + shortTitle;
+                }
+                var payload = {
+                    uid: this.user.uid,
+                    name: this.user.name || 'Bé yêu',
+                    className: this.user.className || ('Lớp ' + this.grade),
+                    grade: this.grade,
+                    page: 'kids',
+                    activity: act,
+                    onlineAt: Date.now()
+                };
+                try {
+                    this._presenceRef.set(JSON.parse(JSON.stringify(payload)));
+                } catch (e) {}
+            },
+
+            cleanupPresence: function() {
+                if (this._presenceTimer) {
+                    clearInterval(this._presenceTimer);
+                    this._presenceTimer = null;
+                }
+                if (this._presenceRef) {
+                    try { this._presenceRef.remove(); } catch (e) {}
+                }
             },
 
             escapeHtml: function(str) {
